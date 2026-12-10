@@ -25,3 +25,5 @@ Keep the machine responsive (16 GB laptop shared with other work):
 - Run Python, pytest and notebooks with `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2`, one at a time.
 - Close every BrowserOS tab you open as soon as you've checked it.
 - Anything that starts child processes (DDP demos, servers, multiprocessing) must join or terminate them before the cell or test ends.
+
+Edit files with the Edit/Write tools, not heredoc or inline scripts that rewrite files. Keep shell commands short, use absolute paths, and don't start them with `cd`: compound heredoc commands stall unattended runs on a permission prompt.
