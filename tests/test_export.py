@@ -40,9 +40,31 @@ def test_int8_model_is_smaller_and_close():
     assert (a.exp() - b.exp()).abs().max() < 0.05
 
 
-def test_onnx_matches_pytorch(tmp_path):
+def test_dynamic_onnx_matches_pytorch_at_any_length(tmp_path):
     model = small_model()
     run = OnnxCTC(export_onnx(model, tmp_path / "m.onnx", n_mels=40, frames=160))
+    assert run.frames is None
+    for t in (97, 333):
+        feats = torch.randn(1, t, 40)
+        with torch.no_grad():
+            expected, expected_lengths = model(feats, torch.tensor([t]))
+        got, got_lengths = run(feats, torch.tensor([t]))
+        assert got.shape == expected.shape
+        assert torch.equal(got_lengths, expected_lengths)
+        assert torch.allclose(got, expected, atol=1e-4)
+    feats, lengths = torch.randn(3, 250, 40), torch.tensor([250, 180, 90])
+    with torch.no_grad():
+        expected, expected_lengths = model(feats, lengths)
+    got, got_lengths = run(feats, lengths)
+    assert torch.equal(got_lengths, expected_lengths)
+    for i, n in enumerate(expected_lengths.tolist()):
+        assert torch.allclose(got[i, :n], expected[i, :n], atol=1e-4)
+
+
+def test_fixed_window_onnx_matches_pytorch(tmp_path):
+    model = small_model()
+    run = OnnxCTC(export_onnx(model, tmp_path / "m.onnx", n_mels=40, frames=160, dynamic=False))
+    assert run.frames == 160
     for t in (160, 97):
         feats = torch.randn(1, t, 40)
         padded = torch.cat([feats, torch.zeros(1, 160 - t, 40)], dim=1)

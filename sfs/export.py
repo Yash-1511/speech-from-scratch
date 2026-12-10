@@ -21,11 +21,11 @@ ONNX
 manifest; `measure_variants` measures size and speed of a real-sized
 untrained model. Lesson m10-l02 shows both tables.
 
-The exported graph has a fixed number of frames (`frames`), with a `lengths`
-input marking how many are real; shorter inputs are zero-padded. The
-sinusoidal position code in `sfs.models.attention` bakes the sequence
-length into the graph, so a dynamic time axis does not survive export.
-Fixed windows are also what a streaming server feeds the model anyway.
+The exported graph takes any batch size and any number of frames, like the
+PyTorch model. `export_onnx(..., dynamic=False)` fixes both instead: batch 1
+and exactly `frames` frames, with a `lengths` input marking how many are
+real and shorter inputs zero-padded. Fixed windows are what a streaming
+server feeds the model anyway, and some engines run a fixed graph faster.
 
 Used by lessons:
     m10-l02 quantization   quantize_int8, quantize_weights, export_onnx, quantize_onnx, OnnxCTC,
@@ -96,14 +96,22 @@ class _ExportWrapper(nn.Module):
         return self.model(features, lengths)
 
 
-def export_onnx(model: CTCModel, path: str | Path, n_mels: int, frames: int = 400) -> Path:
-    """Write a CTC model as ONNX: `features [1, frames, n_mels]`, `lengths [1]` → `log_probs`, `out_lengths`."""
+def export_onnx(model: CTCModel, path: str | Path, n_mels: int, frames: int = 400, dynamic: bool = True) -> Path:
+    """Write a CTC model as ONNX: `features [batch, time, n_mels]`, `lengths [batch]` → `log_probs`, `out_lengths`.
+
+    With `dynamic=False` the graph is fixed to `features [1, frames, n_mels]`.
+    Otherwise `frames` is only the length of the example traced during export.
+    """
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
     example = (torch.zeros(1, frames, n_mels), torch.tensor([frames]))
-    program = torch.onnx.export(_ExportWrapper(model.cpu().eval()), example, dynamo=True,
+    dynamic_shapes = None
+    if dynamic:
+        batch, time = torch.export.Dim("batch"), torch.export.Dim("time")
+        dynamic_shapes = {"features": {0: batch, 1: time}, "lengths": {0: batch}}
+    program = torch.onnx.export(_ExportWrapper(model.cpu().eval()).eval(), example, dynamo=True,
                                 input_names=["features", "lengths"], output_names=["log_probs", "out_lengths"],
-                                verbose=False)
+                                dynamic_shapes=dynamic_shapes, verbose=False)
     program.save(str(path))
     return path
 
@@ -118,16 +126,22 @@ def quantize_onnx(src: str | Path, dst: str | Path) -> Path:
 class OnnxCTC:
     """Run an exported CTC model in onnxruntime with the same call as `CTCModel`.
 
-    Takes `feats [1, T, n_mels]` with `T <= frames`, pads to the exported
-    size, and returns `(log_probs, out_lengths)` as torch tensors.
+    Takes `feats [batch, T, n_mels]` and returns `(log_probs, out_lengths)`
+    as torch tensors. A fixed-window export (`frames` is a number, not None)
+    takes batch 1 with `T <= frames` and pads to the exported size.
     """
 
     def __init__(self, path: str | Path):
         import onnxruntime as ort
         self.session = ort.InferenceSession(str(path), providers=["CPUExecutionProvider"])
-        self.frames = self.session.get_inputs()[0].shape[1]
+        time = self.session.get_inputs()[0].shape[1]
+        self.frames = time if isinstance(time, int) else None
 
     def __call__(self, feats: torch.Tensor, lengths: torch.Tensor) -> tuple[torch.Tensor, torch.Tensor]:
+        if self.frames is None:
+            log_probs, out_lengths = self.session.run(None, {"features": feats.cpu().numpy(),
+                                                             "lengths": lengths.cpu().numpy()})
+            return torch.from_numpy(log_probs), torch.from_numpy(out_lengths)
         t = feats.shape[1]
         if t > self.frames:
             raise ValueError(f"{t} frames is longer than the exported window of {self.frames}")
