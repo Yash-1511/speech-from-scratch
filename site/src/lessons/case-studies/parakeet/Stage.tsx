@@ -104,7 +104,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'tdt') {
     const steps = decoderSteps(dec)
-    const k = reduced ? steps.length - 1 : Math.min(steps.length - 1, Math.max(0, Math.floor(t * steps.length)))
+    const k = reduced ? steps.length - 1 : Math.floor(t * steps.length)
     const visited = new Set(steps.slice(0, k + 1).map(s => s.frame))
     let f = 0
     const labels = new Map<number, string>()

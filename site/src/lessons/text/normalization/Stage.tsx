@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Figure, Toggle, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
-import { DiffText } from '../_shared/AlignView'
-import { align, corpusWer, pct, words } from '../_shared/edit'
-import { EN_RULES, HI_RULES, applyRules, codePoints, normalizeText, type Rule } from '../_shared/normalize'
+import { Figure, Toggle, TokenRow, usePlayhead, useReducedMotion, DiffText, align, corpusWer, pct, words, codePoints, normalizeText } from '../../../ui'
+import { EN_RULES, HI_RULES, applyRules, type Rule } from '../_shared/normalize'
 import '../_shared/text.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */

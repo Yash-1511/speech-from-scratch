@@ -1,24 +1,7 @@
 /**
- * The same text rules as sfs.text.normalize_text and sfs.text.CharTokenizer,
- * so a figure shows exactly what the Python package would produce.
+ * The character vocabulary of sfs.text.CharTokenizer, and a word diff for
+ * colouring label errors. Normalising and error rates come from the kit.
  */
-
-const APOSTROPHES = new Set(["'", '’', 'ʼ'])
-const PUNCT = /\p{P}/u
-const ALNUM = /[\p{L}\p{N}]/u
-
-export function normalizeText(text: string) {
-  const t = text.normalize('NFC').toLowerCase()
-  const chars = [...t]
-  const out = chars.map((ch, i) => {
-    if (APOSTROPHES.has(ch)) {
-      const keep = i > 0 && i < chars.length - 1 && ALNUM.test(chars[i - 1]) && ALNUM.test(chars[i + 1])
-      return keep ? "'" : ' '
-    }
-    return PUNCT.test(ch) ? ' ' : ch
-  })
-  return out.join('').split(/\s+/).filter(Boolean).join(' ')
-}
 
 /** Id 0 is the CTC blank, id 1 is unknown, then every character seen, sorted. */
 export function charVocab(texts: string[]) {
@@ -32,23 +15,6 @@ export function encode(vocab: string[], text: string) {
     const i = vocab.indexOf(c)
     return i < 0 ? 1 : i
   })
-}
-
-/** Levenshtein distance between two sequences. */
-export function editDistance<T>(a: ArrayLike<T>, b: ArrayLike<T>) {
-  let prev = Array.from({ length: b.length + 1 }, (_, j) => j)
-  for (let i = 1; i <= a.length; i++) {
-    const cur = [i]
-    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1))
-    prev = cur
-  }
-  return prev[b.length]
-}
-
-export const cer = (ref: string, hyp: string) => (ref.length ? editDistance([...ref], [...hyp]) / ref.length : hyp.length ? 1 : 0)
-export const wer = (ref: string, hyp: string) => {
-  const r = ref.split(' ').filter(Boolean)
-  return r.length ? editDistance(r, hyp.split(' ').filter(Boolean)) / r.length : 0
 }
 
 export type DiffTone = 'ok' | 'sub' | 'ins' | 'del'

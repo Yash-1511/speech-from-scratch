@@ -1,14 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Figure, IsoBlock, IsoLabel, IsoStage, Matrix, Toggle, Controls, formatNumber, useReducedMotion } from '../../../ui'
+import { Figure, IsoBlock, IsoLabel, IsoStage, Matrix, Toggle, Controls, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, CellGrid, StackBar, Verdicts } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel, seeded, sinusoidal } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
-import { BlockFlow } from '../_shared/BlockFlow'
-import { CellGrid, StackBar, Verdicts } from '../_shared/charts'
 import { crop, toCells } from '../_shared/grids'
 import { MODEL_SIZES, attentionParams, blockTotal, formatParams, subsamplingParams, transformerBlockParams, transformerEncoderParams, transformerFfParams, type SizeName } from '../_shared/params'
-import { usePlay } from '../_shared/play'
 import '../_shared/figures.css'
 import './transformer.css'
 
@@ -109,13 +106,13 @@ function Problem() {
 
 function Flow({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
   const active = Math.round(p)
   return (
     <div className="fx-scene">
       <Figure label="One Transformer encoder block" caption="The packet of frames visits each station in turn. Dashed lines carry the input around a sub-block and add it back.">
-        <BlockFlow stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Transformer block: layer norm, self-attention, add, layer norm, feed-forward, add." />
+        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Transformer block: layer norm, self-attention, add, layer norm, feed-forward, add." />
       </Figure>
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
@@ -128,7 +125,7 @@ function Attention({ stepIndex, playing }: { stepIndex: number; playing: boolean
   const { frames, labels } = useFrames()
   const weights = useMemo(() => attentionWeights(frames), [frames])
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: N * 900, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: N * 900, loop: true })
   const [hover, setHover] = useState<[number, number] | null>(null)
   const row = hover?.[0] ?? (reduced ? 9 : Math.min(N - 1, Math.floor(t * N)))
   const names = labels.map((l, i) => `${i + 1} ${l}`)
@@ -190,12 +187,12 @@ function FeedForward() {
 
 function Residual({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 4000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true })
   const active = reduced || t < 0.5 ? 3 : 6
   return (
     <div className="fx-scene">
       <Figure label="Skip connections and layer norm" caption="Each sub-block adds a change to its input instead of replacing it.">
-        <BlockFlow stations={STATIONS} active={active} skips={SKIPS} packet={active} label="The Transformer block with its two skip connections marked." />
+        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={active} label="The Transformer block with its two skip connections marked." />
       </Figure>
       <Verdicts
         items={[
@@ -226,7 +223,7 @@ function Positions() {
 
 function Stack({ size, layers, stepIndex, playing }: { size: SizeName; layers: number; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const c = MODEL_SIZES[size]
   const blk = transformerBlockParams(c)
   const lit = reduced ? -1 : Math.floor(t * (layers + 1)) - 1
@@ -264,13 +261,13 @@ const RECAP = [
 
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
   const active = reduced ? -1 : Math.floor(t * RECAP.length)
   return (
     <div className="fx-scene">
       <Figure label="The Transformer encoder block" caption="Attention mixes frames. Feed-forward works on each frame. Skips and norms keep a deep stack trainable.">
-        <BlockFlow stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Transformer block from input to output." />
+        <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Transformer block from input to output." />
       </Figure>
       <ol className="fx-steps">
         {RECAP.map((r, i) => (

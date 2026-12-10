@@ -8,14 +8,21 @@ interface StepperProps {
   onSelect: (index: number) => void
 }
 
-/** Numbered steps along the bottom of the stage. Scrolls the current one into view. */
+/**
+ * Numbered steps along the bottom of the stage. Centres the current one when
+ * the list scrolls, but never past either end, so the first and last labels
+ * stay whole.
+ */
 export function Stepper({ steps, current, visited, onSelect }: StepperProps) {
   const listRef = useRef<HTMLOListElement>(null)
   useEffect(() => {
     const el = listRef.current?.children[current] as HTMLElement | undefined
     const list = listRef.current
     if (!el || !list) return
-    const left = el.offsetLeft - list.clientWidth / 2 + el.clientWidth / 2
+    // offsetLeft counts from the nearest positioned ancestor, not the list, so measure against the list itself.
+    const offset = el.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
+    const max = list.scrollWidth - list.clientWidth
+    const left = Math.min(max, Math.max(0, offset - (list.clientWidth - el.offsetWidth) / 2))
     list.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   }, [current])
 

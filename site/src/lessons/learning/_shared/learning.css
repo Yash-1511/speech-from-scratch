@@ -24,7 +24,6 @@
   }
 }
 
-.ln-chart,
 .ln-net,
 .ln-svg {
   display: block;
@@ -44,52 +43,6 @@
   font-family: var(--font-mono);
   font-size: 11px;
   fill: var(--ink-soft);
-}
-
-.ln-marker {
-  stroke: var(--ink);
-  stroke-dasharray: 3 3;
-}
-
-.ln-marker-text {
-  fill: var(--ink);
-}
-
-.ln-map {
-  display: flex;
-  justify-content: center;
-}
-
-.ln-map canvas {
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
-}
-
-.ln-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-soft);
-}
-
-.ln-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.ln-swatch {
-  width: 18px;
-  border-top: 3px solid;
-}
-
-.ln-swatch.is-dashed {
-  border-top-style: dashed;
 }
 
 .ln-verdict {

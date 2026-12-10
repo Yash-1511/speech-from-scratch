@@ -1,9 +1,8 @@
-import { range } from '../../../ui'
-import type { Spectrogram } from '../../../ui/audio/dsp'
-import type { Cell } from './charts'
+import { range, type Cell } from '../../../ui'
+import type { SpectrogramData } from '../../../ui'
 
 /** A plain [time][feature] array scaled to 0..1 from a spectrogram. */
-export function normalized(spec: Spectrogram): number[][] {
+export function normalized(spec: SpectrogramData): number[][] {
   const [lo, hi] = range(spec)
   return spec.data.map(col => Array.from(col, v => (hi > lo ? (v - lo) / (hi - lo) : 0)))
 }

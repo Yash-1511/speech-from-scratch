@@ -1,10 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Segmented, Slider, formatNumber, useReducedMotion } from '../../../ui'
-import { CellGrid, Legend, LineChart, Verdicts, type Cell } from '../_shared/charts'
+import { Controls, Figure, FrameStrip, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, CellGrid, Legend, LinePlot, Verdicts, type Cell } from '../../../ui'
 import { subsampledLength } from '../_shared/grids'
-import { usePlay } from '../_shared/play'
 import '../_shared/figures.css'
 import './fastconformer.css'
 
@@ -153,12 +151,12 @@ function curve(f: number, c: number | null) {
   return pts
 }
 
-const GB_TICKS = [0.001, 0.01, 0.1, 1, 10, 100, 1000].map(v => ({ at: v, label: fmtGb(v) }))
-const LEN_TICKS = [10, 60, 300, 600, 1800, 3600].map(v => ({ at: v, label: fmtLen(v) }))
+const GB_TICKS = [0.001, 0.01, 0.1, 1, 10, 100, 1000].map(v => ({ value: v, label: fmtGb(v) }))
+const LEN_TICKS = [10, 60, 300, 600, 1800, 3600].map(v => ({ value: v, label: fmtLen(v) }))
 
 function MemoryChart({ seconds, factor, context, mode }: { seconds: number; factor: number; context: number; mode: 'full' | 'limited' }) {
   const series = [
-    { id: 'f4', label: 'Full, 4×', points: curve(4, null), tone: 'mute' as const, dashed: true },
+    { id: 'f4', label: 'Full, 4×', points: curve(4, null), tone: 'mute' as const, dash: '6 4' },
     { id: 'f8', label: 'Full, 8×', points: curve(8, null), tone: 'ink' as const },
     { id: 'l8', label: `Limited ${context}, ${factor}×`, points: curve(factor, context), tone: 'accent' as const },
   ]
@@ -167,21 +165,24 @@ function MemoryChart({ seconds, factor, context, mode }: { seconds: number; fact
   return (
     <div className="fx-scene">
       <Figure label={`Memory for one layer's attention scores · ${HEADS} heads · bf16`} caption="Both axes are logarithmic. A straight line twice as steep means cost grows with the square of the length.">
-        <LineChart
+        <LinePlot
+          frame
+          width={640}
+          height={220}
           series={series}
           xLabel="audio length"
           yLabel="scores"
-          xDomain={[10, 3600]}
-          yDomain={[0.0005, 2000]}
+          x={[10, 3600]}
+          y={[0.0005, 2000]}
           logX
           logY
           xTicks={LEN_TICKS}
           yTicks={GB_TICKS}
-          marker={{ x: seconds, label: fmtLen(seconds) }}
-          limit={{ y: GPU_GB, label: `${GPU_GB} GB · whole A100` }}
+          markers={[{ x: seconds, label: fmtLen(seconds) }]}
+          hlines={[{ y: GPU_GB, label: `${GPU_GB} GB · whole A100`, tone: 'accent', dash: '8 4', width: 1.4 }]}
           label="Attention score memory against audio length for full and limited attention."
         />
-        <Legend items={series.map(s => ({ label: s.label, tone: s.tone, dashed: s.dashed }))} />
+        <Legend items={series.map(s => ({ label: s.label, tone: s.tone, dashed: !!s.dash }))} />
       </Figure>
       <Verdicts
         items={[
@@ -196,7 +197,7 @@ function MemoryChart({ seconds, factor, context, mode }: { seconds: number; fact
 
 function Growth({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const minutes = reduced ? 60 : 1 + t * 59
   const pts = (c: number | null) => Array.from({ length: 61 }, (_, m) => [m, scoreGb(pairs(frames(m * 60, 8), c))] as [number, number])
   const full = scoreGb(pairs(frames(minutes * 60, 8), null))
@@ -204,18 +205,21 @@ function Growth({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="fx-scene">
       <Figure label="Score memory against minutes of audio · 8× · linear axes" caption="Full attention curves up. Limited context is a straight line that stays near the floor.">
-        <LineChart
+        <LinePlot
+          frame
+          width={640}
+          height={220}
           series={[
-            { id: 'f', label: 'Full', points: pts(null), tone: 'ink' },
-            { id: 'l', label: 'Limited, 128 each side', points: pts(128), tone: 'accent' },
+            { id: 'f', points: pts(null), tone: 'ink' },
+            { id: 'l', points: pts(128), tone: 'accent' },
           ]}
           xLabel="minutes of audio"
           yLabel="scores"
-          xDomain={[0, 60]}
-          yDomain={[0, 35]}
-          xTicks={[0, 10, 20, 30, 40, 50, 60].map(m => ({ at: m, label: String(m) }))}
-          yTicks={[0, 10, 20, 30].map(g => ({ at: g, label: `${g} GB` }))}
-          marker={{ x: minutes, label: `${Math.round(minutes)} min` }}
+          x={[0, 60]}
+          y={[0, 35]}
+          xTicks={[0, 10, 20, 30, 40, 50, 60].map(m => ({ value: m, label: String(m) }))}
+          yTicks={[0, 10, 20, 30].map(g => ({ value: g, label: `${g} GB` }))}
+          markers={[{ x: minutes, label: `${Math.round(minutes)} min` }]}
           label="Full attention memory grows as a curve, limited context as a flat straight line."
         />
         <Legend items={[{ label: 'Full attention', tone: 'ink' }, { label: 'Limited context, 128 frames each side', tone: 'accent' }]} />

@@ -4,9 +4,9 @@
  * neighbouring pieces that appears most often in the corpus.
  */
 
-export const SPACE = '▁'
+export const BPE_SPACE = '▁'
 
-export interface Merge {
+export interface BpeMerge {
   a: string
   b: string
   count: number
@@ -15,20 +15,20 @@ export interface Merge {
 export interface BpeModel {
   /** Single characters seen in the corpus, sorted. */
   alphabet: string[]
-  merges: Merge[]
+  merges: BpeMerge[]
 }
 
 const toWords = (text: string) => text.split(/\s+/).filter(Boolean)
 
 function wordCounts(corpus: string[]) {
   const counts = new Map<string, number>()
-  for (const line of corpus) for (const w of toWords(line)) counts.set(SPACE + w, (counts.get(SPACE + w) ?? 0) + 1)
+  for (const line of corpus) for (const w of toWords(line)) counts.set(BPE_SPACE + w, (counts.get(BPE_SPACE + w) ?? 0) + 1)
   return counts
 }
 
 /** Count every pair of neighbouring pieces, weighted by how often its word appears. */
 export function pairCounts(words: { pieces: string[]; count: number }[]) {
-  const pairs = new Map<string, Merge>()
+  const pairs = new Map<string, BpeMerge>()
   for (const { pieces, count } of words) {
     for (let i = 0; i < pieces.length - 1; i++) {
       const key = pieces[i] + '\u0000' + pieces[i + 1]
@@ -56,7 +56,7 @@ function mergeWord(pieces: string[], a: string, b: string) {
 export function trainBpe(corpus: string[], n: number) {
   let words = [...wordCounts(corpus)].map(([w, count]) => ({ pieces: Array.from(w), count }))
   const alphabet = [...new Set(words.flatMap(w => w.pieces))].sort()
-  const merges: Merge[] = []
+  const merges: BpeMerge[] = []
   for (let k = 0; k < n; k++) {
     const best = pairCounts(words)[0]
     if (!best || best.count < 2) break
@@ -67,10 +67,10 @@ export function trainBpe(corpus: string[], n: number) {
 }
 
 /** Split text into pieces with the first `limit` merges, applied in the order they were learned. */
-export function encode(text: string, model: BpeModel, limit = model.merges.length) {
+export function bpeEncode(text: string, model: BpeModel, limit = model.merges.length) {
   const out: string[] = []
   for (const w of toWords(text)) {
-    let pieces = Array.from(SPACE + w)
+    let pieces = Array.from(BPE_SPACE + w)
     for (const m of model.merges.slice(0, limit)) pieces = mergeWord(pieces, m.a, m.b)
     out.push(...pieces)
   }
@@ -79,7 +79,7 @@ export function encode(text: string, model: BpeModel, limit = model.merges.lengt
 
 /** The corpus words, split with the first `limit` merges, most frequent first. */
 export function corpusPieces(corpus: string[], model: BpeModel, limit: number) {
-  return [...wordCounts(corpus)].sort((x, y) => y[1] - x[1]).map(([w, count]) => ({ word: w, count, pieces: encode(w.slice(1), model, limit) }))
+  return [...wordCounts(corpus)].sort((x, y) => y[1] - x[1]).map(([w, count]) => ({ word: w, count, pieces: bpeEncode(w.slice(1), model, limit) }))
 }
 
 /** The vocabulary after `limit` merges: every character, plus one new piece per merge. */

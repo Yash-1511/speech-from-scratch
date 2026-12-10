@@ -17,6 +17,8 @@ export function useReducedMotion() {
  * A 0 → 1 clock for one step's animation. It restarts whenever `key` changes
  * (pass the step index), holds while `playing` is false, and jumps to 1 under
  * reduced motion. Because it restarts per step, text and picture stay in sync.
+ * The value always lies in [0, 1]: the first frame's timestamp can come
+ * slightly before `performance.now()`, so it is clamped.
  */
 export function usePlayhead({ key, playing, duration = 2000, loop = false }: { key: unknown; playing: boolean; duration?: number; loop?: boolean }) {
   const reduced = useReducedMotion()
@@ -39,7 +41,7 @@ export function usePlayhead({ key, playing, duration = 2000, loop = false }: { k
     let raf = 0
     let prev = performance.now()
     const tick = (now: number) => {
-      elapsed.current += now - prev
+      elapsed.current += Math.max(0, now - prev)
       prev = now
       let next = elapsed.current / duration
       if (loop) next %= 1

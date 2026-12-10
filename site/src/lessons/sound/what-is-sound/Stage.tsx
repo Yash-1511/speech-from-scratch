@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioSource, Controls, Figure, PlayButton, Slider, Waveform, fade, sine, usePlayhead, useReducedMotion, vowel } from '../../../ui'
-import { LinePlot, curve } from '../_shared/LinePlot'
-import { PipelineRecap } from '../_shared/PipelineRecap'
+import { AudioSource, Controls, Figure, PlayButton, Slider, Waveform, fade, sine, usePlayhead, useReducedMotion, vowel, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR, WORD_PARTS, hiss, madeUpWord } from '../_shared/audio'
 import '../_shared/sound.css'
 

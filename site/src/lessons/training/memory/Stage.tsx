@@ -1,10 +1,8 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle, formatNumber, useReducedMotion } from '../../../ui'
-import { CellGrid, StackBar, Verdicts, type BarPart, type Cell } from '../../encoders/_shared/charts'
+import { Controls, Figure, Segmented, Slider, Toggle, formatNumber, useReducedMotion, usePlayhead, CellGrid, StackBar, Verdicts, type BarPart, type Cell } from '../../../ui'
 import { formatParams } from '../../encoders/_shared/params'
-import { usePlay } from '../../encoders/_shared/play'
 import { GPUS, SIZES, fmtGb, gb, memory, type GpuName, type MemSize } from '../_shared/memory'
 import '../../encoders/_shared/figures.css'
 import './memory.css'
@@ -209,7 +207,7 @@ function Code() {
 
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const on = reduced ? true : t > 0.5
   const m = memory({ size: 'base', batchSeconds: 360, clipSeconds: 15, bf16: on })
   const p = parts(m)

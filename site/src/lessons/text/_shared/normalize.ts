@@ -1,32 +1,9 @@
 /**
- * Text normalisation for the text module. `normalizeText` is a port of
- * `sfs.text.normalize_text`. The other rules are lesson-only extras that show
- * choices a normaliser can make; sfs leaves them to the caller.
+ * Lesson-only normalisation rules: choices a normaliser can make that sfs
+ * leaves to the caller. The sfs rules themselves are `normalizeText` in the kit.
  */
 
-const APOSTROPHES = new Set(["'", '’', 'ʼ'])
-const isAlnum = (ch: string | undefined) => !!ch && /[\p{L}\p{M}\p{N}]/u.test(ch)
-
-/** Punctuation (Unicode category P) becomes a space. An apostrophe between two letters stays. */
-export function removePunctuation(text: string) {
-  const cs = Array.from(text)
-  return cs
-    .map((ch, i) => {
-      if (APOSTROPHES.has(ch)) return isAlnum(cs[i - 1]) && isAlnum(cs[i + 1]) ? "'" : ' '
-      return /\p{P}/u.test(ch) ? ' ' : ch
-    })
-    .join('')
-}
-
-export const collapseSpaces = (s: string) => s.split(/\s+/).filter(Boolean).join(' ')
-
-/** The same rules as `sfs.text.normalize_text`: NFC, lowercase, punctuation to spaces, one space between words. */
-export function normalizeText(text: string, { lowercase = true, punctuation = true } = {}) {
-  let t = text.normalize('NFC')
-  if (lowercase) t = t.toLowerCase()
-  if (punctuation) t = removePunctuation(t)
-  return collapseSpaces(t)
-}
+import { collapseSpaces, removePunctuation } from '../../../ui'
 
 const EN_NUMBERS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve']
 const EN_ORDINALS = ['zeroth', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth']
@@ -86,6 +63,3 @@ export function applyRules(text: string, rules: Rule[], on: Set<string>) {
   for (const r of rules) if (on.has(r.id)) t = r.apply(t)
   return collapseSpaces(t)
 }
-
-/** Code points of a string, as "U+0915" labels. */
-export const codePoints = (s: string) => Array.from(s).map(c => `U+${c.codePointAt(0)!.toString(16).toUpperCase().padStart(4, '0')}`)

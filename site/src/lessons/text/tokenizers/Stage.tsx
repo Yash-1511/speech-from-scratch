@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Slider, TokenRow, type Token } from '../../../ui'
-import { SPACE, corpusPieces, encode, isDevanagari, pairCounts, trainBpe, vocabulary } from '../_shared/bpe'
-import { codePoints } from '../_shared/normalize'
+import { Controls, Figure, Slider, TokenRow, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
 import '../_shared/text.css'
 import { CORPUS } from './corpus'
 
@@ -21,7 +19,7 @@ const WORD_VOCAB = ['<unk>', ...[...new Set(CORPUS.flatMap(l => l.split(' ')))].
 const charTokens = (text: string) => Array.from(text).map(c => (CHAR_VOCAB.includes(c) ? c : '<unk>'))
 const wordTokens = (text: string) => text.split(/\s+/).filter(Boolean).map(w => (WORD_VOCAB.includes(w) ? w : '<unk>'))
 const tone = (t: string): Token => ({ text: t, tone: t === '<unk>' ? 'error' : isDevanagari(t) ? 'data' : 'default' })
-const pieceTone = (t: string): Token => ({ text: t, tone: t.length > 1 + (t.startsWith(SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
+const pieceTone = (t: string): Token => ({ text: t, tone: t.length > 1 + (t.startsWith(BPE_SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
 
 export function TokenizersStage({ stepIndex }: StageProps) {
   const scene: Scene = SCENES[stepIndex] ?? 'problem'
@@ -34,8 +32,8 @@ export function TokenizersStage({ stepIndex }: StageProps) {
     if (scene === 'chars') return { tokens: charTokens(text).length, vocab: CHAR_VOCAB.length }
     if (scene === 'words') return { tokens: wordTokens(text).length, vocab: WORD_VOCAB.length }
     if (scene === 'merge') return { tokens: '—', vocab: MODEL.alphabet.length + mergeStep }
-    if (scene === 'merges' || scene === 'compare') return { tokens: encode(text, MODEL, merges).length, vocab: MODEL.alphabet.length + merges }
-    if (scene === 'scripts') return { tokens: encode(MIXED, MODEL).length, vocab: vocabulary(MODEL).length }
+    if (scene === 'merges' || scene === 'compare') return { tokens: bpeEncode(text, MODEL, merges).length, vocab: MODEL.alphabet.length + merges }
+    if (scene === 'scripts') return { tokens: bpeEncode(MIXED, MODEL).length, vocab: vocabulary(MODEL).length }
     return { tokens: '—', vocab: '—' }
   }, [scene, text, mergeStep, merges])
   useEffect(() => setReadouts(counts), [counts, setReadouts])
@@ -86,7 +84,7 @@ export function TokenizersStage({ stepIndex }: StageProps) {
     const rows = [
       { name: 'Characters', toks: charTokens(text), vocab: CHAR_VOCAB.length },
       { name: 'Words', toks: wordTokens(text), vocab: WORD_VOCAB.length },
-      { name: `BPE, ${merges} merges`, toks: encode(text, MODEL, merges), vocab: MODEL.alphabet.length + merges },
+      { name: `BPE, ${merges} merges`, toks: bpeEncode(text, MODEL, merges), vocab: MODEL.alphabet.length + merges },
     ]
     return (
       <div className="txt-scene">
@@ -103,7 +101,7 @@ export function TokenizersStage({ stepIndex }: StageProps) {
   if (scene === 'merge') return <MergeScene step={mergeStep} setStep={setMergeStep} />
 
   if (scene === 'merges') {
-    const toks = encode(text, MODEL, merges)
+    const toks = bpeEncode(text, MODEL, merges)
     return (
       <div className="txt-scene">
         {input}
@@ -183,7 +181,7 @@ const MIXED = 'मैं station जा रहा हूँ'
 
 function ScriptsScene() {
   const vocab = vocabulary(MODEL)
-  const latin = vocab.filter(v => !isDevanagari(v) && v !== SPACE)
+  const latin = vocab.filter(v => !isDevanagari(v) && v !== BPE_SPACE)
   const deva = vocab.filter(isDevanagari)
   const glyph = 'हूँ'
   return (
@@ -193,7 +191,7 @@ function ScriptsScene() {
         <TokenRow tokens={deva.map(v => ({ text: v, tone: 'data' as const }))} label="Devanagari pieces in the vocabulary." />
       </Figure>
       <Figure label={`A mixed sentence · "${MIXED}" · "I am going to the station"`} caption="Speakers mix languages. One vocabulary handles both in the same sentence.">
-        <TokenRow tokens={encode(MIXED, MODEL).map(pieceTone)} showIndex label="The mixed sentence split into pieces." />
+        <TokenRow tokens={bpeEncode(MIXED, MODEL).map(pieceTone)} showIndex label="The mixed sentence split into pieces." />
       </Figure>
       <Figure label={`One syllable, three code points · "${glyph}"`} caption="A character tokenizer splits this one syllable into three tokens. BPE learns to keep them together.">
         <TokenRow tokens={Array.from(glyph).map((c, i) => ({ text: `${c} ${codePoints(glyph)[i]}`, tone: 'data' as const }))} label="The syllable hoo with nasal mark, as three code points." />

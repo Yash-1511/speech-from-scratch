@@ -112,7 +112,7 @@ export interface StftOptions {
 }
 
 /** A time-by-frequency grid: data[t][k] is the energy of bin k in frame t. */
-export interface Spectrogram {
+export interface SpectrogramData {
   data: Float32Array[]
   nFrames: number
   nBins: number
@@ -129,7 +129,7 @@ export function frameCount(length: number, { nFft = 512, winLength = nFft, hop =
 }
 
 /** Short-time Fourier transform: slide a window along the signal and take the spectrum of each frame. */
-export function stft(signal: Float32Array, sampleRate: number, opts: StftOptions = {}): Spectrogram {
+export function stft(signal: Float32Array, sampleRate: number, opts: StftOptions = {}): SpectrogramData {
   const { nFft = 512, winLength = nFft, hop = Math.floor(winLength / 4), window = 'hann', power = 2, center = false } = opts
   if (winLength > nFft) throw new Error('stft: winLength must be at most nFft')
 
@@ -233,7 +233,7 @@ export function melCenters({ sampleRate, nMels = 80, fMin = 0, fMax = sampleRate
 }
 
 /** Multiply every frame of a spectrogram by the filterbank: bins become mel bands. */
-export function applyFilterbank(spec: Spectrogram, filters: Float32Array[]): Spectrogram {
+export function applyFilterbank(spec: SpectrogramData, filters: Float32Array[]): SpectrogramData {
   const data = spec.data.map(col => {
     const out = new Float32Array(filters.length)
     for (let m = 0; m < filters.length; m++) {
@@ -270,7 +270,7 @@ export function preEmphasis(x: Float32Array, coef = 0.97) {
  * 25 ms windows (400 samples), 10 ms hop (160 samples, so 100 frames per
  * second), nFft 512, 80 Slaney mel bands, pre-emphasis 0.97, log(mel + 1e-6).
  */
-export function logMel(signal: Float32Array, sampleRate: number, opts: LogMelOptions = {}): Spectrogram {
+export function logMel(signal: Float32Array, sampleRate: number, opts: LogMelOptions = {}): SpectrogramData {
   const { nFft = 512, winLength = 400, hop = 160, nMels = 80, fMin = 0, fMax = sampleRate / 2, floor = 1e-6, preemph = 0.97, window = 'hann', center = true } = opts
   const x = preemph ? preEmphasis(signal, preemph) : signal
   const spec = stft(x, sampleRate, { nFft, winLength, hop, window, center, power: 2 })
@@ -280,7 +280,7 @@ export function logMel(signal: Float32Array, sampleRate: number, opts: LogMelOpt
 }
 
 /** Power to decibels: 10 * log10(p / ref), clipped to at most `topDb` below the loudest value. */
-export function toDb(spec: Spectrogram, { ref, topDb = 80, power = 2 }: { ref?: number; topDb?: number; power?: 1 | 2 } = {}): Spectrogram {
+export function toDb(spec: SpectrogramData, { ref, topDb = 80, power = 2 }: { ref?: number; topDb?: number; power?: 1 | 2 } = {}): SpectrogramData {
   const k = power === 2 ? 10 : 20
   let max = 0
   for (const col of spec.data) for (const v of col) max = Math.max(max, v)
@@ -300,7 +300,7 @@ export function argmax(x: ArrayLike<number>) {
 }
 
 /** Smallest and largest value across a spectrogram, for colour scaling. */
-export function range(spec: Spectrogram): [number, number] {
+export function range(spec: SpectrogramData): [number, number] {
   let lo = Infinity
   let hi = -Infinity
   for (const col of spec.data) for (const v of col) {

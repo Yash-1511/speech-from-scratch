@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react'
-import { prepareCanvas, useCssVars } from '../../../ui'
-import { HEAT_VARS, makeRamp } from '../../../ui/colors'
+import { HEAT_VARS, makeRamp } from './colors'
+import { prepareCanvas, useCssVars } from './hooks'
+import './figures.css'
 
 export interface FeatureColumnsProps {
   /** `[frames][bands]`, low bands first. */
@@ -51,5 +52,5 @@ export function FeatureColumns({ frames, cellWidth, height = 84, active, label }
     }
   }, [frames, cellWidth, height, active, width, lut, vars])
 
-  return <canvas ref={ref} className="al-features" style={{ width, height }} role="img" aria-label={label} />
+  return <canvas ref={ref} className="kit-features" style={{ width, height }} role="img" aria-label={label} />
 }

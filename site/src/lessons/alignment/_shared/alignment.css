@@ -11,28 +11,6 @@
   overflow-x: visible;
 }
 
-.al-features {
-  display: block;
-  flex-shrink: 0;
-}
-
-.al-lattice {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-
-.al-tick {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  fill: var(--ink-soft);
-}
-
-.al-tick-strong {
-  font-weight: 600;
-  fill: var(--accent);
-}
-
 .al-palette {
   display: flex;
   flex-wrap: wrap;

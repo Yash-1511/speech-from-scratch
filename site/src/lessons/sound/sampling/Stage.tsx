@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, Segmented, Slider, Spectrogram, Toggle, Waveform, fade, stft, toDb } from '../../../ui'
-import { LinePlot, curve } from '../_shared/LinePlot'
-import { PipelineRecap } from '../_shared/PipelineRecap'
+import { Controls, Figure, PlayButton, Segmented, Slider, Spectrogram, Toggle, Waveform, fade, stft, toDb, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR, madeUpWord, quantize, reconstruct, snrDb } from '../_shared/audio'
 import '../_shared/sound.css'
 

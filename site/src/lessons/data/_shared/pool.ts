@@ -1,5 +1,4 @@
-import { seededRandom } from '../../../ui'
-import { cer, wer } from './text'
+import { seededRandom, cer, wer } from '../../../ui'
 
 /**
  * A made-up pool of pseudo-labelled clips for the pseudo-labelling and filtering

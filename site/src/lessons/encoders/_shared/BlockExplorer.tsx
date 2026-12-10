@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react'
-import { Controls, Segmented, Slider, formatNumber } from '../../../ui'
-import { BlockFlow, type Station } from './BlockFlow'
+import { Controls, Segmented, Slider, formatNumber, IsoPipeline, type PipelineStation } from '../../../ui'
 import { MODEL_SIZES, formatParams, type SizeConfig, type SizeName } from './params'
 
-export interface ExplorerStation extends Station {
+export interface ExplorerStation extends PipelineStation {
   what: ReactNode
   shape: (c: SizeConfig) => string
   params: (c: SizeConfig) => number
@@ -29,7 +28,7 @@ export function BlockExplorer({ stations, skips, at, setAt, size, setSize, layer
   const share = blockParams > 0 ? Math.round((s.params(c) / blockParams) * 100) : 0
   return (
     <div className="fx-scene">
-      <BlockFlow stations={stations} active={at} skips={skips} packet={at} label={label} />
+      <IsoPipeline stations={stations} active={at} skips={skips} packet={at} label={label} />
       <div className="fx-panel" aria-live="polite">
         <h3>
           {at + 1}. {s.sub ?? s.label}

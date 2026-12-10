@@ -1,11 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle } from '../../../ui'
+import { Controls, Figure, Segmented, Slider, Toggle, cer, normalizeText } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow } from '../_shared/charts'
 import { ClipCard } from '../_shared/ClipCard'
 import { DEFAULT_FILTERS, agreement, badChars, charRate, knownPhrase, longWord, makePool, poolStats, rejectReason, repeatedNgram, type FilterSettings, type Issue } from '../_shared/pool'
-import { cer, normalizeText } from '../_shared/text'
 import { Frontier, RateScatter } from './Plots'
 import './filtering.css'
 

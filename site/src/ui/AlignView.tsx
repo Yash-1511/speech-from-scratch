@@ -1,11 +1,12 @@
-import type { EditOp } from './edit'
+import type { EditOp } from './text/edit'
+import './figures.css'
 
 const OP_LABEL = { ok: '', sub: 'S', del: 'D', ins: 'I' } as const
 
 /** An alignment as columns: the reference word on top, the hypothesis word below, and the edit between them. */
 export function AlignView({ ops, active, label }: { ops: EditOp[]; active?: number; label: string }) {
   return (
-    <ol className="txt-align" aria-label={label}>
+    <ol className="kit-align" aria-label={label}>
       {ops.map((o, i) => (
         <li key={i} className={`op-${o.op}${i === active ? ' is-active' : ''}`}>
           <span className={`ref${o.ref === null ? ' empty' : ''}`}>{o.ref ?? '·'}</span>
@@ -28,7 +29,7 @@ export function DiffText({ text, ops }: { text: string; ops: EditOp[] }) {
   }
   const ws = text.split(/\s+/).filter(Boolean)
   return (
-    <span className="txt-text">
+    <span className="kit-diff-text">
       {ws.map((w, i) => (
         <span key={i}>
           {i > 0 && ' '}

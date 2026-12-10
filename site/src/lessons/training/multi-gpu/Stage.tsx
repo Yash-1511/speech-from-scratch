@@ -1,10 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, formatNumber, seededRandom, useReducedMotion } from '../../../ui'
-import { Legend, LineChart, Verdicts } from '../../encoders/_shared/charts'
+import { Controls, Figure, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, formatNumber, seededRandom, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts } from '../../../ui'
 import { MODEL_SIZES, conformerEncoderParams, formatParams } from '../../encoders/_shared/params'
-import { usePlay } from '../../encoders/_shared/play'
 import '../../encoders/_shared/figures.css'
 import './multigpu.css'
 
@@ -109,7 +107,7 @@ function GpuRow({ n, active, label, sub }: { n: number; active: (i: number) => b
 
 function Copies({ split, stepIndex, playing }: { split: boolean; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 4000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true })
   const active = reduced ? -1 : Math.floor(t * 4)
   return (
     <div className="fx-scene">
@@ -131,7 +129,7 @@ function Copies({ split, stepIndex, playing }: { split: boolean; stepIndex: numb
 function Grads({ average, stepIndex, playing }: { average: boolean; stepIndex: number; playing: boolean }) {
   const { xs, ys } = useToyData()
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 5000 })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 5000 })
   const shards = [0, 1, 2, 3].map(g => gradient(xs.slice(g * 4, g * 4 + 4), ys.slice(g * 4, g * 4 + 4)))
   const mean: [number, number] = [shards.reduce((s, g) => s + g[0], 0) / 4, shards.reduce((s, g) => s + g[1], 0) / 4]
   const full = gradient(xs, ys)
@@ -207,20 +205,23 @@ function Try({ gpus, setGpus, link, setLink }: { gpus: number; setGpus: (n: numb
   return (
     <div className="fx-scene">
       <Figure label={`Time per epoch · sfs small (${formatParams(PARAMS)}) · ${DATA_HOURS} h of audio · ${BATCH_SECONDS} s per GPU per step`} caption="Dashed: perfect splitting. Solid: plus the time to average gradients every step. Both axes are logarithmic.">
-        <LineChart
+        <LinePlot
+          frame
+          width={640}
+          height={220}
           series={[
-            { id: 'ideal', label: 'Compute only', points: ideal, tone: 'mute', dashed: true },
-            { id: 'real', label: 'With averaging', points: real, tone: 'accent' },
+            { id: 'ideal', points: ideal, tone: 'mute', dash: '6 4' },
+            { id: 'real', points: real, tone: 'accent' },
           ]}
           xLabel="GPUs"
           yLabel="minutes per epoch"
-          xDomain={[1, 128]}
-          yDomain={[0.01, 10]}
+          x={[1, 128]}
+          y={[0.01, 10]}
           logX
           logY
-          xTicks={counts.map(c => ({ at: c, label: String(c) }))}
-          yTicks={[0.01, 0.1, 1, 10].map(v => ({ at: v, label: v >= 1 ? `${v}` : String(v) }))}
-          marker={{ x: gpus, label: `${gpus} GPUs` }}
+          xTicks={counts.map(c => ({ value: c, label: String(c) }))}
+          yTicks={[0.01, 0.1, 1, 10].map(v => ({ value: v, label: v >= 1 ? `${v}` : String(v) }))}
+          markers={[{ x: gpus, label: `${gpus} GPUs` }]}
           label="Minutes per epoch against number of GPUs."
         />
         <Legend items={[{ label: 'Compute only', tone: 'mute', dashed: true }, { label: 'With gradient averaging', tone: 'accent' }]} />
@@ -280,7 +281,7 @@ function Code() {
 
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const phase = reduced ? -1 : Math.floor(t * 4)
   const steps = [
     { label: 'Copy', text: 'Every GPU holds the same model.' },

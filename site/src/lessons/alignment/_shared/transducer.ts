@@ -1,4 +1,4 @@
-import type { GridPoint } from './Lattice'
+import type { GridPoint } from '../../../ui'
 
 /**
  * A toy transducer whose joint network we write by hand, so the grid has

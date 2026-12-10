@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, usePlayhead, useReducedMotion } from '../../../ui'
+import { Controls, Figure, Segmented, Slider, usePlayhead, useReducedMotion, DecisionMap, Legend } from '../../../ui'
 import { rings } from '../_shared/data'
-import { DecisionMap } from '../_shared/DecisionMap'
-import { Legend, LineChart, type Series } from '../_shared/LineChart'
+import { LossChart, type Series } from '../_shared/LossChart'
 import { createNet, gradients, loss, predict, rng, type Net } from '../_shared/mlp'
 import { NetDiagram } from '../_shared/NetDiagram'
 import { useTrainer } from '../_shared/useTrainer'
@@ -250,7 +249,7 @@ function TryTrain({ playing }: { playing: boolean }) {
   const { reset } = t
   useEffect(() => reset(), [lr, reset])
   useEffect(() => {
-    if (!t.running && t.done >= 300) setGhosts(g => (g.some(s => s.id === `lr ${lr}`) ? g : [...g.slice(-2), { id: `lr ${lr}`, label: `rate ${lr}`, values: t.losses, tone: 'muted', dashed: true }]))
+    if (!t.running && t.done >= 300) setGhosts(g => (g.some(s => s.id === `lr ${lr}`) ? g : [...g.slice(-2), { id: `lr ${lr}`, label: `rate ${lr}`, values: t.losses, tone: 'mute', dashed: true }]))
   }, [t.running, t.done, t.losses, lr])
   const fn = useMemo(() => {
     const snap: Net = { ...t.net, W: t.net.W.map(w => w.slice()), b: t.net.b.map(v => v.slice()) }
@@ -266,8 +265,8 @@ function TryTrain({ playing }: { playing: boolean }) {
           <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={230} version={t.version} label="The network's answer, changing as it trains." />
         </Figure>
         <Figure label="Loss per step">
-          <LineChart series={series} xMax={300} logY yRange={[0.002, 10]} height={230} label="Loss curves for this run and earlier runs." />
-          <Legend series={series} />
+          <LossChart series={series} xMax={300} logY yRange={[0.002, 10]} height={230} label="Loss curves for this run and earlier runs." />
+          <Legend items={series.map(s => ({ label: s.label, tone: s.tone ?? 'accent', dashed: s.dashed }))} />
         </Figure>
       </div>
       <Controls>
@@ -297,7 +296,7 @@ function Schedule() {
   return (
     <div className="ln-scene">
       <Figure label="The learning rate over a real run · 50 000 steps" caption="Start small while the weights are random, rise to the full rate, then shrink it so the last steps settle into the valley.">
-        <LineChart series={[{ id: 'lr', label: 'learning rate', values }]} xMax={101} xLabel="step × 500" yLabel="learning rate × 1000" yRange={[0, 2]} height={220} label="Learning rate rising during warmup and then falling along a cosine curve." />
+        <LossChart series={[{ id: 'lr', label: 'learning rate', values }]} xMax={101} xLabel="step × 500" yLabel="learning rate × 1000" yRange={[0, 2]} height={220} label="Learning rate rising during warmup and then falling along a cosine curve." />
       </Figure>
       <Controls>
         <Slider label="Warmup steps" min={0} max={10000} step={500} value={warm} onChange={setWarm} format={v => v.toLocaleString('en-US').replace(',', ' ')} />

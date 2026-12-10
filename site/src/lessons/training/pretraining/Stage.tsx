@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Spectrogram, TokenRow, useReducedMotion, type Token } from '../../../ui'
-import { Verdicts } from '../../encoders/_shared/charts'
-import { usePlay } from '../../encoders/_shared/play'
+import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead, Verdicts } from '../../../ui'
 import { SR, utterance } from '../../encoders/_shared/sounds'
 import { normalizedLogMel } from '../_shared/augment'
 import { guessFromContext, randomQuantizer, spanMask, stackFrames } from '../_shared/pretrain'
@@ -116,7 +114,7 @@ function Problem() {
 
 function Mask({ data, stepIndex, playing }: { data: ReturnType<typeof useData>; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const seed = reduced ? 3 : 1 + Math.floor(t * 3)
   const mask = useMemo(() => spanMask(data.codes.length, 0.08, 4, seed), [data, seed])
   return (
@@ -198,7 +196,7 @@ function Contrast({ data }: { data: ReturnType<typeof useData> }) {
 
 function FineTune({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const phase = reduced ? 1 : t < 0.5 ? 0 : 1
   return (
     <div className="fx-scene">
@@ -233,7 +231,7 @@ function Case() {
 
 function Recap({ data, stepIndex, playing }: { data: ReturnType<typeof useData>; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const phase = reduced ? 3 : Math.floor(t * 4)
   const mask = useMemo(() => spanMask(data.codes.length, 0.08, 4, 3), [data])
   const guesses = useMemo(() => guessFromContext(data.stacked, mask, data.label), [data, mask])

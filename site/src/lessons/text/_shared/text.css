@@ -207,7 +207,6 @@
 .txt-scene .txt-text,
 .txt-scene .txt-align,
 .txt-scene .txt-big,
-.txt-scene .txt-input,
-.txt-scene .wer-grid {
+.txt-scene .txt-input {
   font-family: var(--font-mono), 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
 }

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
-import { binFrequency, hzToMel, melToHz, range as specRange, type Spectrogram as SpectrogramData } from './audio/dsp'
+import { binFrequency, hzToMel, melToHz, range as specRange, type SpectrogramData } from './audio/dsp'
 import { HEAT_VARS, makeRamp } from './colors'
 import { prepareCanvas, useCssVars, useElementSize } from './hooks'
 

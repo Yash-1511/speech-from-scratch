@@ -1,4 +1,5 @@
-import type { EditOp } from '../_shared/edit'
+import type { EditOp } from './text/edit'
+import './figures.css'
 
 export interface EditGridProps {
   refTokens: string[]
@@ -26,12 +27,12 @@ export function EditGrid({ refTokens, hypTokens, D, filled, active, path, label 
   const onPath = new Map((path ?? []).map(o => [`${o.cell[0]},${o.cell[1]}`, o.op]))
   const sources = active ? [[active[0] - 1, active[1] - 1], [active[0] - 1, active[1]], [active[0], active[1] - 1]] : []
   return (
-    <div className="wer-grid-wrap">
-      <table className="wer-grid" aria-label={label}>
+    <div className="kit-editgrid-wrap">
+      <table className="kit-editgrid" aria-label={label}>
         <thead>
           <tr>
             <th />
-            <th className="wer-empty">∅</th>
+            <th className="kit-editgrid-empty">∅</th>
             {hypTokens.map((h, j) => (
               <th key={j} scope="col" className={active?.[1] === j + 1 ? 'is-on' : ''}>
                 {h === ' ' ? '␣' : h}
@@ -42,7 +43,7 @@ export function EditGrid({ refTokens, hypTokens, D, filled, active, path, label 
         <tbody>
           {D.map((row, i) => (
             <tr key={i}>
-              <th scope="row" className={i === 0 ? 'wer-empty' : active?.[0] === i ? 'is-on' : ''}>
+              <th scope="row" className={i === 0 ? 'kit-editgrid-empty' : active?.[0] === i ? 'is-on' : ''}>
                 {i === 0 ? '∅' : refTokens[i - 1] === ' ' ? '␣' : refTokens[i - 1]}
               </th>
               {row.map((v, j) => {
@@ -54,7 +55,7 @@ export function EditGrid({ refTokens, hypTokens, D, filled, active, path, label 
                 return (
                   <td key={j} className={cls}>
                     {isFilled(i, j) ? v : ''}
-                    {op && op !== 'ok' && <span className="wer-op">{OP_MARK[op]}</span>}
+                    {op && op !== 'ok' && <span className="kit-editgrid-op">{OP_MARK[op]}</span>}
                   </td>
                 )
               })}

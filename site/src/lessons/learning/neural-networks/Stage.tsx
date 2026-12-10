@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider } from '../../../ui'
+import { Controls, Figure, Segmented, Slider, DecisionMap } from '../../../ui'
 import { rings } from '../_shared/data'
-import { DecisionMap } from '../_shared/DecisionMap'
-import { LineChart } from '../_shared/LineChart'
+import { LossChart } from '../_shared/LossChart'
 import { accuracy, countWeights, createNet, forward, loss, predict, trainStep, type Activation, type Net } from '../_shared/mlp'
 import { NetDiagram } from '../_shared/NetDiagram'
 import { useTrainer } from '../_shared/useTrainer'
@@ -203,7 +202,7 @@ function Train({ playing }: { playing: boolean }) {
           <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={250} version={t.version} label="The network's answer over the plane, changing as it trains." />
         </Figure>
       </div>
-      <LineChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} height={130} yRange={[0, 0.8]} label="Loss falling as the network trains." />
+      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} height={130} yRange={[0, 0.8]} label="Loss falling as the network trains." />
       <div className="ln-buttons">
         <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
           {t.done === 0 ? 'Train' : t.done >= 400 ? 'Train again' : t.running ? 'Training…' : 'Keep training'}

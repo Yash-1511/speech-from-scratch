@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle, useReducedMotion } from '../../../ui'
-import { Legend, LineChart, Verdicts, type Series } from '../../encoders/_shared/charts'
-import { usePlay } from '../../encoders/_shared/play'
+import { Controls, Figure, Segmented, Slider, Toggle, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts, type PlotSeries } from '../../../ui'
 import { LANGS, fineTune, makeData, predict, pretrain, type FineTuneOptions, type Model, type Point } from '../_shared/finetune'
 import '../../encoders/_shared/figures.css'
 import './finetune.css'
@@ -57,7 +55,7 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
 
   const reduced = useReducedMotion()
   const animate = scene === 'naive' || scene === 'replay' || scene === 'lowlr' || scene === 'frozen'
-  const t = usePlay({ key: stepIndex, playing: playing && animate, duration: 5000 })
+  const t = usePlayhead({ key: stepIndex, playing: playing && animate, duration: 5000 })
   const shownUpTo = animate && !reduced ? Math.round(t * STEPS) : STEPS
   const before = run.history[0].acc
   const visible = run.history.filter(h => h.step <= shownUpTo)
@@ -121,22 +119,24 @@ function describe(o: FineTuneOptions) {
 }
 
 function AccuracyChart({ history }: { history: { step: number; acc: number[] }[] }) {
-  const series: Series[] = LANGS.map((l, i) => ({
+  const series: PlotSeries[] = LANGS.map((l, i) => ({
     id: l,
-    label: `Language ${l}`,
     points: history.map(h => [h.step, h.acc[i] * 100] as [number, number]),
     tone: TONES[i],
   }))
   return (
-    <LineChart
+    <LinePlot
+      frame
+      width={640}
+      height={220}
       series={series}
       xLabel="fine-tuning steps"
       yLabel="accuracy %"
-      xDomain={[0, STEPS]}
-      yDomain={[0, 100]}
-      xTicks={[0, 100, 200, 300].map(v => ({ at: v, label: String(v) }))}
-      yTicks={[0, 33, 50, 100].map(v => ({ at: v, label: String(v) }))}
-      limit={{ y: 33.3, label: 'chance' }}
+      x={[0, STEPS]}
+      y={[0, 100]}
+      xTicks={[0, 100, 200, 300].map(v => ({ value: v, label: String(v) }))}
+      yTicks={[0, 33, 50, 100].map(v => ({ value: v, label: String(v) }))}
+      hlines={[{ y: 33.3, label: 'chance', tone: 'accent', dash: '8 4', width: 1.4 }]}
       label="Accuracy of each language over fine-tuning steps."
     />
   )

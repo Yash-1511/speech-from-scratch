@@ -1,11 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
-import { AlignView } from '../_shared/AlignView'
-import { align, chars, counts, editTable, pct, words, type Counts } from '../_shared/edit'
+import { Controls, Figure, Segmented, TokenRow, usePlayhead, useReducedMotion, AlignView, align, chars, counts, editTable, pct, words, type ErrorCounts, EditGrid } from '../../../ui'
 import '../_shared/text.css'
-import { EditGrid } from './EditGrid'
 import './wer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -180,7 +177,7 @@ function BacktraceScene({ stepIndex, playing }: { stepIndex: number; playing: bo
   )
 }
 
-function EditScene({ refText, setRef, hyp, setHyp, c }: { refText: string; setRef: (s: string) => void; hyp: string; setHyp: (s: string) => void; c: Counts }) {
+function EditScene({ refText, setRef, hyp, setHyp, c }: { refText: string; setRef: (s: string) => void; hyp: string; setHyp: (s: string) => void; c: ErrorCounts }) {
   const r = words(refText)
   const h = words(hyp)
   const D = editTable(r, h)

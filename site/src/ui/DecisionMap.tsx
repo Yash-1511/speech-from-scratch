@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react'
-import { prepareCanvas, useCssVars, useElementSize } from '../../../ui'
-import { parseColor } from '../../../ui/colors'
+import { parseColor } from './colors'
+import { prepareCanvas, useCssVars, useElementSize } from './hooks'
+import './figures.css'
 
 export interface DecisionMapProps {
   /** The model's answer at a point, 0 to 1. Leave out to draw the points alone. */
@@ -83,7 +84,7 @@ export function DecisionMap({ fn, X, Y, extent = 1.15, focus, boundary = true, v
   }, [fn, X, Y, extent, focus, boundary, version, side, vars])
 
   return (
-    <div ref={wrap} className="ln-map">
+    <div ref={wrap} className="kit-decision-map">
       <canvas ref={canvas} style={{ width: side, height: side }} role="img" aria-label={label} />
     </div>
   )

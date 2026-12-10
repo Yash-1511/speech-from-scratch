@@ -1,0 +1,422 @@
+/* Styles for the kit figures that began in lesson folders: charts, grids, lattices, alignments. Only tokens from tokens.css. */
+
+/* LinePlot */
+.kit-plot {
+  width: 100%;
+  min-width: 0;
+}
+
+.kit-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.kit-plot-fixed,
+.kit-cellgrid,
+.kit-lattice {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+
+.kit-plot-axis {
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+/* Legend */
+.kit-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.82rem;
+  color: var(--ink-soft);
+}
+
+.kit-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.kit-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background: var(--ink-mute);
+}
+
+.kit-swatch.tone-accent { background: var(--accent); }
+.kit-swatch.tone-data { background: var(--data-2); }
+.kit-swatch.tone-ink { background: var(--ink); }
+.kit-swatch.tone-soft { background: var(--ink-soft); }
+.kit-swatch.tone-mute { background: var(--ink-mute); }
+.kit-swatch.tone-rule { background: var(--rule); }
+.kit-swatch.tone-heat { background: var(--heat-2); }
+.kit-swatch.tone-pad { background: var(--bg); border: 1px dashed var(--ink-mute); }
+.kit-swatch.tone-mask { background: var(--ink-mute); }
+.kit-swatch.is-dashed { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); height: 3px; }
+
+/* CellGrid */
+.kit-cell-text {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.kit-cell {
+  stroke: var(--rule-soft);
+  stroke-width: 0.5;
+}
+
+.kit-cell.tone-pad {
+  fill: var(--bg);
+  stroke: var(--ink-mute);
+  stroke-dasharray: 2 2;
+}
+
+.kit-cell.tone-mask { fill: var(--ink-mute); }
+.kit-cell.tone-accent { fill: var(--accent); }
+.kit-cell.tone-data { fill: var(--data-2); }
+
+.kit-cell.tone-empty {
+  fill: transparent;
+  stroke: transparent;
+}
+
+.kit-cell-outline {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+/* StackBar */
+.kit-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.kit-stack-track {
+  position: relative;
+  height: 56px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.kit-stack-part {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border-right: 1px solid var(--bg);
+  transition: left 0.3s ease, width 0.3s ease;
+}
+
+.kit-stack-part span {
+  padding: 0 4px;
+}
+
+.kit-stack-part.tone-accent { background: var(--accent); color: var(--accent-ink); }
+.kit-stack-part.tone-data { background: var(--data-2); color: var(--bg); }
+.kit-stack-part.tone-ink { background: var(--ink-soft); color: var(--bg); }
+.kit-stack-part.tone-mute { background: var(--ink-mute); color: var(--bg); }
+.kit-stack-part.tone-heat { background: var(--heat-2); color: var(--ink); }
+
+.kit-stack-cap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 2px dashed var(--ink);
+  transition: left 0.3s ease;
+}
+
+.kit-stack-cap span {
+  position: absolute;
+  bottom: 2px;
+  right: 4px;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-radius: 2px;
+}
+
+.kit-stack-cap.is-over {
+  border-left-color: var(--accent);
+}
+
+.kit-stack-cap.is-over span {
+  color: var(--accent);
+}
+
+/* Verdicts */
+.kit-verdicts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+}
+
+.kit-verdicts p {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.kit-verdicts .label {
+  display: block;
+}
+
+/* Lattice */
+.kit-lattice-tick,
+.kit-lattice-move {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+
+.kit-lattice-move {
+  font-weight: 600;
+  fill: var(--accent);
+  paint-order: stroke;
+  stroke: var(--bg-raised);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+/* FeatureColumns */
+.kit-features {
+  display: block;
+  flex-shrink: 0;
+}
+
+/* DecisionMap */
+.kit-decision-map {
+  display: flex;
+  justify-content: center;
+}
+
+.kit-decision-map canvas {
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+
+/* AlignView, DiffText */
+.kit-align {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-align li {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 44px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  text-align: center;
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.kit-align li span {
+  padding: 3px 6px;
+  white-space: pre;
+}
+
+.kit-align .ref {
+  background: var(--bg-raised);
+}
+
+.kit-align .op {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--ink-soft);
+  border-top: 1px solid var(--rule-soft);
+}
+
+.kit-align li.op-sub,
+.kit-align li.op-del,
+.kit-align li.op-ins {
+  border-color: var(--accent);
+}
+
+.kit-align li.op-sub .op,
+.kit-align li.op-del .op,
+.kit-align li.op-ins .op {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.kit-align li.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.kit-align .empty {
+  color: var(--ink-mute);
+}
+
+.kit-diff-text {
+  font-family: var(--font-mono);
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+
+.kit-diff-text .is-diff {
+  background: var(--accent-tint);
+  border-radius: 3px;
+}
+
+/* EditGrid */
+.kit-editgrid-wrap {
+  overflow-x: auto;
+}
+
+.kit-editgrid {
+  border-collapse: separate;
+  border-spacing: 3px;
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.kit-editgrid th {
+  padding: 2px 6px;
+  font-weight: 500;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+
+.kit-editgrid thead th {
+  text-align: center;
+}
+
+.kit-editgrid tbody th {
+  text-align: right;
+}
+
+.kit-editgrid th.is-on {
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.kit-editgrid .kit-editgrid-empty {
+  color: var(--ink-mute);
+}
+
+.kit-editgrid td {
+  position: relative;
+  min-width: 34px;
+  height: 32px;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+  transition: background var(--motion-feedback, 120ms);
+}
+
+.kit-editgrid td.is-source {
+  background: var(--accent-tint);
+}
+
+.kit-editgrid td.is-active {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  font-weight: 700;
+}
+
+.kit-editgrid td.is-path {
+  color: var(--accent-ink);
+  background: var(--accent);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+.kit-editgrid-op {
+  position: absolute;
+  top: 1px;
+  right: 3px;
+  font-size: 0.6rem;
+  line-height: 1;
+}
+
+/* PipelineRecap */
+.kit-recap {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kit-recap-stations {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-recap-stations li {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.kit-recap-stations li.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.kit-recap-stations .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .kit-recap-stations {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* The mono font has no Devanagari. Name good fallbacks so Hindi does not fall to a random system font. */
+.kit-align,
+.kit-diff-text,
+.kit-editgrid {
+  font-family: var(--font-mono), 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
+}

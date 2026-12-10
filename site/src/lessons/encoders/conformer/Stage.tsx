@@ -1,11 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Matrix, Segmented, Slider, formatNumber, useReducedMotion } from '../../../ui'
+import { Controls, Figure, FrameStrip, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, type PipelineStation, StackBar, Verdicts } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
-import { BlockFlow, type Station } from '../_shared/BlockFlow'
-import { StackBar, Verdicts } from '../_shared/charts'
 import {
   MODEL_SIZES,
   blockTotal,
@@ -20,7 +18,6 @@ import {
   transformerEncoderParams,
   type SizeName,
 } from '../_shared/params'
-import { usePlay } from '../_shared/play'
 import '../_shared/figures.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -45,7 +42,7 @@ const SKIPS: [number, number][] = [
   [3, 4],
 ]
 
-const CONV_STATIONS: Station[] = [
+const CONV_STATIONS: PipelineStation[] = [
   { id: 'n', label: 'Norm', sub: 'layer norm' },
   { id: 'pw1', label: 'Point', sub: 'd → 2d' },
   { id: 'glu', label: 'GLU', sub: '2d → d' },
@@ -146,7 +143,7 @@ function ConvWindow({ stepIndex, playing }: { stepIndex: number; playing: boolea
   const { labels } = useFrames()
   const [kernel, setKernel] = useState(31)
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 7000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 7000, loop: true })
   const centre = reduced ? 14 : Math.min(N - 1, Math.floor(t * N))
   const half = (kernel - 1) / 2
   return (
@@ -170,14 +167,14 @@ function ConvWindow({ stepIndex, playing }: { stepIndex: number; playing: boolea
 
 function ConvModule({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 9000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 9000, loop: true })
   const p = reduced ? CONV_STATIONS.length - 1 : t * (CONV_STATIONS.length - 1)
   const active = reduced ? -1 : Math.round(p)
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
       <Figure label="Inside the convolution module" caption="Only the depthwise step looks across time. The rest work inside each frame.">
-        <BlockFlow stations={CONV_STATIONS.map((s, i) => ({ ...s, tone: i === 3 ? 'accent' : 'paper' }))} active={active} packet={p} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv." />
+        <IsoPipeline stations={CONV_STATIONS.map((s, i) => ({ ...s, tone: i === 3 ? 'accent' : 'paper' }))} active={active} packet={p} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv." />
       </Figure>
       <ol className="fx-steps">
         {CONV_STATIONS.map((s, i) => (
@@ -193,13 +190,13 @@ function ConvModule({ stepIndex, playing }: { stepIndex: number; playing: boolea
 
 function Macaron({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 9000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 9000, loop: true })
   const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
   const active = Math.round(p)
   return (
     <div className="fx-scene">
       <Figure label="One Conformer block · the macaron sandwich" caption="Two half-size feed-forward steps are the bread. Attention and convolution are the filling.">
-        <BlockFlow stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm." />
+        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm." />
       </Figure>
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
@@ -301,13 +298,13 @@ const RECAP = [
 
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
   const active = reduced ? -1 : Math.min(RECAP.length - 1, Math.max(0, Math.round(p) - 1))
   return (
     <div className="fx-scene">
       <Figure label="The Conformer block" caption="Global context from attention, local detail from convolution, wrapped in two half feed-forward steps.">
-        <BlockFlow stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Conformer block from input to output." />
+        <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Conformer block from input to output." />
       </Figure>
       <ol className="fx-steps">
         {RECAP.map((r, i) => (

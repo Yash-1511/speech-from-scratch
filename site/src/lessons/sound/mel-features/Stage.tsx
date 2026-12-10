@@ -25,10 +25,11 @@ import {
   usePlayhead,
   useReducedMotion,
   vowel,
+  LinePlot,
+  curve,
+  PipelineRecap,
 } from '../../../ui'
-import type { Spectrogram as SpecData } from '../../../ui/audio/dsp'
-import { LinePlot, curve } from '../_shared/LinePlot'
-import { PipelineRecap } from '../_shared/PipelineRecap'
+import type { SpectrogramData as SpecData } from '../../../ui'
 import { SR, hiss, madeUpWord } from '../_shared/audio'
 import '../_shared/sound.css'
 

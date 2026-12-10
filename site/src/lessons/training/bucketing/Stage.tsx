@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, formatNumber, useReducedMotion } from '../../../ui'
-import { CellGrid, Legend, Verdicts, type Cell } from '../../encoders/_shared/charts'
-import { usePlay } from '../../encoders/_shared/play'
+import { Controls, Figure, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, CellGrid, Legend, Verdicts, type Cell } from '../../../ui'
 import { clipPool, makeBatches, paddedSeconds, paddingFraction, type Strategy } from '../_shared/batching'
 import '../../encoders/_shared/figures.css'
 import './bucketing.css'
@@ -116,7 +114,7 @@ function Problem({ durations, batch }: { durations: number[]; batch: number[] })
 
 function Waste({ durations, batches, real, stepIndex, playing }: { durations: number[]; batches: number[][]; real: number; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000 })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000 })
   const shown = reduced ? batches.length : Math.max(1, Math.ceil(t * batches.length))
   const padded = paddedSeconds(batches.slice(0, shown), durations)
   const realShown = batches.slice(0, shown).flat().reduce((s, i) => s + durations[i], 0)
@@ -198,7 +196,7 @@ function Case({ durations }: { durations: number[] }) {
 
 function Recap({ durations, stepIndex, playing }: { durations: number[]; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const s = STRATEGIES[reduced ? 2 : Math.min(2, Math.floor(t * 3))]
   const batches = makeBatches(durations, s.value, { size: SIZE })
   return (

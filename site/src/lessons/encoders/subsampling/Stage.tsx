@@ -1,12 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Segmented, Slider, Spectrogram, TokenRow, formatNumber, logMel, useReducedMotion } from '../../../ui'
-import { CellGrid, Verdicts } from '../_shared/charts'
+import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Segmented, Slider, Spectrogram, TokenRow, formatNumber, logMel, useReducedMotion, usePlayhead, CellGrid, Verdicts } from '../../../ui'
 import { crop, normalized, strideConv, subsampledLength, toCells } from '../_shared/grids'
 import { subsamplingParams } from '../_shared/params'
 import { SR, utterance } from '../_shared/sounds'
-import { usePlay } from '../_shared/play'
 import '../_shared/figures.css'
 import './subsampling.css'
 
@@ -104,7 +102,7 @@ function Kernel({ grid, stride, stepIndex, playing }: { grid: number[][]; stride
     }))
   }, [patch, stride])
   const total = outT * outF
-  const t = usePlay({ key: stepIndex, playing, duration: stride === 2 ? 9000 : 12000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: stride === 2 ? 9000 : 12000, loop: true })
   const k = reduced ? total - 1 : Math.min(total - 1, Math.floor(t * total))
   // Walk along time first, one feature row at a time, from the top row down.
   const ot = k % outT
@@ -141,7 +139,7 @@ function Stack({ grid, factor, stepIndex, playing }: { grid: number[][]; factor:
     for (let i = 0; i < 3; i++) out.push(strideConv(out[out.length - 1]))
     return out
   }, [input])
-  const t = usePlay({ key: stepIndex, playing, duration: 6000 })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000 })
   const shown = playing && !reduced ? Math.min(3, Math.floor(t * 4)) : Math.log2(factor)
   return (
     <div className="fx-row fx-row-4">
@@ -200,7 +198,7 @@ const SHAPES = [
 
 function Shapes({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const active = reduced ? -1 : Math.floor(t * SHAPES.length)
   const GAP = 3.6
   const params = subsamplingParams(144, 4)
@@ -299,7 +297,7 @@ const STATIONS = [
 
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 5000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 5000, loop: true })
   const active = reduced ? -1 : Math.floor(t * STATIONS.length)
   const GAP = 3.2
   const SIZE = 2.4

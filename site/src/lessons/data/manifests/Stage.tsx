@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, Slider, Spectrogram, TokenRow, Waveform, logMel } from '../../../ui'
+import { Controls, Figure, PlayButton, Slider, Spectrogram, TokenRow, Waveform, logMel, normalizeText } from '../../../ui'
 import { Scene, fmt } from '../_shared/charts'
 import { SR, babble } from '../_shared/sounds'
-import { charVocab, encode, normalizeText } from '../_shared/text'
+import { charVocab, encode } from '../_shared/text'
 import './manifests.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */

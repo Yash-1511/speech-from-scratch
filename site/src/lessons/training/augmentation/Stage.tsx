@@ -1,9 +1,7 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioSource, Controls, Figure, PlayButton, Slider, Spectrogram, Toggle, useReducedMotion } from '../../../ui'
-import { Verdicts } from '../../encoders/_shared/charts'
-import { usePlay } from '../../encoders/_shared/play'
+import { AudioSource, Controls, Figure, PlayButton, Slider, Spectrogram, Toggle, useReducedMotion, usePlayhead, Verdicts } from '../../../ui'
 import { SR, utterance } from '../../encoders/_shared/sounds'
 import { SFS_DEFAULTS, addNoise, applyMasks, drawMasks, maskedShare, normalizedLogMel, speedPerturb, type SpecAugmentConfig } from '../_shared/augment'
 import '../../encoders/_shared/figures.css'
@@ -78,7 +76,7 @@ function Problem({ feats, clean }: { feats: ReturnType<typeof normalizedLogMel>;
 
 function OneKind({ feats, kind, stepIndex, playing, onShare }: { feats: ReturnType<typeof normalizedLogMel>; kind: 'freq' | 'time'; stepIndex: number; playing: boolean; onShare: (s: number) => void }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 6000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const seed = reduced ? 4 : 1 + Math.floor(t * 4)
   const cfg = kind === 'freq' ? { ...SFS_DEFAULTS, timeMasks: 0 } : { ...SFS_DEFAULTS, freqMasks: 0 }
   const masks = useMemo(() => drawMasks(feats.nFrames, feats.nBins, cfg, seed), [feats, seed, kind])
@@ -197,7 +195,7 @@ function Yours({ cfg, onShare }: { cfg: SpecAugmentConfig; onShare: (s: number) 
 
 function Recap({ feats, clean, stepIndex, playing }: { feats: ReturnType<typeof normalizedLogMel>; clean: Float32Array; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlay({ key: stepIndex, playing, duration: 8000, loop: true })
+  const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const stage = reduced ? 3 : Math.floor(t * 4)
   const wave = useMemo(() => addNoise(speedPerturb(clean, 1.1), 10, 5), [clean])
   const versions = useMemo(() => {

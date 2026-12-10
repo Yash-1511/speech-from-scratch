@@ -1,5 +1,5 @@
 import { seededRandom } from '../../../ui'
-import type { Spectrogram } from '../../../ui/audio/dsp'
+import type { SpectrogramData } from '../../../ui'
 
 /** A normal random number from a seeded uniform one (Box-Muller). */
 function gaussian(rand: () => number) {
@@ -50,7 +50,7 @@ export function spanMask(n: number, prob: number, span: number, seed: number) {
  * A real encoder learns far better guesses, but the trend is the same:
  * the wider the gap, the harder the guess.
  */
-export function guessFromContext(spec: Pick<Spectrogram, 'data' | 'nFrames'>, mask: boolean[], label: (f: ArrayLike<number>) => number) {
+export function guessFromContext(spec: Pick<SpectrogramData, 'data' | 'nFrames'>, mask: boolean[], label: (f: ArrayLike<number>) => number) {
   const n = spec.nFrames
   return mask.map((hidden, t) => {
     if (!hidden) return null
@@ -69,7 +69,7 @@ export function guessFromContext(spec: Pick<Spectrogram, 'data' | 'nFrames'>, ma
 }
 
 /** Stack every `k` neighbouring frames into one longer frame, 100 → 25 frames a second for k = 4. */
-export function stackFrames(spec: Spectrogram, k = 4) {
+export function stackFrames(spec: SpectrogramData, k = 4) {
   const data: Float32Array[] = []
   for (let t = 0; t + k <= spec.nFrames; t += k) {
     const out = new Float32Array(spec.nBins * k)

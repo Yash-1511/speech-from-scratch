@@ -1,5 +1,5 @@
 import { logMel, seededRandom } from '../../../ui'
-import type { Spectrogram } from '../../../ui/audio/dsp'
+import type { SpectrogramData } from '../../../ui'
 
 /** The same fields and defaults as sfs.data.SpecAugmentConfig. */
 export interface SpecAugmentConfig {
@@ -36,7 +36,7 @@ export function drawMasks(nFrames: number, nMels: number, cfg: SpecAugmentConfig
 }
 
 /** Normalise each mel band to mean 0 and spread 1, as sfs does before SpecAugment, so a mask of 0 means "average". */
-export function normalizedLogMel(samples: Float32Array, sampleRate: number): Spectrogram {
+export function normalizedLogMel(samples: Float32Array, sampleRate: number): SpectrogramData {
   const mel = logMel(samples, sampleRate)
   const n = mel.nFrames
   const data = mel.data.map(col => Float32Array.from(col))
@@ -53,7 +53,7 @@ export function normalizedLogMel(samples: Float32Array, sampleRate: number): Spe
 }
 
 /** A copy of the features with the masked bands and spans set to 0. */
-export function applyMasks(spec: Spectrogram, masks: Masks): Spectrogram {
+export function applyMasks(spec: SpectrogramData, masks: Masks): SpectrogramData {
   const data = spec.data.map(col => Float32Array.from(col))
   for (const [f0, w] of masks.freq) for (let t = 0; t < spec.nFrames; t++) data[t].fill(0, f0, f0 + w)
   for (const [t0, w] of masks.time) for (let t = t0; t < Math.min(spec.nFrames, t0 + w); t++) data[t].fill(0)

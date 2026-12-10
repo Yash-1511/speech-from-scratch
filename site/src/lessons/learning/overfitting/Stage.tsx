@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle } from '../../../ui'
+import { Controls, Figure, Segmented, Slider, Toggle, Legend } from '../../../ui'
 import { noisyCurve, truth, type Points } from '../_shared/data'
-import { Legend, LineChart } from '../_shared/LineChart'
+import { LossChart } from '../_shared/LossChart'
 import { adamState, cloneNet, countWeights, createNet, loss, predict, trainStep, type Net } from '../_shared/mlp'
 import { useTrainer } from '../_shared/useTrainer'
 import '../_shared/learning.css'
@@ -118,8 +118,8 @@ function Live({ playing, fixed = false }: { playing: boolean; fixed?: boolean })
           <CurveFit net={snap} train={data} showVal label="The model's curve with training points filled and validation points hollow." />
         </Figure>
         <Figure label={`Step ${t.done} of ${STEPS}`}>
-          <LineChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} height={240} label="Training loss and validation loss over the steps." />
-          <Legend series={series} />
+          <LossChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} height={240} label="Training loss and validation loss over the steps." />
+          <Legend items={series.map(s => ({ label: s.label, tone: s.tone }))} />
         </Figure>
       </div>
       <Controls>
@@ -148,7 +148,7 @@ function EarlyStop() {
   return (
     <div className="ln-scene">
       <Figure label={`Validation loss is lowest at step ${run.best.step + 1}`}>
-        <LineChart
+        <LossChart
           series={[
             { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
             { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
@@ -193,7 +193,7 @@ function Fixes() {
           <CurveFit net={run.net} train={run.data} showVal label="The model's curve with or without weight decay." />
         </Figure>
         <Figure label="Loss per step">
-          <LineChart
+          <LossChart
             series={[
               { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
               { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
@@ -252,7 +252,7 @@ function Recap() {
   return (
     <div className="ln-scene">
       <Figure label="The picture to remember" caption="Training loss always goes down. Validation loss tells you when learning has turned into memorising.">
-        <LineChart
+        <LossChart
           series={[
             { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
             { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
@@ -265,9 +265,9 @@ function Recap() {
           label="Training loss falls to almost zero while validation loss rises after an early minimum."
         />
         <Legend
-          series={[
-            { id: 'train', label: 'training loss', tone: 'accent' },
-            { id: 'val', label: 'validation loss', tone: 'data' },
+          items={[
+            { label: 'training loss', tone: 'accent' },
+            { label: 'validation loss', tone: 'data' },
           ]}
         />
       </Figure>

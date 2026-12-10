@@ -1,6 +1,7 @@
 import { useId, useMemo } from 'react'
-import { useCssVars } from '../../../ui'
-import { HEAT_VARS, makeRamp, rampCss } from '../../../ui/colors'
+import { HEAT_VARS, makeRamp, rampCss } from './colors'
+import { useCssVars } from './hooks'
+import './figures.css'
 
 export interface GridPoint {
   t: number
@@ -27,12 +28,14 @@ export interface LatticeProps {
 }
 
 const BOTTOM = 34
-const TOP = 12
+const TOP = 16
 
 /**
  * The transducer grid: frames run left to right, tokens written so far run
  * bottom to top. Decoding starts at the bottom left and must finish past the
- * top right, having written every token and read every frame.
+ * top right, having written every token and read every frame. Each token is
+ * written beside the move that emits it: to the right of a straight move up,
+ * above a move that also skips frames. "end" sits above the box past the last frame.
  */
 export function Lattice({ T, tokens, values, path = [], options = [], current, labelMoves = true, cell = 34, label }: LatticeProps) {
   const id = useId().replace(/:/g, '')
@@ -48,7 +51,7 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
   const cy = (u: number) => TOP + (U - u) * cell + cell / 2
 
   return (
-    <svg className="al-lattice" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width }} role="img" aria-label={label}>
+    <svg className="kit-lattice" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width }} role="img" aria-label={label}>
       <defs>
         <marker id={`up-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />
@@ -75,19 +78,19 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
         }),
       )}
       <rect x={LEFT + T * cell + 2} y={TOP + 2} width={cell - 4} height={cell - 4} rx={3} fill="none" stroke="var(--ink-soft)" strokeDasharray="3 3" />
-      <text x={cx(T)} y={cy(U) + 4} textAnchor="middle" className="al-tick">
+      <text x={cx(T)} y={TOP - 3} textAnchor="middle" className="kit-lattice-tick">
         end
       </text>
       {Array.from({ length: T }, (_, t) => (
-        <text key={t} x={cx(t)} y={height - BOTTOM + 16} textAnchor="middle" className="al-tick">
+        <text key={t} x={cx(t)} y={height - BOTTOM + 16} textAnchor="middle" className="kit-lattice-tick">
           {t + 1}
         </text>
       ))}
-      <text x={LEFT + (T * cell) / 2} y={height - 4} textAnchor="middle" className="al-tick">
+      <text x={LEFT + (T * cell) / 2} y={height - 4} textAnchor="middle" className="kit-lattice-tick">
         audio frame →
       </text>
       {rowLabels.map((l, u) => (
-        <text key={u} x={LEFT - 8} y={cy(u) + 4} textAnchor="end" className="al-tick">
+        <text key={u} x={LEFT - 8} y={cy(u) + 4} textAnchor="end" className="kit-lattice-tick">
           {l}
         </text>
       ))}
@@ -115,7 +118,12 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
               markerEnd={`url(#${emit ? 'up' : 'right'}-${id})`}
             />
             {emit && labelMoves && (
-              <text x={(x1 + x2) / 2 + 8} y={(y1 + y2) / 2 + 4} className="al-tick al-tick-strong">
+              <text
+                x={(x1 + x2) / 2 + (x2 === x1 ? 8 : ((y2 - y1) / len) * 11)}
+                y={(y1 + y2) / 2 + 4 - (x2 === x1 ? 0 : ((x2 - x1) / len) * 11)}
+                textAnchor={x2 === x1 ? 'start' : 'middle'}
+                className="kit-lattice-move"
+              >
                 {tokens[b.u - 1]}
               </text>
             )}
