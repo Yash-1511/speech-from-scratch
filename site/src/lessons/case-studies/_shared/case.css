@@ -1,0 +1,124 @@
+/* Shared by the case-study lessons (m08). */
+.cs-stack {
+  display: flex;
+  height: 30px;
+  overflow: hidden;
+  border-radius: var(--radius);
+  border: 1px solid var(--rule-soft);
+}
+
+.cs-stack-part {
+  height: 100%;
+  transition: width 0.35s ease;
+}
+
+.cs-stack-part + .cs-stack-part {
+  border-left: 2px solid var(--bg);
+}
+
+.cs-stack-part.tone-ink,
+.cs-swatch.tone-ink {
+  background: var(--ink-soft);
+}
+
+.cs-stack-part.tone-accent,
+.cs-swatch.tone-accent {
+  background: var(--accent);
+}
+
+.cs-stack-part.tone-data,
+.cs-swatch.tone-data {
+  background: var(--data-2);
+}
+
+.cs-stack-part.tone-mute,
+.cs-swatch.tone-mute {
+  background: var(--rule-soft);
+}
+
+.cs-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.84rem;
+}
+
+.cs-legend li {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.cs-legend li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.cs-swatch {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  margin-top: 3px;
+  border-radius: 2px;
+}
+
+.cs-timeline {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: none;
+}
+
+.cs-timeline li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-top: 3px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.cs-timeline li.is-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.cs-timeline button {
+  all: unset;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  cursor: pointer;
+}
+
+.cs-timeline p {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.cs-prompt {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.cs-grid td button {
+  all: unset;
+  cursor: pointer;
+}
+
+.cs-grid td.cs-on {
+  background: var(--accent-tint-strong);
+}

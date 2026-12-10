@@ -1,0 +1,162 @@
+.fl-plot {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.fl-axis {
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+.fl-tick {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  fill: var(--ink-mute);
+}
+
+.fl-strong {
+  fill: var(--data-2);
+}
+
+.fl-band {
+  fill: var(--data-2-tint);
+}
+
+.fl-limit {
+  stroke: var(--data-2);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+
+.fl-dot {
+  fill: var(--data-2);
+  opacity: 0.85;
+}
+
+.fl-dot.is-out {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 1.4;
+}
+
+.fl-dot.is-option {
+  fill: var(--ink-mute);
+}
+
+.fl-current {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  transition: cx 0.3s ease, cy 0.3s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fl-current {
+    transition: none;
+  }
+}
+
+.fl-bad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fl-bad > .label {
+  margin: 0;
+  text-transform: none;
+  letter-spacing: 0;
+  font-family: var(--font-sans);
+  font-size: 0.84rem;
+  color: var(--ink);
+}
+
+.fl-one {
+  grid-template-columns: 1fr;
+}
+
+.fl-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.fl-input textarea {
+  width: 100%;
+  padding: 8px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+  resize: vertical;
+}
+
+.fl-checks {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fl-checks li {
+  display: grid;
+  grid-template-columns: 4.5em 1fr;
+  gap: 10px;
+  align-items: start;
+  font-size: 0.88rem;
+}
+
+.fl-checks li span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.fl-final {
+  margin: 0;
+  padding: 8px 12px;
+  font-weight: 600;
+  border-radius: var(--radius);
+  border: 1px solid var(--data-2);
+  background: var(--data-2-tint);
+}
+
+.fl-final.is-drop {
+  border: 1px dashed var(--accent);
+  background: var(--accent-tint);
+}
+
+.fl-charset {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.fl-charset li {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 10px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.fl-charset li p {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.fl-badch {
+  color: var(--accent);
+  background: var(--accent-tint-strong);
+  border-radius: 2px;
+}

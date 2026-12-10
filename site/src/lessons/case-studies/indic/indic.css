@@ -1,0 +1,47 @@
+.ic-scripts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ic-scripts li {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 10px;
+  font-size: 0.84rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.ic-scripts li > span:last-child {
+  display: flex;
+  flex-direction: column;
+}
+
+.ic-ka {
+  width: 1.6em;
+  font-size: 1.5rem;
+  line-height: 1;
+  text-align: center;
+  color: var(--accent);
+}
+
+.ic-input {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.ic-input input {
+  padding: 8px 10px;
+  font-size: 1rem;
+  color: var(--ink);
+  background: var(--bg);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius);
+}

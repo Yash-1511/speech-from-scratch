@@ -1,0 +1,484 @@
+/* Styles shared by the data (m06) and case-study (m08) lessons. */
+.dm-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.dm-source {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+}
+
+/* Horizontal bars */
+.dm-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-bar-row {
+  display: grid;
+  grid-template-columns: var(--dm-label-w, 150px) minmax(0, 1fr) minmax(92px, max-content);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+button.dm-bar-row {
+  cursor: pointer;
+}
+
+button.dm-bar-row:hover {
+  background: var(--bg-surface);
+}
+
+.dm-bars li.is-selected .dm-bar-row {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.dm-bar-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.dm-bar-note {
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+}
+
+.dm-bar-track {
+  position: relative;
+  height: 16px;
+  background: var(--paper-rule);
+  border-radius: 2px;
+}
+
+.dm-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  transition: width 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-bar-fill {
+    transition: none;
+  }
+}
+
+.dm-bar-fill.tone-ink {
+  background: var(--ink-soft);
+}
+
+.dm-bar-fill.tone-accent {
+  background: var(--accent);
+}
+
+.dm-bar-fill.tone-data {
+  background: var(--data-2);
+}
+
+.dm-bar-fill.tone-mute {
+  background: var(--rule-soft);
+}
+
+.dm-bar-fill.tone-error {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px);
+  border: 1px solid var(--accent);
+}
+
+.dm-bar-value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+/* Big numbers */
+.dm-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.dm-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.dm-stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.dm-stat.tone-accent .dm-stat-value {
+  color: var(--accent);
+}
+
+.dm-stat.tone-data .dm-stat-value {
+  color: var(--data-2);
+}
+
+.dm-stat-label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+/* Chips */
+.dm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-chip {
+  padding: 2px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  border: 1px solid var(--rule-soft);
+  border-radius: 999px;
+  background: var(--bg);
+}
+
+.dm-chip.tone-accent {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.dm-chip.tone-data {
+  color: var(--data-2);
+  border-color: var(--data-2);
+  background: var(--data-2-tint);
+}
+
+.dm-chip.tone-mute {
+  color: var(--ink-mute);
+  border-style: dashed;
+}
+
+.dm-chip.tone-error {
+  color: var(--accent);
+  border-color: var(--accent);
+  border-style: dashed;
+  text-decoration: line-through;
+}
+
+/* Cards in a grid */
+.dm-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.dm-card.is-active {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.dm-card.is-bad {
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+.dm-card.is-good {
+  border-color: var(--data-2);
+}
+
+.dm-card p {
+  margin: 0;
+}
+
+.dm-card .label {
+  display: block;
+}
+
+.dm-card-text {
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  word-break: break-word;
+}
+
+/* Tables */
+.dm-table-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.dm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.dm-table th,
+.dm-table td {
+  padding: 6px 9px;
+  text-align: left;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.dm-table thead th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: var(--bg-surface);
+  white-space: nowrap;
+}
+
+.dm-table td.num {
+  font-family: var(--font-mono);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.dm-table tr.is-active td {
+  background: var(--accent-tint);
+}
+
+.dm-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+
+/* Yes / no marks */
+.dm-mark {
+  display: inline-block;
+  min-width: 3.2em;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  text-align: center;
+  border-radius: 3px;
+  border: 1px solid var(--rule-soft);
+}
+
+.dm-mark.is-yes {
+  color: var(--data-2);
+  border-color: var(--data-2);
+  background: var(--data-2-tint);
+}
+
+.dm-mark.is-no {
+  color: var(--accent);
+  border-color: var(--accent);
+  border-style: dashed;
+}
+
+.dm-mark.is-check {
+  color: var(--ink-soft);
+  border-style: dashed;
+}
+
+/* Two columns side by side, one column on phones */
+.dm-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .dm-split {
+    grid-template-columns: 1fr;
+  }
+
+  .dm-bar-row {
+    grid-template-columns: minmax(90px, 34%) minmax(0, 1fr) 74px;
+    gap: 6px;
+  }
+}
+
+/* A monospace listing with line numbers, for manifests and transcripts */
+.dm-listing {
+  margin: 0;
+  padding: 8px 0;
+  max-height: 260px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  line-height: 1.6;
+  background: var(--code-bg);
+  border-radius: var(--radius);
+  list-style: none;
+  counter-reset: line;
+}
+
+.dm-listing li {
+  display: grid;
+  grid-template-columns: 2.6em minmax(0, 1fr);
+  padding: 0 10px 0 0;
+  white-space: pre-wrap;
+  word-break: break-all;
+}
+
+.dm-listing li::before {
+  counter-increment: line;
+  content: counter(line);
+  padding-right: 0.8em;
+  text-align: right;
+  color: var(--ink-mute);
+}
+
+.dm-listing li.is-active {
+  background: var(--accent-tint-strong);
+}
+
+.dm-listing li.is-dropped {
+  color: var(--ink-mute);
+  text-decoration: line-through;
+}
+
+.dm-listing li.is-new {
+  animation: dm-flash 0.6s ease-out;
+}
+
+@keyframes dm-flash {
+  from {
+    background: var(--accent-tint-strong);
+  }
+  to {
+    background: transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dm-listing li.is-new {
+    animation: none;
+  }
+}
+
+.dm-k {
+  color: var(--code-keyword);
+}
+
+.dm-s {
+  color: var(--code-string);
+}
+
+.dm-n {
+  color: var(--code-number);
+}
+
+/* Verdict boxes under a try step */
+.dm-verdict {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.dm-verdict p {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.dm-verdict .label {
+  display: block;
+}
+
+/* Station list under an iso machine */
+.dm-stations {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dm-stations li {
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.dm-stations li.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.dm-stations button {
+  all: unset;
+  display: block;
+  cursor: pointer;
+}
+
+.dm-stations .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+/* Word diff of a pseudo-label against the truth */
+.dm-diff {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.7;
+  word-break: break-word;
+}
+
+.dm-diff .is-sub,
+.dm-diff .is-ins {
+  color: var(--accent);
+  text-decoration: underline wavy;
+  text-underline-offset: 3px;
+}
+
+.dm-diff .is-del {
+  color: var(--ink-mute);
+  text-decoration: line-through;
+}
