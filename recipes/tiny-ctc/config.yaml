@@ -1,0 +1,54 @@
+# sfs-tiny: a ~5M-parameter Conformer-CTC trained from scratch on LibriSpeech train-clean-100.
+# Every field not listed here takes its default from sfs.train.DEFAULTS.
+# Override anything on the command line: sfs-train --config this.yaml optim.max_steps=200
+
+run_dir: runs/tiny-ctc
+seed: 0
+device: auto          # cuda > mps > cpu
+precision: auto       # bf16 on recent NVIDIA GPUs, fp32 on MPS/CPU
+resume: auto          # pick up runs/tiny-ctc/checkpoints/last.pt if it exists
+log_every: 50
+eval_every: 2000
+save_every: 1000
+
+data:
+  train_manifest: data/processed/librispeech/train-clean-100.jsonl
+  val_manifest: data/processed/librispeech/dev-clean.jsonl
+  max_duration: 17.0          # LibriSpeech train-clean-100 utterances are at most ~16.7 s
+  min_duration: 0.5
+  batch_seconds: 800          # seconds of audio per batch, per GPU; lower it if you run out of memory
+  num_workers: 8
+  val_max_utterances: 1000
+
+features:
+  sample_rate: 16000
+  n_mels: 80
+  n_fft: 512
+  win_length: 400             # 25 ms
+  hop_length: 160             # 10 ms
+  preemph: 0.97
+  normalize: per_feature
+
+tokenizer:
+  type: char                  # built from the training transcripts: a-z, space, apostrophe
+
+model:
+  encoder: conformer
+  size: tiny                  # d_model 144, 8 layers, 4 heads, 4x subsampling (sfs/models/configs.py)
+
+augment:
+  speed_factors: [0.9, 1.0, 1.1]
+  spec_augment:
+    freq_masks: 2
+    freq_width: 27
+    time_masks: 10
+    time_width: 0.05
+
+optim:
+  lr: 0.002
+  weight_decay: 0.001
+  betas: [0.9, 0.98]
+  warmup_steps: 2000
+  max_steps: 40000            # about 90 epochs of train-clean-100 at 800 s per batch
+  min_lr_ratio: 0.01
+  grad_clip: 1.0
