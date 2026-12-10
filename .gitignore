@@ -1,0 +1,17 @@
+node_modules/
+dist/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+/data/raw/
+/data/processed/
+/runs/
+/checkpoints/
+*.nemo
+*.ckpt
+*.pt
+.env
+wandb/

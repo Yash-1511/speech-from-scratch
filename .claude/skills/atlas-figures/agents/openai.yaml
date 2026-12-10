@@ -1,0 +1,6 @@
+interface:
+  display_name: "Atlas Figures"
+  short_description: "Build in your chosen treatment or explore eight options."
+  default_prompt: "Use $atlas-figures for my figure. Follow my selected treatment; otherwise show the available options and help me choose before building."
+policy:
+  allow_implicit_invocation: true
