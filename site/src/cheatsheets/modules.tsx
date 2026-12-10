@@ -571,7 +571,7 @@ export const moduleSheets: Sheet[] = [
       },
       {
         title: 'What a run costs',
-        body: <>An RTX 4090 is $0.34 an hour on RunPod Community Cloud, an A100 80GB SXM $1.39. Plan on two or three times the estimate for a first attempt.</>,
+        body: <>An RTX 4090 is $0.34 an hour on RunPod Community Cloud, an A100 80GB SXM $1.39. Throughput is assumed until you measure it, so treat any estimate as a range.</>,
         rule: 'cost = GPUs × $/h × hours',
         see: see('build/runpod', 4, 'What will it cost?'),
       },

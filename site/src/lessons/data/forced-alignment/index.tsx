@@ -89,7 +89,8 @@ symbols, logp = viterbi_alignment(log_probs, target)
 
 runs = alignment_segments(symbols)    # (token, start, end) per letter
 # the k-th run is the k-th letter of the transcript
-start_s = runs[0][1] * 0.02           # 20 ms frames`,
+frame_s = duration_s / len(symbols)  # 20 ms in this toy, 40 ms for sfs-tiny
+start_s = runs[0][1] * frame_s`,
         highlight: [3],
       },
     },
@@ -133,7 +134,7 @@ start_s = runs[0][1] * 0.02           # 20 ms frames`,
         <>
           <p>Real transcripts skip words, or add words nobody said. Forced alignment still returns a path, because it must.</p>
           <p>
-            But the path then runs through frames the model finds unlikely. Measure each piece's <b>fit</b>, the average probability along its path. Pick a transcript and set the threshold.
+            But the path then runs through frames the model finds unlikely. Measure each piece's <b>fit</b>, the typical probability along its path (a geometric mean). Pick a transcript and set the threshold.
           </p>
         </>
       ),
@@ -150,7 +151,7 @@ start_s = runs[0][1] * 0.02           # 20 ms frames`,
           <p>Every segment was converted to 16 kHz mono and capped at 40 seconds.</p>
         </>
       ),
-      keyIdea: 'At scale, segmentation uses a model’s timestamps exactly as in this lesson.',
+      keyIdea: 'At scale, Granary cut long audio with Whisper’s own timestamps, a cousin of this method that needs no transcript.',
       code: {
         language: 'text',
         source: `uv run python data/scripts/align_segments.py \\

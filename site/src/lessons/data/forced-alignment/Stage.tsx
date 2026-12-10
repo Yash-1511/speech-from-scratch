@@ -152,7 +152,7 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
           />
           <Slider label="Keep a piece if its fit is at least" min={50} max={90} value={threshold} onChange={setThreshold} unit="%" />
         </Controls>
-        <Figure label="Fit of each piece · how well the audio matches its text" caption="Fit is the average probability of the aligned symbol per frame. A wrong transcript forces bad matches, so its piece scores lower.">
+        <Figure label="Fit of each piece · how well the audio matches its text" caption="Fit is the typical probability of the aligned symbol per frame (the geometric mean). A wrong transcript forces bad matches, so its piece scores lower.">
           <Bars
             max={1}
             labelWidth={220}

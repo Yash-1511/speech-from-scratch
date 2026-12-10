@@ -211,7 +211,7 @@ export const numbersSheet: Sheet = {
           rows={[
             ['18.8 → 7.1 MB', 'sfs-tiny, float32 → int8', M10],
             ['25.3 · 29.6 · 7.6 ms', 'one 4 s window: PyTorch float32 · int8 · ONNX float32', M10],
-            ['8.13 · 6.81', 'nemotron streaming, Hindi WER: 80 ms · 1.12 s chunks', M],
+            ['8.13 · 6.81', 'nemotron streaming, FLEURS Hindi WER (language given): 80 ms · 1.12 s chunks', M],
           ]}
         />
       ),

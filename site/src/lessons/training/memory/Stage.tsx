@@ -199,7 +199,7 @@ function Code() {
         </div>
       </Figure>
       <p className="kit-hint">
-        “large” is an sfs config with d_model 1024 and 24 blocks. It has about as many parameters as Parakeet v3, which has 600M (docs/research/models.md).
+        “large” is a bigger Conformer (d_model 1024, 24 blocks) added for comparison; sfs itself only has tiny, small and base. It has about as many parameters as Parakeet v3, which has 600M (docs/research/models.md).
       </p>
     </div>
   )

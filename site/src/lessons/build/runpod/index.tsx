@@ -180,7 +180,7 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
             <b>Stop</b> releases the GPU and keeps the pod's settings. <b>Terminate</b> deletes the pod. The network volume survives both, and bills until you delete it.
           </p>
           <p>Drag the slider to see what a pod you forget costs, and what <code>--max-hours</code> saves.</p>
-          <p>Add only the credit you plan to spend, with auto-pay off. At a balance of $0 RunPod stops every pod.</p>
+          <p>Add only the credit you plan to spend, with auto-pay off, so a forgotten pod can only spend what you put in.</p>
         </>
       ),
       keyIdea: 'Before you walk away, open the Pods page and check that nothing is running.',

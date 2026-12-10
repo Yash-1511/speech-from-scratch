@@ -121,7 +121,7 @@ export const modules: ModuleEntry[] = [
     lessons: [
       { id: 'm07-l01', slug: 'augmentation', title: "SpecAugment and noise", idea: "Blank out bands of time and frequency so the model can't lean on any one of them." },
       { id: 'm07-l02', slug: 'bucketing', title: "Batching by length", idea: "Pad less by putting similar-length clips together." },
-      { id: 'm07-l03', slug: 'memory', title: "Mixed precision and GPU memory", idea: "What fills a GPU and how bf16 halves it." },
+      { id: 'm07-l03', slug: 'memory', title: "Mixed precision and GPU memory", idea: "What fills a GPU, and how bf16 cuts activations by about a third." },
       { id: 'm07-l04', slug: 'multi-gpu', title: "Training on many GPUs", idea: "Data parallel: every GPU gets a slice of the batch, gradients are averaged." },
       { id: 'm07-l05', slug: 'pretraining', title: "Self-supervised pretraining", idea: "Learn from audio with no transcripts by predicting masked pieces." },
       { id: 'm07-l06', slug: 'fine-tuning', title: "Fine-tuning without forgetting", idea: "Teach a new language without erasing the old ones." },
@@ -159,7 +159,7 @@ export const modules: ModuleEntry[] = [
     title: "Ship it",
     lessons: [
       { id: 'm10-l01', slug: 'streaming', title: "Streaming recognition", idea: "Cache what you've heard, emit text with a fixed delay." },
-      { id: 'm10-l02', slug: 'quantization', title: "Smaller and faster", idea: "int8 and ONNX: trade a little accuracy for a lot of speed." },
+      { id: 'm10-l02', slug: 'quantization', title: "Smaller and faster", idea: "int8 shrinks the model, ONNX speeds it up: measure both, because one does not imply the other." },
       { id: 'm10-l03', slug: 'serving', title: "Serving and a demo app", idea: "A transcription API and a browser demo." },
     ],
   },]

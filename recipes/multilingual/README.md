@@ -58,7 +58,7 @@ Total arithmetic: 960 + 10,000 + 9,000 + 45,000 + 6,000 + 1,800 + 5,000 + 11,200
 - **GigaSpeech**: the terms behind its access form were not verified (datasets.md).
 - **Granary v2's Indian-language manifests**: they hold only FLEURS and Common Voice audio, 6–45 h per language (granary.md), which rows 7 and 11 already cover.
 
-### Plan A: Parakeet scale (about 400,000 hours)
+### Plan A: Parakeet's step count (about 400,000 hours)
 
 Plan A matches NVIDIA's Parakeet v3 run in GPU-steps (compute.md budget (a)). It adds two sources to plan B:
 
@@ -110,7 +110,7 @@ Community             = 1,429 × 1.39 = $1,986    to   5,000 × 1.39 = $6,950
 Secure                = 1,429 × 2.19 = $3,130    to   5,000 × 2.19 = $10,950
 ```
 
-**Plan A (Parakeet scale)**, compute.md budget (a): 128 A100 × 150,000 steps at an assumed 1–3 s per step = 5,333–16,000 A100-hours, so **$7.4k–$22.2k** Community or **$11.7k–$35.0k** Secure. Parakeet v3 also started from a pretrained CTC checkpoint, so a true from-scratch run is likely to cost more.
+**Plan A (Parakeet's step count)**, compute.md budget (a): 128 A100 × 150,000 steps at an assumed 1–3 s per step = 5,333–16,000 A100-hours, so **$7.4k–$22.2k** Community or **$11.7k–$35.0k** Secure. Parakeet v3 also started from a pretrained CTC checkpoint, so a true from-scratch run is likely to cost more.
 
 **The whole budget for plan B**, adding the items around the main run:
 
@@ -177,7 +177,7 @@ This section is written to be copied into `SPONSORS.md`.
 > | **$3,000** | The 100,000-hour run if training is at the fast end of our estimate, on community GPUs: data, rehearsal, main run, evaluation |
 > | **$9,500** | The same run if training is at the slow end, on community GPUs, with a 20% margin for restarts |
 > | **$14,500** | The same run at the slow end on secure-cloud GPUs, with three months of storage and the 20% margin |
-> | **$35,000** | A Parakeet-scale run: about 400,000 hours and NVIDIA's published step count, on secure-cloud GPUs |
+> | **$35,000** | A larger run: about 400,000 hours (Parakeet v3 used roughly 670,000) and NVIDIA's published step count, on secure-cloud GPUs |
 >
 > What sponsors get:
 > - Your name or logo on the model card and the course site.

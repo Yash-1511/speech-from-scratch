@@ -302,7 +302,7 @@ function Run({ pool, filters, setFilters, stats, stepIndex, playing }: { pool: R
       </Controls>
       <StatRow>
         <Stat value={`${Math.round((stats.keptSeconds / stats.totalSeconds) * 100)}%`} label={`audio kept · ${fmt(stats.keptSeconds / 60, 1)} of ${fmt(stats.totalSeconds / 60, 1)} min`} tone="accent" />
-        <Stat value={`${(stats.keptWer * 100).toFixed(1)}%`} label={`label WER of what you keep · ${(stats.allWer * 100).toFixed(1)}% with no filter`} tone="data" />
+        <Stat value={`${(stats.keptWer * 100).toFixed(1)}%`} label={`average clip WER of what you keep · ${(stats.allWer * 100).toFixed(1)}% with no filter`} tone="data" />
         <Stat value={leaked.length} label="kept clips with more than 30% WER" />
       </StatRow>
       <Figure label="Minutes dropped by each check">

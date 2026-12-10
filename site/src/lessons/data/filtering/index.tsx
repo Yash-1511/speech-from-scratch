@@ -17,7 +17,7 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'kept', label: 'Audio kept', value: '—', unit: '%' },
-    { id: 'wer', label: 'Label WER of kept', value: '—', unit: '%' },
+    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%' },
   ],
   Stage: FilteringStage,
   steps: [
@@ -95,7 +95,7 @@ keep = 4 <= rate <= 30                      # Granary v2's limits`,
       body: (
         <>
           <p>Run a second, different model on the same clip. Measure how far apart the two transcripts are with CER, the character error rate from module 2.</p>
-          <p>Two models rarely make the same mistake. When they agree, the label is probably right. Drag the limit and watch how much audio survives.</p>
+          <p>When two different models write the same thing, the label is more likely to be right. Drag the limit and watch how much audio survives.</p>
         </>
       ),
       keyIdea: 'Agreement is the strictest filter here. It keeps the cleanest labels and throws away the most audio.',
@@ -103,7 +103,8 @@ keep = 4 <= rate <= 30                      # Granary v2's limits`,
         language: 'python',
         source: `from sfs.metrics import cer
 
-keep = cer(label_a, label_b) <= 0.05   # Granary v2's agreement rule`,
+keep = cer(label_a, label_b) <= 0.05   # Granary v2's rule for languages scored by character
+# (v2 also uses WER <= 0.01 when inverse text normalisation left the text unchanged)`,
       },
     },
     {

@@ -13,7 +13,7 @@ The course builds toward three releases. None has been fully trained yet. This t
 
 | Release | What it is | Status | Model card |
 |---|---|---|---|
-| `sfs-tiny` | A 4.66M-parameter Conformer-CTC for English, trained from scratch on 100 hours of LibriSpeech | **Pipeline verified on a laptop; full run pending.** On an Apple M4 laptop the recipe memorised 40 training utterances to 0% CER (on those same utterances) in 340 s, which shows the model, loss, data path and decoder are wired correctly. The full train-clean-100 run on a rented GPU has not happened, so there is no real WER yet. | [models/sfs-tiny.md](models/sfs-tiny.md) |
+| `sfs-tiny` | A 4.66M-parameter Conformer-CTC for English, trained from scratch on 100 hours of LibriSpeech | **Pipeline verified on a laptop; full run pending.** On an Apple M4 laptop the recipe memorised 40 training utterances to 0% WER and 0% CER (on those same utterances) in 340 s, which shows the model, loss, data path and decoder are wired correctly. The full train-clean-100 run on a rented GPU has not happened, so there is no real WER yet. | [models/sfs-tiny.md](models/sfs-tiny.md) |
 | `sfs-indic` | NVIDIA's Parakeet v3 fine-tuned to add 11 Indian languages to its 25 European ones | **Recipe verified on CPU; GPU run pending.** NeMo installs, Parakeet v3 loads and transcribes, the tokenizer extension and weight surgery run, and a 4-step fine-tune runs on a laptop CPU. No GPU training has happened. | [models/sfs-indic.md](models/sfs-indic.md) |
 | `sfs-multilingual` | A 637.5M-parameter FastConformer-TDT trained from scratch on open data in 36 languages | **Planned; sponsor-funded.** The configs build and run one forward pass on a laptop CPU. No GPU has been rented. The cost figures are estimates until the first rehearsal run measures real training speed. | [models/sfs-multilingual.md](models/sfs-multilingual.md) |
 
@@ -23,7 +23,7 @@ Details and the laptop runs: [recipes/tiny-ctc](recipes/tiny-ctc/README.md), [re
 
 ## The course
 
-10 modules, 46 lessons. Every lesson has an interactive page on the site and a notebook in [`notebooks/`](notebooks/). The site also has 18 practice exercises, a cheatsheet per module and three "blueprint" pages. The full lesson list, with the one idea each lesson teaches, is in [CURRICULUM.md](CURRICULUM.md).
+10 modules, 46 lessons. Every lesson has an interactive page on the site and a notebook in [`notebooks/`](notebooks/). The site also has 28 practice exercises, a cheatsheet per module and three "blueprint" pages. The full lesson list, with the one idea each lesson teaches, is in [CURRICULUM.md](CURRICULUM.md).
 
 | # | Module | Lessons | What you learn |
 |---|---|---:|---|

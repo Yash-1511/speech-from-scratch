@@ -119,7 +119,7 @@ for batch_indexes in sampler:
         source: `from sfs.data import LengthBucketSampler, padding_fraction
 
 durs = dataset.durations()
-buckets = list(LengthBucketSampler(durs, batch_size=8))
+buckets = list(LengthBucketSampler(durs, batch_seconds=None, batch_size=8))   # 8 clips, no seconds cap
 print(padding_fraction(buckets, durs))   # share of padding, 0 to 1`,
         highlight: [5],
       },

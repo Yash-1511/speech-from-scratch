@@ -14,7 +14,7 @@ dependencies = [
 
 [project.optional-dependencies]
 data = ["datasets>=3.0"]
-notebooks = ["jupyter", "nbconvert", "ipykernel", "matplotlib", "ipywidgets"]
+notebooks = ["jupyter", "nbconvert", "ipykernel", "matplotlib", "ipywidgets", "protobuf>=4"]
 # Pick one torch build with an extra: cpu for CI and CPU-only Linux, cu128 for RunPod
 # (its PyTorch image ships CUDA 12.8). With neither, torch comes from PyPI (macOS, local).
 cpu = ["torch>=2.5"]

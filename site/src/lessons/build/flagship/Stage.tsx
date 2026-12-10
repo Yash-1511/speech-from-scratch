@@ -82,7 +82,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
               { value: 'licence', label: 'Licence' },
             ]}
           />
-          <Toggle label="Plan A: Parakeet scale" checked={planA} onChange={setPlanA} />
+          <Toggle label="Plan A: Parakeet's step count" checked={planA} onChange={setPlanA} />
         </Controls>
         <Figure label={`${planA ? 'Plan A' : 'Plan B'} · ${num(total)} hours`}>
           <StackBar parts={parts} capacity={total} capacityLabel={`${num(total)} h`} format={v => `${num(v)} h`} label={`Training hours by ${by}: ${parts.map(p => `${p.label} ${num(p.value)} h`).join(', ')}.`} />

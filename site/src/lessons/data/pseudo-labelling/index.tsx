@@ -18,7 +18,7 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'kept', label: 'Audio kept', value: '—', unit: '%' },
-    { id: 'wer', label: 'Label WER of kept', value: '—', unit: '%' },
+    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%' },
   ],
   Stage: PseudoLabellingStage,
   steps: [
@@ -87,9 +87,9 @@ const lesson: Lesson = {
       code: {
         language: 'python',
         source: `kept = [c for c in clips
-        if c["lang"] == expected and c["lang_prob"] >= 0.8
-        and not looks_hallucinated(c["text"])
-        and 4 <= len(c["text"]) / c["duration"] <= 30
+        if c["lang"] == expected and c["lang_prob"] >= 0.8   # v1 used 0.8 for VoxPopuli
+        and not looks_hallucinated(c["text"])                # v1: repeats, long words, known phrases
+        and 4 <= len(c["text"]) / c["duration"] <= 30        # v2's limits; v1 gives none
         and set(c["text"]) <= allowed_chars]`,
       },
     },

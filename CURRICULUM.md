@@ -72,7 +72,7 @@ Lesson ids are `mNN-lNN`. The slug is the URL path on the site: `#/<module-slug>
 |---|---|---|---|
 | m07-l01 | augmentation | SpecAugment and noise | Blank out bands of time and frequency so the model can't lean on any one of them. |
 | m07-l02 | bucketing | Batching by length | Pad less by putting similar-length clips together. |
-| m07-l03 | memory | Mixed precision and GPU memory | What fills a GPU and how bf16 halves it. |
+| m07-l03 | memory | Mixed precision and GPU memory | What fills a GPU, and how bf16 cuts activations by about a third. |
 | m07-l04 | multi-gpu | Training on many GPUs | Data parallel: every GPU gets a slice of the batch, gradients are averaged. |
 | m07-l05 | pretraining | Self-supervised pretraining | Learn from audio with no transcripts by predicting masked pieces. |
 | m07-l06 | fine-tuning | Fine-tuning without forgetting | Teach a new language without erasing the old ones. |
@@ -98,5 +98,5 @@ Lesson ids are `mNN-lNN`. The slug is the URL path on the site: `#/<module-slug>
 | id | slug | Lesson | The one idea |
 |---|---|---|---|
 | m10-l01 | streaming | Streaming recognition | Cache what you've heard, emit text with a fixed delay. |
-| m10-l02 | quantization | Smaller and faster | int8 and ONNX: trade a little accuracy for a lot of speed. |
+| m10-l02 | quantization | Smaller and faster | int8 shrinks the model, ONNX speeds it up: measure both, because one does not imply the other. |
 | m10-l03 | serving | Serving and a demo app | A transcription API and a browser demo. |

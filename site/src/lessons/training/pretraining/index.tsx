@@ -41,7 +41,7 @@ const lesson: Lesson = {
           <p>
             Hide some spans of frames and ask the encoder what was there. This is <b>masked prediction</b>. The audio is its own answer key, so no transcript is needed.
           </p>
-          <p>Whole spans are hidden, about 160 ms here. To fill a gap that long, the model has to learn how speech sounds fit together.</p>
+          <p>Whole spans are hidden, 3 frames or 120 ms here. To fill a gap that long, the model has to learn how speech sounds fit together.</p>
         </>
       ),
       keyIdea: 'The training signal comes from the audio itself. That is what self-supervised means.',
@@ -112,7 +112,7 @@ codes = (z @ book.T).argmax(dim=1)       # one code per frame`,
       body: (
         <>
           <p>Meta's Omnilingual ASR starts from a wav2vec 2.0 encoder of up to 7 billion parameters, pretrained on 4.3 million hours of audio. It covers more than 1 600 languages.</p>
-          <p>The source is docs/research/models.md. For most of those languages, almost no transcribed audio exists.</p>
+          <p>The source is docs/research/models.md. Pretraining needs no transcripts, so all 4.3 million hours can be used, even where text is scarce.</p>
         </>
       ),
       keyIdea: 'Self-supervised pretraining is how models reach languages with very few transcripts.',

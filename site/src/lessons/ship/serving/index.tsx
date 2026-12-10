@@ -117,7 +117,7 @@ print(r.json()["text"], r.json()["timings"])`,
       body: (
         <>
           <p>A GPU rented by the hour transcribes RTFx hours of audio in that hour, if it is busy the whole time. So the cost of one audio hour is the price divided by RTFx times the busy share.</p>
-          <p>Pick a GPU, a model and a busy share. Prices are RunPod’s from <code>docs/research/compute.md</code>. The result is an <b>estimate</b>, not a quote.</p>
+          <p>Pick a GPU, a model and a busy share. Prices are RunPod’s from <code>docs/research/compute.md</code>. The result is an <b>estimate</b>, not a quote. The RTFx comes from the leaderboard, which does not name its GPU, so changing the GPU here changes only the price.</p>
         </>
       ),
       keyIdea: 'Cost per audio hour ≈ GPU price per hour ÷ (RTFx × busy share). Idle time is what makes streaming dearer.',

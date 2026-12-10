@@ -22,9 +22,9 @@ This comes from the flagship plan, [recipes/multilingual/README.md](recipes/mult
 | **$3,000** | The 100,000-hour run if training is at the fast end of the estimate, on community GPUs: data, rehearsal, main run, evaluation |
 | **$9,500** | The same run if training is at the slow end, on community GPUs, with a 20% margin for restarts |
 | **$14,500** | The same run at the slow end on secure-cloud GPUs, with three months of storage and the 20% margin |
-| **$35,000** | A Parakeet-scale run: about 400,000 hours and NVIDIA's published step count, on secure-cloud GPUs |
+| **$35,000** | A larger run: about 400,000 hours (Parakeet v3 used roughly 670,000) and NVIDIA's published step count, on secure-cloud GPUs |
 
-The whole 100,000-hour plan is estimated at **$2,650 to $14,200**, about 1 to 4 weeks of training on one 8-GPU machine. The plan moves in milestones, and each one has a written check before the next one starts:
+The whole 100,000-hour plan is estimated at **$2,650 to $14,200** (fast end on community GPUs to slow end on secure-cloud GPUs), about 1 to 4 weeks of training on one 8-GPU machine. The plan moves in milestones, and each one has a written check before the next one starts:
 
 | Milestone | What happens | Estimated spend |
 |---|---|---|

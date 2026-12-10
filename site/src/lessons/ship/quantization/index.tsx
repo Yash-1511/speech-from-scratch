@@ -29,7 +29,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            The tiny model from module 9 has 4.66 million <b>weights</b>, the numbers it learned in training. Each is stored as a 32-bit <b>float</b>: 4 bytes. Saved to disk, that is 18.8 MB.
+            The tiny model from module 9 has 4.66 million <b>weights</b>, the numbers it learned in training. Each is stored as a 32-bit <b>float</b>: 4 bytes. That is 18.6 MB of weights, and 18.8 MB as a file on disk.
           </p>
           <p>That is a lot to download to a phone, and every byte has to pass through the processor for every chunk of audio.</p>
         </>

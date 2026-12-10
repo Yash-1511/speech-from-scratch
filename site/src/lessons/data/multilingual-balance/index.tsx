@@ -105,7 +105,7 @@ p = p / p.sum()                       # sampling share per language`,
         <>
           <p>Real mixes also combine corpora of very different sizes and quality. So sampling happens twice: first pick a corpus, then a language inside it.</p>
           <p>
-            Parakeet v3 used about 660 000 hours of Granary pseudo-labels and about 10 000 hours of human transcripts, with α = β = 0.5 (<code>docs/research/models.md</code>). β is the temperature for corpora.
+            Parakeet v3's model card lists about 660 000 hours of Granary pseudo-labels and about 10 000 hours of human transcripts. Its paper samples corpora and then languages with α = β = 0.5, over a larger mix of corpora (<code>docs/research/models.md</code>). β is the temperature for corpora.
           </p>
         </>
       ),

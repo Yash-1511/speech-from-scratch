@@ -208,7 +208,7 @@ function Verdict({ stats }: { stats: ReturnType<typeof poolStats> }) {
         {Math.round((stats.keptSeconds / stats.totalSeconds) * 100)}% of {Math.round(stats.totalSeconds / 60)} minutes
       </p>
       <p>
-        <span className="label">Label WER of what you keep</span>
+        <span className="label">Average clip WER of what you keep</span>
         {(stats.keptWer * 100).toFixed(1)}%, against {(stats.allWer * 100).toFixed(1)}% with no filter
       </p>
     </div>

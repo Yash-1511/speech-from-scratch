@@ -318,7 +318,7 @@ function Disk() {
 function Recap() {
   const rows = [
     ['sfs-tiny', 'LibriSpeech train-clean-100', '100 h', 'CC BY 4.0'],
-    ['sfs-indic', 'IndicVoices, Shrutilipi, Kathbath', '~19.3K h', 'CC BY 4.0 or CC0'],
+    ['sfs-indic', 'IndicVoices, Shrutilipi, Kathbath', '~19.3K h', 'CC BY 4.0 or CC0; IndicVoices behind an access form'],
     ['sfs-multilingual', 'Granary labels + source audio', '643K h (v1)', 'CC BY 4.0, CC BY 3.0'],
   ]
   return (

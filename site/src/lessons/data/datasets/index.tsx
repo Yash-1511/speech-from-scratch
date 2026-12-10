@@ -58,7 +58,7 @@ const lesson: Lesson = {
             A <b>licence</b> is the set of rules the owner attaches to the data. Most open speech data uses a Creative Commons licence.
           </p>
           <p>
-            <b>CC0</b> has no conditions. <b>CC BY</b> asks you to credit the source. <b>CC BY-SA</b> also makes anything you build from it carry the same licence. Some datasets sit behind an access form whose terms you must read first.
+            <b>CC0</b> has no conditions. <b>CC BY</b> asks you to credit the source. <b>CC BY-SA</b> also makes anything derived from the data carry the same licence. Some datasets sit behind an access form whose terms you must read first.
           </p>
         </>
       ),

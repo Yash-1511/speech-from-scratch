@@ -156,7 +156,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="Station 3 · the model">{pipeline}</Figure>
-        <Figure label={`Where the ${num(model.total)} parameters are`} caption="Counted by sfs.models.count_parameters on the trained checkpoint. The eight Conformer blocks hold almost all of them.">
+        <Figure label={`Where the ${num(model.total)} parameters are`} caption="Counted by sfs.models.count_parameters on this run's 29-symbol checkpoint. The eight Conformer blocks hold almost all of them.">
           <StackBar
             parts={[
               { id: 'sub', label: 'Subsampling (4×)', value: p.subsampling, tone: 'data' },

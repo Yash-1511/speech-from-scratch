@@ -57,7 +57,7 @@ export const TIERS = [
   { amount: 3000, buys: 'The 100 000-hour run at the fast end of the estimate, on Community GPUs: data, rehearsal, main run, evaluation' },
   { amount: 9500, buys: 'The same run at the slow end, on Community GPUs, with a 20% margin for restarts' },
   { amount: 14500, buys: 'The same run at the slow end on Secure Cloud GPUs, with three months of storage and the 20% margin' },
-  { amount: 35000, buys: 'A Parakeet-scale run: about 400 000 hours and NVIDIA’s published step count, on Secure Cloud GPUs' },
+  { amount: 35000, buys: 'A larger run: about 400 000 hours (Parakeet v3 used roughly 670 000) and NVIDIA’s published step count, on Secure Cloud GPUs' },
 ]
 
 /** A100 SXM 80GB, compute.md. */

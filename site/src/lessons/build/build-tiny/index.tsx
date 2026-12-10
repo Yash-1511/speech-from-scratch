@@ -97,17 +97,17 @@ feats = wave_to_features(wave, cfg)      # (frames, 80), normalised`,
             <b>Subsampling</b> first squeezes four feature frames into one, so the encoder works on 40 ms steps. Eight <b>Conformer blocks</b> follow. Each mixes attention with a convolution.
           </p>
           <p>
-            A last linear layer turns each frame into 29 scores: one per letter, the space, the apostrophe, and the CTC blank.
+            A last linear layer turns each frame into one score per symbol: the CTC blank, <code>&lt;unk&gt;</code> for any character it has never seen, 26 letters, the space and the apostrophe. That makes 30. The 40 clips in this run never use a 'j', so the tokenizer built from them has 29.
           </p>
         </>
       ),
-      keyIdea: 'sfs-tiny is 4 661 165 numbers. The eight Conformer blocks hold 87% of them.',
+      keyIdea: 'sfs-tiny is 4 661 310 numbers with all 30 symbols, or 4 661 165 in this 29-symbol run. The eight Conformer blocks hold 87% of them.',
       code: {
         language: 'python',
         source: `from sfs.models import build_ctc_model, count_parameters
 
-model = build_ctc_model(vocab_size=29, n_mels=80, size="tiny")
-print(count_parameters(model))           # 4661165`,
+model = build_ctc_model(vocab_size=30, n_mels=80, size="tiny")
+print(count_parameters(model))           # 4661310 (29 symbols: 4661165)`,
         highlight: [3],
       },
     },
@@ -184,7 +184,7 @@ uv run sfs-train --config recipes/tiny-ctc/overfit.yaml`,
           <p>At step 100 the words sound right but are spelled wrong. By step 200 one letter is off. From step 300 every word is right.</p>
         </>
       ),
-      keyIdea: 'The model learns sounds first, spelling second.',
+      keyIdea: 'In this run, the model learned sounds first and spelling second.',
     },
     {
       title: 'The real run',

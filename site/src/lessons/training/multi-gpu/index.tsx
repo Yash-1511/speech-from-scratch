@@ -51,8 +51,8 @@ const lesson: Lesson = {
       kind: 'concept',
       body: (
         <>
-          <p>Each GPU gets a different slice of the data. With 4 GPUs and 8 clips, each runs the forward and backward pass on 2 clips.</p>
-          <p>All four work at the same time, so one step covers 4 times as much audio.</p>
+          <p>Each GPU gets a different slice of the data. With 4 GPUs and a batch of 8 clips, each runs the forward and backward pass on 2 clips.</p>
+          <p>All four work at the same time. In sfs every GPU gets a whole batch of its own, so one step covers 4 times as much audio.</p>
         </>
       ),
       keyIdea: 'Every GPU runs the same model on different clips, all at once.',
@@ -76,7 +76,7 @@ const lesson: Lesson = {
           <p>
             Before stepping, the GPUs swap gradients and average them. This is called <b>all-reduce</b>.
           </p>
-          <p>The average of the 4 slices equals the gradient of the whole batch, as the table shows. Every copy takes the same step and stays identical.</p>
+          <p>When the 4 slices are the same size, their average equals the gradient of the whole batch, as the table shows. Every copy takes the same step and stays identical.</p>
         </>
       ),
       keyIdea: 'Averaging gives every GPU the full-batch gradient. Same start, same steps, same model.',
@@ -96,11 +96,11 @@ optimizer.step()`,
       kind: 'try',
       body: (
         <>
-          <p>Drag the number of GPUs from 1 to 128. Compute time shrinks with each GPU you add. Averaging does not: every step still swaps a full gradient.</p>
-          <p>Slow the link speed and see where more GPUs stop helping. Watch the cost too.</p>
+          <p>Drag the number of GPUs from 1 to 128. Each GPU brings its own batch, so an epoch needs fewer steps. But every step still swaps a full gradient, however many GPUs share the work.</p>
+          <p>Slow the link to 1 GB/s. A second GPU now barely helps (6.0 to 5.7 minutes) and almost doubles the cost, because averaging takes most of each step. Then try 100 GB/s.</p>
         </>
       ),
-      keyIdea: 'More GPUs cut compute time. Swapping gradients adds a cost that does not shrink.',
+      keyIdea: 'More GPUs cut compute time. Every step still swaps a full gradient, so a slow link leaves GPUs waiting.',
     },
     {
       title: 'Parakeet’s run',
@@ -121,7 +121,7 @@ optimizer.step()`,
           <p>
             <b>torchrun</b> starts one process per GPU. Each process gets a number, its <b>rank</b>, and the total count, the <b>world size</b>.
           </p>
-          <p>sfs reads them, gives each rank every N-th batch, and wraps the model in DistributedDataParallel. Nothing else in the config changes.</p>
+          <p>sfs reads them, gives each rank every N-th batch, and wraps the model in DistributedDataParallel. Nothing else in the config changes, so each step now covers N batches.</p>
         </>
       ),
       keyIdea: 'Same training script, launched with torchrun.',
@@ -145,7 +145,7 @@ torchrun --nproc_per_node=4 -m sfs.train --config recipes/tiny-ctc/config.yaml`,
             <li>Data parallel puts a full model copy on every GPU.</li>
             <li>Each GPU trains on its own slice of the batch.</li>
             <li>All-reduce averages the gradients, so every copy stays the same.</li>
-            <li>Swapping gradients costs time that does not shrink as you add GPUs.</li>
+            <li>Every step swaps a full gradient. On a slow link, GPUs spend most of their time waiting for it.</li>
           </ul>
           <p>Next, see the averaging in the notebook. It runs on a CPU and shows the RunPod path for real GPUs.</p>
         </>

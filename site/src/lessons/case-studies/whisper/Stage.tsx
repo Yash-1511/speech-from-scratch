@@ -263,7 +263,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
         <p className="kit-hint">
           {board === 'en'
             ? 'Whisper is no longer near the top in English, but it is still a common baseline.'
-            : 'On Hindi, Whisper large-v3 makes more than three times the errors of the best open model. A Whisper turbo fine-tuned by another company scores 8.96.'}
+            : 'On Hindi, Whisper large-v3 makes more than three times the errors of the best open model. Another company’s Whisper turbo build scores 8.96.'}
         </p>
         <Source>docs/research/leaderboard.md, version v1.18.2 (9 December 2026)</Source>
       </Scene>

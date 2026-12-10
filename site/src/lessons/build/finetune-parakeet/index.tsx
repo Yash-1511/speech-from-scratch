@@ -47,11 +47,11 @@ const lesson: Lesson = {
             Parakeet v3 has one <b>SentencePiece</b> tokenizer of 8 192 pieces for all its languages. It has no Devanagari piece, and none in any other Indian script.
           </p>
           <p>
-            So a Hindi word becomes <b>&lt;unk&gt;</b>, the unknown token. The model was never trained to write it. Source: <code>docs/research/models.md</code>, checked by scanning every piece.
+            So Hindi <i>text</i> encodes to <b>&lt;unk&gt;</b>, the unknown token, and fine-tuning has no way to teach the model to write it. Source: <code>docs/research/models.md</code>, checked by scanning every piece.
           </p>
         </>
       ),
-      keyIdea: 'Zero Indian-script pieces means every Hindi word is unknown.',
+      keyIdea: 'Zero Indian-script pieces means every Hindi word in a transcript is unknown.',
     },
     {
       title: 'Three ways to add tokens',
@@ -193,7 +193,7 @@ model.loss = RNNTLoss(num_classes=num_classes, loss_name="tdt",
       kind: 'case',
       body: (
         <>
-          <p>A Hindi pilot is estimated at $20 to $70 of Community A100 time. The full recipe is estimated at $53 to $185.</p>
+          <p>A Hindi pilot is estimated at $20 to $70 of Community A100 time, if Hindi is about 2 000 hours of the data; nobody has measured that share yet. The full recipe, 20 000 steps on 8 A100s, is estimated at $53 to $185. Both assume 200 to 700 hours of audio per A100-hour (<code>recipes/parakeet-indic/README.md</code>).</p>
           <p>
             Open models already write Hindi. IndicConformer-600M scores 8.78 WER on the leaderboard's Hindi tab. sfs-indic must report its WER on the same test sets, even if it loses.
           </p>

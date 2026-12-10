@@ -87,17 +87,20 @@ const lesson: Lesson = {
       code: {
         language: 'python',
         source: `import torch
-from sfs.models.conformer import ConformerBlock
+from sfs.models import ConformerBlock
 
-saved = []
+block = ConformerBlock(512, 8)
+weights = {p.data_ptr() for p in block.parameters()}
+saved = {}
 def pack(t):
-    saved.append(t.numel())
+    if t.data_ptr() not in weights:              # weights are not activations
+        saved[t.data_ptr(), t.numel()] = t.numel()   # count each tensor once
     return t
 
 with torch.autograd.graph.saved_tensors_hooks(pack, lambda t: t):
-    ConformerBlock(512, 8)(torch.randn(1, 375, 512))
-print(sum(saved))        # numbers kept for backward`,
-        highlight: [9, 10],
+    block(torch.randn(1, 375, 512, requires_grad=True))
+print(sum(saved.values()))   # numbers kept for backward`,
+        highlight: [12, 13],
       },
     },
     {

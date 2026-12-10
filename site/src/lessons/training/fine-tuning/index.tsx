@@ -42,7 +42,7 @@ const lesson: Lesson = {
         <>
           <p>A real speech model is too big to train in a browser, so this lesson uses a toy. Each dot is a sound, a point in 2-D. Each language sorts the same sounds into its own 3 classes.</p>
           <p>
-            The model has a shared <b>encoder</b> of 32 units and one small output head per language, like a shared Conformer with a vocabulary per language.
+            The model has a shared <b>encoder</b> of 32 units and one small output head per language, like a shared Conformer with a separate output layer for each language. (Parakeet v3 itself shares one 8 192-piece vocabulary across all its languages.)
           </p>
         </>
       ),
@@ -135,7 +135,7 @@ optimizer = torch.optim.AdamW(
       body: (
         <>
           <p>Parakeet v3 knows 25 European languages and no Indian language (docs/research/models.md). sfs-indic plans to fine-tune it on Indian languages.</p>
-          <p>Indian scripts likely need new tokens, which is a new head. Whether Parakeet's tokenizer already has any is not verified (docs/research/datasets.md).</p>
+          <p>Indian scripts need new tokens, which is a new head: Parakeet v3's 8 192 pieces include no Devanagari or other Indic script (docs/research/models.md).</p>
         </>
       ),
       keyIdea: 'Adding languages to a big model is fine-tuning, with the same risk of forgetting.',

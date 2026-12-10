@@ -31,11 +31,11 @@ const lesson: Lesson = {
             <b>RTFx</b> measures speed: seconds of audio transcribed per second of compute. On the Open ASR Leaderboard, Whisper large-v3 scores 471.
           </p>
           <p>
-            Parakeet TDT 0.6B v3 scores 6 322, and makes fewer English errors (<code>docs/research/leaderboard.md</code>). Two design choices explain most of the gap.
+            Parakeet TDT 0.6B v3 scores 6 322, and makes fewer English errors (<code>docs/research/leaderboard.md</code>). Two design choices help explain it. Their papers measure each one against a different baseline, not against Whisper, and RTFx also depends on the software that runs the model.
           </p>
         </>
       ),
-      keyIdea: 'Parakeet is both faster and more accurate than Whisper large-v3 in English. The encoder and decoder design explain why.',
+      keyIdea: 'Parakeet is both faster and more accurate than Whisper large-v3 in English. Its encoder and decoder design are part of the reason.',
     },
     {
       title: 'FastConformer: fewer frames',
@@ -48,7 +48,7 @@ const lesson: Lesson = {
           <p>Switch between the two. Attention compares every pair of frames, so halving the frames cuts that work to a quarter.</p>
         </>
       ),
-      keyIdea: 'Downsampling 8× instead of 4× made FastConformer 2.8× faster than Conformer.',
+      keyIdea: 'Redesigned downsampling (8× instead of 4×, with lighter convolutions) made FastConformer 2.8× faster than Conformer.',
     },
     {
       title: 'TDT: skip frames while writing',
@@ -61,7 +61,7 @@ const lesson: Lesson = {
           <p>Switch decoders and count the steps. In this toy the jump saves most decoder steps.</p>
         </>
       ),
-      keyIdea: 'Predict the duration, skip the frames. The TDT paper reports up to 2.82× faster inference.',
+      keyIdea: 'Predict the duration, skip the frames. The TDT paper reports up to 2.82× faster inference than a standard transducer.',
     },
     {
       title: 'Data: Granary plus a clean set',

@@ -201,7 +201,7 @@ export interface PoolStats {
   kept: Clip[]
 }
 
-/** Duration-weighted WER of the labels you keep, against the hidden truth. */
+/** Duration-weighted average of each kept clip's WER against the hidden truth. Not corpus WER (module 9). */
 export function poolStats(pool: Clip[], f: FilterSettings): PoolStats {
   const kept = pool.filter(c => rejectReason(c, f) === null)
   const sum = (cs: Clip[]) => cs.reduce((s, c) => s + c.duration, 0)

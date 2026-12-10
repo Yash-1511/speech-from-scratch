@@ -20,16 +20,16 @@ metrics:
 
 A 4.66M-parameter Conformer-CTC speech recogniser for English, trained from scratch on 100 hours of LibriSpeech. It is the first model you build in [Speech From Scratch](../README.md) (lesson m09-l01), and every line of its model, loss and training loop is plain PyTorch in the `sfs` package.
 
-> **Status: not trained yet.** The recipe has been checked end to end on a laptop (it memorises 40 utterances to 0% WER; see `recipes/tiny-ctc/README.md`), but the full run on train-clean-100 has not happened. Every result below marked **TBD** is a placeholder, not a number.
+> **Status: not trained yet.** The recipe has been checked end to end on a laptop (it memorises 40 utterances to 0% WER and 0% CER; see `recipes/tiny-ctc/README.md`), but the full run on train-clean-100 has not happened. Every result below marked **TBD** is a placeholder, not a number.
 
 ## Model
 
 | | |
 |---|---|
 | Architecture | Conformer encoder (8 blocks, d_model 144, 4 heads, 4× convolutional subsampling) + linear CTC head |
-| Parameters | 4,661,165 (with the 29-symbol character vocabulary) |
+| Parameters | 4,661,310 (30 symbols: CTC blank, `<unk>`, 26 letters, space, apostrophe) |
 | Input | 16 kHz mono audio → 80 log-mel features, 25 ms window, 10 ms hop, per-utterance normalisation |
-| Output | Lower-case English letters, space and apostrophe; CTC blank is id 0 |
+| Output | Lower-case English letters, space and apostrophe; CTC blank is id 0, `<unk>` is id 1 |
 | Decoding | Greedy, or prefix beam search with an optional n-gram LM (`sfs.ctc`) |
 | Code | `sfs.models.build_ctc_model(vocab_size, size="tiny")` |
 

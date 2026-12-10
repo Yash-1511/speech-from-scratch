@@ -154,7 +154,7 @@ expected_latency_ms(cfg, compute_ms=3)
           <p>
             NVIDIA’s nemotron-3.5-asr-streaming-0.6b uses a cache-aware streaming encoder: a FastConformer trained to work chunk by chunk.
           </p>
-          <p>On Hindi test clips its word error rate is 8.13 with 80 ms chunks and 6.81 with 1.12 s chunks. That is the same trade you just explored (see <code>docs/research/models.md</code>).</p>
+          <p>On FLEURS Hindi, with the language given, its word error rate is 8.13 with 80 ms chunks and 6.81 with 1.12 s chunks. That is the same trade you just explored (see <code>docs/research/models.md</code>).</p>
         </>
       ),
       keyIdea: 'Production streaming models make the same choice: a longer wait for fewer errors.',

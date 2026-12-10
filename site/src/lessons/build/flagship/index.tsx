@@ -44,7 +44,7 @@ const lesson: Lesson = {
           <p>
             Plan B uses 97 474 hours from 11 open sources. Each source has its hours, its languages and its <b>licence</b>, the terms under which you can use it.
           </p>
-          <p>Group the hours by languages, source or licence. Then switch on plan A, which adds 300 000 hours to match Parakeet's scale.</p>
+          <p>Group the hours by languages, source or licence. Then switch on plan A, which adds 300 000 hours. That is about 400 000 in all, still short of the roughly 670 000 Parakeet v3 trained on.</p>
         </>
       ),
       keyIdea: 'Every hour in the mix is listed with its source and its licence.',
@@ -69,7 +69,7 @@ const lesson: Lesson = {
         <>
           <p>Some open data stays out: too big to store, audio not included, a share-alike licence, or terms nobody has checked.</p>
           <p>
-            Some sources overlap. VoxPopuli appears twice, LibriLight contains LibriSpeech's books, and FLEURS uses the same sentences in every language. <b>Milestone 0</b> removes the overlaps, so no test sentence leaks into training.
+            Some sources overlap. VoxPopuli appears twice, LibriLight and LibriSpeech are both audiobook sets that may share books (not yet checked), and FLEURS uses the same sentences in every language. <b>Milestone 0</b> removes the overlaps, so no test sentence leaks into training.
           </p>
         </>
       ),
@@ -82,7 +82,7 @@ const lesson: Lesson = {
         <>
           <p>The config copies Parakeet v3's architecture from its own checkpoint. Only the tokenizer and the data change.</p>
           <p>
-            The tokenizer grows to 16 384 pieces for 36 languages in 10 more scripts. That makes the model 637.5 million parameters, against Parakeet v3's 627.0 million. <code>check_configs.py</code> counted both on a laptop.
+            The tokenizer grows to 16 384 pieces for 36 languages in 10 more scripts. That makes the model 637.5 million parameters, against Parakeet v3's 627.0 million (its card rounds that to 0.6B). <code>check_configs.py</code> counted both on a laptop.
           </p>
         </>
       ),
@@ -119,7 +119,7 @@ cost = a100_hours * 1.39              # Community A100: $1 986`,
       body: (
         <>
           <p>The main run is most of the bill. Around it sit a rehearsal run, 20% for restarts, checkpoint evaluation and two to three months of storage.</p>
-          <p>The total is about $2 650 at the low end and about $14 200 at the high end. Both are estimates.</p>
+          <p>The total is about $2 650 at the low end and about $14 200 at the high end. Both are estimates. The low end assumes the fast throughput at Community prices, the high end the slow throughput at Secure prices.</p>
         </>
       ),
       keyIdea: 'Budget for the run you will do, not only the run you hope for.',

@@ -13,7 +13,7 @@ export const SCENES = ['problem', 'batch', 'stream', 'compare', 'rtf', 'cost', '
 type SceneId = (typeof SCENES)[number]
 
 const STREAM = { chunk: 320, lookahead: 160, left: 1280 }
-const money = (v: number) => (v >= 0.1 ? `$${v.toFixed(2)}` : v >= 0.001 ? `$${v.toFixed(4)}` : `$${v.toExponential(1)}`)
+const money = (v: number) => (v >= 0.1 ? `$${v.toFixed(2)}` : v >= 0.001 ? `$${v.toFixed(4)}` : `$${Number(v.toPrecision(2))}`)
 
 const BATCH_STATIONS: PipelineStation[] = [
   { label: 'File', sub: 'clip.wav' },
@@ -208,6 +208,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
             label={`Estimated cost: ${money(cost)} per hour of audio.`}
           />
         </Figure>
+        <Callout tone="warn">Switching the GPU changes only the price here. The RTFx stays the leaderboard's, measured on a GPU it does not name, but a 4090 and an H100 run at different speeds. Treat the comparison between GPUs as illustrative.</Callout>
         <Callout tone="warn">Busy time is our assumption. A batch server can keep the GPU full. A streaming server must answer each stream as audio arrives, so it usually runs smaller batches and sits idle more.</Callout>
         <Source>prices: docs/research/compute.md, section 1 · RTFx: docs/research/leaderboard.md</Source>
       </Scene>
