@@ -1,0 +1,70 @@
+/* Styles used only by the multi-gpu lesson. */
+.mg-grads {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 16px;
+}
+
+.mg-arrow {
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.mg-arrow.tone-accent { stroke: var(--accent); }
+.mg-arrow.tone-data { stroke: var(--data-2); }
+.mg-arrow.tone-ink { stroke: var(--ink); }
+.mg-arrow.tone-mute { stroke: var(--ink-mute); }
+
+.mg-target {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-dasharray: 3 2;
+}
+
+.mg-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.mg-table th,
+.mg-table td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.mg-table th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.mg-table tr.is-on td {
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.mg-grid {
+  display: grid;
+  grid-template-columns: repeat(16, 1fr);
+  gap: 3px;
+  max-width: 420px;
+}
+
+.mg-cell {
+  aspect-ratio: 1;
+  background: var(--data-2);
+  border-radius: 2px;
+}
+
+@media (max-width: 560px) {
+  .mg-grads {
+    grid-template-columns: 1fr;
+  }
+}

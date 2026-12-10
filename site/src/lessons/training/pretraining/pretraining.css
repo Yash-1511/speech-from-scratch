@@ -1,0 +1,46 @@
+/* Styles used only by the pretraining lesson. */
+.pt-hours {
+  display: grid;
+  grid-template-columns: 120px minmax(0, 1fr);
+  gap: 16px;
+}
+
+.pt-squares {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-top: 6px;
+}
+
+.pt-sq {
+  width: 9px;
+  height: 9px;
+  background: var(--ink-mute);
+  border-radius: 1px;
+  opacity: 0.55;
+}
+
+.pt-sq.is-accent {
+  background: var(--accent);
+  opacity: 1;
+}
+
+.pt-codes {
+  overflow-x: auto;
+}
+
+.kit-btn.pt-right {
+  border-color: var(--data-2);
+  color: var(--data-2);
+}
+
+.kit-btn.pt-wrong {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .pt-hours {
+    grid-template-columns: 1fr;
+  }
+}

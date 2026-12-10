@@ -1,0 +1,50 @@
+/* Styles used only by the subsampling lesson. */
+.sub-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sub-bar {
+  display: grid;
+  grid-template-columns: 96px 1fr minmax(150px, auto);
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.sub-bar-track {
+  height: 14px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.sub-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--ink-mute);
+  transition: width 0.3s ease;
+}
+
+.sub-bar.is-on {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.sub-bar.is-on .sub-bar-fill {
+  background: var(--accent);
+}
+
+@media (max-width: 560px) {
+  .sub-bar {
+    grid-template-columns: 80px 1fr;
+  }
+
+  .sub-bar-value {
+    grid-column: 1 / -1;
+  }
+}

@@ -1,0 +1,40 @@
+/* Styles used only by the bucketing lesson. */
+.bk-batches {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 10px 14px;
+}
+
+.bk-order {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.bk-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bk-bar {
+  display: grid;
+  grid-template-columns: 90px 1fr 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.bk-bar-track {
+  height: 18px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.bk-bar-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}

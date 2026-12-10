@@ -1,0 +1,73 @@
+/* Styles used only by the fine-tuning lesson. */
+.ft-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ft-bar {
+  display: grid;
+  grid-template-columns: 110px minmax(0, 1fr) 48px;
+  align-items: center;
+  gap: 10px;
+}
+
+.ft-track {
+  height: 14px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ft-fill {
+  height: 100%;
+  transition: width 300ms ease;
+}
+
+.ft-fill.tone-accent { background: var(--accent); }
+.ft-fill.tone-data { background: var(--data-2); }
+.ft-fill.tone-ink { background: var(--ink); }
+.ft-fill.tone-mute { background: var(--ink-mute); }
+
+.ft-scatters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ft-scatters.ft-two {
+  grid-template-columns: repeat(2, minmax(0, 220px));
+  justify-content: center;
+}
+
+.ft-scatter {
+  margin: 0;
+  text-align: center;
+}
+
+.ft-scatter svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ft-disk {
+  fill: none;
+  stroke: var(--rule-soft);
+}
+
+.ft-dot.tone-accent { fill: var(--accent); }
+.ft-dot.tone-data { fill: var(--data-2); }
+.ft-dot.tone-mute { fill: var(--ink-mute); }
+
+.ft-wrong line {
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+@media (max-width: 760px) {
+  .ft-scatters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

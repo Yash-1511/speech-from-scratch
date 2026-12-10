@@ -1,0 +1,92 @@
+/* Styles used only by the fastconformer lesson. */
+.fc-bar {
+  position: relative;
+  height: 48px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.fc-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  display: flex;
+  align-items: center;
+  padding-left: 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.fc-bar-cap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 2px dashed var(--ink);
+}
+
+.fc-bar-cap span {
+  position: absolute;
+  bottom: 2px;
+  left: 4px;
+  padding: 1px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  white-space: nowrap;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-radius: 2px;
+}
+
+.fc-squares {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 32px;
+}
+
+.fc-square-wrap p {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+}
+
+.fc-square {
+  background: var(--ink-mute);
+  border: 1px solid var(--rule);
+  transition: width 0.3s ease, height 0.3s ease;
+}
+
+.fc-square.is-accent {
+  background: var(--accent);
+}
+
+.fc-table {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fc-table-row {
+  display: grid;
+  grid-template-columns: 150px repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 8px 10px;
+  font-size: 0.88rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.fc-over {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+@media (max-width: 560px) {
+  .fc-table-row {
+    grid-template-columns: 1fr 1fr;
+  }
+}
