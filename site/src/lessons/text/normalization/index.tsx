@@ -106,7 +106,7 @@ normalize_text("Don't stop, it's Dr. Smith's $5, OK?")
             The word "बाज़ार" (market) looks the same both times. Inside the computer, the first holds one <b>code point</b> for "ज़". The second holds "ज" plus a small dot, the <b>nukta</b>.
           </p>
           <p>
-            <b>Unicode NFC</b> is a standard rule that rewrites both into one sequence. Turn it on. Without it, a correct word counts as an error.
+            <b>Unicode NFC</b> is a standard rule that rewrites both into one sequence. For "ज़" that sequence is the two-code-point one, "ज" plus the nukta: Unicode never joins this letter back into one code point. Turn it on. Without it, a correct word counts as an error.
           </p>
         </>
       ),
@@ -130,7 +130,7 @@ normalize_text("Don't stop, it's Dr. Smith's $5, OK?")
         <>
           <p>The same four transcripts get a very different WER under two normalisers.</p>
           <p>
-            This happens with published numbers too. Model makers use different test sets, normalisers and WER formulas, so their numbers cannot be compared directly (see <code>docs/research/leaderboard.md</code>). A leaderboard scores every model with one normaliser.
+            This happens with published numbers too. Model makers use different test sets, normalisers and WER formulas, so their numbers cannot be compared directly (see <code>docs/research/leaderboard.md</code>). A fair comparison scores every model with one normaliser.
           </p>
         </>
       ),

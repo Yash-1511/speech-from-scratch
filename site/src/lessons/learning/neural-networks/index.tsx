@@ -141,7 +141,7 @@ net = nn.Sequential(
       body: (
         <>
           <p>
-            A speech model reads one frame of sound at a time: 80 numbers, one per mel band. It outputs one score per letter. In between sit weighted sums and bends.
+            A speech model scores one frame of sound at a time: 80 numbers, one per mel band, go in, and one score per letter comes out. In between sit weighted sums and bends. Later lessons add layers that let each frame look at the frames around it first.
           </p>
           <p>
             Only the size changes. The course's tiny model has about 5 million weights. Whisper tiny has 39 million and Whisper large has 1&nbsp;550 million (<code>docs/research/models.md</code>).

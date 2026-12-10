@@ -78,7 +78,7 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
       body: (
         <>
           <p>Drag the sliders to set the frequency and amplitude of each sine. Play the result after each change.</p>
-          <p>Try three sines at 200, 400 and 600 Hz. Whole-number multiples of one frequency blend into one note. Unrelated frequencies sound like a chord.</p>
+          <p>Try three sines at 200, 400 and 600 Hz. Whole-number multiples of one frequency blend into one note. Unrelated frequencies sound like separate tones heard together.</p>
         </>
       ),
       keyIdea: 'You chose three numbers per sine. The next steps recover them from the sound alone.',

@@ -33,8 +33,7 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
   const neuronAcc = useMemo(() => DATA.X.filter((p, i) => neuron(p[0], p[1]) > 0.5 === DATA.Y[i] > 0.5).length / DATA.X.length, [neuron])
 
   useEffect(() => {
-    if (scene === 'neuron' || scene === 'tryNeuron') setReadouts({ weights: 3, acc: Math.round(neuronAcc * 100), loss: '—' })
-    else if (scene === 'problem' || scene === 'numbers') setReadouts({ weights: '—', acc: '—', loss: '—' })
+    if (scene === 'neuron' || scene === 'tryNeuron') setReadouts({ weights: 3, acc: Math.round(neuronAcc * 100) })
   }, [scene, neuronAcc, setReadouts])
 
   if (scene === 'problem') {
@@ -118,10 +117,12 @@ function Numbers({ focus, setFocus }: { focus: number; setFocus: (i: number) => 
 const BEND_FNS: Record<Activation, (z: number) => number> = { none: z => z, relu: z => Math.max(0, z), tanh: Math.tanh }
 
 function Bend({ bendName, setBendName }: { bendName: Activation; setBendName: (a: Activation) => void }) {
+  const setReadouts = useReadouts()
   const nets = useMemo(() => ({ none: trained('none'), relu: trained('relu'), tanh: trained('tanh') }), [])
   const net = nets[bendName]
   const fn = useCallback((x: number, y: number) => predict(net, [x, y]), [net])
   const acc = accuracy(net, DATA.X, DATA.Y)
+  useEffect(() => setReadouts({ weights: countWeights(SIZES), acc: Math.round(acc * 100), loss: loss(net, DATA.X, DATA.Y).toFixed(3) }), [net, acc, setReadouts])
   const curve = Array.from({ length: 81 }, (_, i) => -3 + (i * 6) / 80)
   const f = BEND_FNS[bendName]
   const px = (z: number) => 20 + ((z + 3) / 6) * 260
@@ -159,8 +160,10 @@ function Bend({ bendName, setBendName }: { bendName: Activation; setBendName: (a
 }
 
 function Layers() {
+  const setReadouts = useReadouts()
   const net = useMemo(() => trained('tanh'), [])
   const [pick, setPick] = useState(0)
+  useEffect(() => setReadouts({ weights: countWeights(SIZES), acc: Math.round(accuracy(net, DATA.X, DATA.Y) * 100), loss: loss(net, DATA.X, DATA.Y).toFixed(3) }), [net, setReadouts])
   const nIn = 2
   const unit = useCallback((x: number, y: number) => (Math.tanh(net.W[0][pick * nIn] * x + net.W[0][pick * nIn + 1] * y + net.b[0][pick]) + 1) / 2, [net, pick])
   const whole = useCallback((x: number, y: number) => predict(net, [x, y]), [net])
@@ -183,7 +186,8 @@ function Layers() {
 
 function Train({ playing }: { playing: boolean }) {
   const setReadouts = useReadouts()
-  const makeNet = useCallback(() => createNet(SIZES, { seed: 4 }), [])
+  const [seed, setSeed] = useState(4)
+  const makeNet = useCallback(() => createNet(SIZES, { seed }), [seed])
   const t = useTrainer({ makeNet, X: DATA.X, Y: DATA.Y, lr: 1, totalSteps: 400, stepsPerFrame: 3, playing })
   const fn = useMemo(() => {
     const snapshot: Net = { ...t.net, W: t.net.W.map(w => w.slice()), b: t.net.b.map(v => v.slice()) }
@@ -207,7 +211,7 @@ function Train({ playing }: { playing: boolean }) {
         <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
           {t.done === 0 ? 'Train' : t.done >= 400 ? 'Train again' : t.running ? 'Training…' : 'Keep training'}
         </button>
-        <button type="button" className="kit-btn" onClick={t.reset}>
+        <button type="button" className="kit-btn" onClick={() => setSeed(s => s + 1)}>
           New random weights
         </button>
         <p className="kit-hint">The weights start random, so the first map is noise.</p>

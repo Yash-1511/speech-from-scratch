@@ -84,10 +84,10 @@ while t < frames:
       body: (
         <>
           <p>Drag the longest skip from 1 to 4 frames and switch how the speech is paced. The bars compare decoder steps.</p>
-          <p>Long skips matter most where little happens: long sounds and pauses. Fast speech leaves fewer empty frames to skip. Compare how many steps each one saves.</p>
+          <p>Long skips matter most where little happens: long sounds and pauses. Fast speech leaves fewer empty frames to skip. Compare how many steps each one saves. Pauses save the most steps, but not a bigger share of them: no skip covers more than 4 frames, so a long pause still costs one step for every 4 frames.</p>
         </>
       ),
-      keyIdea: 'The longer the allowed skip, the fewer steps. Pauses give the biggest savings.',
+      keyIdea: 'The longer the allowed skip, the fewer steps. Pauses save the most steps, though not the biggest share.',
     },
     {
       title: 'Skip zero',

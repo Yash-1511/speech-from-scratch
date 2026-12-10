@@ -66,11 +66,17 @@ export function trainBpe(corpus: string[], n: number) {
   return { alphabet, merges } satisfies BpeModel
 }
 
-/** Split text into pieces with the first `limit` merges, applied in the order they were learned. */
+export const BPE_UNK = '<unk>'
+
+/**
+ * Split text into pieces with the first `limit` merges, applied in the order they
+ * were learned. A character missing from the alphabet becomes `<unk>`, as in a
+ * SentencePiece model without byte fallback.
+ */
 export function bpeEncode(text: string, model: BpeModel, limit = model.merges.length) {
   const out: string[] = []
   for (const w of toWords(text)) {
-    let pieces = Array.from(BPE_SPACE + w)
+    let pieces = Array.from(BPE_SPACE + w).map(c => (model.alphabet.includes(c) ? c : BPE_UNK))
     for (const m of model.merges.slice(0, limit)) pieces = mergeWord(pieces, m.a, m.b)
     out.push(...pieces)
   }

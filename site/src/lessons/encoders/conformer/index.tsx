@@ -114,7 +114,7 @@ print(sum(p.numel() for p in depthwise.parameters()))   # 4 608`,
           <p>Switch sizes and change the number of blocks. Which station holds the most parameters?</p>
         </>
       ),
-      keyIdea: 'The two feed-forward halves hold about two thirds of a Conformer block. The conv module is the smallest part.',
+      keyIdea: 'The two feed-forward halves hold about two thirds of a Conformer block. The conv module is the smallest of the four modules.',
       code: {
         language: 'python',
         source: `from sfs.models import ConformerEncoder, count_parameters, model_config
@@ -145,7 +145,7 @@ print("total", count_parameters(enc))    # 4 656 960`,
           <p>
             The Transformer from lesson 2 adds absolute positions once. The Conformer uses <b>relative positions</b> instead: inside every attention layer, each score gets a term for the distance between the two frames.
           </p>
-          <p>"Two frames back" then means the same at the start of a clip and at the end. The model also copes with clips longer than any it trained on.</p>
+          <p>"Two frames back" then means the same at the start of a clip and at the end. That can also help on clips longer than any it trained on.</p>
         </>
       ),
       keyIdea: 'Relative positions score distance, not place, so the same pattern works anywhere in the clip.',

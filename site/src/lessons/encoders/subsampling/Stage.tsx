@@ -272,7 +272,7 @@ function Limit({ factor, setFactor }: { factor: Factor; setFactor: (f: Factor) =
 const MODELS = [
   { name: 'Whisper', how: 'Two 1-D convolutions, the second with stride 2', factor: 2, source: 'models.md, Whisper architecture' },
   { name: 'Conformer', how: 'Downsamples 4× at the input', factor: 4, source: 'models.md, FastConformer' },
-  { name: 'FastConformer (Parakeet)', how: 'Downsamples 8× at the input', factor: 8, source: 'models.md, FastConformer' },
+  { name: 'FastConformer (Parakeet)', how: 'Downsamples 8× at the input, with depthwise-separable convolutions', factor: 8, source: 'models.md, FastConformer' },
 ]
 
 function Case() {

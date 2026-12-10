@@ -232,7 +232,7 @@ function FiltersScene({ nMels, setNMels }: { nMels: number; setNMels: (v: number
   const centers = melCenters({ sampleRate: SR, nMels })
   return (
     <div className="snd-scene">
-      <Figure label={`${nMels} triangle filters · evenly spaced in mels`} caption={`The first filter is ${(centers[1] - centers[0]).toFixed(0)} Hz from the next. The last two are ${(centers[nMels - 1] - centers[nMels - 2]).toFixed(0)} Hz apart.`}>
+      <Figure label={`${nMels} triangle filters · evenly spaced in mels`} caption={`The first filter is ${(centers[1] - centers[0]).toFixed(0)} Hz from the next. The last two are ${(centers[nMels - 1] - centers[nMels - 2]).toFixed(0)} Hz apart. Every triangle is drawn 1 high; sfs also scales each one down by its width, so wide filters do not count more.`}>
         <LinePlot
           x={[0, 8000]}
           y={[0, 1.1]}
@@ -349,7 +349,7 @@ const thousands = (n: number) => n.toLocaleString('en-US').replace(/,/g, '\u00a0
 
 function GridScene({ word }: { word: Float32Array }) {
   const mel = useMemo(() => logMel(word, SR), [word])
-  // Frames 24 to 35 cross from the hiss into the vowel "a". Bands 20 to 27 sit around 500 to 700 Hz.
+  // Frames 24 to 35 cross from the hiss into the vowel "a". Bands 20 to 27 sit around 780 to 1 050 Hz.
   const f0 = 24
   const b0 = 20
   const patch = Array.from({ length: 8 }, (_, r) => Array.from({ length: 12 }, (_, c) => mel.data[f0 + c][b0 + 7 - r]))

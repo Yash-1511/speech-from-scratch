@@ -83,7 +83,7 @@ How the engine uses them:
   useEffect(() => setReadouts({ window: winMs, bins: nFft / 2 + 1 }), [winMs, nFft, setReadouts])
   ```
 
-  A number value gets its unit. A string value such as `'—'` shows alone.
+  A number value gets its unit. A string value such as `'—'` shows alone. Readouts go back to the starting values on every step, so set only the ones that mean something on this step and leave the rest. `setReadouts` changes with the step, so always list it in the effect's dependencies; that is what sets the values again after the reset.
 - **You will learn.** Bullets tick in even slices as the learner reaches later steps. Order them in the order the steps teach them.
 - **Progress.** Visited steps and completed lessons live in localStorage. Nothing for you to do.
 

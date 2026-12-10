@@ -85,6 +85,15 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
     markVisited(lesson.id, index, total)
   }, [lesson.id, index, total])
 
+  // Readouts start from the lesson defaults on every step, so a Stage only sets
+  // the ones that apply. The setter changes identity with the step, which re-runs
+  // every Stage effect that lists it as a dependency after the reset.
+  const [readoutStep, setReadoutStep] = useState(index)
+  if (readoutStep !== index) {
+    setReadoutStep(index)
+    setReadoutValues(lesson.readouts ?? [])
+  }
+
   const setReadouts = useCallback((values: Record<string, string | number>) => {
     setReadoutValues(prev => {
       let changed = false
@@ -95,7 +104,7 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
       })
       return changed ? next : prev
     })
-  }, [])
+  }, [index])
 
   const go = (i: number) => {
     if (i >= 0 && i < total) navigate(lessonHref(module.slug, entry.slug, i + 1), { replace: true })

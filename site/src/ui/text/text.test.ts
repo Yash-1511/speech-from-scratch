@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bpeEncode, trainBpe, vocabulary } from './bpe'
-import { align, cer, corpusWer, wer, words } from './edit'
+import { SFS_ALIGN } from './align-sfs.fixture'
+import { align, cer, chars, corpusWer, wer, words } from './edit'
 import { normalizeText } from './normalize'
 
 // Expected values come from running the same inputs through sfs.text and sfs.metrics.
@@ -25,6 +26,11 @@ describe('edit distance matches sfs.metrics', () => {
     const ops = align(words('the cat sat on the mat'), words('the cat sat on a mat today'))
     expect(ops.map(o => o.op)).toEqual(['ok', 'ok', 'ok', 'ok', 'sub', 'ok', 'ins'])
     expect(wer('the cat sat on the mat', 'the cat sat on a mat today')).toBeCloseTo(1 / 3)
+  })
+
+  it.each(SFS_ALIGN)('gives the same steps as sfs for "$ref" → "$hyp"', ({ ref, hyp, unit, ops }) => {
+    const split = unit === 'word' ? words : chars
+    expect(align(split(ref), split(hyp)).map(o => o.op)).toEqual(ops)
   })
 
   it('counts code points for CER', () => {
@@ -53,5 +59,12 @@ describe('bpe', () => {
   it('encodes back to the same text', () => {
     const m = trainBpe(corpus, 10)
     expect(bpeEncode('lowest newer', m).join('').replaceAll('▁', ' ').trim()).toBe('lowest newer')
+  })
+
+  it('marks a character it never saw as unknown', () => {
+    const m = trainBpe(corpus, 10)
+    const pieces = bpeEncode('zow', m)
+    expect(pieces.slice(0, 2)).toEqual(['▁', '<unk>'])
+    expect(pieces.slice(2).join('')).toBe('ow')
   })
 })

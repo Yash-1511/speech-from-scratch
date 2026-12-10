@@ -65,8 +65,9 @@ export interface Lesson {
   /** Draws the figure. Remounted when the learner presses Replay. */
   Stage: ComponentType<StageProps>
   /**
-   * Starting values for the readouts above the stage. The Stage changes them
-   * with `useReadouts()` from the engine, for example when a slider moves.
+   * Starting values for the readouts above the stage. They reset to these on
+   * every step; the Stage changes them with `useReadouts()` from the engine,
+   * for example when a slider moves.
    */
   readouts?: Readout[]
   /** Repo path of the matching notebook, e.g. `notebooks/m01-l04-spectrograms.ipynb`. */

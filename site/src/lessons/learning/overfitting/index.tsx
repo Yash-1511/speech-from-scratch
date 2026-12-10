@@ -77,10 +77,10 @@ const lesson: Lesson = {
       body: (
         <>
           <p>Change the number of training points and the size of the model, then press Train.</p>
-          <p>Few points and many neurons: the gap opens wide. Many points or few neurons: the curves stay close. Find both.</p>
+          <p>With 8 points the gap opens wide at almost every size. With 40 or 80 points the curves stay close. Then hold the points fixed and change the size: the number of points matters far more than the number of neurons.</p>
         </>
       ),
-      keyIdea: 'Overfitting grows with model size and shrinks with more data.',
+      keyIdea: 'More data is the surest way to close the gap between training and validation loss.',
     },
     {
       title: 'Stop at the right time',

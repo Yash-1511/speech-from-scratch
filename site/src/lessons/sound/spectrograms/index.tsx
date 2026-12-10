@@ -165,7 +165,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
             The models in this course read a spectrogram, not the waveform. Lesson 5 adds two changes: frequencies are grouped into 80 <b>mel bands</b>, and each value becomes its logarithm.
           </p>
           <p>
-            Windows are 25 ms long and start every 10 ms. That gives 100 columns, called <b>frames</b>, per second. OpenAI's Whisper uses the same window, hop and 80 bands (see <code>docs/research/models.md</code>).
+            Windows are 25 ms long and start every 10 ms. That gives 100 columns, called <b>frames</b>, per second. OpenAI's Whisper uses the same window and hop, and 80 bands (128 in large-v3 and turbo; see <code>docs/research/models.md</code>).
           </p>
           <p>A one-second clip becomes 100 × 80 = 8 000 numbers.</p>
         </>

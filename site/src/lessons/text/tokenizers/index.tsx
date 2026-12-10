@@ -77,10 +77,10 @@ print(tok.decode(ids))         # 'the cat'`,
           <p>
             Type any sentence. The third row uses <b>subword pieces</b>: common words stay whole, rare words split into smaller parts.
           </p>
-          <p>Compare the token counts. Try a made-up word. Characters and pieces can always spell it, words cannot.</p>
+          <p>Compare the token counts. Try a made-up word such as "smalking": characters and pieces can spell it, words cannot. This toy tokenizer learned from a few sentences that never use b, j, q, u, v, x or z, so a word with one of those letters gets an unknown token in every row. A real tokenizer learns from enough text to have seen every character it needs.</p>
         </>
       ),
-      keyIdea: 'Subword pieces sit in between: a medium vocabulary, medium sequences and no unknown words.',
+      keyIdea: 'Subword pieces sit in between: a medium vocabulary, medium sequences, and any word spelled from characters seen in training.',
     },
     {
       title: 'One merge at a time',
@@ -137,7 +137,7 @@ repeat until the vocabulary is big enough:
       body: (
         <>
           <p>
-            NVIDIA's Parakeet v3 uses one 8 192-piece SentencePiece tokenizer for its 25 European languages. Whether it holds any Devanagari is not verified. Whisper's multilingual models use a byte-level BPE with 51 865 tokens (see <code>docs/research/models.md</code>).
+            NVIDIA's Parakeet v3 uses one 8 192-piece SentencePiece tokenizer for its 25 European languages. It holds no Devanagari pieces at all, so v3 can only write Hindi in Latin letters. Whisper's multilingual models use a byte-level BPE with 51 865 tokens (see <code>docs/research/models.md</code>).
           </p>
           <p>
             <b>SentencePiece</b> is a library that trains BPE straight from raw text. The course's <code>BPETokenizer</code> wraps it.

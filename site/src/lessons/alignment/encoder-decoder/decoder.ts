@@ -3,7 +3,8 @@
  * through decoding one token at a time. The audio is 24 encoder frames of
  * "the cat sat" with silence around it, or 24 frames of silence. Each output
  * token has a list of candidates with chances, and a cross-attention row over
- * the frames: where the decoder looked to choose it.
+ * the frames: where the decoder looked to choose it. Frames are 40 ms to match
+ * the other alignment lessons; Whisper's encoder frames are 20 ms.
  */
 
 export const FRAME_S = 0.04

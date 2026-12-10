@@ -19,7 +19,7 @@ const WORD_VOCAB = ['<unk>', ...[...new Set(CORPUS.flatMap(l => l.split(' ')))].
 const charTokens = (text: string) => Array.from(text).map(c => (CHAR_VOCAB.includes(c) ? c : '<unk>'))
 const wordTokens = (text: string) => text.split(/\s+/).filter(Boolean).map(w => (WORD_VOCAB.includes(w) ? w : '<unk>'))
 const tone = (t: string): Token => ({ text: t, tone: t === '<unk>' ? 'error' : isDevanagari(t) ? 'data' : 'default' })
-const pieceTone = (t: string): Token => ({ text: t, tone: t.length > 1 + (t.startsWith(BPE_SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
+const pieceTone = (t: string): Token => (t === '<unk>' ? tone(t) : { text: t, tone: t.length > 1 + (t.startsWith(BPE_SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
 
 export function TokenizersStage({ stepIndex }: StageProps) {
   const scene: Scene = SCENES[stepIndex] ?? 'problem'

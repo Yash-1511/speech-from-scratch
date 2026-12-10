@@ -42,7 +42,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Here is a shorter example: the word "oasis", made from synthetic sounds. Its frames are 40 ms, the size most encoders work at. That gives 31 frames for 5 letters.
+            Here is a shorter example: the word "oasis", made from synthetic sounds. Its frames are 40 ms, the size a standard Conformer encoder works at: it merges every four 10 ms frames into one (see <code>docs/research/models.md</code>). That gives 31 frames for 5 letters.
           </p>
           <p>The simplest guess gives each letter the same number of frames. Turn on the real answer and compare. Sounds last different times, and silence belongs to no letter.</p>
         </>

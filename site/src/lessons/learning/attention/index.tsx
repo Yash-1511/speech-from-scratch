@@ -42,7 +42,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Every frame makes a <b>query</b>: a list of numbers that says what it is looking for. Every frame also makes a <b>key</b>: a list that says what it holds.
+            Every frame makes a <b>query</b>: a list of numbers that says what it is looking for. Every frame also makes a <b>key</b>: a list that says what it holds. In this demo both are simply the frame's own features. A trained layer first multiplies the features by learned matrices to make them.
           </p>
           <p>
             Multiply a query and a key number by number and add up. This is a <b>dot product</b>. A big result means a good match. Drag both sliders and compare two "a" frames with an "a" and an "s".

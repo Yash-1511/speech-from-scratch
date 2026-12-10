@@ -214,7 +214,7 @@ function Timestamps() {
   return (
     <div className="ln-scene">
       <Figure label="Timestamps on" caption={`The decoder writes time tokens too. Here the speech runs from ${times[0].toFixed(2)} s to ${times[1].toFixed(2)} s.`}>
-        <FrameStrip frames={frameEnergy('speech').map(v => ({ value: v }))} range={[a, b]} cellWidth={CELL} caption="Encoder frames, 40 ms each · underlined: inside the timestamps" label="Encoder frames with the timestamped span underlined." />
+        <FrameStrip frames={frameEnergy('speech').map(v => ({ value: v }))} range={[a, b]} cellWidth={CELL} caption="Encoder frames, 40 ms each in this toy (Whisper's are 20 ms) · underlined: inside the timestamps" label="Encoder frames with the timestamped span underlined." />
         <TokenRow tokens={toTokens(steps.map(s => s.token))} label="Tokens with timestamps: start time, the, cat, sat, end time, end." />
       </Figure>
       <p className="ln-verdict">Times are tokens like any other. The decoder picks them the same way it picks words.</p>

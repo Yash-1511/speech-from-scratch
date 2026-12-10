@@ -204,19 +204,49 @@ function Residual({ stepIndex, playing }: { stepIndex: number; playing: boolean 
   )
 }
 
+const SHUFFLE = [12, 4, 17, 9, 0, 15, 6, 2, 10, 14, 1, 7, 16, 3, 11, 5, 13, 8]
+const WATCH = 9
+const POS_SCALE = 0.5
+
+/** Frame WATCH's attention weights and output when the frames sit in `order`, optionally with position encodings added. */
+function attendFrom(frames: number[][], order: number[], withPos: boolean) {
+  const pos = sinusoidal(order.length, frames[0].length)
+  const x = order.map((f, slot) => frames[f].map((v, j) => v + (withPos ? POS_SCALE * pos[slot][j] : 0)))
+  const row = attentionWeights(x)[order.indexOf(WATCH)]
+  const out = x[0].map((_, j) => row.reduce((sum, w, k) => sum + w * x[k][j], 0))
+  return { row, out }
+}
+
 function Positions() {
+  const { frames, labels } = useFrames()
   const [shuffled, setShuffled] = useState(false)
+  const [withPos, setWithPos] = useState(false)
   const enc = useMemo(() => sinusoidal(16, 16), [])
-  const order = shuffled ? [3, 11, 0, 7, 14, 5, 9, 1, 12, 6, 15, 2, 10, 4, 13, 8] : enc.map((_, i) => i)
+  const order = shuffled ? SHUFFLE : frames.map((_, i) => i)
+  const before = useMemo(() => attendFrom(frames, frames.map((_, i) => i), withPos), [frames, withPos])
+  const now = useMemo(() => attendFrom(frames, order, withPos), [frames, order, withPos])
+  const change = Math.max(...now.out.map((v, j) => Math.abs(v - before.out[j])))
+  const top = Math.max(...before.row, ...now.row)
   return (
     <div className="fx-scene">
       <Figure label="Sinusoidal position encodings · row = position · column = dimension" caption="Left columns are fast waves for fine position. Right columns are slow waves for coarse position. Every row is different.">
-        <Matrix data={order.map(i => enc[i])} rowLabels={order.map(i => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={22} format={v => v.toFixed(2)} label="A 16 by 16 grid of sine and cosine values, one row per position." />
+        <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={14} format={v => v.toFixed(2)} label="A 16 by 16 grid of sine and cosine values, one row per position." />
+      </Figure>
+      <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) attends · columns in the current order`} caption={`Top: how much frame ${WATCH + 1} borrows from each frame. Bottom: what it gets back, in order and now.`}>
+        <Matrix data={[now.row]} rowLabels={['weights']} colLabels={order.map(i => `${i + 1}`)} range={[0, top]} cellSize={20} format={v => v.toFixed(2)} label={`Frame ${WATCH + 1}'s attention weights over the ${order.length} frames, in the current order.`} />
+        <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={20} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
       </Figure>
       <Controls>
         <Toggle label="Shuffle the frames" checked={shuffled} onChange={setShuffled} />
-        <p className="kit-hint">Without positions, a frame gets the same attention result however the other frames are ordered. Adding these rows to the frames tells attention the order.</p>
+        <Toggle label="Add position encodings" checked={withPos} onChange={setWithPos} />
       </Controls>
+      <p className="kit-hint" aria-live="polite">
+        {!shuffled
+          ? 'Shuffle the frames and watch the bottom row.'
+          : change < 1e-9
+            ? 'The weights moved with the frames, and the output is exactly the same. Without positions, attention cannot tell the order.'
+            : `The output changed by up to ${change.toFixed(3)}. Each frame now carries its position, so the order matters.`}
+      </p>
     </div>
   )
 }

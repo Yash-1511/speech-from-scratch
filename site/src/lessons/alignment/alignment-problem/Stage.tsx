@@ -277,7 +277,7 @@ function Count() {
   const [L, setL] = useState(3)
   const n = binomial(T - 1, L - 1)
   useEffect(() => setReadouts({ frames: T, letters: L, right: '—' }), [T, L, setReadouts])
-  const word = 'speechmodel'.slice(0, L).split('')
+  const word = Array.from('speech model').slice(0, L).map(c => (c === ' ' ? '␣' : c))
   const listed = n <= 36n ? enumerate(T, L) : []
   return (
     <div className="ln-scene">
@@ -323,7 +323,7 @@ function enumerate(T: number, L: number) {
 
 function Gaps() {
   const [blank, setBlank] = useState(false)
-  const frames = blank ? ['t', 't', 'o', 'o', BLANK, 'o', 'o', BLANK] : ['t', 't', 'o', 'o', 'o', 'o', 'o', BLANK]
+  const frames = blank ? ['t', 't', 'o', 'o', BLANK, 'o', 'o', BLANK] : ['t', 't', 't', 'o', 'o', 'o', 'o', 'o']
   return (
     <div className="ln-scene">
       <Figure label={`"too" · 8 frames`} caption={blank ? 'With a "nothing" symbol between them, the two o sounds are clearly two letters.' : 'Five o frames in a row. Is that one o or two? Nothing in the labels says where one ends.'}>

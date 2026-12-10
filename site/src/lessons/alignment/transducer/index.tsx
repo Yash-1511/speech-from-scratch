@@ -29,11 +29,11 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>CTC scores every frame on its own. When it reaches the end of "the cat sa", it does not know it just wrote "sa". That is why "sad" needed an outside language model.</p>
+          <p>CTC picks each frame's letter without looking at the letters it picked on other frames. The encoder heard the whole clip, but the choices never see each other. When it reaches the end of "the cat sa", it does not know it just wrote "sa". That is why "sad" needed an outside language model.</p>
           <p>The numbers here are made up to show the idea. A model that remembers the text so far can rule out the unlikely letter itself.</p>
         </>
       ),
-      keyIdea: 'CTC treats frames as independent. A transducer lets each choice depend on the text written so far.',
+      keyIdea: 'CTC\'s choices on different frames do not depend on each other. A transducer lets each choice depend on the text written so far.',
     },
     {
       title: 'Three networks',

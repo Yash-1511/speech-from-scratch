@@ -42,9 +42,12 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            <b>FastConformer</b> is NVIDIA's Conformer that downsamples 8× at the input, not 4×. Its encoder reads 12.5 frames a second instead of 25.
+            <b>FastConformer</b> is NVIDIA's Conformer that downsamples 8× at the input, not 4×. Its encoder reads 12.5 frames a second instead of 25. Its downsampling stage also uses cheaper depthwise-separable convolutions (see <code>docs/research/models.md</code>).
           </p>
           <p>Half the frames means a quarter of the pairs. That helps a lot, but an hour still needs tens of gigabytes per layer.</p>
+          <p>
+            The course's <code>ConformerEncoder(subsampling=8)</code> keeps plain convolutions and full attention, so it stands in for FastConformer rather than copying it.
+          </p>
         </>
       ),
       keyIdea: '8× subsampling gives 4 times fewer attention pairs than 4×.',

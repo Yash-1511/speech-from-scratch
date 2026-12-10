@@ -45,8 +45,7 @@ export function TrainingLoopStage({ stepIndex, playing }: StageProps) {
   const [rateIdx, setRateIdx] = useState(2)
 
   useEffect(() => {
-    if (scene === 'slope') setReadouts({ w: w.toFixed(2), loss: valleyLoss(w).toFixed(2), slope: valleySlope(w).toFixed(2), lr: '—' })
-    else if (scene === 'problem' || scene === 'loss' || scene === 'backprop' || scene === 'recap') setReadouts({ w: '—', slope: '—', lr: '—' })
+    if (scene === 'slope') setReadouts({ w: w.toFixed(2), loss: valleyLoss(w).toFixed(2), slope: valleySlope(w).toFixed(2) })
   }, [scene, w, setReadouts])
 
   if (scene === 'problem' || scene === 'loss') return <RandomGuess showLoss={scene === 'loss'} />

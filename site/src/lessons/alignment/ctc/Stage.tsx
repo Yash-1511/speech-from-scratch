@@ -33,10 +33,10 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
   const [sel, setSel] = useState(4)
 
   useEffect(() => {
-    if (scene === 'problem' || scene === 'recap') setReadouts({ frames: TRUTH.length, out: collapse(TRUTH).length, prob: '—', loss: '—' })
-    else if (scene === 'rule') setReadouts({ frames: 12, out: 5, prob: '—', loss: '—' })
-    else if (scene === 'tryEdit') setReadouts({ frames: path.length, out: collapse(path).length, prob: '—', loss: '—' })
-    else if (scene === 'blank' || scene === 'case') setReadouts({ prob: '—', loss: '—' })
+    if (scene === 'problem' || scene === 'blank' || scene === 'recap') setReadouts({ frames: TRUTH.length, out: collapse(TRUTH).length })
+    else if (scene === 'rule') setReadouts({ frames: 12, out: 5 })
+    else if (scene === 'tryEdit') setReadouts({ frames: path.length, out: collapse(path).length })
+    else if (scene === 'lattice') setReadouts({ frames: 8, out: 3, prob: `${(Math.exp(ctcLogLikelihood(PROBS, VOCAB, ['c', 'a', 't'])) * 100).toFixed(2)}%` })
   }, [scene, path, setReadouts])
 
   if (scene === 'problem' || scene === 'recap') {

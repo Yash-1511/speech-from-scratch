@@ -24,19 +24,23 @@ export function editTable(ref: string[], hyp: string[]) {
   return D
 }
 
-/** Walk back from the corner. Ties prefer a match or substitution, then a deletion, then an insertion, as in sfs. */
+/** Walk back from the corner. Ties prefer a match, then a deletion, then a substitution, then an insertion, as in sfs and jiwer. */
 export function align(ref: string[], hyp: string[], D = editTable(ref, hyp)): EditOp[] {
   let i = ref.length
   let j = hyp.length
   const ops: EditOp[] = []
   while (i > 0 || j > 0) {
-    if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + (ref[i - 1] === hyp[j - 1] ? 0 : 1)) {
-      ops.push({ op: ref[i - 1] === hyp[j - 1] ? 'ok' : 'sub', ref: ref[i - 1], hyp: hyp[j - 1], cell: [i, j] })
+    if (i > 0 && j > 0 && ref[i - 1] === hyp[j - 1] && D[i][j] === D[i - 1][j - 1]) {
+      ops.push({ op: 'ok', ref: ref[i - 1], hyp: hyp[j - 1], cell: [i, j] })
       i--
       j--
     } else if (i > 0 && D[i][j] === D[i - 1][j] + 1) {
       ops.push({ op: 'del', ref: ref[i - 1], hyp: null, cell: [i, j] })
       i--
+    } else if (i > 0 && j > 0 && D[i][j] === D[i - 1][j - 1] + 1) {
+      ops.push({ op: 'sub', ref: ref[i - 1], hyp: hyp[j - 1], cell: [i, j] })
+      i--
+      j--
     } else {
       ops.push({ op: 'ins', ref: null, hyp: hyp[j - 1], cell: [i, j] })
       j--

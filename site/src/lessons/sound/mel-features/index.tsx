@@ -55,7 +55,7 @@ const lesson: Lesson = {
           <p>
             The <b>mel scale</b> renames frequencies so equal steps sound equal. Below 1 000 Hz it is a straight line. Above, it grows with the logarithm, so each doubling adds the same amount.
           </p>
-          <p>Drag the slider. 200 to 300 Hz is 1.5 mels. 4 000 to 4 100 Hz is far less.</p>
+          <p>Drag the slider. 200 to 300 Hz is 1.5 mels on the Slaney scale that sfs uses. 4 000 to 4 100 Hz is far less.</p>
         </>
       ),
       keyIdea: 'The mel scale stretches low frequencies and squeezes high ones, like the ear.',

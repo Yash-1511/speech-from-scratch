@@ -121,9 +121,9 @@ print(sum(p.numel() for p in ff.parameters()))   # 166 608`,
       kind: 'concept',
       body: (
         <>
-          <p>Attention compares contents only. Shuffle the frames and each one still gets the same mix. Speech order matters, so the model needs to know positions.</p>
+          <p>Attention compares contents only. Shuffle the frames and each one still gets the same mix: watch frame 10's output stay the same. Speech order matters, so the model needs to know positions.</p>
           <p>
-            The fix is a <b>position encoding</b>: a pattern of sine and cosine waves, one row per position. It is added to the frames once, before the first block.
+            The fix is a <b>position encoding</b>: a pattern of sine and cosine waves, one row per position. It is added to the frames once, before the first block. Turn it on and shuffle again: now the output changes.
           </p>
         </>
       ),

@@ -159,7 +159,7 @@ function NyquistScene({ rate, setRate, tone, setTone }: { rate: number; setRate:
   const fold = curve(f => aliasOf(f, rate), 0, 8000, 800)
   return (
     <div className="snd-scene">
-      <Figure label={`Sample rate ${rate.toLocaleString('en-US').replace(',', ' ')} Hz · Nyquist frequency ${(rate / 2).toLocaleString('en-US').replace(',', ' ')} Hz`} caption={heard === tone ? `${tone} Hz is below the Nyquist frequency, so you hear it as it is.` : `${tone} Hz is above the Nyquist frequency. It folds back and you hear ${Math.round(heard)} Hz.`}>
+      <Figure label={`Sample rate ${rate.toLocaleString('en-US').replace(',', ' ')} Hz · Nyquist frequency ${(rate / 2).toLocaleString('en-US').replace(',', ' ')} Hz`} caption={tone * 2 === rate ? `${tone} Hz is exactly the Nyquist frequency, the limit. Two samples per wave only just catch it; if they land on the zero crossings, the tone vanishes.` : heard === tone ? `${tone} Hz is below the Nyquist frequency, so you hear it as it is.` : `${tone} Hz is above the Nyquist frequency. It folds back and you hear ${Math.round(heard)} Hz.`}>
         <LinePlot
           x={[0, 8000]}
           y={[0, 8000]}
