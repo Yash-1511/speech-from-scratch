@@ -37,10 +37,8 @@ def sinusoidal_encoding(positions: torch.Tensor, d_model: int) -> torch.Tensor:
     """
     freqs = torch.exp(-math.log(10000.0) * torch.arange(0, d_model, 2, dtype=torch.float32) / d_model)
     angles = positions.float()[:, None] * freqs[None, :]
-    enc = torch.zeros(len(positions), d_model)
-    enc[:, 0::2] = torch.sin(angles)
-    enc[:, 1::2] = torch.cos(angles)
-    return enc
+    # Interleave without slice assignment so ONNX export keeps the length dynamic.
+    return torch.stack([torch.sin(angles), torch.cos(angles)], dim=-1).flatten(1)
 
 
 def relative_position_encoding(length: int, d_model: int, device=None) -> torch.Tensor:
