@@ -1,0 +1,36 @@
+/* Styles used only by the overfitting lesson. */
+.ov-split {
+  display: flex;
+  gap: 4px;
+  min-height: 92px;
+}
+
+.ov-part {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  line-height: 1.35;
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.ov-part-0 {
+  background: var(--accent-tint-strong);
+}
+
+.ov-part-1 {
+  background: var(--data-2-tint);
+}
+
+.ov-part-2 {
+  background: var(--bg-surface);
+}
+
+@media (max-width: 560px) {
+  .ov-split {
+    flex-direction: column;
+  }
+}

@@ -1,0 +1,29 @@
+/* Styles used only by the encoder-decoder lesson. */
+.ed-windows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ed-window {
+  position: relative;
+  height: 30px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+.ed-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--accent-tint-strong);
+}
+
+.ed-window span {
+  position: relative;
+  display: block;
+  padding: 5px 10px;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}

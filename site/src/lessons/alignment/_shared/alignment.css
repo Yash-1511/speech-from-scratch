@@ -1,0 +1,157 @@
+/* Styles shared by the module 04 lessons. They build on ../../learning/_shared/learning.css. */
+.al-scroll {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-x: auto;
+  min-width: 0;
+}
+
+.al-scroll .kit-frames-row {
+  overflow-x: visible;
+}
+
+.al-features {
+  display: block;
+  flex-shrink: 0;
+}
+
+.al-lattice {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.al-tick {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+
+.al-tick-strong {
+  font-weight: 600;
+  fill: var(--accent);
+}
+
+.al-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.al-palette .kit-btn {
+  min-width: 40px;
+  justify-content: center;
+  font-size: 0.95rem;
+}
+
+.al-pipeline {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 6px 12px;
+  align-items: center;
+}
+
+.al-pipeline > .label {
+  white-space: nowrap;
+}
+
+.al-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.86rem;
+}
+
+.al-table th,
+.al-table td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.al-table th {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.al-table td.num {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.al-table tr.is-best td {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.al-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.al-bars li {
+  display: grid;
+  grid-template-columns: 7.5em minmax(0, 1fr) 3.5em;
+  gap: 8px;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.al-bars .bar {
+  height: 14px;
+  background: var(--ink-mute);
+  border-radius: 2px;
+}
+
+.al-bars li.is-pick .bar {
+  background: var(--accent);
+}
+
+.al-bars li.is-pick {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.al-bars .num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.al-paths {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(118px, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.al-paths li {
+  padding: 4px 6px;
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  letter-spacing: 0.08em;
+  text-align: center;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.al-paths li.is-best {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.kit-frame.al-painted {
+  background: var(--accent-tint-strong);
+  font-weight: 600;
+}

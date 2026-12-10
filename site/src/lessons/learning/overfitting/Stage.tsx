@@ -1,0 +1,276 @@
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useReadouts } from '../../../engine/readouts'
+import type { StageProps } from '../../../engine/types'
+import { Controls, Figure, Segmented, Slider, Toggle } from '../../../ui'
+import { noisyCurve, truth, type Points } from '../_shared/data'
+import { Legend, LineChart } from '../_shared/LineChart'
+import { adamState, cloneNet, countWeights, createNet, loss, predict, trainStep, type Net } from '../_shared/mlp'
+import { useTrainer } from '../_shared/useTrainer'
+import '../_shared/learning.css'
+import './overfitting.css'
+
+/** One scene per step, in the same order as `steps` in index.tsx. */
+export const SCENES = ['problem', 'holdout', 'curves', 'tryGap', 'earlyStop', 'fixes', 'case', 'recap'] as const
+type Scene = (typeof SCENES)[number]
+
+const NOISE = 0.3
+const VAL = noisyCurve(80, 99, NOISE)
+const STEPS = 1200
+const LR = 0.02
+const SIZES_N = [8, 12, 20, 40, 80]
+const WIDTHS = [2, 4, 8, 16, 32, 48]
+const trainSet = (n: number) => noisyCurve(n, 7, NOISE)
+const makeFor = (w: number) => () => createNet([1, w, w, 1], { seed: 2, out: 'linear' })
+
+/** Train to the end at once. Keeps the network from the step with the lowest validation loss too. */
+function runAll(n: number, w: number, weightDecay = 0) {
+  const data = trainSet(n)
+  const net = makeFor(w)()
+  const adam = adamState(net)
+  const train: number[] = []
+  const val: number[] = []
+  let best = { step: 0, loss: Infinity, net: cloneNet(net) }
+  for (let s = 0; s < STEPS; s++) {
+    train.push(trainStep(net, data.X, data.Y, { lr: LR, optimizer: 'adam', adam, weightDecay }))
+    const v = loss(net, VAL.X, VAL.Y)
+    val.push(v)
+    if (v < best.loss) best = { step: s, loss: v, net: cloneNet(net) }
+  }
+  return { data, net, train, val, best }
+}
+
+export function OverfittingStage({ stepIndex, playing }: StageProps) {
+  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const setReadouts = useReadouts()
+  const memorised = useMemo(() => runAll(8, 48), [])
+
+  useEffect(() => {
+    if (scene === 'problem') setReadouts({ train: loss(memorised.net, memorised.data.X, memorised.data.Y).toFixed(3), val: '—', points: 8, weights: countWeights([1, 48, 48, 1]) })
+    if (scene === 'holdout') setReadouts({ train: loss(memorised.net, memorised.data.X, memorised.data.Y).toFixed(3), val: loss(memorised.net, VAL.X, VAL.Y).toFixed(3), points: 8, weights: countWeights([1, 48, 48, 1]) })
+  }, [scene, memorised, setReadouts])
+
+  if (scene === 'problem' || scene === 'holdout') {
+    return (
+      <div className="ln-scene">
+        <Figure label={scene === 'problem' ? '8 training points · 2 497 weights' : 'The same model, checked on 80 new points'} caption={scene === 'problem' ? 'The orange curve passes through every training point. Its training loss is almost zero.' : 'Hollow teal points were never used for training. The curve misses many of them by a lot.'}>
+          <CurveFit net={memorised.net} train={memorised.data} showVal={scene === 'holdout'} label="A wiggly curve that passes through eight training points." />
+        </Figure>
+      </div>
+    )
+  }
+  if (scene === 'curves') return <Live playing={playing} fixed />
+  if (scene === 'tryGap') return <Live playing={playing} />
+  if (scene === 'earlyStop') return <EarlyStop />
+  if (scene === 'fixes') return <Fixes />
+  if (scene === 'case') return <Splits />
+  return <Recap />
+}
+
+const PW = 600
+const PH = 260
+const px = (x: number) => 20 + ((x + 1) / 2) * (PW - 40)
+const py = (y: number) => PH / 2 - Math.max(-1.9, Math.min(1.9, y)) * (PH / 4.2)
+
+function CurveFit({ net, extra, train, showVal, showTruth = false, label }: { net: Net; extra?: Net; train: Points; showVal: boolean; showTruth?: boolean; label: string }) {
+  const xs = Array.from({ length: 161 }, (_, i) => -1 + i / 80)
+  const path = (f: (x: number) => number) => xs.map(x => `${px(x).toFixed(1)},${py(f(x)).toFixed(1)}`).join(' ')
+  return (
+    <svg className="ln-svg" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={label}>
+      <line x1={20} x2={PW - 20} y1={PH / 2} y2={PH / 2} className="ln-grid" />
+      {showTruth && <polyline points={path(truth)} fill="none" stroke="var(--ink-mute)" strokeWidth={1.5} strokeDasharray="5 4" />}
+      {showVal && VAL.X.map((p, i) => <circle key={`v${i}`} cx={px(p[0])} cy={py(VAL.Y[i])} r={3.6} fill="none" stroke="var(--data-2)" strokeWidth={1.6} />)}
+      {extra && <polyline points={path(x => predict(extra, [x]))} fill="none" stroke="var(--data-2)" strokeWidth={2.5} />}
+      <polyline points={path(x => predict(net, [x]))} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
+      {train.X.map((p, i) => (
+        <circle key={`t${i}`} cx={px(p[0])} cy={py(train.Y[i])} r={5} fill="var(--accent)" stroke="var(--bg)" strokeWidth={1.5} />
+      ))}
+    </svg>
+  )
+}
+
+function Live({ playing, fixed = false }: { playing: boolean; fixed?: boolean }) {
+  const setReadouts = useReadouts()
+  const [nIdx, setNIdx] = useState(1)
+  const [wIdx, setWIdx] = useState(5)
+  const n = SIZES_N[nIdx]
+  const w = WIDTHS[wIdx]
+  const data = useMemo(() => trainSet(n), [n])
+  const makeNet = useMemo(() => makeFor(w), [w])
+  const watch = useCallback((net: Net) => loss(net, VAL.X, VAL.Y), [])
+  const perFrame = Math.max(2, Math.round(60000 / (n * w * w + 1)))
+  const t = useTrainer({ makeNet, X: data.X, Y: data.Y, lr: LR, totalSteps: STEPS, stepsPerFrame: perFrame, optimizer: 'adam', watch, playing })
+  const { reset } = t
+  useEffect(() => reset(), [data, reset])
+  const snap = useMemo(() => cloneNet(t.net), [t.net, t.version])
+  const trainLoss = t.losses.length ? t.losses[t.losses.length - 1] : loss(t.net, data.X, data.Y)
+  const valLoss = t.watched[t.watched.length - 1] ?? 0
+  const weights = countWeights([1, w, w, 1])
+  useEffect(() => setReadouts({ train: trainLoss.toFixed(3), val: valLoss.toFixed(3), points: n, weights }), [trainLoss, valLoss, n, weights, setReadouts])
+  const series = [
+    { id: 'train', label: 'training loss', values: t.losses, tone: 'accent' as const },
+    { id: 'val', label: 'validation loss', values: t.watched.slice(1), tone: 'data' as const },
+  ]
+  const gap = valLoss - trainLoss
+  return (
+    <div className="ln-scene">
+      <div className="ln-row ln-row-wide">
+        <Figure label={`${n} training points · ${weights.toLocaleString('en-US').replace(',', ' ')} weights`}>
+          <CurveFit net={snap} train={data} showVal label="The model's curve with training points filled and validation points hollow." />
+        </Figure>
+        <Figure label={`Step ${t.done} of ${STEPS}`}>
+          <LineChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} height={240} label="Training loss and validation loss over the steps." />
+          <Legend series={series} />
+        </Figure>
+      </div>
+      <Controls>
+        {!fixed && <Slider label="Training points" min={0} max={SIZES_N.length - 1} value={nIdx} onChange={setNIdx} format={i => String(SIZES_N[i])} />}
+        {!fixed && <Slider label="Neurons per layer" min={0} max={WIDTHS.length - 1} value={wIdx} onChange={setWIdx} format={i => String(WIDTHS[i])} />}
+        <div className="ln-buttons">
+          <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
+            {t.running ? 'Training…' : t.done >= STEPS ? 'Train again' : 'Train'}
+          </button>
+        </div>
+      </Controls>
+      {!fixed && t.done > 0 && (
+        <p className="ln-verdict" aria-live="polite">
+          {t.done < STEPS ? 'Training…' : gap > 0.12 ? `Overfitting. Validation loss is ${(valLoss / Math.max(trainLoss, 1e-3)).toFixed(0)} times the training loss. The model learned the noise.` : gap > 0.04 ? 'A small gap. The model fits its points a little better than new ones.' : 'The two curves stay together. What the model learned also holds for new points.'}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function EarlyStop() {
+  const setReadouts = useReadouts()
+  const run = useMemo(() => runAll(20, 48), [])
+  useEffect(() => setReadouts({ train: run.train[run.best.step].toFixed(3), val: run.best.loss.toFixed(3), points: 20, weights: countWeights([1, 48, 48, 1]) }), [run, setReadouts])
+  const [which, setWhich] = useState<'best' | 'last'>('best')
+  return (
+    <div className="ln-scene">
+      <Figure label={`Validation loss is lowest at step ${run.best.step + 1}`}>
+        <LineChart
+          series={[
+            { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
+            { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
+          ]}
+          xMax={STEPS}
+          logY
+          yRange={[0.001, 2]}
+          marker={{ x: run.best.step, label: 'stop here' }}
+          height={190}
+          label="Training loss keeps falling. Validation loss falls, reaches its lowest point, then rises."
+        />
+      </Figure>
+      <Figure label={which === 'best' ? `The model saved at step ${run.best.step + 1}` : `The model after all ${STEPS} steps`} caption={which === 'best' ? 'A smooth curve. It ignores the noise.' : 'Later training bent the curve toward single noisy points.'}>
+        <CurveFit net={which === 'best' ? run.best.net : run.net} train={run.data} showVal showTruth label="The model's curve at the chosen step." />
+      </Figure>
+      <Controls>
+        <Segmented
+          label="Show the model from"
+          value={which}
+          onChange={setWhich}
+          options={[
+            { value: 'best', label: 'The lowest validation loss' },
+            { value: 'last', label: 'The last step' },
+          ]}
+        />
+      </Controls>
+    </div>
+  )
+}
+
+function Fixes() {
+  const setReadouts = useReadouts()
+  const [decay, setDecay] = useState(false)
+  const plain = useMemo(() => runAll(12, 48), [])
+  const decayed = useMemo(() => runAll(12, 48, 0.01), [])
+  const run = decay ? decayed : plain
+  useEffect(() => setReadouts({ train: run.train[STEPS - 1].toFixed(3), val: run.val[STEPS - 1].toFixed(3), points: 12, weights: countWeights([1, 48, 48, 1]) }), [run, setReadouts])
+  return (
+    <div className="ln-scene">
+      <div className="ln-row ln-row-wide">
+        <Figure label={`12 points · 2 497 weights · ${decay ? 'with' : 'no'} weight decay`}>
+          <CurveFit net={run.net} train={run.data} showVal label="The model's curve with or without weight decay." />
+        </Figure>
+        <Figure label="Loss per step">
+          <LineChart
+            series={[
+              { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
+              { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
+            ]}
+            xMax={STEPS}
+            logY
+            yRange={[0.001, 2]}
+            height={240}
+            label="Training and validation loss for this run."
+          />
+        </Figure>
+      </div>
+      <Controls>
+        <Toggle label="Weight decay: pull every weight toward zero" checked={decay} onChange={setDecay} />
+      </Controls>
+      <ul className="ln-cards">
+        <li><span className="label">More data</span>Harder to memorise. The best fix when you can get it.</li>
+        <li><span className="label">Smaller model</span>Fewer weights to store noise in.</li>
+        <li className={decay ? 'is-active' : ''}><span className="label">Weight decay</span>Big weights cost extra, so curves stay smooth.</li>
+        <li><span className="label">Augmentation</span>Change each example a little every time. Module 07.</li>
+      </ul>
+    </div>
+  )
+}
+
+const SPLITS = [
+  { name: 'Training set', share: 80, text: 'The model learns from these.' },
+  { name: 'Validation set', share: 10, text: 'You check these while training.' },
+  { name: 'Test set', share: 10, text: 'You look once, at the very end.' },
+]
+
+function Splits() {
+  return (
+    <div className="ln-scene">
+      <Figure label="One dataset, three parts" caption="No recording may appear in more than one part. Otherwise the check is not honest.">
+        <div className="ov-split" role="img" aria-label="A bar split into three parts: training 80 percent, validation 10 percent, test 10 percent.">
+          {SPLITS.map((s, i) => (
+            <div key={s.name} className={`ov-part ov-part-${i}`} style={{ flex: s.share }}>
+              <span className="label">{s.name}</span>
+              <span>{s.text}</span>
+            </div>
+          ))}
+        </div>
+      </Figure>
+      <ul className="ln-cards">
+        <li><span className="label">Whisper</span>Its makers removed recordings that overlapped with the TED-LIUM 3 test set before training.</li>
+        <li><span className="label">Rule</span>Pick settings with the validation set. Report the test set once.</li>
+        <li><span className="label">This course</span><code>sfs.train</code> measures validation WER every few hundred steps.</li>
+      </ul>
+    </div>
+  )
+}
+
+function Recap() {
+  const run = useMemo(() => runAll(12, 48), [])
+  return (
+    <div className="ln-scene">
+      <Figure label="The picture to remember" caption="Training loss always goes down. Validation loss tells you when learning has turned into memorising.">
+        <LineChart
+          series={[
+            { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
+            { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
+          ]}
+          xMax={STEPS}
+          logY
+          yRange={[0.001, 2]}
+          marker={{ x: run.best.step, label: 'best check' }}
+          height={220}
+          label="Training loss falls to almost zero while validation loss rises after an early minimum."
+        />
+        <Legend
+          series={[
+            { id: 'train', label: 'training loss', tone: 'accent' },
+            { id: 'val', label: 'validation loss', tone: 'data' },
+          ]}
+        />
+      </Figure>
+    </div>
+  )
+}

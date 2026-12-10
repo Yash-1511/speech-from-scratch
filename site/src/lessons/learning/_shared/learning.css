@@ -1,0 +1,162 @@
+/* Styles shared by the module 03 lessons. Shared looks for the whole course belong in src/styles/kit.css. */
+.ln-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.ln-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ln-row-wide {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+@media (max-width: 760px) {
+  .ln-row,
+  .ln-row-wide {
+    grid-template-columns: 1fr;
+  }
+}
+
+.ln-chart,
+.ln-net,
+.ln-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.ln-grid {
+  stroke: var(--rule-soft);
+}
+
+.ln-axis {
+  stroke: var(--ink-soft);
+}
+
+.ln-tick {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  fill: var(--ink-soft);
+}
+
+.ln-marker {
+  stroke: var(--ink);
+  stroke-dasharray: 3 3;
+}
+
+.ln-marker-text {
+  fill: var(--ink);
+}
+
+.ln-map {
+  display: flex;
+  justify-content: center;
+}
+
+.ln-map canvas {
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.ln-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--ink-soft);
+}
+
+.ln-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ln-swatch {
+  width: 18px;
+  border-top: 3px solid;
+}
+
+.ln-swatch.is-dashed {
+  border-top-style: dashed;
+}
+
+.ln-verdict {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius);
+}
+
+.ln-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ln-cards li {
+  padding: 8px 10px;
+  font-size: 0.86rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.ln-cards li.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.ln-cards .label {
+  display: block;
+  margin-bottom: 2px;
+  color: var(--ink);
+}
+
+.ln-eq {
+  margin: 0;
+  padding: 10px 12px;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  line-height: 1.7;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  overflow-x: auto;
+}
+
+.ln-eq .hot {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.ln-eq .cool {
+  color: var(--data-2);
+  font-weight: 600;
+}
+
+.ln-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
