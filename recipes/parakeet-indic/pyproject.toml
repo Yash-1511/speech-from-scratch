@@ -1,0 +1,25 @@
+# NeMo pulls in about 170 packages, so the sfs-indic recipe has its own
+# environment and never touches the root `sfs` package's dependencies.
+#   uv sync --project recipes/parakeet-indic
+#   uv run --project recipes/parakeet-indic python recipes/parakeet-indic/<script>.py ...
+[project]
+name = "sfs-indic-recipe"
+version = "0.1.0"
+description = "Speech From Scratch: fine-tune Parakeet v3 on Indian languages with NeMo (the sfs-indic release)."
+license = "MIT"
+requires-python = ">=3.11,<3.12"
+dependencies = [
+    "nemo-toolkit[asr]==3.0.0",
+    "sfs",
+    "sentencepiece>=0.2,<1.0",
+    "protobuf",
+    "soundfile>=0.12",
+    "datasets>=3.2",
+    "huggingface-hub>=0.26",
+]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+sfs = { path = "../..", editable = true }

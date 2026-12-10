@@ -1,0 +1,35 @@
+# Milestone 1 rehearsal: layered over fastconformer_tdt_600m.yaml.
+#
+# The same 0.6B model, on a 5,000-hour subset covering all 36 languages, for
+# about 2 epochs. Its job is to measure real throughput (audio-hours per GPU-hour)
+# so that milestone 2 can replace compute.md's assumption with a number, and to
+# show that every language's dev WER falls before the main run spends money.
+#
+# 5,000 h × 2 epochs = 10,000 audio-hours ÷ 10.67 h per optimiser step ≈ 940 steps.
+# Estimated cost: 10,000 ÷ 700 to 10,000 ÷ 200 = 14–50 A100-hours, $20–$110 (README section 4).
+
+name: sfs-multilingual-rehearsal
+
+model:
+  train_ds:
+    # M0 writes the subset manifests: about 140 h per language, capped at what a language has.
+    input_cfg:
+      - type: nemo_tarred
+        manifest_filepath: data/multilingual/rehearsal/manifest__OP_0..63_CL_.jsonl
+        tarred_audio_filepaths: data/multilingual/rehearsal/audio__OP_0..63_CL_.tar
+        weight: 1.0
+    reweight_temperature: null
+  optim:
+    sched:
+      warmup_steps: 200
+
+trainer:
+  max_steps: 940
+  val_check_interval: 94                   # every 10%
+  log_every_n_steps: 10
+
+exp_manager:
+  exp_dir: runs/sfs-multilingual-rehearsal
+  name: fastconformer-tdt-rehearsal
+  checkpoint_callback_params:
+    save_top_k: 2

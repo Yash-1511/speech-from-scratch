@@ -1,0 +1,220 @@
+# sfs-multilingual: FastConformer-TDT, ~0.6B parameters, trained from scratch.
+#
+# The architecture is Parakeet v3's, copied from the model_config.yaml inside
+# nvidia/parakeet-tdt-0.6b-v3's .nemo file (read 2026-12-10). What differs:
+# the tokenizer (16,384 pieces over 36 languages instead of 8,192 over 25),
+# the data, and an optimiser set for training from scratch.
+#
+# Build the model from this file with NeMo 3.0.0:
+#   cfg = OmegaConf.load("recipes/multilingual/fastconformer_tdt_600m.yaml")
+#   model = nemo_asr.models.EncDecRNNTBPEModel(cfg.model, trainer=trainer)
+# check_configs.py does exactly that on CPU and counts the parameters.
+#
+# Values marked "choice" are this plan's starting points. M2 in README.md
+# re-plans steps and batch size from the throughput measured in M1.
+
+name: sfs-multilingual-fastconformer-tdt-600m
+
+model:
+  sample_rate: 16000
+  compute_eval_loss: false
+  log_prediction: true
+  rnnt_reduction: mean_volume              # Parakeet v3
+  skip_nan_grad: false
+  model_defaults:                          # Parakeet v3; EncDecRNNTModel reads enc_hidden and pred_hidden from here
+    enc_hidden: 1024
+    pred_hidden: 640
+    joint_hidden: 640
+    tdt_durations: [0, 1, 2, 3, 4]
+    num_tdt_durations: 5
+
+  tokenizer:
+    dir: runs/sfs-multilingual/tokenizer   # SentencePiece BPE, 16,384 pieces, trained on all 36 languages' transcripts
+    type: bpe
+
+  train_ds:
+    use_lhotse: true
+    text_field: text
+    lang_field: lang
+    sample_rate: 16000
+    shuffle: true
+    num_workers: 8
+    pin_memory: true
+    min_duration: 0.5
+    max_duration: 40.0                     # Granary caps segments at 40 s (docs/research/granary.md)
+    batch_duration: 600                    # seconds of audio per GPU per micro-batch; choice, set from M1
+    quadratic_duration: 30
+    use_bucketing: true
+    num_buckets: 30
+    bucket_buffer_size: 20000
+    shuffle_buffer_size: 10000
+    # Temperature 0.5 at each level, as Parakeet v3 sampled corpora then
+    # languages with alpha = beta = 0.5 (docs/research/models.md).
+    reweight_temperature: [0.5, 0.5]
+    # One group per language; inside, one entry per source, weighted by hours.
+    # M0 writes the real list from data_mix.csv and the measured manifests.
+    # Two languages shown to fix the shape:
+    input_cfg:
+      - type: group
+        weight: 30000                      # hours of English across rows 1, 2, 3, 4, 7, 11
+        tags: {lang: en}
+        input_cfg:
+          - {type: nemo_tarred, manifest_filepath: data/multilingual/en/librispeech/manifest__OP_0..63_CL_.jsonl, tarred_audio_filepaths: data/multilingual/en/librispeech/audio__OP_0..63_CL_.tar, weight: 960}
+          - {type: nemo_tarred, manifest_filepath: data/multilingual/en/mls/manifest__OP_0..255_CL_.jsonl, tarred_audio_filepaths: data/multilingual/en/mls/audio__OP_0..255_CL_.tar, weight: 10000}
+          - {type: nemo_tarred, manifest_filepath: data/multilingual/en/granary_librilight/manifest__OP_0..255_CL_.jsonl, tarred_audio_filepaths: data/multilingual/en/granary_librilight/audio__OP_0..255_CL_.tar, weight: 9000}
+      - type: group
+        weight: 6000                       # hours of Hindi across rows 7, 8, 9, 10, 11 (measure in M0)
+        tags: {lang: hi}
+        input_cfg:
+          - {type: nemo_tarred, manifest_filepath: data/multilingual/hi/indicvoices/manifest__OP_0..63_CL_.jsonl, tarred_audio_filepaths: data/multilingual/hi/indicvoices/audio__OP_0..63_CL_.tar, weight: 1}
+          - {type: nemo_tarred, manifest_filepath: data/multilingual/hi/shrutilipi/manifest__OP_0..63_CL_.jsonl, tarred_audio_filepaths: data/multilingual/hi/shrutilipi/audio__OP_0..63_CL_.tar, weight: 1}
+
+  validation_ds:
+    use_lhotse: true
+    text_field: text
+    lang_field: lang
+    sample_rate: 16000
+    shuffle: false
+    batch_size: 16
+    num_workers: 4
+    pin_memory: true
+    max_duration: 40.0
+    min_duration: 0.1
+    manifest_filepath: data/multilingual/dev/fleurs_dev_36.jsonl   # FLEURS validation, all 36 languages
+
+  preprocessor:                            # Parakeet v3
+    _target_: nemo.collections.asr.modules.AudioToMelSpectrogramPreprocessor
+    sample_rate: 16000
+    normalize: per_feature
+    window_size: 0.025
+    window_stride: 0.01
+    window: hann
+    features: 128
+    n_fft: 512
+    log: true
+    frame_splicing: 1
+    dither: 1.0e-05
+    pad_to: 0
+    pad_value: 0.0
+
+  spec_augment:                            # Parakeet v3
+    _target_: nemo.collections.asr.modules.SpectrogramAugmentation
+    freq_masks: 2
+    time_masks: 10
+    freq_width: 27
+    time_width: 0.05
+
+  encoder:                                 # Parakeet v3
+    _target_: nemo.collections.asr.modules.ConformerEncoder
+    feat_in: 128
+    feat_out: -1
+    n_layers: 24
+    d_model: 1024
+    use_bias: false
+    subsampling: dw_striding
+    subsampling_factor: 8
+    subsampling_conv_channels: 256
+    causal_downsampling: false
+    ff_expansion_factor: 4
+    self_attention_model: rel_pos
+    n_heads: 8
+    att_context_size: [-1, -1]
+    att_context_style: regular
+    xscaling: false
+    untie_biases: true
+    pos_emb_max_len: 5000
+    conv_kernel_size: 9
+    conv_norm_type: batch_norm
+    conv_context_size: null
+    dropout: 0.1
+    dropout_pre_encoder: 0.1
+    dropout_emb: 0.0
+    dropout_att: 0.1
+    stochastic_depth_drop_prob: 0.0
+    stochastic_depth_mode: linear
+    stochastic_depth_start_layer: 1
+
+  decoder:                                 # Parakeet v3; vocab_size is set from the tokenizer
+    _target_: nemo.collections.asr.modules.RNNTDecoder
+    normalization_mode: null
+    random_state_sampling: false
+    blank_as_pad: true
+    prednet:
+      pred_hidden: 640
+      pred_rnn_layers: 2
+      t_max: null
+      dropout: 0.2
+
+  joint:                                   # Parakeet v3; num_classes and vocabulary are set from the tokenizer
+    _target_: nemo.collections.asr.modules.RNNTJoint
+    log_softmax: null
+    preserve_memory: false
+    fuse_loss_wer: true
+    fused_batch_size: 4
+    jointnet:
+      joint_hidden: 640
+      activation: relu
+      dropout: 0.2
+      encoder_hidden: 1024
+      pred_hidden: 640
+    num_extra_outputs: 5                   # one output per TDT duration below
+
+  decoding:
+    strategy: greedy_batch
+    model_type: tdt
+    durations: [0, 1, 2, 3, 4]
+    greedy:
+      max_symbols: 10
+
+  loss:                                    # Parakeet v3
+    loss_name: tdt
+    tdt_kwargs:
+      fastemit_lambda: 0.0
+      clamp: -1.0
+      durations: [0, 1, 2, 3, 4]
+      sigma: 0.02
+      omega: 0.1
+
+  # From scratch: the recipe NVIDIA published for its 600M-encoder Granary v2
+  # experiment (AdamW, bf16, peak 5e-4, cosine, 15k warmup; docs/research/granary.md).
+  optim:
+    name: adamw
+    lr: 5.0e-4
+    betas: [0.9, 0.98]
+    weight_decay: 0.001
+    sched:
+      name: CosineAnnealing
+      warmup_steps: 15000
+      min_lr: 1.0e-06
+
+trainer:
+  accelerator: gpu
+  devices: 8                               # one 8-GPU pod (README section 4)
+  num_nodes: 1
+  strategy: ddp
+  precision: bf16-mixed
+  # 600 s × 8 GPUs × 8 accumulation = 38,400 s ≈ 10.7 h of audio per optimiser step,
+  # close to the ~10 h per batch of NVIDIA's Granary v1 experiment (granary.md).
+  # Plan B: 1,000,000 audio-hours ÷ 10.67 h per step ≈ 93,750 steps.
+  accumulate_grad_batches: 8
+  max_steps: 94000
+  val_check_interval: 4700                 # every 5% of steps (milestone M3)
+  log_every_n_steps: 100
+  gradient_clip_val: 1.0
+  num_sanity_val_steps: 0
+  use_distributed_sampler: false
+  enable_checkpointing: false
+  logger: false
+
+exp_manager:
+  exp_dir: runs/sfs-multilingual
+  name: fastconformer-tdt-600m
+  create_tensorboard_logger: true
+  create_checkpoint_callback: true
+  checkpoint_callback_params:
+    monitor: val_wer
+    mode: min
+    save_top_k: 5                          # averaged at the end (milestone M4)
+    always_save_nemo: true
+  resume_if_exists: true
+  resume_ignore_no_checkpoint: true

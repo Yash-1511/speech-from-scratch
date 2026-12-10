@@ -1,0 +1,118 @@
+# sfs-indic: fine-tune Parakeet v3 (parakeet-tdt-0.6b-v3) on 11 Indian languages.
+#
+#   uv run --project recipes/parakeet-indic python recipes/parakeet-indic/finetune.py \
+#       --config recipes/parakeet-indic/finetune.yaml [key=value ...]
+#
+# Paths are relative to the repo root. Override any key on the command line,
+# e.g. trainer.max_steps=200 trainer.devices=1.
+#
+# Hyperparameters marked "choice" are this recipe's starting points, not
+# published or tuned values. Change them after the first real run, and say so
+# in models/sfs-indic.md.
+
+base_model: nvidia/parakeet-tdt-0.6b-v3      # HF name, or a local .nemo path
+tokenizer_dir: runs/sfs-indic/tokenizer       # from extend_tokenizer.py
+run_dir: runs/sfs-indic
+seed: 0
+
+# Stage A trains only the decoder and joint, so the new Indic token rows learn
+# a sensible starting point while the encoder keeps what Parakeet learned.
+# Stage B unfreezes the encoder at a lower learning rate (optim_param_groups).
+freeze_encoder_steps: 2000                    # choice
+loss_name: null                               # null = the checkpoint's own (numba TDT, CUDA only)
+
+train_ds:
+  use_lhotse: true
+  text_field: text                            # our manifests; Parakeet's own config says "answer"
+  lang_field: lang
+  sample_rate: 16000
+  shuffle: true
+  num_workers: 8
+  pin_memory: true
+  min_duration: 0.5
+  max_duration: 20.0
+  batch_duration: 600                         # seconds of audio per GPU per step; choice for an A100 80GB, lower it on OOM
+  quadratic_duration: 30
+  use_bucketing: true
+  num_buckets: 30
+  bucket_buffer_size: 20000
+  shuffle_buffer_size: 10000
+  # Two groups: 85% Indian-language data, 15% European replay so Parakeet's 25
+  # languages are not forgotten (choice). Inside the Indic group the sources are
+  # weighted by hours, then flattened with temperature 0.5 so the smaller corpora
+  # are seen more often (Parakeet v3 used 0.5 across languages, docs/research/models.md).
+  # One temperature per nesting level: keep the outer 85/15 split as written (1.0),
+  # flatten the inner source weights (0.5).
+  reweight_temperature: [1.0, 0.5]
+  input_cfg:
+    - type: group
+      weight: 0.85
+      input_cfg:
+        - {type: nemo, manifest_filepath: data/processed/indic/manifests/indicvoices/train_all.jsonl, weight: 11200}
+        - {type: nemo, manifest_filepath: data/processed/indic/manifests/shrutilipi/train_all.jsonl, weight: 6400}
+        - {type: nemo, manifest_filepath: data/processed/indic/manifests/kathbath/train_all.jsonl, weight: 1684}
+        - {type: nemo, manifest_filepath: data/processed/indic/manifests/fleurs/indic_train_all.jsonl, weight: 130}
+    - type: group
+      weight: 0.15
+      input_cfg:
+        - {type: nemo, manifest_filepath: data/processed/indic/manifests/fleurs/eu_train_all.jsonl, weight: 1.0}
+
+validation_ds:
+  use_lhotse: true
+  text_field: text
+  lang_field: lang
+  sample_rate: 16000
+  shuffle: false
+  num_workers: 4
+  pin_memory: true
+  batch_size: 16
+  max_duration: 40.0
+  min_duration: 0.1
+  manifest_filepath:
+    - data/processed/indic/manifests/fleurs/hi_validation.jsonl
+    - data/processed/indic/manifests/kathbath/hi_valid.jsonl
+    - data/processed/indic/manifests/fleurs/de_validation.jsonl
+
+optim:
+  name: adamw
+  lr: 1.0e-4                                  # decoder, joint and everything outside the encoder; choice
+  betas: [0.9, 0.98]
+  weight_decay: 0.001                         # Parakeet v3's own value (its checkpoint config)
+  sched:
+    name: CosineAnnealing
+    warmup_steps: 1000                        # choice
+    min_lr: 1.0e-6                            # Parakeet v3's own value
+
+optim_param_groups:
+  encoder:
+    lr: 3.0e-5                                # a third of the decoder's rate: adapt, don't overwrite; choice
+
+trainer:
+  accelerator: auto
+  devices: -1                                 # all GPUs on the pod
+  strategy: auto
+  precision: bf16-mixed
+  max_steps: 20000                            # see README "GPU-hours and cost"
+  val_check_interval: 1000
+  limit_val_batches: 1.0
+  log_every_n_steps: 50
+  gradient_clip_val: 1.0
+  accumulate_grad_batches: 1
+  num_sanity_val_steps: 0
+  use_distributed_sampler: false              # lhotse samples per rank itself
+  enable_checkpointing: false                 # exp_manager below owns checkpoints
+  logger: false
+
+exp_manager:
+  exp_dir: runs/sfs-indic
+  name: parakeet-indic
+  create_tensorboard_logger: true
+  create_wandb_logger: false
+  create_checkpoint_callback: true
+  checkpoint_callback_params:
+    monitor: val_wer
+    mode: min
+    save_top_k: 3
+    always_save_nemo: true
+  resume_if_exists: true
+  resume_ignore_no_checkpoint: true

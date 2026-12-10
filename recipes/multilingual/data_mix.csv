@@ -1,0 +1,14 @@
+row,plan,languages,source,available_hours,used_hours,licence,access,fact_source
+1,B,en,LibriSpeech train 960,960,960,CC BY 4.0,open (OpenSLR),datasets.md D1
+2,B,en,MLS English,44500,10000,CC BY 4.0,open (OpenSLR),datasets.md D4
+3,B,en,Granary v2 LibriLight labels,49283,9000,labels OpenMDW-1.1; audio public domain,HF manifests + LibriLight audio,granary.md G4
+4,B,25 European,Granary v2 VoxPopuli (MOSEL) labels,338011,45000,labels OpenMDW-1.1; audio CC0,HF manifests + VoxPopuli audio,granary.md G4
+5,B,de nl fr es it pt pl,MLS non-English,6000,6000,CC BY 4.0,open (OpenSLR),datasets.md D4
+6,B,16 European,VoxPopuli transcribed,1800,1800,CC0,open,datasets.md D5
+7,B,36 where present,Common Voice 27.0 validated,29295,5000,CC0,Mozilla Data Collective account,datasets.md D2
+8,B,11 Indian,IndicVoices transcribed,11200,11200,CC BY 4.0 (HF tag),HF gated + access form (terms unverified),datasets.md D12
+9,B,10 Indian,Shrutilipi,6400,6400,CC BY 4.0,HF gated (accept terms),datasets.md D16
+10,B,11 Indian,Kathbath,1684,1684,CC BY 4.0 or CC0 (conflict),HF gated (accept terms),datasets.md D14
+11,B,36,FLEURS train,430,430,CC BY 4.0,open (HF),datasets.md D3 (~12 h x 36)
+12,A,25 European,Granary v1 YODAS labels,192172,150000,CC BY 3.0,HF manifests (espnet/yodas-granary) + YODAS audio,granary.md G1
+13,A,25 European,Granary v2 VoxPopuli (more of row 4),338011,150000,labels OpenMDW-1.1; audio CC0,as row 4,granary.md G4
