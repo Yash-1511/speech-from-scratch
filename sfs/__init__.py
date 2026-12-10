@@ -5,6 +5,9 @@
     sfs.metrics     edit distance, WER, CER
     sfs.models      subsampling, attention, Conformer, Transformer, CTC model, sizes
     sfs.ctc         CTC loss by hand, greedy and beam decoding, alignments
+    sfs.transducer  RNN-T and TDT: prediction and joint networks, losses by hand, greedy decoding
+    sfs.seq2seq     Whisper-style attention encoder-decoder with prompt tokens
+    sfs.synthetic   tone-alphabet "speech" that trains in seconds
     sfs.data        manifests, dataset, length bucketing, augmentation
     sfs.train       the training loop (CLI: sfs-train)
     sfs.transcribe  checkpoint to text (CLI: sfs-transcribe)

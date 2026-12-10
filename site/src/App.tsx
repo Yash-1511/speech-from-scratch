@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { findLesson, findModule } from './engine/course'
 import { CourseTree } from './engine/CourseTree'
 import { Header } from './engine/Header'
@@ -7,6 +7,12 @@ import { LessonPage } from './engine/LessonPage'
 import { NotFound } from './engine/NotFound'
 import { useRoute } from './engine/router'
 import { Search } from './engine/Search'
+
+const sectionPages = {
+  practice: lazy(() => import('./practice/PracticePage')),
+  cheatsheets: lazy(() => import('./cheatsheets/CheatsheetsPage')),
+  blueprints: lazy(() => import('./blueprints/BlueprintsPage')),
+}
 
 export function App() {
   const route = useRoute()
@@ -27,7 +33,7 @@ export function App() {
   useEffect(() => {
     setTreeOpen(false)
     window.scrollTo(0, 0)
-  }, [route.name, route.name === 'lesson' ? `${route.module}/${route.lesson}` : ''])
+  }, [route.name, route.name === 'lesson' ? `${route.module}/${route.lesson}` : route.name === 'section' ? `${route.section}/${route.id}` : ''])
 
   const lessonRef = route.name === 'lesson' ? findLesson(route.module, route.lesson) : null
   const moduleEntry = route.name === 'module' ? findModule(route.module) : null
@@ -36,7 +42,14 @@ export function App() {
   if (route.name === 'home') page = <Home />
   else if (route.name === 'module' && moduleEntry) page = <Home highlightModule={moduleEntry.slug} />
   else if (route.name === 'lesson' && lessonRef) page = <LessonPage lessonRef={lessonRef} step={route.step} searchOpen={searchOpen} />
-  else page = <NotFound path={route.name === 'notFound' ? route.path : window.location.hash.replace(/^#\/?/, '')} />
+  else if (route.name === 'section') {
+    const SectionPage = sectionPages[route.section]
+    page = (
+      <Suspense fallback={<p className="loading label">Loading…</p>}>
+        <SectionPage id={route.id} />
+      </Suspense>
+    )
+  } else page = <NotFound path={route.name === 'notFound' ? route.path : window.location.hash.replace(/^#\/?/, '')} />
 
   return (
     <div className={`app route-${route.name}`}>

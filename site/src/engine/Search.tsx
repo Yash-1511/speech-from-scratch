@@ -2,13 +2,14 @@ import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
 import { allLessons, availableLessons, lessonHref, loadLesson } from './course'
 import { plain } from './inline'
 import { navigate } from './router'
+import { loadSectionEntries, practiceEntries, termEntries, type SectionEntry } from './sectionSearch'
 import type { Lesson } from './types'
 
 interface Hit {
   href: string
   title: string
   context: string
-  kind: 'lesson' | 'step'
+  kind: 'lesson' | 'step' | SectionEntry['kind']
   score: number
 }
 
@@ -29,7 +30,33 @@ function useLoadedLessons(open: boolean) {
   return loaded
 }
 
-function search(query: string, loaded: Record<string, Lesson>): Hit[] {
+const KIND_TEXT: Record<Hit['kind'], string> = { lesson: 'Lesson', step: 'Step', practice: 'Practice', sheet: 'Sheet', card: 'Card', blueprint: 'Blueprint', term: 'Term' }
+
+/** Practice, cheatsheet, glossary and blueprint entries. Sheets and blueprints load on first open. */
+function useSectionEntries(open: boolean, loaded: Record<string, Lesson>) {
+  const [sections, setSections] = useState<SectionEntry[]>([])
+  const [terms, setTerms] = useState<SectionEntry[]>([])
+  useEffect(() => {
+    if (!open || sections.length) return
+    let live = true
+    loadSectionEntries().then(e => live && setSections(e), () => {})
+    return () => {
+      live = false
+    }
+  }, [open, sections.length])
+  useEffect(() => {
+    const pairs = allLessons.filter(r => loaded[r.lesson.id]).map(ref => ({ ref, lesson: loaded[ref.lesson.id] }))
+    if (!pairs.length) return
+    let live = true
+    termEntries(pairs).then(e => live && setTerms(e), () => {})
+    return () => {
+      live = false
+    }
+  }, [loaded])
+  return useMemo(() => [...practiceEntries, ...sections, ...terms], [sections, terms])
+}
+
+function search(query: string, loaded: Record<string, Lesson>, extra: SectionEntry[]): Hit[] {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return allLessons.slice(0, 8).map(r => ({ href: lessonHref(r.module.slug, r.lesson.slug), title: r.lesson.title, context: `${r.module.title} · ${plain(r.lesson.idea)}`, kind: 'lesson', score: 0 }))
   const hits: Hit[] = []
@@ -48,17 +75,22 @@ function search(query: string, loaded: Record<string, Lesson>): Hit[] {
       if (ss >= 0) hits.push({ href: lessonHref(r.module.slug, r.lesson.slug, i + 1), title: step.title, context: `${r.lesson.title} · step ${i + 1}`, kind: 'step', score: ss })
     })
   }
+  for (const e of extra) {
+    const s = match(e.title, `${e.context} ${e.text}`)
+    if (s >= 0) hits.push({ href: e.href, title: e.title, context: e.context, kind: e.kind, score: e.kind === 'term' || e.kind === 'card' ? s : s + 1 })
+  }
   return hits.sort((a, b) => b.score - a.score).slice(0, 12)
 }
 
-/** The ⌘K palette: search lesson titles, one-line ideas and step titles. */
+/** The ⌘K palette: search lessons, steps, practice, cheatsheets, glossary terms and blueprints. */
 export function Search({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [query, setQuery] = useState('')
   const [active, setActive] = useState(0)
   const inputRef = useRef<HTMLInputElement>(null)
   const returnFocus = useRef<Element | null>(null)
   const loaded = useLoadedLessons(open)
-  const hits = useMemo(() => search(query, loaded), [query, loaded])
+  const extra = useSectionEntries(open, loaded)
+  const hits = useMemo(() => search(query, loaded, extra), [query, loaded, extra])
 
   useEffect(() => {
     if (open) {
@@ -108,7 +140,7 @@ export function Search({ open, onClose }: { open: boolean; onClose: () => void }
           <input
             ref={inputRef}
             type="search"
-            placeholder="Search lessons and steps"
+            placeholder="Search lessons, practice, sheets and terms"
             value={query}
             onChange={e => setQuery(e.target.value)}
             role="combobox"
@@ -120,10 +152,10 @@ export function Search({ open, onClose }: { open: boolean; onClose: () => void }
           <kbd>Esc</kbd>
         </div>
         <ul id="search-results" role="listbox" className="search-results" aria-label="Results">
-          {hits.length === 0 && <li className="search-empty">No lesson or step matches “{query}”.</li>}
+          {hits.length === 0 && <li className="search-empty">Nothing matches “{query}”.</li>}
           {hits.map((h, i) => (
-            <li key={h.href + h.kind} id={`hit-${i}`} role="option" aria-selected={i === active} className={i === active ? 'is-active' : ''} onMouseEnter={() => setActive(i)} onClick={() => go(h)}>
-              <span className="search-kind">{h.kind === 'lesson' ? 'Lesson' : 'Step'}</span>
+            <li key={h.href + h.kind + h.title} id={`hit-${i}`} role="option" aria-selected={i === active} className={i === active ? 'is-active' : ''} onMouseEnter={() => setActive(i)} onClick={() => go(h)}>
+              <span className="search-kind">{KIND_TEXT[h.kind]}</span>
               <span className="search-title">{h.title}</span>
               <span className="search-context">{h.context}</span>
             </li>

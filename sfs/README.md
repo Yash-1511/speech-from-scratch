@@ -6,7 +6,7 @@ Conventions that hold everywhere:
 - Audio is a float32 tensor in [-1, 1], shape `[samples]`, 16 kHz unless a function says otherwise.
 - Features are `[time, n_mels]`, or `[batch, time, n_mels]` when batched.
 - Token id **0 is the CTC blank** for every tokenizer.
-- Model outputs are log-probabilities `[batch, frames, vocab]`.
+- CTC model outputs are log-probabilities `[batch, frames, vocab]`; transducers score a grid `[batch, frames, tokens+1, vocab]`.
 
 ## `sfs.audio`: sound to features (m01, m07-l01)
 | Name | What it does |
@@ -60,6 +60,7 @@ Conventions that hold everywhere:
 | `transformer.TransformerBlock`, `TransformerEncoder` | Pre-norm Transformer baseline, same interface |
 | `ctc_model.CTCModel(encoder, vocab_size)` | Encoder + linear head → `(log_probs, lengths)` |
 | `build_ctc_model(vocab_size, n_mels=80, encoder="conformer"\|"transformer", size="tiny", **overrides)` | The one-liner |
+| `build_encoder(n_mels=80, encoder="conformer", size="tiny", **overrides)` | Just the encoder; shared by CTC, transducer and seq2seq models |
 | `configs.MODEL_SIZES`, `model_config(size, **overrides)`, `count_parameters(model)` | `tiny` 4.66M, `small` 27.3M, `base` 108.8M parameters with a 30-token vocabulary |
 
 All of the above except the submodule-only helpers are also importable straight from `sfs.models`.
@@ -78,6 +79,37 @@ All of the above except the submodule-only helpers are also importable straight 
 | `viterbi_alignment(log_probs, target)` | Best single path (forced alignment) → `(frame_symbols, log_prob)` |
 | `alignment_segments(frame_symbols)` | `[(token, start_frame, end_frame), …]` |
 
+## `sfs.transducer`: RNN-T and TDT (m04-l04, m04-l05)
+| Name | What it does |
+|---|---|
+| `PredictionNetwork(vocab_size, dim=256, layers=1)` | Embedding + LSTM over tokens written so far; `.step(token, state)` for decoding |
+| `JointNetwork(enc_dim, pred_dim, joint_dim, vocab_size, num_durations=0)` | tanh(enc + pred) → token scores (+ duration scores for TDT) |
+| `rnnt_alpha(log_probs, targets)` | Forward grid `[B, T, U+1]` (log space), for the lattice figure |
+| `rnnt_log_likelihood(...)`, `rnnt_loss(log_probs, targets, input_lengths, target_lengths, reduction="mean")` | RNN-T loss from scratch; equals a brute-force sum over paths |
+| `tdt_alpha(...)`, `tdt_log_likelihood(...)`, `tdt_loss(token_lp, duration_lp, targets, input_lengths, target_lengths, durations)` | TDT loss from scratch (sum over tokens *and* durations) |
+| `DEFAULT_DURATIONS` | `(0, 1, 2, 3, 4)`. `docs/research/models.md` doesn't state Parakeet's set, so this is our choice |
+| `Transducer(encoder, vocab_size, pred_dim, pred_layers, joint_dim, durations=None)` | `forward(...)` returns the loss; `grid_logits(...)`; `greedy_decode(...)` → `list[Hypothesis]` |
+| `Hypothesis` | `.tokens`, `.steps` (decoder steps), `.path` (grid points visited), `.durations` (TDT) |
+| `build_transducer(vocab_size, n_mels=80, encoder="conformer", size="tiny", durations=None, **overrides)` | Transducer on a named encoder size; pass `durations` for TDT |
+
+## `sfs.seq2seq`: Whisper-style encoder-decoder (m04-l06, m08-l01)
+| Name | What it does |
+|---|---|
+| `Seq2SeqTokenizer(base, languages=("en",))` | Adds `<\|startoftranscript\|>`, `<\|en\|>`…, `<\|transcribe\|>`, `<\|translate\|>`, `<\|notimestamps\|>`, `<\|nospeech\|>`, `<\|endoftext\|>`; `.prompt(lang, task, timestamps)`, `.eot`, `.no_speech`, `.prompt_only_ids`, `encode`, `decode(keep_special=False)` |
+| `make_teacher_forcing_batch(prompt, targets, eot)` | `(inputs, labels)`: shifted by one, prompt and padding labelled `IGNORE` |
+| `EncoderDecoder(encoder, vocab_size, n_layers=2, n_heads=4)` | `forward` → logits; `loss(feats, lengths, inputs, labels)`; `greedy_decode(feats, lengths, prompt, eot, suppress=…)` → `list[Seq2SeqResult]` |
+| `Seq2SeqResult` | `.tokens`, `.cross_attention [steps, frames]` (the staircase), `.choices` (top-k with probabilities per step) |
+| `Attention`, `DecoderBlock` | Self/cross attention with causal and key masks; one pre-norm decoder layer |
+| `build_encoder_decoder(vocab_size, n_mels=80, size="tiny", decoder_layers=2, **overrides)` | The one-liner |
+
+## `sfs.synthetic`: tone-alphabet "speech" for lessons and tests
+| Name | What it does |
+|---|---|
+| `ALPHABET`, `FREQS` | `"abcde"`, one tone frequency per letter |
+| `tone_utterance(text, rng, gap=(0.03, 0.06))` | A waveform: one tone per letter, silences between |
+| `make_tone_corpus(folder, n, seed, gap=…)` | WAV files + `manifest.jsonl` |
+| `tone_training_config(run_dir, train_manifest, val_manifest, decoder="ctc"\|"rnnt"\|"tdt", max_steps=300, durations=None)` | A `sfs.train` config for a tiny model that trains on CPU in under a minute |
+
 ## `sfs.data`: manifests to batches (m06-l02, m07-l01, m07-l02, m07-l04)
 | Name | What it does |
 |---|---|
@@ -93,7 +125,8 @@ All of the above except the submodule-only helpers are also importable straight 
 ## `sfs.train`: training loop (m03-l02, m07-l03, m07-l04, m09-l01)
 | Name | What it does |
 |---|---|
-| `train(cfg)` | The full loop; returns the last evaluation |
+| `train(cfg)` | The full loop; returns the last evaluation. `model.decoder: ctc \| rnnt \| tdt` picks the model family |
+| `build_model(model_cfg, vocab_size, n_mels)`, `training_loss(...)`, `decode_ids(...)` | Model-family dispatch used by the loop |
 | `load_config(path=None, overrides=None)`, `DEFAULTS`, `merge(a, b)` | Defaults ← YAML ← `a.b=value` overrides |
 | `lr_at(step, base_lr, warmup_steps, max_steps, min_lr_ratio)` | Warmup + cosine schedule |
 | `pick_device(name="auto")`, `pick_precision(name, device)` | cuda > mps > cpu; bf16/fp16/fp32 autocast choice |
@@ -106,7 +139,7 @@ All of the above except the submodule-only helpers are also importable straight 
 | Name | What it does |
 |---|---|
 | `load_model(checkpoint, device="auto")` → `LoadedModel` | `.model`, `.tokenizer`, `.features`, `.device` |
-| `transcribe(loaded, audio_path_or_wave, beam_size=1)` | Text for one clip |
+| `transcribe(loaded, audio_path_or_wave, beam_size=1)` | Text for one clip (CTC or transducer checkpoints; beam search is CTC-only) |
 | `evaluate_manifest(loaded, manifest, beam_size=1)` | `wer`, `cer`, counts, `(ref, hyp)` pairs |
 | CLI `sfs-transcribe --checkpoint ckpt.pt [--beam 8] clip.wav …` or `--manifest m.jsonl` | |
 
