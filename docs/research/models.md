@@ -141,7 +141,7 @@ Sources: [P1][P7].
 
 **Indian languages.** Parakeet v3 covers **none**. Hindi and every other Indian language are missing from the card's language list [P1]. Parakeet v2 is English-only [P2].
 - The closest NVIDIA models that do cover Indian languages are in the [Nemotron section](#nvidia-nemotron-speech-models-2026) below.
-- **Not verified:** whether v3's 8,192-token tokenizer contains any Devanagari or other Indic-script pieces. The card's language list suggests it does not.
+- v3's 8,192-token tokenizer contains **no** Devanagari or other Indic-script pieces, so the model can only write Hindi in Latin letters. Checked 2026-12-10 by loading `nvidia/parakeet-tdt-0.6b-v3` in NeMo 3.0.0 and scanning every piece (`recipes/parakeet-indic/extend_tokenizer.py`).
 
 **Training** [P1][P7]
 - Initialised from a multilingual CTC checkpoint that was pretrained on Granary.
@@ -525,7 +525,6 @@ From Bodhan AI together with AI4Bharat.
 - OpenAI gpt-transcribe: the unit of the "$0.0045" price; architecture and data.
 - Omnilingual Table 3 hours: internally inconsistent.
 - The speech engine behind Claude Code `/voice`.
-- Whether Parakeet v3's tokenizer has any Indic-script tokens.
 
 ## Sources
 
