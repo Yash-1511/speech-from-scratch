@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>sfs live transcription demo</title>
+<style>
+  :root {
+    --bg: #f5f0e6; --raised: #faf7f0; --ink: #1e1a15; --soft: #4b4339; --mute: #7a7062;
+    --rule: rgba(30, 26, 21, 0.16); --accent: #b4441a; --accent-ink: #fff8f0;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #15120e; --raised: #1b1813; --ink: #ede5d6; --soft: #bdb29f; --mute: #8c8273;
+            --rule: rgba(237, 229, 214, 0.16); --accent: #f0875a; --accent-ink: #15120e; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 system-ui, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 32px 20px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.lead { color: var(--soft); margin: 0 0 24px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  label { font-family: var(--mono); font-size: 0.75rem; color: var(--mute); text-transform: uppercase; letter-spacing: 0.04em; }
+  input { flex: 1; min-width: 220px; padding: 8px 10px; font: inherit; font-family: var(--mono); font-size: 0.9rem;
+          color: var(--ink); background: var(--raised); border: 1px solid var(--rule); border-radius: 6px; }
+  button { padding: 9px 18px; font: inherit; font-weight: 600; color: var(--accent-ink); background: var(--accent);
+           border: 0; border-radius: 6px; cursor: pointer; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  .panel { padding: 16px; background: var(--raised); border: 1px solid var(--rule); border-radius: 8px; margin-bottom: 16px; }
+  .text { min-height: 3.2em; font-size: 1.3rem; word-break: break-word; }
+  .final { color: var(--ink); }
+  .partial { color: var(--mute); }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+  .stat b { display: block; font-family: var(--mono); font-size: 1.1rem; }
+  .status { font-family: var(--mono); font-size: 0.85rem; color: var(--soft); }
+  .meter { height: 6px; background: var(--rule); border-radius: 3px; overflow: hidden; }
+  .meter span { display: block; height: 100%; width: 0; background: var(--accent); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Live transcription</h1>
+  <p class="lead">Speak into the microphone. Audio goes to your own <code>sfs-serve</code> over a WebSocket. Grey text is still being decoded, dark text is final.</p>
+
+  <div class="row">
+    <label for="url">Server</label>
+    <input id="url" spellcheck="false">
+  </div>
+  <div class="row">
+    <button id="start">Start recording</button>
+    <button id="stop" disabled>Stop</button>
+    <span class="status" id="status">idle</span>
+  </div>
+  <div class="panel"><div class="meter"><span id="level"></span></div></div>
+
+  <div class="panel">
+    <label>Transcript</label>
+    <div class="text"><span class="final" id="final"></span><span class="partial" id="partial"></span></div>
+  </div>
+
+  <div class="panel stats">
+    <div class="stat"><label>Audio sent</label><b id="sent">0.0 s</b></div>
+    <div class="stat"><label>Text final up to</label><b id="decoded">0.0 s</b></div>
+    <div class="stat"><label>Delay</label><b id="delay">—</b></div>
+    <div class="stat"><label>Compute per chunk</label><b id="compute">—</b></div>
+  </div>
+</main>
+
+<script>
+// The server wants 16-bit mono PCM at 16 kHz. Browsers record at 44.1 or 48 kHz,
+// so an AudioWorklet hands us raw float blocks and we resample them here.
+const TARGET_RATE = 16000
+const SEND_EVERY = 320                        // samples at 16 kHz: one message every 20 ms
+
+const $ = id => document.getElementById(id)
+// Served by `sfs-serve --demo demo`, the server is this page's own host. Opened as a file, assume the default port.
+$('url').value = location.protocol.startsWith('http')
+  ? `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/stream`
+  : 'ws://127.0.0.1:8000/stream'
+
+const workletSource = `
+class Tap extends AudioWorkletProcessor {
+  process(inputs) {
+    const ch = inputs[0][0]
+    if (ch) this.port.postMessage(ch.slice(0))
+    return true
+  }
+}
+registerProcessor('tap', Tap)`
+
+// Average each run of input samples that falls inside one output sample: a box low-pass
+// filter and a downsampler in one pass. Good enough for speech, and it keeps state across blocks.
+class Downsampler {
+  constructor(inRate, outRate) { this.step = inRate / outRate; this.pos = 0; this.sum = 0; this.count = 0 }
+  push(block) {
+    const out = []
+    for (const x of block) {
+      this.sum += x; this.count += 1; this.pos += 1
+      if (this.pos >= this.step) {
+        out.push(this.sum / this.count)
+        this.pos -= this.step; this.sum = 0; this.count = 0
+      }
+    }
+    return out
+  }
+}
+
+let ctx, stream, socket, node, pending = [], sentSamples = 0, finalText = ''
+
+function toPcm16(samples) {
+  const pcm = new Int16Array(samples.length)
+  for (let i = 0; i < samples.length; i++) pcm[i] = Math.max(-1, Math.min(1, samples[i])) * 32767
+  return pcm.buffer
+}
+
+function show(msg) {
+  if (msg.type === 'ready') $('status').textContent = `connected · chunks of ${msg.chunk_ms} ms, lookahead ${msg.lookahead_ms} ms`
+  if (msg.type === 'partial') {
+    $('partial').textContent = msg.text.slice(finalText.length)
+    $('decoded').textContent = `${msg.decoded_seconds.toFixed(2)} s`
+    $('delay').textContent = `${Math.round((msg.audio_seconds - msg.decoded_seconds) * 1000)} ms`
+    $('compute').textContent = `${msg.compute_ms.toFixed(1)} ms`
+  }
+  if (msg.type === 'final') {
+    finalText += (finalText && msg.text ? ' ' : '') + msg.text
+    $('final').textContent = finalText
+    $('partial').textContent = ''
+    $('status').textContent = `done · ${msg.audio_seconds.toFixed(1)} s of audio in ${msg.steps} chunks`
+  }
+}
+
+async function start() {
+  $('start').disabled = true
+  $('partial').textContent = ''
+  sentSamples = 0; pending = []
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1, echoCancellation: true, noiseSuppression: true } })
+  } catch (err) {
+    $('status').textContent = `no microphone: ${err.message}`
+    $('start').disabled = false
+    return
+  }
+  socket = new WebSocket($('url').value)
+  socket.binaryType = 'arraybuffer'
+  socket.onmessage = e => show(JSON.parse(e.data))
+  socket.onerror = () => { $('status').textContent = 'could not reach the server. Is sfs-serve running?'; stop() }
+  socket.onclose = () => { $('start').disabled = false; $('stop').disabled = true }
+  await new Promise(resolve => socket.addEventListener('open', resolve, { once: true }))
+
+  ctx = new AudioContext()
+  const url = URL.createObjectURL(new Blob([workletSource], { type: 'application/javascript' }))
+  await ctx.audioWorklet.addModule(url)
+  const source = ctx.createMediaStreamSource(stream)
+  node = new AudioWorkletNode(ctx, 'tap')
+  const down = new Downsampler(ctx.sampleRate, TARGET_RATE)
+  node.port.onmessage = e => {
+    let peak = 0
+    for (const x of e.data) peak = Math.max(peak, Math.abs(x))
+    $('level').style.width = `${Math.min(100, peak * 200)}%`
+    pending.push(...down.push(e.data))
+    while (pending.length >= SEND_EVERY && socket.readyState === WebSocket.OPEN) {
+      socket.send(toPcm16(pending.splice(0, SEND_EVERY)))
+      sentSamples += SEND_EVERY
+      $('sent').textContent = `${(sentSamples / TARGET_RATE).toFixed(1)} s`
+    }
+  }
+  source.connect(node)
+  $('stop').disabled = false
+}
+
+function stop() {
+  $('stop').disabled = true
+  if (node) node.port.onmessage = null
+  if (stream) stream.getTracks().forEach(t => t.stop())
+  if (ctx) ctx.close()
+  $('level').style.width = '0'
+  if (socket && socket.readyState === WebSocket.OPEN) {
+    if (pending.length) socket.send(toPcm16(pending.splice(0)))
+    socket.send('end')
+    $('status').textContent = 'finishing…'
+  }
+}
+
+$('start').onclick = start
+$('stop').onclick = stop
+</script>
+</body>
+</html>

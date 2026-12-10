@@ -1,0 +1,231 @@
+/* Shared by the module 10 lessons (ship). */
+.sh-timeline {
+  display: block;
+  width: 100%;
+  height: auto;
+  font-family: var(--font-mono);
+}
+
+.sh-row-label {
+  font-size: 11px;
+  fill: var(--ink-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.sh-chunk-line {
+  stroke: var(--rule-soft);
+  stroke-dasharray: 3 3;
+}
+
+.sh-letter rect {
+  fill: var(--bg-surface);
+  stroke: var(--ink-soft);
+  stroke-width: 1;
+}
+
+.sh-letter text {
+  font-size: 14px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.sh-letter.is-partial rect {
+  stroke: var(--accent);
+}
+
+.sh-letter.is-future rect {
+  fill: none;
+  stroke: var(--rule-soft);
+  stroke-dasharray: 3 2;
+}
+
+.sh-letter.is-future text {
+  fill: var(--ink-mute);
+}
+
+.sh-not-yet {
+  fill: var(--bg);
+  opacity: 0.55;
+}
+
+.sh-now {
+  stroke: var(--accent);
+  stroke-width: 1.5;
+}
+
+.sh-win-left {
+  fill: var(--rule-soft);
+}
+
+.sh-win-chunk {
+  fill: var(--accent-tint-strong);
+  stroke: var(--accent);
+}
+
+.sh-win-ahead {
+  fill: var(--data-2-tint);
+  stroke: var(--data-2);
+  stroke-dasharray: 3 2;
+}
+
+.sh-win-text {
+  font-size: 10.5px;
+  text-anchor: middle;
+  fill: var(--ink-soft);
+}
+
+.sh-win-text.is-strong {
+  fill: var(--accent);
+  font-weight: 600;
+}
+
+.sh-emit circle {
+  fill: var(--accent);
+}
+
+.sh-emit text {
+  font-size: 13px;
+  font-weight: 600;
+  text-anchor: middle;
+  fill: var(--ink);
+}
+
+.sh-delay {
+  stroke: var(--accent);
+  stroke-width: 2;
+  opacity: 0.45;
+}
+
+.sh-axis {
+  stroke: var(--ink-mute);
+}
+
+.sh-tick {
+  font-size: 10.5px;
+  text-anchor: middle;
+  fill: var(--ink-mute);
+}
+
+.sh-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+}
+
+.sh-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sh-swatch {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.sh-swatch.is-left {
+  background: var(--rule-soft);
+}
+
+.sh-swatch.is-chunk {
+  background: var(--accent-tint-strong);
+  border: 1px solid var(--accent);
+}
+
+.sh-swatch.is-ahead {
+  background: var(--data-2-tint);
+  border: 1px dashed var(--data-2);
+}
+
+.sh-swatch.is-delay {
+  height: 3px;
+  background: var(--accent);
+  opacity: 0.6;
+}
+
+.sh-log {
+  margin: 0;
+  padding: 10px 12px;
+  max-height: 210px;
+  overflow: auto;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.55;
+  background: var(--code-bg);
+  border-radius: var(--radius);
+}
+
+.sh-log .dir {
+  display: inline-block;
+  width: 5.5em;
+  color: var(--ink-mute);
+}
+
+.sh-log .is-out {
+  color: var(--data-2);
+}
+
+.sh-log .is-in {
+  color: var(--accent);
+}
+
+.sh-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+@media (max-width: 640px) {
+  .sh-two {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sh-bits {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.sh-bits span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 22px;
+  background: var(--bg-surface);
+  border-radius: 2px;
+}
+
+.sh-bits span.is-sign {
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.sh-bits span.is-exp {
+  background: var(--data-2-tint);
+}
+
+.sh-bits-row {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 10px;
+  align-items: center;
+  font-size: 0.82rem;
+}
+
+.sh-bits-row .label {
+  font-family: var(--font-mono);
+  color: var(--ink-soft);
+}

@@ -15,10 +15,12 @@ dependencies = [
 [project.optional-dependencies]
 data = ["datasets>=3.0"]
 notebooks = ["jupyter", "nbconvert", "ipykernel", "matplotlib", "ipywidgets"]
+serve = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9", "httpx>=0.27", "onnx>=1.17", "onnxscript>=0.2", "onnxruntime>=1.20"]
 
 [project.scripts]
 sfs-train = "sfs.train:main"
 sfs-transcribe = "sfs.transcribe:main"
+sfs-serve = "sfs.serve:main"
 
 [dependency-groups]
 dev = [

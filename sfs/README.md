@@ -147,3 +147,23 @@ All of the above except the submodule-only helpers are also importable straight 
 - `librispeech.py [--subsets …] [--max-utterances N]`: OpenSLR download (streamed and stopped early with `--max-utterances`) → `data/processed/librispeech/<subset>.jsonl`
 - `fleurs.py --config hi_in [--splits …] [--max-utterances N]`: needs `uv sync --extra data`; reads the Parquet branch of `google/fleurs`
 - `common_voice.py --lang hi --release-dir <extracted cv-corpus>` or `--hf-dataset <repo>`: Common Voice is distributed through Mozilla Data Collective since October 2025
+
+## Shipping: `sfs.streaming`, `sfs.export`, `sfs.serve` (m10)
+`sfs.export` and `sfs.serve` need the `serve` extra: `uv sync --extra serve`.
+
+| Name | What it does |
+|---|---|
+| `streaming.StreamingConfig(chunk_ms=320, left_ms=1280, lookahead_ms=160)` | Window sizes, rounded down to whole encoder frames |
+| `streaming.StreamingRecognizer(loaded, cfg)` | `.push(samples)` → `list[ChunkResult]` once each chunk's lookahead has arrived; `.finish()`; `.text`; `.reset()`. CTC, RNN-T and TDT. Recomputes the left context each step (the module docstring compares this with a cache) |
+| `streaming.ChunkResult` | `audio_seconds`, `decoded_seconds`, `new_text`, `text`, `compute_ms`, `window_frames` |
+| `streaming.simulate_stream(loaded, wave, cfg, piece_ms=20)` → `StreamReport` | Plays a waveform in microphone-sized pieces; `.text`, `.steps`, `.mean_compute_ms` |
+| `streaming.expected_latency_ms(cfg, compute_ms)` | Average (`chunk/2 + lookahead + compute`) and worst-case (`chunk + lookahead + compute`) delay |
+| `export.quantize_weights(w, bits=8)` | Symmetric per-tensor quantization → `(q, scale)`, `w ≈ scale * q` |
+| `export.quantize_int8(model)` | PyTorch dynamic int8 on every `nn.Linear` (CPU) |
+| `export.export_onnx(model, path, n_mels, frames=400)` | CTC model → ONNX with inputs `features [1, frames, n_mels]`, `lengths [1]`. The frame count is fixed because the position code bakes the length into the graph |
+| `export.quantize_onnx(src, dst)`, `export.OnnxCTC(path)` | onnxruntime's int8 pass; run an exported model with the `CTCModel` call signature (pads shorter inputs) |
+| `export.build_variants`, `measure_variants(model, n_mels, workdir)`, `compare_variants(loaded, manifest, workdir)` | PyTorch float32 / int8 and ONNX float32 / int8: size and speed, plus WER and CER on a manifest |
+| `export.state_dict_bytes(model)`, `onnx_bytes(path)`, `time_ms(run, feats)` | Measuring helpers |
+| `serve.create_app(loaded, stream_cfg=None, demo_dir=None)` | FastAPI app: `GET /health`, `POST /transcribe` (file → text + timings), WebSocket `/stream` (16 kHz PCM16 in, partial and final JSON out) |
+| `serve.read_upload(data, sample_rate)`, `serve.pcm16_to_float(data)` | Audio decoding for the two endpoints |
+| CLI `sfs-serve --checkpoint ckpt.pt [--int8] [--chunk-ms 320] [--lookahead-ms 160] [--demo demo]` | Runs the app with uvicorn; `demo/` is the browser client |
