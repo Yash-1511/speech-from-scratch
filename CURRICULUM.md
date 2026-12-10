@@ -91,7 +91,7 @@ Lesson ids are `mNN-lNN`. The slug is the URL path on the site: `#/<module-slug>
 | m09-l01 | build-tiny | Build sfs-tiny | Train a Conformer-CTC from scratch with the `sfs` package. |
 | m09-l02 | runpod | Train on a rented GPU | RunPod from zero: pick a GPU, mount data, train, download weights. |
 | m09-l03 | finetune-parakeet | Fine-tune Parakeet for new languages | Build `sfs-indic` with NeMo. |
-| m09-l04 | evaluate | Evaluate like a lab | Normalised WER on FLEURS and Common Voice; compare against public numbers fairly. |
+| m09-l04 | evaluate | Evaluate like a lab | Normalised WER on FLEURS and IndicVoices; compare against public numbers fairly. |
 | m09-l05 | flagship | The flagship run | Plan `sfs-multilingual`: data mix, compute, cost, and what a sponsor pays for. |
 
 ## 10 Ship it — `ship`

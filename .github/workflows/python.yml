@@ -1,0 +1,43 @@
+name: Python
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "sfs/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/python.yml"
+  pull_request:
+    paths:
+      - "sfs/**"
+      - "tests/**"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".python-version"
+      - ".github/workflows/python.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: python-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      OMP_NUM_THREADS: 2
+      MKL_NUM_THREADS: 2
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      # The serve extra brings onnxruntime and FastAPI, so the export and serve tests run instead of skipping.
+      - run: uv sync --locked --extra serve
+      - run: uv run pytest

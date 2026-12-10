@@ -1,0 +1,66 @@
+name: Notebooks
+
+on:
+  schedule:
+    - cron: "0 3 * * 1"
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: "Glob of notebooks to run, relative to notebooks/"
+        required: false
+        default: "*.ipynb"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: notebooks
+  cancel-in-progress: false
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    env:
+      OMP_NUM_THREADS: 2
+      MKL_NUM_THREADS: 2
+      NOTEBOOK_TIMEOUT: 600
+      PATTERN: ${{ github.event.inputs.pattern || '*.ipynb' }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10
+        with:
+          enable-cache: true
+      - run: uv sync --locked --extra notebooks --extra serve --extra data
+      - name: Execute notebooks
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/executed"
+          failed=()
+          for nb in notebooks/$PATTERN; do
+            # A notebook is GPU-only when its first cell has the "gpu-only" tag or the marker <!-- gpu-only -->.
+            if uv run python -c '
+          import json, sys
+          cell = json.load(open(sys.argv[1]))["cells"][0]
+          src = "".join(cell.get("source", []))
+          gpu = "gpu-only" in cell.get("metadata", {}).get("tags", []) or "<!-- gpu-only -->" in src
+          sys.exit(0 if gpu else 1)
+          ' "$nb"; then
+              echo "::notice file=$nb::skipped, first cell is marked GPU-only"
+              continue
+            fi
+            echo "::group::$nb"
+            if timeout "$NOTEBOOK_TIMEOUT" uv run jupyter nbconvert --to notebook --execute \
+                --ExecutePreprocessor.timeout="$NOTEBOOK_TIMEOUT" \
+                --output-dir "$RUNNER_TEMP/executed" "$nb"; then
+              echo "::endgroup::"
+            else
+              echo "::endgroup::"
+              echo "::error file=$nb::failed or ran longer than $NOTEBOOK_TIMEOUT s"
+              failed+=("$nb")
+            fi
+          done
+          if [ ${#failed[@]} -gt 0 ]; then
+            printf 'Failed notebooks:\n'; printf '  %s\n' "${failed[@]}"
+            exit 1
+          fi

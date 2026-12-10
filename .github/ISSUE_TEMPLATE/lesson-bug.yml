@@ -1,0 +1,42 @@
+name: Lesson bug
+description: Something in a lesson, practice exercise or notebook is broken or confusing.
+labels: ["bug", "lesson"]
+body:
+  - type: input
+    id: lesson
+    attributes:
+      label: Lesson
+      description: The lesson id or the page URL, including the step.
+      placeholder: "m01-l04, or #/sound/spectrograms/3"
+    validations:
+      required: true
+  - type: dropdown
+    id: part
+    attributes:
+      label: Where is the problem?
+      options:
+        - Lesson text
+        - Interactive figure
+        - Notebook
+        - Practice exercise
+        - Cheatsheet
+        - Something else
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+      description: Screenshots help for figures.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to see it
+      description: The steps, controls or notebook cell that show the problem.
+  - type: input
+    id: environment
+    attributes:
+      label: Browser or Python environment
+      placeholder: "Firefox 140 on macOS, dark theme, or: Python 3.11, uv, Apple M2"

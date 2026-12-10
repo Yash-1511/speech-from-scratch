@@ -148,7 +148,7 @@ export const modules: ModuleEntry[] = [
       { id: 'm09-l01', slug: 'build-tiny', title: "Build sfs-tiny", idea: "Train a Conformer-CTC from scratch with the `sfs` package." },
       { id: 'm09-l02', slug: 'runpod', title: "Train on a rented GPU", idea: "RunPod from zero: pick a GPU, mount data, train, download weights." },
       { id: 'm09-l03', slug: 'finetune-parakeet', title: "Fine-tune Parakeet for new languages", idea: "Build `sfs-indic` with NeMo." },
-      { id: 'm09-l04', slug: 'evaluate', title: "Evaluate like a lab", idea: "Normalised WER on FLEURS and Common Voice; compare against public numbers fairly." },
+      { id: 'm09-l04', slug: 'evaluate', title: "Evaluate like a lab", idea: "Normalised WER on FLEURS and IndicVoices; compare against public numbers fairly." },
       { id: 'm09-l05', slug: 'flagship', title: "The flagship run", idea: "Plan `sfs-multilingual`: data mix, compute, cost, and what a sponsor pays for." },
     ],
   },

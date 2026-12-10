@@ -1,0 +1,39 @@
+name: New lesson idea
+description: Propose a lesson, practice exercise or notebook that the course is missing.
+labels: ["lesson idea"]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: The one idea
+      description: Every lesson teaches one idea. Say it in one or two sentences.
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: Which module does it belong in?
+      description: See CURRICULUM.md. Say "new module" if none fits.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why learners need it
+      description: What can a learner not do or understand without it?
+  - type: textarea
+    id: interactive
+    attributes:
+      label: The interactive part
+      description: What does the learner drag, toggle, record or type, and how does the figure react?
+  - type: textarea
+    id: sources
+    attributes:
+      label: Sources
+      description: Papers, model cards or datasets the lesson would cite. Facts go in docs/research/ first.
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Will you build it?
+      options:
+        - label: I would like to write this lesson myself.
