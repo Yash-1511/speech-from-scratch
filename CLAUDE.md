@@ -20,3 +20,8 @@ On the site, figures are React components that use the shared kit in `site/src/u
 
 ## Testing on this machine
 Never start Chrome, headless Chrome, Playwright or Puppeteer: they use too much of the maintainer's memory. For visual checks, use the BrowserOS neo browser if it responds. If it doesn't, skip screenshots and rely on `pnpm -C site build`, `pnpm -C site test`, unit tests and reading the code, and say which visual checks were skipped. Stop any dev server (`pnpm dev`) you started before you finish.
+
+Keep the machine responsive (16 GB laptop shared with other work):
+- Run Python, pytest and notebooks with `OMP_NUM_THREADS=2 MKL_NUM_THREADS=2`, one at a time.
+- Close every BrowserOS tab you open as soon as you've checked it.
+- Anything that starts child processes (DDP demos, servers, multiprocessing) must join or terminate them before the cell or test ends.
