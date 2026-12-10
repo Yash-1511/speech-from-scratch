@@ -1,0 +1,90 @@
+/* Styles used only by the spectrograms lesson. Shared looks belong in src/styles/kit.css. */
+.sg-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.sg-parts {
+  position: relative;
+  height: 24px;
+  margin-left: 46px;
+}
+
+.sg-parts span {
+  position: absolute;
+  top: 0;
+  padding-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  border-left: 1px solid var(--accent);
+  white-space: nowrap;
+}
+
+.sg-verdict {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.sg-verdict p {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.sg-verdict .label {
+  display: block;
+}
+
+.sg-recap {
+  justify-content: center;
+  flex: 1;
+}
+
+@media (max-width: 560px) {
+  .sg-verdict {
+    grid-template-columns: 1fr;
+  }
+}
+
+.sg-stations {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sg-stations li {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.sg-stations li.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.sg-stations .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .sg-stations {
+    grid-template-columns: 1fr;
+  }
+}

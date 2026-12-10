@@ -22,7 +22,7 @@ models/            Model cards for each release
 
 ## Lessons on the site
 
-A lesson is a folder `site/src/lessons/<module-slug>/<lesson-slug>/` holding at least `index.tsx`, which default-exports a `Lesson` (type in `site/src/engine/types.ts`). The engine finds lessons with `import.meta.glob`, so **adding a lesson never edits a shared file**. Module order, titles and lesson order come from `site/src/course.ts`, which mirrors `CURRICULUM.md` and is owned by the engine.
+A lesson is a folder `site/src/lessons/<module-slug>/<lesson-slug>/` holding at least `index.tsx`, which default-exports a `Lesson` (type in `site/src/engine/types.ts`). The engine finds lessons with `import.meta.glob`, so **adding a lesson never edits a shared file**. Module order, titles and lesson order come from `site/src/engine/course.ts`, which mirrors `CURRICULUM.md` and is owned by the engine.
 
 A `Lesson` has:
 - `id` (`m01-l04`), `title`, `summary` (one sentence), `minutes`, `level`

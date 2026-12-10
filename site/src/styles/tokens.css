@@ -1,0 +1,95 @@
+/*
+ * Speech From Scratch design tokens.
+ * Warm paper and ink, one accent (vermilion), IBM Plex Sans + Plex Mono.
+ * Every colour has a light and a dark value. Components use only these variables.
+ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f0e6;
+  --bg-raised: #faf7f0;
+  --bg-surface: #ede6d8;
+  --bg-surface-hover: #e4dbca;
+  --ink: #1e1a15;
+  --ink-soft: #4b4339;
+  /* Marks and large text only: 4.0:1 on --bg. */
+  --ink-mute: #7a7062;
+  --rule: #1e1a15;
+  --rule-soft: rgba(30, 26, 21, 0.16);
+  --paper-rule: rgba(30, 26, 21, 0.07);
+  --accent: #b4441a;
+  --accent-hover: #963614;
+  --accent-ink: #fff8f0;
+  --accent-tint: rgba(180, 68, 26, 0.09);
+  --accent-tint-strong: rgba(180, 68, 26, 0.2);
+  /* A second data series in figures (never for UI chrome). */
+  --data-2: #2a6b67;
+  --data-2-tint: rgba(42, 107, 103, 0.14);
+  --code-bg: #ebe3d3;
+  --overlay-bg: rgba(30, 26, 21, 0.45);
+  --header-bg: rgba(245, 240, 230, 0.92);
+  /* Spectrogram and heatmap colour ramp, low to high energy. */
+  --heat-0: #f5f0e6;
+  --heat-1: #ecd2b0;
+  --heat-2: #d9824f;
+  --heat-3: #8f2f14;
+  --heat-4: #1e1a15;
+  /* Syntax colours for CodePanel. */
+  --code-keyword: #963614;
+  --code-string: #2a6b67;
+  --code-number: #7a4a00;
+  --code-comment: #6f675b;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #15120e;
+  --bg-raised: #1b1813;
+  --bg-surface: #221d17;
+  --bg-surface-hover: #2c261e;
+  --ink: #ede5d6;
+  --ink-soft: #bdb29f;
+  --ink-mute: #8c8273;
+  --rule: #ede5d6;
+  --rule-soft: rgba(237, 229, 214, 0.16);
+  --paper-rule: rgba(237, 229, 214, 0.06);
+  --accent: #f0875a;
+  --accent-hover: #f6a27d;
+  --accent-ink: #1a0f08;
+  --accent-tint: rgba(240, 135, 90, 0.12);
+  --accent-tint-strong: rgba(240, 135, 90, 0.24);
+  --data-2: #6cc4bd;
+  --data-2-tint: rgba(108, 196, 189, 0.16);
+  --code-bg: #1f1a14;
+  --overlay-bg: rgba(8, 6, 4, 0.7);
+  --header-bg: rgba(21, 18, 14, 0.92);
+  --heat-0: #15120e;
+  --heat-1: #3b2115;
+  --heat-2: #9c3f22;
+  --heat-3: #f0875a;
+  --heat-4: #fbe6c8;
+  --code-keyword: #f0875a;
+  --code-string: #6cc4bd;
+  --code-number: #e6b964;
+  --code-comment: #988e7e;
+}
+
+:root {
+  --font-sans: 'IBM Plex Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+
+  --radius: 6px;
+  --radius-lg: 10px;
+  --shadow-hard: 2px 2px 0 var(--rule);
+  --shadow-hard-lg: 4px 4px 0 var(--rule);
+
+  --motion-press: 160ms;
+  --motion-feedback: 180ms;
+  --motion-enter: 220ms;
+  --motion-drawer: 250ms;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+
+  --header-h: 56px;
+}
