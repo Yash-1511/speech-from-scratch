@@ -135,7 +135,7 @@ export function vowel({ vowel = 'a', f0 = 120, duration = 0.5, sampleRate = DEFA
       const weight = 1 / (k + 1)
       gain += weight * Math.exp(-0.5 * ((f - fc) / bandwidth) ** 2)
     })
-    // Glottal source rolls off about 12 dB per octave.
+    // A 1/h floor: the source rolls off about 6 dB per octave.
     gain = gain + 0.04 / h
     partials.push({ freq: f, amp: gain })
   }
