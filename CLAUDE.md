@@ -17,3 +17,6 @@ Audience is everyone, so visuals carry the explanation. Figure skills are vendor
 atlas-figures: allowed (preferred treatment: Colorfigures)
 
 On the site, figures are React components that use the shared kit in `site/src/ui/`. Use the skills for their method and visual grammar, then build the result as a component, not as a standalone HTML page.
+
+## Testing on this machine
+Never start Chrome, headless Chrome, Playwright or Puppeteer: they use too much of the maintainer's memory. For visual checks, use the BrowserOS neo browser if it responds. If it doesn't, skip screenshots and rely on `pnpm -C site build`, `pnpm -C site test`, unit tests and reading the code, and say which visual checks were skipped. Stop any dev server (`pnpm dev`) you started before you finish.
