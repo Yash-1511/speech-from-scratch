@@ -1,0 +1,372 @@
+/* Cheatsheets. Prefix: cs-. */
+.cs-crumb {
+  font-size: 0.85rem;
+  color: var(--ink-soft);
+}
+
+.cs-crumb a {
+  color: var(--ink-soft);
+}
+
+.cs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 8px 0 18px;
+}
+
+.cs-head h1 {
+  margin: 4px 0 6px;
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+
+.cs-intro {
+  margin: 0;
+  max-width: 720px;
+  color: var(--ink-soft);
+}
+
+.cs-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-course .cs-cards {
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+}
+
+.cs-card {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius-lg);
+}
+
+.cs-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.cs-body {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+
+.cs-rule {
+  margin: 0;
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  background: var(--code-bg);
+  border-radius: 4px;
+  overflow-wrap: anywhere;
+}
+
+.cs-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: auto 0 0;
+  padding-top: 4px;
+}
+
+.cs-practice {
+  font-size: 0.86rem;
+  color: var(--data-2);
+  text-decoration: none;
+}
+
+.cs-practice:hover {
+  text-decoration: underline;
+}
+
+.cs-foot {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin-top: 18px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+/* Tables inside cards. */
+.cs-nums,
+.cs-pick {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.cs-nums td,
+.cs-pick td,
+.cs-pick th {
+  padding: 3px 6px 3px 0;
+  vertical-align: top;
+  border-bottom: 1px solid var(--rule-soft);
+  text-align: left;
+}
+
+.cs-nums tr:last-child td,
+.cs-pick tr:last-child td,
+.cs-pick tr:last-child th {
+  border-bottom: 0;
+}
+
+.cs-num {
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-weight: 600;
+  color: var(--accent);
+}
+
+.cs-pick thead th {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+}
+
+.cs-pick tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.cs-fail {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px 10px;
+  margin: 0;
+}
+
+.cs-fail dt {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-soft);
+  padding-top: 3px;
+}
+
+.cs-fail dd {
+  margin: 0;
+}
+
+/* Glossary. */
+.cs-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.cs-filter input {
+  min-width: 260px;
+  height: 38px;
+  padding: 0 10px;
+  font: inherit;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.cs-terms {
+  columns: 3 300px;
+  column-gap: 24px;
+}
+
+.cs-letter {
+  break-inside: avoid-column;
+}
+
+.cs-letter h2 {
+  margin: 0 0 6px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--accent);
+}
+
+.cs-letter dl {
+  margin: 0 0 16px;
+}
+
+.cs-term {
+  break-inside: avoid;
+  margin-bottom: 10px;
+}
+
+.cs-term dt {
+  font-weight: 600;
+}
+
+.cs-term dd {
+  margin: 2px 0 0;
+  font-size: 0.86rem;
+  line-height: 1.45;
+  color: var(--ink-soft);
+}
+
+.cs-term-link {
+  font-size: 0.78rem;
+  color: var(--accent);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+@media (max-width: 560px) {
+  .cs-head {
+    flex-direction: column;
+  }
+
+  .cs-cards,
+  .cs-course .cs-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* One sheet on one page, A4 or Letter. */
+@media print {
+  @page {
+    margin: 9mm;
+  }
+
+  html[data-theme] {
+    --bg: #fff;
+    --bg-raised: #fff;
+    --bg-surface: #f2f2f2;
+    --code-bg: #f2f2f2;
+    --ink: #111;
+    --ink-soft: #444;
+    --rule-soft: rgba(0, 0, 0, 0.22);
+    --accent: #a33d16;
+    --data-2: #24605c;
+  }
+
+  html,
+  body {
+    background: #fff !important;
+  }
+
+  .cs-sheet {
+    max-width: none;
+    padding: 0;
+    font-size: 7.4pt;
+    line-height: 1.32;
+  }
+
+  .cs-print-btn,
+  .cs-crumb,
+  .cs-filter {
+    display: none;
+  }
+
+  .cs-head {
+    margin: 0 0 2.5mm;
+  }
+
+  .cs-head .label {
+    font-size: 6.5pt;
+  }
+
+  .cs-head h1 {
+    margin: 0.5mm 0 1mm;
+    font-size: 15pt;
+  }
+
+  .cs-intro {
+    max-width: none;
+    font-size: 8pt;
+  }
+
+  .cs-cards,
+  .cs-course .cs-cards {
+    display: block;
+    columns: 3;
+    column-gap: 3.5mm;
+  }
+
+  .cs-card {
+    break-inside: avoid;
+    margin-bottom: 2.2mm;
+    padding: 1.8mm 2.2mm;
+    gap: 0.8mm;
+    border-radius: 1.5mm;
+    border-color: rgba(0, 0, 0, 0.3);
+  }
+
+  .cs-card h3 {
+    font-size: 8.4pt;
+  }
+
+  .cs-body,
+  .cs-nums,
+  .cs-pick {
+    font-size: 7.2pt;
+    line-height: 1.3;
+  }
+
+  .cs-rule {
+    font-size: 6.8pt;
+    padding: 0.6mm 1.2mm;
+  }
+
+  .cs-links {
+    padding-top: 0.4mm;
+    gap: 0.4mm 3mm;
+  }
+
+  .sx-see,
+  .cs-practice {
+    font-size: 6.6pt;
+  }
+
+  .sx-src {
+    font-size: 5.8pt;
+  }
+
+  .cs-pick thead th,
+  .cs-fail dt {
+    font-size: 5.8pt;
+  }
+
+  .cs-foot {
+    margin-top: 1.5mm;
+    font-size: 6.4pt;
+  }
+
+  .cs-terms {
+    columns: 4;
+    column-gap: 4mm;
+    font-size: 6.6pt;
+  }
+
+  .cs-term {
+    margin-bottom: 1mm;
+  }
+
+  .cs-term dd {
+    font-size: 6.4pt;
+    line-height: 1.25;
+  }
+
+  .cs-letter h2 {
+    font-size: 8pt;
+    margin-bottom: 0.5mm;
+  }
+
+  .cs-letter dl {
+    margin-bottom: 2mm;
+  }
+}
