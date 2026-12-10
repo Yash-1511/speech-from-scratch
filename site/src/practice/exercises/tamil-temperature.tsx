@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
-import { Controls, Figure, Slider } from '../../ui'
-import { Bars, fmt } from '../../lessons/data/_shared/charts'
-import { Result } from '../shared/figs'
+import { Bars, Controls, Figure, Slider } from '../../ui'
+import { Result, num } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
@@ -57,8 +56,8 @@ function Fig({ choice }: FigureProps) {
         <Figure label={`Share of each batch · α = ${dup ? '1, Tamil ×10' : alpha.toFixed(2)}`}>
           <Bars max={0.65} labelWidth={80} format={v => `${(v * 100).toFixed(1)}%`} items={MIX.map((m, i) => ({ key: m.code, label: m.name, value: p[i], tone: tone(m.code) }))} label="Share of training samples per language." />
         </Figure>
-        <Figure label={`Times each hour is heard · ${fmt(BUDGET)} h of training`}>
-          <Bars scale="log" min={1} max={300} labelWidth={80} format={v => `${fmt(v, v < 10 ? 1 : 0)}×`} items={MIX.map((m, i) => ({ key: m.code, label: m.name, value: repeats[i], tone: tone(m.code) }))} label="How many times each language's audio is seen." />
+        <Figure label={`Times each hour is heard · ${num(BUDGET)} h of training`}>
+          <Bars scale="log" min={1} max={300} labelWidth={80} format={v => `${num(v, v < 10 ? 1 : 0)}×`} items={MIX.map((m, i) => ({ key: m.code, label: m.name, value: repeats[i], tone: tone(m.code) }))} label="How many times each language's audio is seen." />
         </Figure>
       </div>
       <Controls>

@@ -1,5 +1,4 @@
-import { DiffText } from '../../lessons/text/_shared/AlignView'
-import { align, chars, counts, words } from '../../lessons/text/_shared/edit'
+import { DiffText, align, chars, counts, words } from '../../ui'
 import { NUKTA } from '../../lessons/text/_shared/normalize'
 import '../../lessons/text/_shared/text.css'
 import { Result } from '../shared/figs'

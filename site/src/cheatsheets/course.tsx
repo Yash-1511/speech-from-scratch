@@ -59,12 +59,16 @@ const D = 'datasets.md'
 const G = 'granary.md'
 const C = 'compute.md'
 const L = 'leaderboard.md'
+/** Numbers the course measured itself, in the named module's lessons. */
+const M07 = 'measured, m07'
+const M09 = 'laptop run, m09'
+const M10 = 'measured, m10'
 
 export const numbersSheet: Sheet = {
   id: 'numbers',
   title: 'Numbers to know',
   kind: 'course',
-  intro: 'The numbers the course leans on, each with the research file it comes from. Costs marked “est.” are the course’s own estimates, not published figures.',
+  intro: 'The numbers the course leans on, each with the research file or the lesson measurement it comes from. Costs marked “est.” are the course’s own estimates, not published figures.',
   cards: [
     {
       title: 'Audio in',
@@ -185,6 +189,35 @@ export const numbersSheet: Sheet = {
       ),
       see: see('case-studies/indic', 7, 'The Hindi leaderboard'),
     },
+    {
+      title: 'Training and fine-tuning',
+      body: (
+        <Nums
+          rows={[
+            ['16 B', 'per parameter: weights, gradients, AdamW state', M07],
+            ['~0.65', 'bf16 activations, as a share of fp32', M07],
+            ['8 192 → 8 440', 'Parakeet v3 pieces after appending Hindi ones', M09],
+            ['15%', 'old-language replay in each sfs-indic batch', M09],
+          ]}
+        />
+      ),
+      see: see('training/memory', 4, 'Optimiser state'),
+      practice: 'oom-batch',
+    },
+    {
+      title: 'Smaller and faster, on a laptop',
+      body: (
+        <Nums
+          rows={[
+            ['18.8 → 7.1 MB', 'sfs-tiny, float32 → int8', M10],
+            ['25.3 · 29.6 · 7.6 ms', 'one 4 s window: PyTorch float32 · int8 · ONNX float32', M10],
+            ['8.13 · 6.81', 'nemotron streaming, Hindi WER: 80 ms · 1.12 s chunks', M],
+          ]}
+        />
+      ),
+      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      practice: 'int8-not-faster',
+    },
   ],
   sources: 'All files are in docs/research/, checked 2026-12-10. Re-check prices and the leaderboard version before quoting them.',
 }
@@ -271,6 +304,84 @@ export const pickSheet: Sheet = {
       see: see('data/multilingual-balance', 5, 'Choose α'),
       practice: 'tamil-temperature',
     },
+    {
+      title: 'Subsampling factor',
+      body: (
+        <Pick
+          head={['', 'Frames / s', 'Used by', 'Watch out']}
+          rows={[
+            ['2×', '50', 'Whisper', 'many attention pairs'],
+            ['4×', '25', 'Conformer, sfs', 'long audio is costly'],
+            ['8×', '12.5', 'FastConformer, Parakeet', 'write pieces, not letters'],
+          ]}
+        />
+      ),
+      see: see('encoders/subsampling', 8, 'What real models use'),
+      practice: 'short-words',
+    },
+    {
+      title: 'Full or limited attention',
+      body: <>Full attention for clips of minutes. Limited context for recordings of an hour or more: on an A100 80GB it takes Parakeet v3 from 24 minutes to 3 hours.</>,
+      see: see('encoders/fastconformer', 7, 'What NVIDIA reports'),
+      practice: 'hour-full-attention',
+    },
+    {
+      title: 'Batching',
+      body: (
+        <Pick
+          head={['', 'Padding', 'Order']}
+          rows={[
+            ['Random', 'about half', 'varied'],
+            ['Sorted', 'least', 'the same every epoch'],
+            ['Buckets', 'about a tenth', 'shuffled: use this'],
+          ]}
+        />
+      ),
+      see: see('training/bucketing', 4, 'Why not just sort?'),
+      practice: 'padding-half',
+    },
+    {
+      title: 'Against forgetting',
+      body: (
+        <Pick
+          head={['', 'Keeps old languages by', 'Costs']}
+          rows={[
+            ['Replay', 'keeping them in the loss', 'compute per step'],
+            ['Lower rate', 'moving the encoder less', 'more steps'],
+            ['Freeze', 'not moving it at all', 'no new features'],
+          ]}
+        />
+      ),
+      see: see('training/fine-tuning', 8, 'Mix the fixes'),
+      practice: 'forgot-spanish',
+    },
+    {
+      title: 'Adding tokens',
+      body: (
+        <Pick
+          head={['', 'Old languages', 'Needs']}
+          rows={[
+            ['Swap', 'lost', 'nothing more'],
+            ['Aggregate', 'kept', 'a language tag on every clip'],
+            ['Merge', 'kept, same ids', 'old rows copied back'],
+          ]}
+        />
+      ),
+      see: see('build/finetune-parakeet', 3, 'Three ways to add tokens'),
+      practice: 'latin-hindi',
+    },
+    {
+      title: 'Chunk size',
+      body: <>Short chunks answer fast and make more mistakes. Keep the left context, add a little lookahead, and take the smallest delay whose errors you accept.</>,
+      see: see('ship/streaming', 6, 'Trade delay for errors'),
+      practice: 'caption-lag',
+    },
+    {
+      title: 'int8 or ONNX',
+      body: <>int8 for a smaller download. ONNX for speed. Whether int8 is also faster depends on the processor, so time every version where it will run.</>,
+      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      practice: 'int8-not-faster',
+    },
   ],
 }
 
@@ -347,6 +458,12 @@ export const failuresSheet: Sheet = {
       practice: 'whisper-silence',
     },
     {
+      title: 'Short words vanish',
+      body: <Fail cause="Time shrunk so far that symbols outnumber frames." fix="8× at most, with subword pieces." />,
+      see: see('encoders/subsampling', 7, 'How far can you shrink?'),
+      practice: 'short-words',
+    },
+    {
       title: 'Looping or invented labels',
       body: <Fail cause="The teacher model looped or invented text." fix="Repeated n-gram, long word and known-phrase checks, character rate." />,
       see: see('data/filtering', 1, 'What bad labels look like'),
@@ -365,6 +482,24 @@ export const failuresSheet: Sheet = {
       practice: 'tamil-temperature',
     },
     {
+      title: 'Out of memory at the first step',
+      body: <Fail cause="Activations of a big batch of long clips." fix="Cap each batch by seconds. Turn on bf16." />,
+      see: see('training/memory', 5, 'Activations'),
+      practice: 'oom-batch',
+    },
+    {
+      title: 'Half of every batch is padding',
+      body: <Fail cause="Random batches of mixed lengths." fix="Bucket by length, shuffle the batch order." />,
+      see: see('training/bucketing', 2, 'Count the waste'),
+      practice: 'padding-half',
+    },
+    {
+      title: 'An old language got worse',
+      body: <Fail cause="Fine-tuning on the new language alone moved the shared encoder." fix="Replay old data in every batch. Smaller steps." />,
+      see: see('training/fine-tuning', 4, 'Why it forgets'),
+      practice: 'forgot-spanish',
+    },
+    {
       title: 'Great test WER, unhappy users',
       body: <Fail cause="Test clips leaked into training, or the test set is nothing like real use." fix="Trace every training source. Test on held-out sets that match your audio." />,
       see: see('learning/overfitting', 2, 'Hold some data out'),
@@ -375,6 +510,36 @@ export const failuresSheet: Sheet = {
       body: <Fail cause="The leaderboard changed its test sets." fix="Compare only within one leaderboard version." />,
       see: see('case-studies/parakeet', 7, 'Read the results carefully'),
       practice: 'card-vs-leaderboard',
+    },
+    {
+      title: 'The GPU bill doubled',
+      body: <Fail cause="A pod kept running after training ended." fix="--max-hours on every pod. Check the Pods page before you leave." />,
+      see: see('build/runpod', 10, 'Stop paying'),
+      practice: 'runpod-bill',
+    },
+    {
+      title: 'You beat the leaderboard',
+      body: <Fail cause="Different test sets, normaliser or formula." fix="Run the baselines yourself on your clips." />,
+      see: see('build/evaluate', 6, 'Compare fairly'),
+      practice: 'beat-leaderboard',
+    },
+    {
+      title: 'A new script comes out wrong',
+      body: <Fail cause="The tokenizer has no pieces for it, so its words are <unk>." fix="Append the new pieces. Copy the old rows back." />,
+      see: see('build/finetune-parakeet', 2, 'No Indian-script pieces'),
+      practice: 'latin-hindi',
+    },
+    {
+      title: 'Captions lag seconds behind',
+      body: <Fail cause="Long chunks and lookahead: the delay is half a chunk plus the lookahead." fix="Shorter chunks. Keep the left context." />,
+      see: see('ship/streaming', 5, 'A fixed delay'),
+      practice: 'caption-lag',
+    },
+    {
+      title: 'int8 is no faster',
+      body: <Fail cause="Speed depends on the processor’s integer instructions." fix="Try ONNX. Time every version on the target machine." />,
+      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      practice: 'int8-not-faster',
     },
   ],
 }

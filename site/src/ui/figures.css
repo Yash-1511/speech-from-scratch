@@ -420,3 +420,255 @@
 .kit-editgrid {
   font-family: var(--font-mono), 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Nirmala UI', 'Mangal', sans-serif;
 }
+
+/* Scene, Source, Bars, Stat: began in the data lessons */
+.kit-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.kit-source-note {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+}
+
+/* Horizontal bars */
+.kit-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kit-bar-row {
+  display: grid;
+  grid-template-columns: var(--kit-bar-label-w, 150px) minmax(0, 1fr) minmax(92px, max-content);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 3px 4px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+button.kit-bar-row {
+  cursor: pointer;
+}
+
+button.kit-bar-row:hover {
+  background: var(--bg-surface);
+}
+
+.kit-bars li.is-selected .kit-bar-row {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.kit-bar-label {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.84rem;
+  line-height: 1.25;
+  min-width: 0;
+}
+
+.kit-bar-note {
+  font-size: 0.72rem;
+  color: var(--ink-mute);
+}
+
+.kit-bar-track {
+  position: relative;
+  height: 16px;
+  background: var(--paper-rule);
+  border-radius: 2px;
+}
+
+.kit-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 2px;
+  transition: width 0.35s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-bar-fill {
+    transition: none;
+  }
+}
+
+.kit-bar-fill.tone-ink {
+  background: var(--ink-soft);
+}
+
+.kit-bar-fill.tone-accent {
+  background: var(--accent);
+}
+
+.kit-bar-fill.tone-data {
+  background: var(--data-2);
+}
+
+.kit-bar-fill.tone-mute {
+  background: var(--rule-soft);
+}
+
+.kit-bar-fill.tone-error {
+  background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px);
+  border: 1px solid var(--accent);
+}
+
+.kit-bar-value {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  text-align: right;
+  color: var(--ink-soft);
+}
+
+/* Big numbers */
+.kit-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.kit-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.kit-stat-value {
+  font-family: var(--font-mono);
+  font-size: 1.35rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.kit-stat.tone-accent .kit-stat-value {
+  color: var(--accent);
+}
+
+.kit-stat.tone-data .kit-stat-value {
+  color: var(--data-2);
+}
+
+.kit-stat-label {
+  font-size: 0.8rem;
+  color: var(--ink-soft);
+  line-height: 1.35;
+}
+
+/* Table, Mono, Estimate: began in the build lessons */
+.kit-table-wrap {
+  overflow-x: auto;
+}
+
+.kit-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.kit-table th,
+.kit-table td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule-soft);
+  vertical-align: top;
+}
+
+.kit-table th {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-mute);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.kit-table .is-num {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.kit-table tr.is-active td {
+  background: var(--accent-tint);
+}
+
+.kit-table tr.is-active td:first-child {
+  box-shadow: inset 3px 0 0 var(--accent);
+}
+
+.kit-table tbody tr[class] {
+  cursor: default;
+}
+
+.kit-mono {
+  margin: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+  min-width: 0;
+}
+
+.kit-mono figcaption {
+  display: block;
+  margin-bottom: 6px;
+}
+
+.kit-mono pre {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: var(--ink);
+}
+
+.kit-mono .tone-mute {
+  color: var(--ink-mute);
+}
+
+.kit-mono .tone-accent {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.kit-mono .tone-data {
+  color: var(--data-2);
+}
+
+.kit-est {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 6px;
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  line-height: 1.6;
+  color: var(--accent);
+  border: 1px dashed var(--accent);
+  border-radius: 999px;
+  vertical-align: middle;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}

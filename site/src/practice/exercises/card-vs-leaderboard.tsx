@@ -1,5 +1,4 @@
-import { Bars } from '../../lessons/data/_shared/charts'
-import { Figure } from '../../ui'
+import { Bars, Figure } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'

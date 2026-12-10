@@ -326,6 +326,11 @@
   background: var(--data-2-tint);
 }
 
+.pr-differs {
+  color: var(--accent);
+  font-weight: 600;
+}
+
 @media (max-width: 980px) {
   .pr-layout {
     grid-template-columns: minmax(0, 1fr);

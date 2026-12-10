@@ -34,6 +34,17 @@
   max-height: 300px;
 }
 
+/* The first line under each station is its name, the rest its sublabel. */
+.bp-name text:first-child {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+
+.bp-name.is-dim {
+  opacity: 0.45;
+}
+
 .bp-slider {
   padding: 0 6px;
 }

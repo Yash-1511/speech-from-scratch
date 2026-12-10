@@ -1,5 +1,5 @@
-import { Figure } from '../../ui'
-import { Legend, LineChart, type Series } from '../../lessons/learning/_shared/LineChart'
+import { Figure, Legend } from '../../ui'
+import { LossChart, type Series } from '../../lessons/learning/_shared/LossChart'
 import '../../lessons/learning/_shared/learning.css'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
@@ -24,7 +24,7 @@ function Fig({ choice }: FigureProps) {
   const n = choice === 'longer' ? 70 : EPOCHS
   const c = choice === 'bigger' ? curves(n, 0.016, 0.3) : choice === 'data' ? curves(n, 0.0025, 0.26) : curves(n, 0.008)
   const series: Series[] = [
-    { id: 'train', label: 'training loss', values: c.train, tone: 'muted' },
+    { id: 'train', label: 'training loss', values: c.train, tone: 'mute' },
     { id: 'val', label: 'validation loss', values: c.val, tone: 'accent' },
   ]
   const stopAt = choice === 'stop' ? c.best : choice === 'train' ? n - 1 : null
@@ -45,8 +45,8 @@ function Fig({ choice }: FigureProps) {
   return (
     <>
       <Figure label="Loss per epoch" caption="Training loss is measured on the clips the model learns from. Validation loss is measured on clips it never sees.">
-        <LineChart series={series} xMax={n} xLabel="epoch" yRange={[0, 2]} marker={stopAt !== null ? { x: stopAt, label: choice === 'stop' ? 'keep this one' : 'picked by training loss' } : undefined} height={240} label={`Training and validation loss. ${line.text}`} />
-        <Legend series={series} />
+        <LossChart series={series} xMax={n} xLabel="epoch" yRange={[0, 2]} marker={stopAt !== null ? { x: stopAt, label: choice === 'stop' ? 'keep this one' : 'picked by training loss' } : undefined} height={240} label={`Training and validation loss. ${line.text}`} />
+        <Legend items={series.map(s => ({ label: s.label, tone: s.tone ?? 'accent', dashed: s.dashed }))} />
       </Figure>
       <Result good={choice ? line.good : false}>{line.text}</Result>
     </>

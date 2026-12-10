@@ -1,6 +1,7 @@
 import { useMemo } from 'react'
+import { Stat, StatRow } from '../../ui'
 import { ClipCard } from '../../lessons/data/_shared/ClipCard'
-import { Stat, StatRow } from '../../lessons/data/_shared/charts'
+import '../../lessons/data/_shared/shared.css'
 import { DEFAULT_FILTERS, makePool, poolStats, rejectReason, type FilterSettings } from '../../lessons/data/_shared/pool'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'

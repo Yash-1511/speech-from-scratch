@@ -327,18 +327,48 @@
     gap: 0.4mm 3mm;
   }
 
-  .sx-see,
-  .cs-practice {
+  /* Scoped, so it wins over sections.css whichever chunk loads last. */
+  .cs-sheet .sx-see,
+  .cs-sheet .cs-practice {
     font-size: 6.6pt;
   }
 
-  .sx-src {
+  .cs-sheet .sx-src {
     font-size: 5.8pt;
   }
 
   .cs-pick thead th,
   .cs-fail dt {
     font-size: 5.8pt;
+  }
+
+  /*
+   * The course sheets are the longest. Printed, Chrome fills their columns one
+   * after another instead of balancing them, so give the columns a fixed height
+   * that leaves room for the footer on Letter and A4.
+   */
+  .cs-course .cs-cards {
+    column-fill: auto;
+    height: 222mm;
+  }
+
+  .cs-course .cs-card {
+    margin-bottom: 1.5mm;
+    padding: 1.3mm 1.8mm;
+  }
+
+  .cs-id-failure-modes .cs-cards {
+    columns: 4;
+    column-gap: 3mm;
+  }
+
+  .cs-id-failure-modes .cs-fail {
+    gap: 0.3mm 2mm;
+  }
+
+  .cs-id-numbers .cs-card {
+    margin-bottom: 1.5mm;
+    padding: 1.4mm 2mm;
   }
 
   .cs-foot {

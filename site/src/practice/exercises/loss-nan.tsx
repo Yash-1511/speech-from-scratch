@@ -1,5 +1,5 @@
-import { Figure } from '../../ui'
-import { Legend, LineChart, type Series } from '../../lessons/learning/_shared/LineChart'
+import { Figure, Legend } from '../../ui'
+import { LossChart, type Series } from '../../lessons/learning/_shared/LossChart'
 import '../../lessons/learning/_shared/learning.css'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
@@ -41,7 +41,7 @@ function Fig({ choice }: FigureProps) {
   const alt =
     choice === 'lower' ? { r: run(0.02), label: 'rate 0.02' } : choice === 'clip' ? { r: run(BASE, { clip: 1 }), label: 'rate 0.045, clipped' } : choice === 'longer' ? { r: run(BASE, { steps: 600 }), label: 'rate 0.045, 600 steps' } : choice === 'bigger' ? { r: run(BASE), label: 'bigger model, rate 0.045' } : null
   const xMax = choice === 'longer' ? 600 : STEPS
-  const series: Series[] = [{ id: 'now', label: 'your run, rate 0.045', values: now.losses, tone: alt ? 'muted' : 'accent', dashed: !!alt }]
+  const series: Series[] = [{ id: 'now', label: 'your run, rate 0.045', values: now.losses, tone: alt ? 'mute' : 'accent', dashed: !!alt }]
   if (alt) series.push({ id: 'alt', label: alt.label, values: alt.r.losses, tone: alt.r.nanAt === null ? 'data' : 'accent' })
   const shown = alt?.r ?? now
   const last = shown.losses[shown.losses.length - 1]
@@ -56,8 +56,8 @@ function Fig({ choice }: FigureProps) {
   return (
     <>
       <Figure label="Training loss · log scale" caption="Each line up is ten times the one below. A line that stops is a run that hit NaN.">
-        <LineChart series={series} xMax={xMax} logY yRange={[0.01, BLOWUP]} marker={shown.nanAt !== null ? { x: shown.nanAt, label: 'NaN' } : undefined} height={240} label={`Loss curves. ${line.text}`} />
-        <Legend series={series} />
+        <LossChart series={series} xMax={xMax} logY yRange={[0.01, BLOWUP]} marker={shown.nanAt !== null ? { x: shown.nanAt, label: 'NaN' } : undefined} height={240} label={`Loss curves. ${line.text}`} />
+        <Legend items={series.map(s => ({ label: s.label, tone: s.tone ?? 'accent', dashed: s.dashed }))} />
       </Figure>
       <Result good={choice ? line.good : false}>{choice ? line.text : `Your run: fine for ${now.nanAt} steps, then the loss shoots up and turns into NaN.`}</Result>
     </>

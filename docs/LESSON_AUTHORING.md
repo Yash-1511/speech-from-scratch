@@ -34,7 +34,7 @@ import { Waveform, Spectrogram, stft, toDb, sine } from '../../../ui'
 
 Do not change `site/src/ui/` or `site/src/engine/` from a lesson task. If the kit lacks something, build it inside your lesson folder and tell the coordinator, so it can move into the kit later.
 
-Before you build a chart, grid or diagram of your own, check the kit below. Line plots, cell grids, stacked bars, the transducer lattice, edit-distance tables and the pipeline recap all started in lesson folders and now live in the kit.
+Before you build a chart, grid or diagram of your own, check the kit below. Line plots, cell grids, stacked bars, horizontal bars, big-number stats, tables, the transducer lattice, edit-distance tables and the pipeline recap all started in lesson folders and now live in the kit.
 
 ## The types
 
@@ -301,6 +301,65 @@ Tones: `heat` (the default), `pad`, `mask`, `accent`, `data`, `empty`.
 ```
 
 StackBar draws parts past the capacity as overflow and turns the limit line accent. Verdicts is a row of labelled answers that update as the learner changes something. It announces changes to screen readers.
+
+### Bars
+
+Horizontal bars in plain HTML, so the text stays selectable. Use them to compare one number across models, datasets or settings.
+
+```tsx
+<Bars
+  items={[{ key: 'v3', label: 'parakeet-tdt-0.6b-v3', note: 'leaderboard v1.18.2', value: 7.04, tone: 'accent' }, { key: 'sc', label: 'Saaras v3', value: null, text: 'not published' }]}
+  max={10} labelWidth={200} format={v => v.toFixed(2)} label="English average WER"
+/>
+<Bars items={hours} scale="log" min={1} onSelect={setKey} selected={key} label="..." />   // each row becomes a button
+```
+
+Tones: `ink` (the default), `accent`, `data`, `mute`, `error` (striped, for "over the limit"). A `null` value draws no bar and shows `text` alone. `note` is a second line under the label.
+
+### Stat, StatRow, Estimate
+
+Big numbers with a line under each, in a row that wraps. Estimate is a small badge that marks a number as the course's estimate, not a measurement.
+
+```tsx
+<StatRow>
+  <Stat value="8 192" label="pieces in Parakeet v3's tokenizer" />
+  <Stat value="0" label="Devanagari pieces" tone="accent" />
+</StatRow>
+<p>sfs-tiny: under $20 of GPU time <Estimate /></p>
+```
+
+### Scene, Source
+
+Scene stacks one step's figures in a column with even gaps. Source is the line under a figure that names the research file its numbers come from.
+
+```tsx
+<Scene>
+  <Figure label="...">...</Figure>
+  <Source>docs/research/leaderboard.md, Hindi leaderboard</Source>
+</Scene>
+```
+
+### Table
+
+A plain table for prices, budgets and milestones. Columns say how to draw each cell. Right-aligned columns use tabular figures. `active` marks one row in the accent colour, and `onSelect` makes rows clickable.
+
+```tsx
+<Table
+  rows={GPUS} rowKey={g => g.alias} active={picked} onSelect={setPicked} label="RunPod prices per hour"
+  columns={[
+    { key: 'name', label: 'GPU', cell: g => g.name },
+    { key: 'price', label: 'Community', cell: g => `$${g.community.toFixed(2)}`, align: 'right' },
+  ]}
+/>
+```
+
+### Mono
+
+Monospace lines, like a terminal or a file, each with an optional tone: `mute`, `accent` or `data`.
+
+```tsx
+<Mono title="Terminal" lines={[{ text: 'python runpod/launch.py create --gpu 4090 --dry-run', tone: 'mute' }, { text: 'Warning: no --max-hours, so nothing stops this pod but you.', tone: 'accent' }]} label="A dry run" />
+```
 
 ### Lattice
 

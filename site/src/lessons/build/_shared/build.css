@@ -1,4 +1,4 @@
-/* Shared by the module 09 lessons (build). */
+/* Shared by the module 09 lessons (build). The bd-table rules style the table evaluate/Stage.tsx writes by hand. */
 .bd-table-wrap {
   overflow-x: auto;
 }
@@ -43,59 +43,6 @@
 
 .bd-table tbody tr[class] {
   cursor: default;
-}
-
-.bd-mono {
-  margin: 0;
-  padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
-  min-width: 0;
-}
-
-.bd-mono figcaption {
-  display: block;
-  margin-bottom: 6px;
-}
-
-.bd-mono pre {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  line-height: 1.5;
-  white-space: pre-wrap;
-  word-break: break-word;
-  color: var(--ink);
-}
-
-.bd-mono .tone-mute {
-  color: var(--ink-mute);
-}
-
-.bd-mono .tone-accent {
-  color: var(--accent);
-  font-weight: 600;
-}
-
-.bd-mono .tone-data {
-  color: var(--data-2);
-}
-
-.bd-est {
-  display: inline-block;
-  margin-left: 6px;
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 600;
-  line-height: 1.6;
-  color: var(--accent);
-  border: 1px dashed var(--accent);
-  border-radius: 999px;
-  vertical-align: middle;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .bd-two {
