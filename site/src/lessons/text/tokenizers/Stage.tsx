@@ -1,0 +1,262 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useReadouts } from '../../../engine/readouts'
+import type { StageProps } from '../../../engine/types'
+import { Controls, Figure, Slider, TokenRow, type Token } from '../../../ui'
+import { SPACE, corpusPieces, encode, isDevanagari, pairCounts, trainBpe, vocabulary } from '../_shared/bpe'
+import { codePoints } from '../_shared/normalize'
+import '../_shared/text.css'
+import { CORPUS } from './corpus'
+
+/** One scene per step, in the same order as `steps` in index.tsx. */
+export const SCENES = ['problem', 'chars', 'words', 'compare', 'merge', 'merges', 'scripts', 'case', 'recap'] as const
+type Scene = (typeof SCENES)[number]
+
+const MAX_MERGES = 60
+const MODEL = trainBpe(CORPUS, MAX_MERGES)
+
+/** Like sfs.text.CharTokenizer: id 0 is the CTC blank, id 1 is unknown, then every character seen, sorted. */
+const CHAR_VOCAB = ['<blank>', '<unk>', ...[...new Set(CORPUS.join(' '))].sort()]
+const WORD_VOCAB = ['<unk>', ...[...new Set(CORPUS.flatMap(l => l.split(' ')))].sort()]
+
+const charTokens = (text: string) => Array.from(text).map(c => (CHAR_VOCAB.includes(c) ? c : '<unk>'))
+const wordTokens = (text: string) => text.split(/\s+/).filter(Boolean).map(w => (WORD_VOCAB.includes(w) ? w : '<unk>'))
+const tone = (t: string): Token => ({ text: t, tone: t === '<unk>' ? 'error' : isDevanagari(t) ? 'data' : 'default' })
+const pieceTone = (t: string): Token => ({ text: t, tone: t.length > 1 + (t.startsWith(SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
+
+export function TokenizersStage({ stepIndex }: StageProps) {
+  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const setReadouts = useReadouts()
+  const [text, setText] = useState('the cats are walking to the market')
+  const [mergeStep, setMergeStep] = useState(1)
+  const [merges, setMerges] = useState(30)
+
+  const counts = useMemo(() => {
+    if (scene === 'chars') return { tokens: charTokens(text).length, vocab: CHAR_VOCAB.length }
+    if (scene === 'words') return { tokens: wordTokens(text).length, vocab: WORD_VOCAB.length }
+    if (scene === 'merge') return { tokens: '—', vocab: MODEL.alphabet.length + mergeStep }
+    if (scene === 'merges' || scene === 'compare') return { tokens: encode(text, MODEL, merges).length, vocab: MODEL.alphabet.length + merges }
+    if (scene === 'scripts') return { tokens: encode(MIXED, MODEL).length, vocab: vocabulary(MODEL).length }
+    return { tokens: '—', vocab: '—' }
+  }, [scene, text, mergeStep, merges])
+  useEffect(() => setReadouts(counts), [counts, setReadouts])
+
+  const input = (
+    <div>
+      <label className="kit-control-label" htmlFor="tok-in">
+        Type English or Hindi
+      </label>
+      <input id="tok-in" className="txt-input" value={text} onChange={e => setText(e.target.value)} spellCheck={false} />
+    </div>
+  )
+
+  if (scene === 'problem') return <ProblemScene />
+
+  if (scene === 'chars') {
+    const toks = charTokens(text)
+    return (
+      <div className="txt-scene">
+        {input}
+        <Figure label={`Characters · ${toks.length} tokens from a vocabulary of ${CHAR_VOCAB.length}`} caption="Every character is a token, spaces included. The list is short, but the sequence is long.">
+          <TokenRow tokens={toks.map(tone)} showIndex label="The text split into characters." />
+        </Figure>
+        <Figure label="Their ids">
+          <TokenRow tokens={toks.map(t => ({ text: String(CHAR_VOCAB.indexOf(t)), tone: 'muted' as const }))} label="The id of each character." />
+        </Figure>
+      </div>
+    )
+  }
+
+  if (scene === 'words') {
+    const toks = wordTokens(text)
+    const unk = toks.filter(t => t === '<unk>').length
+    return (
+      <div className="txt-scene">
+        {input}
+        <Figure label={`Words · ${toks.length} tokens from a vocabulary of ${WORD_VOCAB.length}`} caption={unk ? `${unk} word${unk > 1 ? 's are' : ' is'} not in the vocabulary. The model can never write ${unk > 1 ? 'them' : 'it'}.` : 'Every word is in the vocabulary this time. Now try "cats" or "markets".'}>
+          <TokenRow tokens={toks.map(tone)} showIndex label="The text split into words." />
+        </Figure>
+        <Figure label={`The whole word vocabulary · ${WORD_VOCAB.length} words`}>
+          <TokenRow tokens={WORD_VOCAB.map(w => ({ text: w, tone: toks.includes(w) && w !== '<unk>' ? 'accent' : 'muted' }))} label="Every word in the word vocabulary." />
+        </Figure>
+      </div>
+    )
+  }
+
+  if (scene === 'compare') {
+    const rows = [
+      { name: 'Characters', toks: charTokens(text), vocab: CHAR_VOCAB.length },
+      { name: 'Words', toks: wordTokens(text), vocab: WORD_VOCAB.length },
+      { name: `BPE, ${merges} merges`, toks: encode(text, MODEL, merges), vocab: MODEL.alphabet.length + merges },
+    ]
+    return (
+      <div className="txt-scene">
+        {input}
+        {rows.map(r => (
+          <Figure key={r.name} label={`${r.name} · ${r.toks.length} tokens · vocabulary ${r.vocab}${r.toks.includes('<unk>') ? ` · ${r.toks.filter(t => t === '<unk>').length} unknown` : ''}`}>
+            <TokenRow tokens={r.toks.map(r.name === 'Words' || r.name === 'Characters' ? tone : pieceTone)} label={`The text as ${r.name}.`} />
+          </Figure>
+        ))}
+      </div>
+    )
+  }
+
+  if (scene === 'merge') return <MergeScene step={mergeStep} setStep={setMergeStep} />
+
+  if (scene === 'merges') {
+    const toks = encode(text, MODEL, merges)
+    return (
+      <div className="txt-scene">
+        {input}
+        <Figure label={`${toks.length} pieces after ${merges} merges`} caption={merges === 0 ? 'No merges: BPE is a character tokenizer.' : 'Common words become one piece. Rare words still split into smaller pieces, so nothing is unknown.'}>
+          <TokenRow tokens={toks.map(pieceTone)} showIndex label="The text split into BPE pieces." />
+        </Figure>
+        <Controls>
+          <Slider label="Merges learned" min={0} max={MODEL.merges.length} value={merges} onChange={setMerges} hint={`Vocabulary: ${MODEL.alphabet.length} characters + ${merges} merged pieces.`} />
+        </Controls>
+        <Figure label="The newest merged pieces">
+          <TokenRow tokens={vocabulary(MODEL, merges).slice(MODEL.alphabet.length).slice(-16).map(pieceTone)} label="The most recent pieces added to the vocabulary." />
+        </Figure>
+      </div>
+    )
+  }
+
+  if (scene === 'scripts') return <ScriptsScene />
+  if (scene === 'case') return <CaseScene />
+  return <RecapScene />
+}
+
+function ProblemScene() {
+  const text = 'the cat'
+  return (
+    <div className="txt-scene">
+      <Figure label="A model writes numbers, not letters" caption="At every output step the model picks one entry from a fixed list. That list is the vocabulary.">
+        <TokenRow tokens={Array.from(text)} showIndex label="The text the cat, split into characters." />
+        <TokenRow tokens={Array.from(text).map(c => ({ text: String(CHAR_VOCAB.indexOf(c)), tone: 'accent' as const }))} label="The id of each character in the vocabulary." />
+      </Figure>
+      <Figure label={`The vocabulary · ${CHAR_VOCAB.length} entries · position = id`}>
+        <TokenRow tokens={CHAR_VOCAB.map(c => ({ text: c, tone: c.startsWith('<') ? 'blank' : text.includes(c) ? 'accent' : isDevanagari(c) ? 'data' : 'default' }))} showIndex label="Every entry in the character vocabulary, with its id." />
+      </Figure>
+    </div>
+  )
+}
+
+/** One BPE merge at a time: count every neighbouring pair, then join the most common one. */
+function MergeScene({ step, setStep }: { step: number; setStep: (n: number) => void }) {
+  const before = corpusPieces(CORPUS, MODEL, step - 1)
+  const pairs = pairCounts(before.map(w => ({ pieces: w.pieces, count: w.count }))).slice(0, 6)
+  const m = MODEL.merges[step - 1]
+  const merged = m.a + m.b
+  const after = corpusPieces(CORPUS, MODEL, step)
+  const shown = after.filter(w => w.pieces.includes(merged)).slice(0, 8)
+  return (
+    <div className="txt-scene">
+      <Figure label={`Merge ${step} · the most common neighbouring pairs`} caption={`"${m.a}" next to "${m.b}" appears ${m.count} times, more than any other pair. Join them into one new piece: "${merged}".`}>
+        <div className="txt-cards">
+          {pairs.map((p, i) => (
+            <div key={i} className={i === 0 ? 'is-on' : ''}>
+              <TokenRow tokens={[{ text: p.a, tone: i === 0 ? 'accent' : 'default' }, { text: p.b, tone: i === 0 ? 'accent' : 'default' }]} label={`The pair ${p.a} ${p.b}, seen ${p.count} times.`} />
+              <span className="kit-hint">× {p.count}</span>
+            </div>
+          ))}
+        </div>
+      </Figure>
+      <Figure label={`Words that now use "${merged}"`}>
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px 18px' }}>
+          {shown.map(w => (
+            <TokenRow key={w.word} tokens={w.pieces.map(p => ({ text: p, tone: p === merged ? 'accent' : 'default' }))} label={`The word ${w.word.slice(1)} as pieces.`} />
+          ))}
+        </div>
+      </Figure>
+      <Controls>
+        <button type="button" className="kit-btn" disabled={step <= 1} onClick={() => setStep(step - 1)}>
+          Previous merge
+        </button>
+        <button type="button" className="kit-btn" disabled={step >= 20} onClick={() => setStep(step + 1)}>
+          Next merge
+        </button>
+      </Controls>
+    </div>
+  )
+}
+
+const MIXED = 'मैं station जा रहा हूँ'
+
+function ScriptsScene() {
+  const vocab = vocabulary(MODEL)
+  const latin = vocab.filter(v => !isDevanagari(v) && v !== SPACE)
+  const deva = vocab.filter(isDevanagari)
+  const glyph = 'हूँ'
+  return (
+    <div className="txt-scene">
+      <Figure label={`One vocabulary, two scripts · ${vocab.length} pieces`} caption="BPE never asks which language a word is in. It merges whatever appears often, in any script.">
+        <TokenRow tokens={latin.map(v => ({ text: v, tone: 'default' as const }))} label="Latin-script pieces in the vocabulary." />
+        <TokenRow tokens={deva.map(v => ({ text: v, tone: 'data' as const }))} label="Devanagari pieces in the vocabulary." />
+      </Figure>
+      <Figure label={`A mixed sentence · "${MIXED}" · "I am going to the station"`} caption="Speakers mix languages. One vocabulary handles both in the same sentence.">
+        <TokenRow tokens={encode(MIXED, MODEL).map(pieceTone)} showIndex label="The mixed sentence split into pieces." />
+      </Figure>
+      <Figure label={`One syllable, three code points · "${glyph}"`} caption="A character tokenizer splits this one syllable into three tokens. BPE learns to keep them together.">
+        <TokenRow tokens={Array.from(glyph).map((c, i) => ({ text: `${c} ${codePoints(glyph)[i]}`, tone: 'data' as const }))} label="The syllable hoo with nasal mark, as three code points." />
+      </Figure>
+    </div>
+  )
+}
+
+function CaseScene() {
+  return (
+    <div className="txt-cards">
+      <div>
+        <span className="label">NVIDIA Parakeet v3</span>
+        <span className="txt-big">8 192</span>
+        <br />
+        <span className="kit-hint">SentencePiece pieces, one tokenizer for 25 European languages</span>
+      </div>
+      <div>
+        <span className="label">OpenAI Whisper, multilingual</span>
+        <span className="txt-big">51 865</span>
+        <br />
+        <span className="kit-hint">byte-level BPE tokens (large-v3: 51 866)</span>
+      </div>
+      <div className="is-on">
+        <span className="label">This lesson</span>
+        <span className="txt-big">{vocabulary(MODEL).length}</span>
+        <br />
+        <span className="kit-hint">pieces, trained in your browser on 16 sentences</span>
+      </div>
+    </div>
+  )
+}
+
+function RecapScene() {
+  const rows = [
+    { name: 'Characters', vocab: 'small', length: 'long', unknown: 'rare' },
+    { name: 'Words', vocab: 'huge', length: 'short', unknown: 'common' },
+    { name: 'BPE pieces', vocab: 'you choose', length: 'in between', unknown: 'rare' },
+  ]
+  return (
+    <Figure label="Three ways to cut text">
+      <table className="txt-table">
+        <thead>
+          <tr>
+            <th>Tokens</th>
+            <th>Vocabulary</th>
+            <th>Sequence</th>
+            <th>Unknown words</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(r => (
+            <tr key={r.name}>
+              <td>
+                <b>{r.name}</b>
+              </td>
+              <td>{r.vocab}</td>
+              <td>{r.length}</td>
+              <td>{r.unknown}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </Figure>
+  )
+}

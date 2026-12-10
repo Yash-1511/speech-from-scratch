@@ -1,0 +1,194 @@
+/* Styles shared by the sound module's lessons. Shared looks for every module belong in src/styles/kit.css. */
+.snd-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.snd-plot {
+  width: 100%;
+  min-width: 0;
+}
+
+.snd-plot svg {
+  display: block;
+  overflow: visible;
+}
+
+.snd-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+}
+
+.snd-cards > div,
+.snd-note {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.snd-cards .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+.snd-cards .is-on {
+  border-color: var(--accent);
+}
+
+.snd-big {
+  font-family: var(--font-mono);
+  font-size: 1.25rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.snd-numbers {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.snd-numbers li {
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 3px 6px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: 4px;
+}
+
+.snd-numbers li span:first-child {
+  color: var(--ink-soft);
+}
+
+.snd-numbers li.is-on {
+  border-color: var(--accent);
+}
+
+.snd-partials {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.snd-partials > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.snd-compare {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.snd-compare th,
+.snd-compare td {
+  padding: 5px 8px;
+  text-align: left;
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.snd-compare th {
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.snd-compare .is-good {
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.snd-air {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.snd-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.snd-stations {
+  display: grid;
+  grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.snd-stations li {
+  padding: 8px 10px;
+  font-size: 0.84rem;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  background: var(--bg);
+  border: 1px solid var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.snd-stations li.is-active {
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.snd-stations .label {
+  display: block;
+  margin-bottom: 2px;
+}
+
+@media (max-width: 760px) {
+  .snd-stations {
+    grid-template-columns: 1fr;
+  }
+
+  .snd-partials,
+  .snd-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+.snd-parts {
+  position: relative;
+  height: 22px;
+}
+
+.snd-parts span {
+  position: absolute;
+  top: 0;
+  padding-left: 6px;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--accent);
+  border-left: 1px solid var(--accent);
+  white-space: nowrap;
+}
