@@ -1,0 +1,372 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useReadouts } from '../../../engine/readouts'
+import type { StageProps } from '../../../engine/types'
+import {
+  Controls,
+  DiffText,
+  Figure,
+  FrameStrip,
+  IsoPipeline,
+  LinePlot,
+  PipelineRecap,
+  Segmented,
+  Slider,
+  Spectrogram,
+  StackBar,
+  TokenRow,
+  Verdicts,
+  align,
+  concat,
+  fade,
+  logMel,
+  noise,
+  pct,
+  usePlayhead,
+  useReducedMotion,
+  vowel,
+  words,
+} from '../../../ui'
+import { Mono, Scene, Source, Stat, StatRow } from '../_shared/parts'
+import { num } from '../_shared/prices'
+import { RUN } from './run'
+
+/** One scene per step, in the same order as `steps` in index.tsx. */
+export const SCENES = ['problem', 'manifest', 'features', 'model', 'ctc', 'checkpoint', 'overfit', 'watch', 'real', 'recap'] as const
+type Scene = (typeof SCENES)[number]
+
+const STATIONS = [
+  { label: 'Manifest', sub: 'jsonl' },
+  { label: 'Features', sub: '80 log-mel' },
+  { label: 'Model', sub: 'Conformer' },
+  { label: 'CTC', sub: 'loss' },
+  { label: 'Checkpoint', sub: 'best.pt' },
+]
+const STATION_OF: Partial<Record<Scene, number>> = { manifest: 0, features: 1, model: 2, ctc: 3, checkpoint: 4 }
+
+const { overfit, model } = RUN
+const BLANK = '∅'
+
+/** Greedy CTC output: merge repeats, then drop blanks (sfs.ctc.collapse). */
+function collapse(frames: string[]) {
+  const out: string[] = []
+  let prev: string | null = null
+  for (const f of frames) {
+    if (f !== prev && f !== '') out.push(f)
+    prev = f
+  }
+  return out.join('')
+}
+
+/** The steps where the run evaluated, plus step 0 before any training. */
+const CHECKS = [{ step: 0, loss: overfit.train[0].loss, wer: 1, cer: 1, seconds: 0, examples: [] as { ref: string; hyp: string }[] }, ...overfit.val]
+
+/** A stand-in voice for the features figure: four vowels, so the bands have something to show. */
+function voice() {
+  const parts = (['a', 'i', 'u', 'e'] as const).map((v, i) => fade(vowel({ vowel: v, f0: 110 + i * 8, duration: 0.32 }), 16000, 0.03))
+  return concat([noise({ duration: 0.08, amp: 0.01, seed: 3 }), ...parts.flatMap(p => [p, noise({ duration: 0.06, amp: 0.01, seed: 5 })])])
+}
+
+const MB = (bytes: number) => bytes / 1e6
+
+export function BuildTinyStage({ stepIndex, playing }: StageProps) {
+  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const reduced = useReducedMotion()
+  const setReadouts = useReadouts()
+  const [check, setCheck] = useState(0)
+  const [weights, setWeights] = useState<'trained' | 'untrained'>('trained')
+  const [frame, setFrame] = useState<number | null>(null)
+  const t = usePlayhead({ key: stepIndex, playing, duration: scene === 'ctc' ? 7000 : 5000, loop: true })
+
+  const sound = useMemo(voice, [])
+  const mel = useMemo(() => logMel(sound, 16000), [sound])
+
+  useEffect(() => {
+    if (scene === 'watch') {
+      const c = CHECKS[check]
+      const train = overfit.train.find(r => r.step === Math.max(c.step, 1))
+      setReadouts({ step: c.step, loss: c.step === 0 ? train!.loss.toFixed(2) : train!.loss.toPrecision(2), cer: c.step === 0 ? '—' : pct(c.cer) })
+    } else if (scene === 'overfit') setReadouts({ step: 600, loss: '0.0001', cer: '0.0%' })
+    else setReadouts({ step: '—', loss: '—', cer: '—' })
+  }, [scene, check, setReadouts])
+
+  const station = STATION_OF[scene]
+  const pipeline = (
+    <IsoPipeline
+      stations={STATIONS}
+      sublabels
+      gap={3.2}
+      size={2.4}
+      unit={22}
+      height={170}
+      origin={[62, 62]}
+      active={station ?? (reduced ? -1 : Math.floor(t * STATIONS.length))}
+      packet={station === undefined && !reduced ? t * (STATIONS.length - 1) : undefined}
+      label="The sfs-tiny pipeline: manifest, features, model, CTC loss, checkpoint."
+    />
+  )
+
+  if (scene === 'problem') {
+    return (
+      <Scene>
+        <Figure label="sfs-tiny · five stations" caption="Each station is a part you built in an earlier module. This lesson joins them into one training run.">
+          {pipeline}
+        </Figure>
+        <StatRow>
+          <Stat value="4.66M" label="parameters" tone="accent" />
+          <Stat value="29" label="symbols: a to z, space, apostrophe, blank" />
+          <Stat value="100 h" label="LibriSpeech train-clean-100" />
+        </StatRow>
+        <Source>recipes/tiny-ctc/README.md</Source>
+      </Scene>
+    )
+  }
+
+  if (scene === 'manifest') {
+    return (
+      <Scene>
+        <Figure label="Station 1 · the manifest">{pipeline}</Figure>
+        <Mono
+          title="data/processed/librispeech/dev-clean.jsonl · line 1"
+          label="One manifest line: the path of an audio file, its duration in seconds, its transcript and its language."
+          lines={[
+            { text: '{"audio_filepath": ".../dev-clean/2277/149896/2277-149896-0000.flac",' },
+            { text: ` "duration": ${model.duration},`, tone: 'data' },
+            { text: ` "text": "${model.text}",`, tone: 'accent' },
+            { text: ' "lang": "en"}' },
+          ]}
+        />
+        <p className="kit-hint">One line per clip. The sampler reads the durations to group clips of similar length.</p>
+      </Scene>
+    )
+  }
+
+  if (scene === 'features') {
+    return (
+      <Scene>
+        <Figure label="Station 2 · features">{pipeline}</Figure>
+        <Figure label={`Log-mel features · ${mel.nFrames} frames × 80 bands`} caption="25 ms windows every 10 ms, 80 mel bands, log of the energy. This sound is four synthetic vowels.">
+          <Spectrogram spec={mel} rows="mel" valueUnit="log" height={200} label="Log-mel features of four vowels: 80 bands from low to high, one column every 10 ms." />
+        </Figure>
+      </Scene>
+    )
+  }
+
+  if (scene === 'model') {
+    const p = model.parts
+    return (
+      <Scene>
+        <Figure label="Station 3 · the model">{pipeline}</Figure>
+        <Figure label={`Where the ${num(model.total)} parameters are`} caption="Counted by sfs.models.count_parameters on the trained checkpoint. The eight Conformer blocks hold almost all of them.">
+          <StackBar
+            parts={[
+              { id: 'sub', label: 'Subsampling (4×)', value: p.subsampling, tone: 'data' },
+              { id: 'blocks', label: '8 Conformer blocks', value: p.blocks, tone: 'accent' },
+              { id: 'head', label: 'Output layer', value: p.head, tone: 'ink' },
+            ]}
+            capacity={model.total}
+            capacityLabel="total"
+            format={v => num(v)}
+            label={`Parameters: subsampling ${num(p.subsampling)}, Conformer blocks ${num(p.blocks)}, output layer ${num(p.head)}.`}
+          />
+        </Figure>
+        <StatRow>
+          <Stat value="144" label="numbers per frame inside the model (d_model)" />
+          <Stat value="4" label="attention heads" />
+          <Stat value="40 ms" label="per output frame after 4× subsampling" tone="accent" />
+        </StatRow>
+      </Scene>
+    )
+  }
+
+  if (scene === 'ctc') {
+    const all = weights === 'trained' ? model.frames_trained : model.frames_untrained
+    const shown = reduced || frame !== null ? all.length : Math.max(1, Math.ceil(t * all.length))
+    const visible = all.slice(0, shown)
+    const active = frame ?? shown - 1
+    return (
+      <Scene>
+        <Figure label="Station 4 · CTC">{pipeline}</Figure>
+        <Figure label={`The first ${all.length} output frames of clip ${model.clip.replace('.flac', '')}`} caption="Best symbol per 40 ms frame. Merge repeats, then drop the blanks (∅). Click a frame.">
+          <FrameStrip
+            frames={visible.map(f => ({ label: f === '' ? BLANK : f === ' ' ? '␣' : f, value: f === '' ? 0.1 : 0.75 }))}
+            active={active}
+            onSelect={setFrame}
+            cellWidth={17}
+            label="The model's best symbol for each output frame. A blank frame shows the empty-set sign. A space shows as an open box."
+          />
+          <TokenRow tokens={[{ text: collapse(visible.slice(0, active + 1)) || ' ', tone: weights === 'trained' ? 'accent' : 'error' }]} label="The text so far, after CTC merging." />
+        </Figure>
+        <Controls>
+          <Segmented
+            label="Weights"
+            value={weights}
+            onChange={w => {
+              setWeights(w)
+              setFrame(null)
+            }}
+            options={[
+              { value: 'trained', label: 'After 600 steps' },
+              { value: 'untrained', label: 'Untrained' },
+            ]}
+          />
+        </Controls>
+      </Scene>
+    )
+  }
+
+  if (scene === 'checkpoint') {
+    const w = MB(model.total * 4)
+    return (
+      <Scene>
+        <Figure label="Station 5 · the checkpoint">{pipeline}</Figure>
+        <Figure label="What best.pt holds · about 56 MB" caption="Each parameter is a 32-bit float, 4 bytes. AdamW keeps two more numbers per parameter, so the file is about three copies of the weights.">
+          <StackBar
+            parts={[
+              { id: 'w', label: 'Weights', value: w, tone: 'accent' },
+              { id: 'm', label: 'AdamW 1st moment', value: w, tone: 'data' },
+              { id: 'v', label: 'AdamW 2nd moment', value: w, tone: 'ink' },
+            ]}
+            capacity={56.24}
+            capacityLabel="file: 56.2 MB"
+            format={v => `${v.toFixed(1)} MB`}
+            label="Checkpoint size: weights 18.6 MB plus two optimiser buffers of the same size, against the 56.2 MB file."
+          />
+        </Figure>
+        <Mono
+          label="The keys stored in a checkpoint."
+          title="torch.load('best.pt').keys()"
+          lines={[{ text: "model  optimizer  scaler  step  epoch  config  tokenizer  best_wer" }]}
+        />
+        <p className="kit-hint">The config and the tokenizer travel with the weights, so sfs-transcribe needs nothing else.</p>
+      </Scene>
+    )
+  }
+
+  if (scene === 'overfit' || scene === 'watch') {
+    const c = CHECKS[check]
+    const lossSeries = overfit.train.map((r): [number, number] => [r.step, r.loss])
+    const plot = (
+      <LinePlot
+        frame
+        width={640}
+        height={scene === 'watch' ? 170 : 230}
+        x={[0, 600]}
+        y={[0.00004, 5]}
+        logY
+        series={[{ id: 'loss', points: lossSeries, tone: 'accent', width: 2 }]}
+        stems={scene === 'overfit' ? overfit.val.map(v => ({ x: v.step, y: Math.max(v.loss, 0.00005), tone: 'data' as const })) : undefined}
+        markers={scene === 'watch' ? [{ x: Math.max(c.step, 1), label: `step ${c.step}` }] : [{ x: 200, label: 'CER 1.1%' }, { x: 300, label: 'CER 0%' }]}
+        xTicks={[0, 100, 200, 300, 400, 500, 600].map(v => ({ value: v, label: String(v) }))}
+        yTicks={[0.0001, 0.001, 0.01, 0.1, 1].map(v => ({ value: v, label: String(v) }))}
+        xLabel="training step"
+        yLabel="loss (log scale)"
+        label="Training loss of the overfit run on a log scale: 3.74 at step 1, under 0.01 by step 200, about 0.0001 by step 400."
+      />
+    )
+    if (scene === 'overfit') {
+      return (
+        <Scene>
+          <Figure label="Overfit run · 40 clips · Apple M4" caption="Train loss every 25 steps. Dots are the evaluations on the same 40 clips.">
+            {plot}
+          </Figure>
+          <StatRow>
+            <Stat value="3.74 → 0.0001" label="loss, step 1 to step 600" tone="accent" />
+            <Stat value="29% → 0%" label="CER, step 100 to step 300" />
+            <Stat value="340 s" label="whole run, start-up included" />
+          </StatRow>
+          <Source>recipes/tiny-ctc/README.md, overfit run results</Source>
+        </Scene>
+      )
+    }
+    return (
+      <Scene>
+        <Controls>
+          <Slider
+            label="Training step"
+            min={0}
+            max={CHECKS.length - 1}
+            value={check}
+            onChange={setCheck}
+            format={i => String(CHECKS[i].step)}
+            hint="The run evaluated every 100 steps."
+          />
+        </Controls>
+        <Figure label={c.step === 0 ? 'Before training' : `After ${c.step} steps · ${Math.round(c.seconds)} s on the M4`}>
+          {c.step === 0 ? (
+            <dl className="bd-transcript">
+              <dt>model</dt>
+              <dd>{collapse(model.frames_untrained)}…</dd>
+              <dt>note</dt>
+              <dd>Untrained weights write the same two letters for every clip.</dd>
+            </dl>
+          ) : (
+            <dl className="bd-transcript">
+              {c.examples.map(e => {
+                const ops = align(words(e.ref), words(e.hyp))
+                return [
+                  <dt key={`r${e.ref}`}>reference</dt>,
+                  <dd key={`rd${e.ref}`}>{e.ref}</dd>,
+                  <dt key={`h${e.ref}`}>model</dt>,
+                  <dd key={`hd${e.ref}`}>
+                    <DiffText text={e.hyp} ops={ops} />
+                  </dd>,
+                ]
+              })}
+            </dl>
+          )}
+        </Figure>
+        <Verdicts
+          items={[
+            { label: 'WER', text: c.step === 0 ? '—' : pct(c.wer) },
+            { label: 'CER', text: c.step === 0 ? '—' : pct(c.cer) },
+            { label: 'Verdict', text: c.step === 0 ? 'Noise.' : c.cer > 0.1 ? 'Sounds right, spelling wrong.' : c.cer > 0 ? 'One letter off.' : 'Every word right.' },
+          ]}
+        />
+        <Figure label="Train loss">{plot}</Figure>
+      </Scene>
+    )
+  }
+
+  if (scene === 'real') {
+    return (
+      <Scene>
+        <Figure label="The real run · config.yaml" caption="All 100 hours, 40 000 steps of 800 s of audio each. The GPU time and cost are estimates until someone runs it.">
+          <Mono
+            label="The arithmetic for the full sfs-tiny run."
+            lines={[
+              { text: '40 000 steps × 800 s of audio per step = 32 000 000 s' },
+              { text: '                                       = 8 889 audio-hours', tone: 'accent' },
+              { text: '                                       ≈ 89 passes over 100 h' },
+              { text: '' },
+              { text: 'RTX 4090, 500 to 2 000 audio-h per GPU-hour (assumed)', tone: 'mute' },
+              { text: '8 889 ÷ 2 000 = 4.4 GPU-hours    8 889 ÷ 500 = 17.8 GPU-hours', tone: 'data' },
+            ]}
+          />
+        </Figure>
+        <StatRow>
+          <Stat value="4 to 18 h" label="wall time on one RTX 4090 (estimate)" tone="accent" />
+          <Stat value="$1.50 to $6" label="Community Cloud (estimate)" />
+          <Stat value="TODO" label="WER on test-clean: not measured yet" />
+        </StatRow>
+        <Source>recipes/tiny-ctc/README.md, Time and cost · docs/research/compute.md</Source>
+      </Scene>
+    )
+  }
+
+  return (
+    <PipelineRecap
+      stations={[
+        { label: 'Manifest', sub: 'jsonl', text: 'One line per clip: path, duration, text.' },
+        { label: 'Features', sub: '80 log-mel', text: '100 frames a second, 80 numbers each.' },
+        { label: 'Model', sub: '4.66M', text: 'Subsampling, then eight Conformer blocks.' },
+        { label: 'CTC', sub: 'loss', text: 'One symbol or a blank per 40 ms frame.' },
+        { label: 'Checkpoint', sub: '56 MB', text: 'Weights, optimiser, config and tokenizer.' },
+      ]}
+      here={2}
+      stepIndex={stepIndex}
+      playing={playing}
+      label="sfs-tiny, end to end"
+      caption="Overfit 40 clips first. Then rent a GPU for the 100 hours."
+    />
+  )
+}

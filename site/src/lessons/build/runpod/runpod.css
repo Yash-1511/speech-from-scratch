@@ -1,0 +1,36 @@
+/* Styles used only by the RunPod lesson. */
+.rp-session {
+  display: flex;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rp-session li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding: 8px;
+  font-size: 0.8rem;
+  background: var(--bg);
+  border: 1px dashed var(--rule-soft);
+  border-radius: var(--radius);
+}
+
+.rp-session li.is-gpu {
+  background: var(--accent-tint);
+  border: 1px solid var(--accent);
+}
+
+.rp-session b {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 560px) {
+  .rp-session {
+    flex-direction: column;
+  }
+}
