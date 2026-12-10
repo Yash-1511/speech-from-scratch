@@ -23,14 +23,14 @@ from .audio import FeatureConfig, load_audio, wave_to_features
 from .ctc import greedy_decode, prefix_beam_search
 from .data import read_manifest
 from .metrics import corpus_counts
-from .models import CTCModel, build_ctc_model
 from .text import tokenizer_from_dict
-from .train import pick_device
+from .train import build_model, pick_device
+from .transducer import Transducer
 
 
 @dataclass
 class LoadedModel:
-    model: CTCModel
+    model: torch.nn.Module          # CTCModel or Transducer
     tokenizer: object
     features: FeatureConfig
     device: torch.device
@@ -43,22 +43,27 @@ def load_model(checkpoint: str | Path, device: str = "auto") -> LoadedModel:
     cfg = state["config"]
     tokenizer = tokenizer_from_dict(state["tokenizer"])
     features = FeatureConfig(**cfg["features"])
-    m = dict(cfg["model"])
-    model = build_ctc_model(tokenizer.vocab_size, features.n_mels, m.pop("encoder", "conformer"),
-                            m.pop("size", "tiny"), **m)
+    model = build_model(cfg["model"], tokenizer.vocab_size, features.n_mels)
     model.load_state_dict(state["model"])
     return LoadedModel(model.to(dev).eval(), tokenizer, features, dev)
 
 
 @torch.no_grad()
 def transcribe(loaded: LoadedModel, audio: str | Path | torch.Tensor, beam_size: int = 1) -> str:
-    """Transcribe one file (or a 16 kHz waveform tensor). `beam_size > 1` uses prefix beam search."""
+    """Transcribe one file (or a 16 kHz waveform tensor).
+
+    `beam_size > 1` uses CTC prefix beam search; transducers decode greedily.
+    """
     if isinstance(audio, (str, Path)):
         wave, _ = load_audio(audio, sample_rate=loaded.features.sample_rate)
     else:
         wave = audio
     feats = wave_to_features(wave, loaded.features)[None].to(loaded.device)
     lens = torch.tensor([feats.shape[1]], device=loaded.device)
+    if isinstance(loaded.model, Transducer):
+        if beam_size > 1:
+            raise NotImplementedError("beam search is implemented for CTC models only")
+        return loaded.tokenizer.decode(loaded.model.greedy_decode(feats, lens)[0].tokens)
     log_probs, out_lens = loaded.model(feats, lens)
     blank = loaded.tokenizer.blank_id
     if beam_size > 1:

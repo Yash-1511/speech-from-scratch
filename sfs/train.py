@@ -23,6 +23,7 @@ Used by lessons:
     m07-l03 memory          precision settings, pick_precision
     m07-l04 multi-gpu       the torchrun path
     m09-l01 build-tiny      sfs-train
+    m04-l04/l05             model.decoder: rnnt | tdt trains a transducer with the same loop
 """
 
 from __future__ import annotations
@@ -49,6 +50,7 @@ from .data import ASRDataset, LengthBucketSampler, SpecAugmentConfig, collate_ba
 from .metrics import corpus_counts
 from .models import build_ctc_model, count_parameters
 from .text import BPETokenizer, CharTokenizer, tokenizer_from_dict
+from .transducer import DEFAULT_DURATIONS, Transducer, build_transducer
 
 DEFAULTS: dict = {
     "run_dir": "runs/default",
@@ -71,7 +73,7 @@ DEFAULTS: dict = {
     },
     "features": FeatureConfig().to_dict(),
     "tokenizer": {"type": "char", "path": None, "vocab_size": 256},
-    "model": {"encoder": "conformer", "size": "tiny"},
+    "model": {"encoder": "conformer", "size": "tiny", "decoder": "ctc"},   # decoder: ctc | rnnt | tdt
     "augment": {"spec_augment": SpecAugmentConfig().to_dict(), "speed_factors": None, "noise_prob": 0.0,
                 "noise_snr_db": [10, 30]},
     "optim": {"lr": 2e-3, "weight_decay": 1e-3, "betas": [0.9, 0.98], "warmup_steps": 1000, "max_steps": 50000,
@@ -169,6 +171,41 @@ def ctc_loss(log_probs: torch.Tensor, out_lengths: torch.Tensor, tokens: torch.T
                       reduction="mean", zero_infinity=True)
 
 
+def build_model(model_cfg: dict, vocab_size: int, n_mels: int):
+    """A `CTCModel` or a `Transducer` from the `model:` section of a config.
+
+    `decoder: ctc` (default), `rnnt`, or `tdt` (with optional `durations`).
+    Transducers also read `pred_dim`, `joint_dim` and `pred_layers`; every
+    other key is an encoder override such as `d_model` or `subsampling`.
+    """
+    m = dict(model_cfg)
+    decoder, encoder, size = m.pop("decoder", "ctc"), m.pop("encoder", "conformer"), m.pop("size", "tiny")
+    durations = m.pop("durations", None)
+    if decoder == "ctc":
+        return build_ctc_model(vocab_size, n_mels, encoder, size, **m)
+    if decoder in ("rnnt", "tdt"):
+        if decoder == "tdt" and durations is None:
+            durations = DEFAULT_DURATIONS
+        return build_transducer(vocab_size, n_mels, encoder, size, durations if decoder == "tdt" else None, **m)
+    raise ValueError(f"unknown decoder {decoder!r}")
+
+
+def training_loss(model, feats, lengths, tokens, token_lengths, blank: int) -> torch.Tensor:
+    """The loss for either model family. Transducers compute their own loss in `forward`."""
+    if isinstance(unwrap(model), Transducer):
+        return model(feats, lengths, tokens, token_lengths)
+    log_probs, out_lens = model(feats, lengths)
+    return ctc_loss(log_probs, out_lens, tokens, token_lengths, blank)
+
+
+def decode_ids(model, feats, lengths, blank: int) -> list[list[int]]:
+    """Greedy token ids for a batch, for either model family."""
+    if isinstance(model, Transducer):
+        return [h.tokens for h in model.greedy_decode(feats, lengths)]
+    log_probs, out_lens = model(feats, lengths)
+    return greedy_decode(log_probs, out_lens, blank)
+
+
 @torch.no_grad()
 def evaluate(model, loader, tokenizer, device: torch.device, amp_dtype: torch.dtype | None = None,
              max_examples: int = 3) -> dict:
@@ -178,10 +215,9 @@ def evaluate(model, loader, tokenizer, device: torch.device, amp_dtype: torch.dt
     for batch in loader:
         feats, lens = batch["features"].to(device), batch["feature_lengths"].to(device)
         with torch.autocast(device.type, dtype=amp_dtype, enabled=amp_dtype is not None):
-            log_probs, out_lens = model(feats, lens)
-        losses.append(ctc_loss(log_probs, out_lens, batch["tokens"].to(device), batch["token_lengths"].to(device),
-                               tokenizer.blank_id).item())
-        hyps += [tokenizer.decode(ids) for ids in greedy_decode(log_probs, out_lens, tokenizer.blank_id)]
+            losses.append(training_loss(model, feats, lens, batch["tokens"].to(device),
+                                        batch["token_lengths"].to(device), tokenizer.blank_id).item())
+            hyps += [tokenizer.decode(ids) for ids in decode_ids(model, feats, lens, tokenizer.blank_id)]
         refs += batch["texts"]
     model.train()
     words, chars = corpus_counts(refs, hyps, "word"), corpus_counts(refs, hyps, "char")
@@ -279,9 +315,7 @@ def train(cfg: dict) -> dict:
         val_sampler = LengthBucketSampler(val_ds.durations(), d["batch_seconds"], d["batch_size"], shuffle=False)
         val_loader = DataLoader(val_ds, batch_sampler=val_sampler, **loader_kw)
 
-    m = dict(cfg["model"])
-    model = build_ctc_model(tokenizer.vocab_size, feat_cfg.n_mels, m.pop("encoder", "conformer"),
-                            m.pop("size", "tiny"), **m).to(device)
+    model = build_model(cfg["model"], tokenizer.vocab_size, feat_cfg.n_mels).to(device)
     o = cfg["optim"]
     decay = [p for p in model.parameters() if p.ndim >= 2]
     no_decay = [p for p in model.parameters() if p.ndim < 2]          # biases and norm scales
@@ -324,9 +358,8 @@ def train(cfg: dict) -> dict:
             feats, lens = feats.to(device, non_blocking=True), lens.to(device)
 
             with torch.autocast(device.type, dtype=amp_dtype, enabled=amp_dtype is not None):
-                log_probs, out_lens = model(feats, lens)
-            loss = ctc_loss(log_probs, out_lens, batch["tokens"].to(device), batch["token_lengths"].to(device),
-                            tokenizer.blank_id)
+                loss = training_loss(model, feats, lens, batch["tokens"].to(device), batch["token_lengths"].to(device),
+                                     tokenizer.blank_id)
 
             optimizer.zero_grad(set_to_none=True)
             if scaler:

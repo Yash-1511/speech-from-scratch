@@ -31,19 +31,22 @@ class CTCModel(nn.Module):
         return self.head(x).float().log_softmax(dim=-1), lengths
 
 
-def build_ctc_model(vocab_size: int, n_mels: int = 80, encoder: str = "conformer", size: str = "tiny",
-                    **overrides) -> CTCModel:
-    """Build a CTC model from a named size. `encoder` is `"conformer"` or `"transformer"`.
+def build_encoder(n_mels: int = 80, encoder: str = "conformer", size: str = "tiny", **overrides) -> nn.Module:
+    """A Conformer or Transformer encoder at a named size (shared by CTC, transducer and seq2seq models).
 
     The transformer has no conv module and no `conv_kernel` setting; it is
     dropped if present so the same size table serves both.
     """
     cfg = model_config(size, **overrides)
     if encoder == "conformer":
-        enc = ConformerEncoder(n_mels=n_mels, **cfg)
-    elif encoder == "transformer":
+        return ConformerEncoder(n_mels=n_mels, **cfg)
+    if encoder == "transformer":
         cfg.pop("conv_kernel", None)
-        enc = TransformerEncoder(n_mels=n_mels, **cfg)
-    else:
-        raise ValueError(f"unknown encoder {encoder!r}")
-    return CTCModel(enc, vocab_size)
+        return TransformerEncoder(n_mels=n_mels, **cfg)
+    raise ValueError(f"unknown encoder {encoder!r}")
+
+
+def build_ctc_model(vocab_size: int, n_mels: int = 80, encoder: str = "conformer", size: str = "tiny",
+                    **overrides) -> CTCModel:
+    """Build a CTC model from a named size. `encoder` is `"conformer"` or `"transformer"`."""
+    return CTCModel(build_encoder(n_mels, encoder, size, **overrides), vocab_size)

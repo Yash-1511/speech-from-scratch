@@ -24,7 +24,7 @@ def test_load_config_layers(tmp_path):
     path.write_text("optim:\n  lr: 0.01\nmodel:\n  size: small\n")
     cfg = load_config(path, ["optim.max_steps=7", "data.train_manifest=x.jsonl", "model.d_model=64"])
     assert cfg["optim"]["lr"] == 0.01 and cfg["optim"]["max_steps"] == 7 and cfg["optim"]["warmup_steps"] == 1000
-    assert cfg["model"] == {"encoder": "conformer", "size": "small", "d_model": 64}
+    assert cfg["model"] == {"encoder": "conformer", "size": "small", "decoder": "ctc", "d_model": 64}
     assert DEFAULTS["optim"]["max_steps"] == 50000 and DEFAULTS["data"]["train_manifest"] is None
     assert merge({"a": {"b": 1, "c": 2}}, {"a": {"b": 3}}) == {"a": {"b": 3, "c": 2}}
 
