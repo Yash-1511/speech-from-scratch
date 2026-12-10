@@ -86,8 +86,30 @@ uv run sfs-transcribe --checkpoint runs/tiny-ctc/checkpoints/best.pt --beam 8 pa
 
 ### Time and cost
 
-- Expected wall time on one GPU: **TODO** (pending W1-research pricing)
-- Expected cost: **TODO** (pending W1-research pricing; see `docs/research/`)
+**These are estimates, not measurements.** Nobody has timed this config on a rented GPU yet. The throughput range is an assumption from `docs/research/compute.md`, and the prices are RunPod's as read on 2026-12-10 (page "Updated December 3, 2026"). Replace them with real numbers after the first run: `metrics.csv` logs the wall time.
+
+How much audio the run pushes through the model, from `config.yaml`:
+
+```
+40,000 steps × 800 s of audio per step = 32,000,000 s = 8,889 audio-hours  (≈ 89 passes over 100 h)
+```
+
+GPU-hours, using compute.md's assumed throughput for a small model on an RTX 4090 (500 to 2,000 audio-hours per GPU-hour):
+
+```
+8,889 ÷ 2,000 = 4.4 GPU-hours   (fast end)
+8,889 ÷   500 = 17.8 GPU-hours  (slow end)
+```
+
+| | GPU-hours | Community Cloud ($0.34/h) | Secure Cloud ($0.89/h) |
+|---|---|---|---|
+| Fast end | 4.4 | 4.4 × 0.34 = **$1.51** | 4.4 × 0.89 = **$3.96** |
+| Slow end | 17.8 | 17.8 × 0.34 = **$6.04** | 17.8 × 0.89 = **$15.82** |
+
+- Expected wall time on one RTX 4090: **about 4 to 18 hours** (estimate).
+- Expected GPU cost: **about $1.50 to $6 on Community Cloud, $4 to $16 on Secure Cloud** (estimate). That matches compute.md's "under $20" for sfs-tiny.
+- Storage on top: a 30 GB network volume (7.07 GB of downloads, the extracted audio, the uv cache and both venvs fit with room to spare) costs 30 × $0.07 = **$2.10 a month** on standard network storage. Delete the volume when you are done.
+- Budget for reruns. A first attempt that you stop, fix and restart is normal, so plan on two or three times the GPU figure.
 - Expected WER on dev-clean/test-clean: **TODO** (measure it; don't quote a number until a run has produced it)
 
 ## Overfit run results (Apple M4, MPS)
