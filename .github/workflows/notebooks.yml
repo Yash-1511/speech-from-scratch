@@ -24,6 +24,8 @@ jobs:
     env:
       OMP_NUM_THREADS: 2
       MKL_NUM_THREADS: 2
+      # uv run would otherwise re-sync without --extra cpu and swap in the CUDA torch from PyPI.
+      UV_NO_SYNC: 1
       NOTEBOOK_TIMEOUT: 600
       PATTERN: ${{ github.event.inputs.pattern || '*.ipynb' }}
     steps:
@@ -31,7 +33,7 @@ jobs:
       - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
-      - run: uv sync --locked --extra notebooks --extra serve --extra data
+      - run: uv sync --locked --extra cpu --extra notebooks --extra serve --extra data
       - name: Execute notebooks
         shell: bash
         run: |

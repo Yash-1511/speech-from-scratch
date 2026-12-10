@@ -6,7 +6,7 @@ How to rent a GPU, train a course model on it, get the weights back and stop pay
 
 | File | What it does |
 |---|---|
-| `setup.sh` | Run once per pod start: installs uv, clones the repo onto the volume, `uv sync`; `--nemo` adds the NeMo environment for `recipes/parakeet-indic` |
+| `setup.sh` | Run once per pod start: installs uv, clones the repo onto the volume, `uv sync --extra cu128 --extra data`; `--nemo` adds the NeMo environment for `recipes/parakeet-indic` |
 | `launch.py` | Creates, lists, stops and terminates pods through the RunPod API. `--dry-run` prints the request and sends nothing |
 | `sync_data.sh` | Downloads datasets onto the network volume, or moves files to and from it from your computer |
 | `Dockerfile` | Optional prebuilt image with everything installed. Not needed for the course |
@@ -130,6 +130,8 @@ bash /workspace/speech-to-text/runpod/setup.sh --nemo     # sfs-indic
 ```
 
 The first run downloads PyTorch and friends into `/workspace`, so later pod starts are quick. It ends by printing the GPU name, to show that CUDA works.
+
+`setup.sh` installs the `cu128` extra, which takes torch from PyTorch's CUDA 12.8 index to match the image. It also sets `UV_NO_SYNC=1`, so `uv run` uses that environment as it is instead of re-syncing without the extra and swapping torch for PyPI's build. If you run `uv sync` yourself on a pod, keep `--extra cu128`: `--extra cpu` installs a build with no GPU support.
 
 ## 6. Get the data on
 

@@ -33,11 +33,13 @@ jobs:
     env:
       OMP_NUM_THREADS: 2
       MKL_NUM_THREADS: 2
+      # uv run would otherwise re-sync without --extra cpu and swap in the CUDA torch from PyPI.
+      UV_NO_SYNC: 1
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10
         with:
           enable-cache: true
       # The serve extra brings onnxruntime and FastAPI, so the export and serve tests run instead of skipping.
-      - run: uv sync --locked --extra serve
+      - run: uv sync --locked --extra cpu --extra serve
       - run: uv run pytest

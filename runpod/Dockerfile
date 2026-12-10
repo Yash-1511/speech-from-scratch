@@ -16,6 +16,7 @@ FROM runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404
 ARG WITH_NEMO=0
 ENV UV_LINK_MODE=copy \
     UV_PROJECT_ENVIRONMENT=/opt/sfs-venv \
+    UV_NO_SYNC=1 \
     PATH="/root/.local/bin:${PATH}"
 
 RUN curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -25,7 +26,7 @@ COPY pyproject.toml uv.lock ./
 COPY sfs ./sfs
 COPY data/scripts ./data/scripts
 COPY recipes ./recipes
-RUN uv sync --frozen --extra data --no-dev
+RUN uv sync --frozen --extra cu128 --extra data --no-dev
 
 # The NeMo env goes to its own path so it never mixes with sfs.
 RUN if [ "$WITH_NEMO" = "1" ]; then \

@@ -29,6 +29,8 @@ done
 export UV_CACHE_DIR="$WORKSPACE/.uv-cache"
 export UV_LINK_MODE=copy
 export HF_HOME="$WORKSPACE/.hf-cache"
+# uv run would otherwise re-sync without --extra cu128 and replace the CUDA 12.8 torch.
+export UV_NO_SYNC=1
 
 if ! command -v uv >/dev/null 2>&1; then
   curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -44,7 +46,8 @@ if [ ! -d "$REPO_DIR/.git" ]; then
 fi
 
 cd "$REPO_DIR"
-uv sync --extra data
+# cu128: torch from PyTorch's CUDA 12.8 index, the CUDA version of RunPod's PyTorch image.
+uv sync --extra cu128 --extra data
 uv run python -c "import torch, sfs; print('sfs ok; torch', torch.__version__, '| cuda', torch.cuda.is_available(), '|', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'no GPU')"
 
 if [ "$WITH_NEMO" = 1 ]; then
@@ -60,6 +63,7 @@ export PATH="\$HOME/.local/bin:\$PATH"
 export UV_CACHE_DIR="$UV_CACHE_DIR"
 export UV_LINK_MODE=copy
 export HF_HOME="$HF_HOME"
+export UV_NO_SYNC=1
 cd "$REPO_DIR"
 EOF
 
