@@ -1,3 +1,4 @@
+import { Funnel, Sigma } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useHello } from '../../../engine/hello'
 import { useReadouts } from '../../../engine/readouts'
@@ -32,6 +33,7 @@ import {
 } from '../../../ui'
 import type { AudioSample, SpectrogramData as SpecData } from '../../../ui'
 import { SR, hiss, madeUpWord } from '../_shared/audio'
+import { Chain, peaks, tileOf } from '../_shared/bench'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -100,8 +102,8 @@ export function MelFeaturesStage({ stepIndex, playing }: StageProps) {
   if (scene === 'filters') return <FiltersScene nMels={nMels} setNMels={setNMels} />
   if (scene === 'one-frame') return <OneFrameScene power={power} band={band} setBand={setBand} />
   if (scene === 'warp' || scene === 'check-bands') return <WarpScene linDb={linDb} melPower={melPower} view={warpView} setView={setWarpView} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'log') return <LogScene melPower={melPower} scale={scale} setScale={setScale} />
-  if (scene === 'grid') return <GridScene word={word} />
+  if (scene === 'log') return <LogScene melPower={melPower} scale={scale} setScale={setScale} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'grid') return <GridScene word={word} stepIndex={stepIndex} playing={playing} />
   if (scene === 'yours') return <YoursScene own={picked} sources={[{ id: 'hello', label: hello.label, make: () => hello.samples }, ...SAMPLES]} setOwn={setOwn} norm={norm} setNorm={setNorm} />
 
   return (
@@ -112,11 +114,11 @@ export function MelFeaturesStage({ stepIndex, playing }: StageProps) {
       label="Sound to features: the whole front end"
       caption="This lesson built the last station. Its output is what a speech model reads."
       stations={[
-        { label: 'Air', sub: 'pressure', text: 'A wave of pressure.' },
-        { label: 'Samples', sub: '16 000 / s', text: 'Measured 16 000 times a second.' },
-        { label: 'Frequencies', sub: 'FFT', text: 'Energy per frequency in a 25 ms window.' },
-        { label: 'Spectrogram', sub: '100 / s', text: 'One window every 10 ms, side by side.' },
-        { label: 'Log-mel', sub: '80 bands', text: '80 triangle filters on the mel scale, then the log.' },
+        { label: 'Air', sub: 'pressure', text: 'Pressure in time.' },
+        { label: 'Samples', sub: '16 000 / s', text: '16 000 a second.' },
+        { label: 'Frequencies', sub: 'FFT', text: 'Energy per bin, 25 ms.' },
+        { label: 'Spectrogram', sub: '100 / s', text: 'A column every 10 ms.' },
+        { label: 'Log-mel', sub: '80 bands', text: '80 mel filters, then log.' },
       ]}
     />
   )
@@ -126,7 +128,7 @@ function ProblemScene({ spec, word }: { spec: SpecData; word: Float32Array }) {
   return (
     <div className="snd-scene">
       <Figure label="Spectrogram · 257 rows, each 31.25 Hz tall" caption="The vowels' detail sits in the bottom rows. The top half, 128 rows, holds only the hiss.">
-        <Spectrogram spec={spec} height={300} valueUnit="dB" label="Spectrogram of the made-up word with a linear frequency axis from 0 to 8000 hertz." />
+        <Spectrogram spec={spec} height={185} valueUnit="dB" label="Spectrogram of the made-up word with a linear frequency axis from 0 to 8000 hertz." />
       </Figure>
       <div className="snd-cards">
         <div>
@@ -268,14 +270,13 @@ function OneFrameScene({ power, band, setBand }: { power: SpecData; band: number
   const peakBand = Math.max(...bandValues)
   const centers = melCenters({ sampleRate: SR, nMels: 80 })
   const w = filters[band]
-  const width = w.reduce((n, v) => n + (v > 0 ? 1 : 0), 0)
   return (
     <div className="snd-scene">
-      <Figure label={`One frame of the vowel "a" · filter ${band + 1} of 80, centre ${Math.round(centers[band])} Hz`} caption={`The filter covers ${width} FFT bins. It weighs each bin by the height of the triangle and adds them up.`}>
+      <Figure label={`One frame of the vowel "a" · filter ${band + 1} of 80, centre ${Math.round(centers[band])} Hz`}>
         <LinePlot
           x={[0, 4000]}
           y={[0, 1.05]}
-          height={200}
+          height={130}
           series={[
             { points: Array.from(col, (v, k) => [freqs[k], v / peak] as [number, number]), tone: 'soft', width: 1.2, fill: true },
             { points: Array.from(w, (v, k) => [freqs[k], v] as [number, number]), tone: 'accent', width: 2 },
@@ -284,11 +285,11 @@ function OneFrameScene({ power, band, setBand }: { power: SpecData; band: number
           label="The energy of one frame, shaded, with one triangle filter drawn on top."
         />
       </Figure>
-      <Figure label="All 80 filter outputs for this frame · one number per band" caption="257 numbers in, 80 out. Low bands are thin slices, high bands are wide ones.">
+      <Figure label="All 80 filter outputs for this frame · one number per band">
         <LinePlot
           x={[-1, 80]}
           y={[0, 1.05]}
-          height={130}
+          height={100}
           stems={bandValues.map((v, m) => ({ x: m, y: v / peakBand, tone: m === band ? 'accent' : 'soft' }))}
           xTicks={[0, 20, 40, 60, 79].map(v => ({ value: v, label: `band ${v + 1}` }))}
           label="Eighty bars, one per mel band. The chosen band is marked."
@@ -306,17 +307,34 @@ function WarpScene({ linDb, melPower, view, setView, stepIndex, playing }: { lin
   const t = usePlayhead({ key: stepIndex, playing, duration: 3500 })
   const melDb = useMemo(() => toDb(melPower, { topDb: 70 }), [melPower])
   const shown = reduced ? melDb.nFrames : Math.max(1, Math.ceil(t * melDb.nFrames))
+  const linTile = useMemo(() => tileOf(linDb, 32, 16), [linDb])
+  const melTile = useMemo(() => tileOf(melDb, 32, 16), [melDb])
   return (
     <div className="snd-scene">
-      <Figure label="Before · 257 linear rows">
-        <Spectrogram spec={linDb} height={view === 'linear' ? 240 : 140} highlightFrame={!reduced && shown < melDb.nFrames ? shown - 1 : undefined} valueUnit="dB" label="The linear spectrogram of the word." />
-      </Figure>
-      <Figure label="After · 80 mel bands, one column at a time" caption="Each column passes through the 80 filters. The low frequencies get most of the rows, the hiss is squeezed into a few.">
-        <Spectrogram spec={melDb} rows="mel" reveal={shown} height={view === 'mel' ? 240 : 140} valueUnit="dB" label="The mel spectrogram of the word, built one column at a time. The vowels now fill most of the height." />
-      </Figure>
+      <Chain
+        nodes={[
+          { kind: 'tile', data: linTile, label: 'linear', badge: '257 rows' },
+          { kind: 'block', tone: 'teal', icon: Funnel, label: '80 filters', active: true },
+          { kind: 'tile', data: melTile, label: 'mel', progress: shown / melDb.nFrames, badge: '80 bands', badgeTone: 'teal' },
+        ]}
+        links={[{ tone: 'amber' }, { tone: 'teal' }]}
+        playing={playing}
+        stepKey={stepIndex}
+        height={185}
+        label="The linear spectrogram, 257 rows, passes through 80 teal triangle filters and comes out as a mel spectrogram of 80 bands, built column by column."
+      />
+      {view === 'linear' ? (
+        <Figure label="Before · 257 linear rows">
+          <Spectrogram spec={linDb} height={130} highlightFrame={!reduced && shown < melDb.nFrames ? shown - 1 : undefined} valueUnit="dB" label="The linear spectrogram of the word." />
+        </Figure>
+      ) : (
+        <Figure label="After · 80 mel bands, one column at a time">
+          <Spectrogram spec={melDb} rows="mel" reveal={shown} height={130} valueUnit="dB" label="The mel spectrogram of the word, built one column at a time. The vowels now fill most of the height." />
+        </Figure>
+      )}
       <Controls>
         <Segmented
-          label="Make larger"
+          label="Show"
           value={view}
           onChange={setView}
           options={[
@@ -329,14 +347,29 @@ function WarpScene({ linDb, melPower, view, setView, stepIndex, playing }: { lin
   )
 }
 
-function LogScene({ melPower, scale, setScale }: { melPower: SpecData; scale: 'power' | 'log'; setScale: (v: 'power' | 'log') => void }) {
+function LogScene({ melPower, scale, setScale, stepIndex, playing }: { melPower: SpecData; scale: 'power' | 'log'; setScale: (v: 'power' | 'log') => void; stepIndex: number; playing: boolean }) {
   const logged = useMemo(() => ({ ...melPower, data: melPower.data.map(col => col.map(v => Math.log(v + 1e-6))) }), [melPower])
   const sorted = useMemo(() => melPower.data.flatMap(col => Array.from(col)).sort((a, b) => a - b), [melPower])
   const decades = Math.floor(Math.log10(sorted[sorted.length - 1] / Math.max(sorted[Math.floor(sorted.length / 2)], 1e-12)))
+  const plainTile = useMemo(() => tileOf(melPower, 32, 16), [melPower])
+  const logTile = useMemo(() => tileOf(logged, 32, 16), [logged])
+  const on = scale === 'log'
   return (
     <div className="snd-scene">
-      <Figure label={scale === 'power' ? 'Mel energy, as measured' : 'log(mel energy + 0.000001)'} caption={scale === 'power' ? <>The loudest cell is more than 10<sup>{decades}</sup> times the middle one. Only a few loud cells show.</> : 'The log shrinks big numbers and stretches small ones. Quiet detail shows up, the way your ear hears it.'}>
-        <Spectrogram spec={scale === 'power' ? melPower : logged} rows="mel" height={280} valueUnit={scale === 'power' ? '' : 'log'} label={scale === 'power' ? 'The mel spectrogram on a plain scale. Nearly everything is dark except a few loud cells.' : 'The mel spectrogram after the logarithm. Vowels and hiss are both clear.'} />
+      <Chain
+        nodes={[
+          { kind: 'tile', data: plainTile, label: 'mel energy', badge: `loudest ×10${sup(decades)}`, badgeTone: 'amber' },
+          { kind: 'block', tone: on ? 'green' : 'sand', icon: Sigma, label: on ? 'log, on' : 'log, off', active: on },
+          { kind: 'tile', data: on ? logTile : plainTile, label: on ? 'log-mel' : 'unchanged', badge: on ? 'quiet parts show' : undefined, badgeTone: 'green' },
+        ]}
+        links={[{ tone: 'teal' }, { tone: on ? 'green' : 'teal' }]}
+        playing={playing}
+        stepKey={stepIndex}
+        height={138}
+        label={on ? 'The mel energy goes through the log block, which is on: the quiet parts show in the output.' : 'The log block is off: the mel energy passes through unchanged, and only a few loud cells show.'}
+      />
+      <Figure>
+        <Spectrogram spec={scale === 'power' ? melPower : logged} rows="mel" height={112} valueUnit={scale === 'power' ? '' : 'log'} label={scale === 'power' ? 'The mel spectrogram on a plain scale. Nearly everything is dark except a few loud cells.' : 'The mel spectrogram after the logarithm. Vowels and hiss are both clear.'} />
       </Figure>
       <Controls>
         <Segmented
@@ -353,21 +386,34 @@ function LogScene({ melPower, scale, setScale }: { melPower: SpecData; scale: 'p
   )
 }
 
+const sup = (n: number) => String(n).replace(/\d/g, d => '⁰¹²³⁴⁵⁶⁷⁸⁹'[Number(d)])
+
 const thousands = (n: number) => n.toLocaleString('en-US').replace(/,/g, '\u00a0')
 
-function GridScene({ word }: { word: Float32Array }) {
+function GridScene({ word, stepIndex, playing }: { word: Float32Array; stepIndex: number; playing: boolean }) {
   const mel = useMemo(() => logMel(word, SR), [word])
+  const ribbon = useMemo(() => peaks(word, 60), [word])
+  const melTile = useMemo(() => tileOf(mel, 32, 16), [mel])
   // Frames 24 to 35 cross from the hiss into the vowel "a". Bands 20 to 27 sit around 780 to 1 050 Hz.
   const f0 = 24
   const b0 = 20
   const patch = Array.from({ length: 8 }, (_, r) => Array.from({ length: 12 }, (_, c) => mel.data[f0 + c][b0 + 7 - r]))
   return (
     <div className="snd-scene">
-      <Figure label={`Log-mel features · ${mel.nFrames} frames × 80 bands`} caption={`${(word.length / SR).toFixed(2)} s of sound: ${thousands(word.length)} samples became ${thousands(mel.nFrames * 80)} numbers.`}>
-        <Spectrogram spec={mel} rows="mel" height={200} highlightFrame={f0} valueUnit="log" label="The log-mel features of the word." />
-      </Figure>
-      <Figure label={`Zoom in · bands ${b0 + 1} to ${b0 + 8}, frames ${f0 + 1} to ${f0 + 12}`} caption="Every cell is one number. Where the hiss turns into the vowel, the numbers jump.">
-        <Matrix data={patch} rowLabels={Array.from({ length: 8 }, (_, r) => `band ${b0 + 8 - r}`)} colLabels={Array.from({ length: 12 }, (_, c) => String(f0 + c + 1))} showValues format={v => v.toFixed(0)} cellSize={22} label="A table of log-mel values: 8 bands by 12 frames, across the change from hiss to vowel." />
+      <Chain
+        nodes={[
+          { kind: 'ribbon', samples: ribbon, label: 'the word', badge: `${thousands(word.length)} samples`, badgeTone: 'blue' },
+          { kind: 'tile', data: melTile, label: 'log-mel', badge: `${thousands(mel.nFrames * 80)} numbers`, badgeTone: 'green' },
+          { kind: 'model', label: 'model' },
+        ]}
+        links={[{ tone: 'blue' }, { tone: 'green' }]}
+        playing={playing}
+        stepKey={stepIndex}
+        height={120}
+        label={`${(word.length / SR).toFixed(2)} seconds of sound, ${word.length} samples, become ${mel.nFrames * 80} log-mel numbers, which go into the model.`}
+      />
+      <Figure>
+        <Matrix data={patch} rowLabels={Array.from({ length: 8 }, (_, r) => `band ${b0 + 8 - r}`)} colLabels={Array.from({ length: 12 }, (_, c) => String(f0 + c + 1))} showValues format={v => v.toFixed(0)} cellSize={16} label="A table of log-mel values: 8 bands by 12 frames, across the change from hiss to vowel." />
       </Figure>
     </div>
   )

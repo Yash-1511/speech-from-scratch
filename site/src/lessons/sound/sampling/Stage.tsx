@@ -3,6 +3,7 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Controls, Figure, PlayButton, Segmented, Slider, Spectrogram, Toggle, Waveform, fade, stft, toDb, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR, madeUpWord, quantize, reconstruct, snrDb } from '../_shared/audio'
+import { SamplerLine } from '../_shared/bench'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -39,20 +40,22 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
     })
   }, [rate, bitsShown, setReadouts])
 
-  if (scene === 'problem') return <ToneScene rate={1200} caption="The dots sit on the fast wave. They also fit a slow wave, and the slow wave is what the computer plays back." />
+  const live = { playing, stepIndex }
+
+  if (scene === 'problem') return <ToneScene {...live} rate={1200} caption="The dots sit on the fast wave. They also fit a slow wave, and the slow wave is what the computer plays back." />
 
   // The myth step shows a rate where fewer dots still trace the tone, so the belief looks right.
-  if (scene === 'myth') return <ToneScene rate={3000} caption={toneVerdict(3000)} />
+  if (scene === 'myth') return <ToneScene {...live} rate={3000} caption={toneVerdict(3000)} />
 
-  if (scene === 'predict' || scene === 'check-nyquist') return <ToneScene rate={16000} caption={toneVerdict(16000)} />
+  if (scene === 'predict' || scene === 'check-nyquist') return <ToneScene {...live} rate={16000} caption={toneVerdict(16000)} />
 
   if (scene === 'rate') {
     const r = TONE_RATES[rateIdx]
     return (
       <div className="snd-scene">
-        <ToneScene rate={r} caption={toneVerdict(r)} />
+        <ToneScene {...live} compact rate={r} caption={toneVerdict(r)} />
         <Controls>
-          <Slider label="Sample rate" min={0} max={TONE_RATES.length - 1} value={rateIdx} onChange={setRateIdx} format={i => `${TONE_RATES[i].toLocaleString('en-US').replace(',', ' ')} Hz`} hint="Slide right to measure less often." />
+          <Slider label="Sample rate" min={0} max={TONE_RATES.length - 1} value={rateIdx} onChange={setRateIdx} format={i => `${TONE_RATES[i].toLocaleString('en-US').replace(',', ' ')} Hz`} />
         </Controls>
       </div>
     )
@@ -60,7 +63,7 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'nyquist') return <NyquistScene rate={nyqRate} setRate={setNyqRate} tone={nyqTone} setTone={setNyqTone} />
 
-  if (scene === 'hear-alias') return <WhistleScene rate={WHISTLE_RATES[whistleIdx]} idx={whistleIdx} setIdx={setWhistleIdx} filtered={filtered} setFiltered={setFiltered} />
+  if (scene === 'hear-alias') return <WhistleScene {...live} rate={WHISTLE_RATES[whistleIdx]} idx={whistleIdx} setIdx={setWhistleIdx} filtered={filtered} setFiltered={setFiltered} />
 
   if (scene === 'bits') return <BitsScene bits={bitsView} setBits={setBitsView} />
 
@@ -76,11 +79,11 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
       label="Sound to features: this lesson is the second station"
       caption="Sampling decides what the rest of the pipeline can ever see."
       stations={[
-        { label: 'Air', sub: 'pressure', text: 'A wave of pressure, smooth in time.' },
-        { label: 'Samples', sub: '16 000 / s', text: 'Measured 16 000 times a second, 16 bits each. Keeps everything up to 8 000 Hz.' },
-        { label: 'Frequencies', sub: 'FFT', text: 'Lesson 3: which pitches the numbers hold.' },
-        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: pitches over time.' },
-        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: the picture a model reads.' },
+        { label: 'Air', sub: 'pressure', text: 'Smooth pressure in time.' },
+        { label: 'Samples', sub: '16 000 / s', text: '16 bits each; keeps up to 8 kHz.' },
+        { label: 'Frequencies', sub: 'FFT', text: 'Lesson 3: which pitches.' },
+        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: pitch over time.' },
+        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: what a model reads.' },
       ]}
     />
   )
@@ -101,7 +104,7 @@ function toneVerdict(r: number) {
 }
 
 /** A 1 kHz tone, its samples at `rate`, and the wave those samples describe. */
-function ToneScene({ rate, caption }: { rate: number; caption: string }) {
+function ToneScene({ rate, caption, playing, stepIndex, compact = false }: { rate: number; caption: string; playing: boolean; stepIndex: number; compact?: boolean }) {
   const truth = curve(t => Math.sin(2 * Math.PI * TONE * t + 0.4), 0, VIEW_S, 800)
   const n = Math.floor(VIEW_S * rate) + 1
   const stems = Array.from({ length: n }, (_, i) => {
@@ -111,16 +114,27 @@ function ToneScene({ rate, caption }: { rate: number; caption: string }) {
   const heard = aliasOf(TONE, rate)
   // What a sound card rebuilds from the dots: a sum of sinc curves over many samples on each side.
   const rebuilt = curve(t => sincSum(t, rate), 0, VIEW_S, 600)
+  const same = heard === TONE
   return (
     <div className="snd-scene">
-      <Figure label={`A ${TONE} Hz tone, sampled ${rate.toLocaleString('en-US').replace(',', ' ')} times a second · 5 ms`} caption={caption}>
+      <SamplerLine
+        input={`${fmtHz(TONE)} Hz in`}
+        rate={`${fmtHz(rate)} / s · ${(rate / TONE).toFixed(1)} per wave`}
+        output={`${Math.round(heard)} Hz out`}
+        outputTone={same ? 'blue' : 'violet'}
+        playing={playing}
+        stepKey={stepIndex}
+        height={compact ? 125 : 135}
+        label={`A ${TONE} hertz tone goes into a sampler that measures it ${rate} times a second, ${(rate / TONE).toFixed(1)} samples per wave. The speaker plays back ${Math.round(heard)} hertz.`}
+      />
+      <Figure caption={caption}>
         <LinePlot
           x={[0, VIEW_S]}
           y={[-1.25, 1.25]}
-          height={250}
+          height={compact ? 140 : 170}
           series={[
             { points: truth, tone: 'soft', width: 1.2, dash: '4 3' },
-            { points: rebuilt, tone: heard === TONE ? 'accent' : 'data', width: 2.4 },
+            { points: rebuilt, tone: same ? 'accent' : 'data', width: 2.4 },
           ]}
           stems={stems}
           xTicks={[0, 1, 2, 3, 4, 5].map(v => ({ value: v / 1000, label: `${v} ms` }))}
@@ -128,23 +142,11 @@ function ToneScene({ rate, caption }: { rate: number; caption: string }) {
           label={`A 1000 hertz tone drawn dashed, with dots where it is sampled at ${rate} hertz, and a solid line for the wave the dots describe, at ${Math.round(heard)} hertz.`}
         />
       </Figure>
-      <div className="snd-cards">
-        <div>
-          <span className="label">Dashed · the real tone</span>
-          <span className="snd-big">{TONE} Hz</span>
-        </div>
-        <div className={heard === TONE ? '' : 'is-on'}>
-          <span className="label">Solid · what the dots describe</span>
-          <span className="snd-big">{Math.round(heard)} Hz</span>
-        </div>
-        <div>
-          <span className="label">Samples per wave</span>
-          <span className="snd-big">{(rate / TONE).toFixed(1)}</span>
-        </div>
-      </div>
     </div>
   )
 }
+
+const fmtHz = (v: number) => v.toLocaleString('en-US').replace(',', ' ')
 
 function sincSum(t: number, rate: number) {
   const c = Math.round(t * rate)
@@ -211,20 +213,29 @@ function whistle(fs: number, filtered: boolean) {
   return out
 }
 
-function WhistleScene({ rate, idx, setIdx, filtered, setFiltered }: { rate: number; idx: number; setIdx: (i: number) => void; filtered: boolean; setFiltered: (v: boolean) => void }) {
+function WhistleScene({ rate, idx, setIdx, filtered, setFiltered, playing, stepIndex }: { rate: number; idx: number; setIdx: (i: number) => void; filtered: boolean; setFiltered: (v: boolean) => void; playing: boolean; stepIndex: number }) {
   const sound = useMemo(() => fade(reconstruct(whistle(rate, filtered), rate), SR, 0.02), [rate, filtered])
   const spec = useMemo(() => toDb(stft(sound, SR, { nFft: 512, winLength: 400, hop: 160, center: true }), { topDb: 60 }), [sound])
-  const [pos, setPos] = useState<number | null>(null)
   return (
     <div className="snd-scene">
-      <Figure label={`Rising whistle, 100 to 7 500 Hz · sampled at ${rate.toLocaleString('en-US').replace(',', ' ')} Hz`} caption={rate === 16000 ? 'At 16 000 Hz the whistle climbs in one straight line.' : filtered ? `The filter removes everything above ${rate / 2} Hz before sampling. The whistle stops instead of folding.` : `Above ${rate / 2} Hz the line bounces back down. You hear the pitch fall while the real whistle still rises.`}>
-        <Spectrogram spec={spec} height={250} valueUnit="dB" label={`Spectrogram of the whistle after sampling at ${rate} hertz. Above half the sample rate its line folds back downward.`} />
-        <Waveform samples={sound} sampleRate={SR} height={60} playhead={pos ?? undefined} axis={false} label="Waveform of the sampled whistle." />
+      <SamplerLine
+        input="100 → 7 500 Hz"
+        rate={`${fmtHz(rate)} / s`}
+        output={rate === 16000 || filtered ? `up to ${fmtHz(Math.min(7500, rate / 2))} Hz` : `folds at ${fmtHz(rate / 2)} Hz`}
+        outputTone={rate === 16000 || filtered ? 'blue' : 'violet'}
+        filter={filtered}
+        playing={playing}
+        stepKey={stepIndex}
+        height={92}
+        label={`A rising whistle goes through a low-pass filter that is ${filtered ? 'on' : 'off'}, into a sampler at ${rate} hertz, and out of a speaker.`}
+      />
+      <Figure label={`Rising whistle, 100 to 7 500 Hz · sampled at ${rate.toLocaleString('en-US').replace(',', ' ')} Hz`}>
+        <Spectrogram spec={spec} height={190} valueUnit="dB" label={`Spectrogram of the whistle after sampling at ${rate} hertz. Above half the sample rate its line folds back downward.`} />
       </Figure>
       <Controls>
         <Slider label="Sample rate" min={0} max={WHISTLE_RATES.length - 1} value={idx} onChange={setIdx} format={i => `${WHISTLE_RATES[i].toLocaleString('en-US').replace(',', ' ')} Hz`} />
         <Toggle label="Low-pass filter before sampling" checked={filtered} onChange={setFiltered} />
-        <PlayButton samples={sound} sampleRate={SR} label="Play the whistle" onPosition={setPos} />
+        <PlayButton samples={sound} sampleRate={SR} label="Play the whistle" />
       </Controls>
     </div>
   )

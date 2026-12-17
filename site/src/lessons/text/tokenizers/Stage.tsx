@@ -4,6 +4,7 @@ import type { StageProps } from '../../../engine/types'
 import { Controls, Figure, Slider, TokenRow, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
 import '../_shared/text.css'
 import { CORPUS } from './corpus'
+import { TokenMachine } from './Machine'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['problem', 'chars', 'myth', 'predict', 'words', 'check-unk', 'compare', 'merge', 'merges', 'scripts', 'check-bpe', 'case', 'recap'] as const
@@ -21,7 +22,7 @@ const wordTokens = (text: string) => text.split(/\s+/).filter(Boolean).map(w => 
 const tone = (t: string): Token => ({ text: t, tone: t === '<unk>' ? 'error' : isDevanagari(t) ? 'data' : 'default' })
 const pieceTone = (t: string): Token => (t === '<unk>' ? tone(t) : { text: t, tone: t.length > 1 + (t.startsWith(BPE_SPACE) ? 1 : 0) ? (isDevanagari(t) ? 'data' : 'accent') : 'default' })
 
-export function TokenizersStage({ stepIndex }: StageProps) {
+export function TokenizersStage({ stepIndex, playing }: StageProps) {
   const scene: Scene = SCENES[stepIndex] ?? 'problem'
   const setReadouts = useReadouts()
   const [text, setText] = useState('the cats are walking to the market')
@@ -48,14 +49,16 @@ export function TokenizersStage({ stepIndex }: StageProps) {
     </div>
   )
 
-  if (scene === 'problem' || scene === 'myth') return <ProblemScene />
+  const live = { playing, stepKey: stepIndex }
+
+  if (scene === 'problem' || scene === 'myth') return <ProblemScene {...live} />
 
   if (scene === 'chars') {
     const toks = charTokens(text)
     return (
       <div className="txt-scene">
         {input}
-        <Figure label={`Characters · ${toks.length} tokens from a vocabulary of ${CHAR_VOCAB.length}`} caption="Every character is a token, spaces included. The list is short, but the sequence is long.">
+        <Figure label={`Characters · ${toks.length} tokens from a vocabulary of ${CHAR_VOCAB.length} · spaces included`}>
           <TokenRow tokens={toks.map(tone)} showIndex label="The text split into characters." />
         </Figure>
         <Figure label="Their ids">
@@ -112,7 +115,7 @@ export function TokenizersStage({ stepIndex }: StageProps) {
     return (
       <div className="txt-scene">
         {input}
-        <Figure label={`${toks.length} pieces after ${merges} merges`} caption={merges === 0 ? 'No merges: BPE is a character tokenizer.' : 'Common words become one piece. Rare words split, so nothing is unknown.'}>
+        <Figure label={`${toks.length} pieces after ${merges} merges`}>
           <TokenRow tokens={toks.map(pieceTone)} showIndex label="The text split into BPE pieces." />
         </Figure>
         <Controls>
@@ -130,14 +133,11 @@ export function TokenizersStage({ stepIndex }: StageProps) {
   return <RecapScene />
 }
 
-function ProblemScene() {
+function ProblemScene({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const text = 'the cat'
   return (
     <div className="txt-scene">
-      <Figure label="A model writes numbers, not letters" caption="At every output step the model picks one entry from a fixed list. That list is the vocabulary.">
-        <TokenRow tokens={Array.from(text)} showIndex label="The text the cat, split into characters." />
-        <TokenRow tokens={Array.from(text).map(c => ({ text: String(CHAR_VOCAB.indexOf(c)), tone: 'accent' as const }))} label="The id of each character in the vocabulary." />
-      </Figure>
+      <TokenMachine playing={playing} stepKey={stepKey} tokens={Array.from(text).map(c => String(CHAR_VOCAB.indexOf(c)))} text={text} trayTone="blue" kind="letters" vocab={CHAR_VOCAB.length} height={150} label={`The text "the cat" goes into the cutter, which looks each letter up in a vocabulary of ${CHAR_VOCAB.length} and writes 7 blue ids: ${Array.from(text).map(c => CHAR_VOCAB.indexOf(c)).join(', ')}.`} />
       <Figure label={`The vocabulary · ${CHAR_VOCAB.length} entries · position = id`}>
         <TokenRow tokens={CHAR_VOCAB.map(c => ({ text: c, tone: c.startsWith('<') ? 'blank' : text.includes(c) ? 'accent' : isDevanagari(c) ? 'data' : 'default' }))} showIndex label="Every entry in the character vocabulary, with its id." />
       </Figure>
@@ -155,7 +155,7 @@ function MergeScene({ step, setStep }: { step: number; setStep: (n: number) => v
   const shown = after.filter(w => w.pieces.includes(merged)).slice(0, 8)
   return (
     <div className="txt-scene">
-      <Figure label={`Merge ${step} · the most common neighbouring pairs`} caption={`"${m.a}" next to "${m.b}" appears ${m.count} times, more than any other pair. Join them into one new piece: "${merged}".`}>
+      <Figure label={`Merge ${step} · the most common neighbouring pairs`}>
         <div className="txt-cards">
           {pairs.map((p, i) => (
             <div key={i} className={i === 0 ? 'is-on' : ''}>
@@ -195,15 +195,15 @@ function ScriptsScene() {
   const glyph = 'हूँ'
   return (
     <div className="txt-scene">
-      <Figure label={`One vocabulary, two scripts · ${vocab.length} pieces, the ${latin.length + deva.length} merged ones shown`} caption="BPE never asks which language a word is in. It merges whatever appears often, in any script.">
+      <Figure label={`One vocabulary, two scripts · ${vocab.length} pieces, the ${latin.length + deva.length} merged ones shown`}>
         <TokenRow tokens={latin.map(v => ({ text: v, tone: 'default' as const }))} label="Merged Latin-script pieces in the vocabulary." />
         <TokenRow tokens={deva.map(v => ({ text: v, tone: 'data' as const }))} label="Merged Devanagari pieces in the vocabulary." />
       </Figure>
       <div className="txt-pair">
-        <Figure label={`A mixed sentence · "I am going to the station"`} caption="One vocabulary handles both scripts in one sentence.">
+        <Figure label={`A mixed sentence · "I am going to the station"`}>
           <TokenRow tokens={bpeEncode(MIXED, MODEL).map(pieceTone)} showIndex label="The mixed sentence split into pieces." />
         </Figure>
-        <Figure label={`One syllable, three code points · "${glyph}"`} caption="A character tokenizer makes this one syllable three tokens. BPE keeps them together.">
+        <Figure label={`One syllable, three code points · "${glyph}"`}>
           <TokenRow tokens={Array.from(glyph).map((c, i) => ({ text: `${c} ${codePoints(glyph)[i]}`, tone: 'data' as const }))} label="The syllable hoo with nasal mark, as three code points." />
         </Figure>
       </div>

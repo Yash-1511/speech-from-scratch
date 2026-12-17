@@ -7,9 +7,6 @@ import {
   Controls,
   Figure,
   FrameStrip,
-  IsoArrow,
-  IsoBlock,
-  IsoStage,
   PlayButton,
   Segmented,
   Slider,
@@ -26,6 +23,8 @@ import {
   useReducedMotion,
 } from '../../../ui'
 import { MELODY_PARTS, SAMPLES, SR, melody, melodyWithTaps } from './sounds'
+import { peaks, tileOf } from '../_shared/bench'
+import { StftMachine } from './Machine'
 import './spectrograms.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -76,21 +75,31 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
   const winStart = manualStart ?? autoStart
   const frameSamples = sound.subarray(Math.round(winStart * SR), Math.round(winStart * SR) + WIN)
   const frameSpectrum = useMemo(() => spectrum(frameSamples, { nFft: NFFT }), [frameSamples])
-  const windowProps = {
-    window: { start: winStart, length: WIN_S, label: '25 ms' },
-    onWindowChange: setManualStart,
+  const ribbon = useMemo(() => peaks(sound, 70), [sound])
+  const tile = useMemo(() => tileOf(spec, 44, 14, Math.round((2500 / SR) * NFFT)), [spec])
+  const machine = {
+    samples: ribbon,
+    at: winStart / duration,
+    playing,
+    stepKey: stepIndex,
+    label: 'A blue 25 millisecond window on the sound ribbon feeds the green FFT block, which turns it into one column of the spectrogram.',
   }
-  const autoButton = manualStart !== null && !reduced && (
-    <button type="button" className="kit-btn" onClick={() => setManualStart(null)}>
-      Slide by itself again
-    </button>
+  const windowSlider = (
+    <Controls>
+      <Slider label="Window position" min={0} max={duration - WIN_S} step={0.005} value={winStart} onChange={setManualStart} format={v => `${Math.round(v * 1000)} ms`} />
+      {manualStart !== null && !reduced && (
+        <button type="button" className="kit-btn" onClick={() => setManualStart(null)}>
+          Slide by itself again
+        </button>
+      )}
+    </Controls>
   )
 
   if (scene === 'problem') {
     return (
       <div className="sg-scene">
-        <Figure label="Waveform · 1.95 s · 31 200 samples" caption="Up and down is air pressure. Left to right is time. Which notes are playing?">
-          <Waveform samples={sound} sampleRate={SR} height={240} zoomable playhead={playPos ?? undefined} label="Waveform of a short tune: three notes and then a chord. The shape changes, but the notes cannot be read from it." />
+        <Figure label="Waveform · 1.95 s · 31 200 samples">
+          <Waveform samples={sound} sampleRate={SR} height={190} zoomable playhead={playPos ?? undefined} label="Waveform of a short tune: three notes and then a chord. The shape changes, but the notes cannot be read from it." />
         </Figure>
         <Controls>
           <PlayButton samples={sound} sampleRate={SR} label="Play the tune" onPosition={setPlayPos} />
@@ -104,13 +113,11 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
   if (scene === 'window' || scene === 'check-samples') {
     return (
       <div className="sg-scene">
-        <Figure label="The whole sound · drag the window" caption="The window is 25 ms long: 400 samples.">
-          <Waveform samples={sound} sampleRate={SR} height={150} label="Waveform with a 25 millisecond window. Drag it or use the arrow keys to move it." {...windowProps} />
+        <StftMachine {...machine} upto="fft" height={162} />
+        <Figure label={`Inside the window · ${Math.round(winStart * 1000)} to ${Math.round((winStart + WIN_S) * 1000)} ms · 400 samples`}>
+          <Waveform samples={sound} sampleRate={SR} height={110} view={[winStart, winStart + WIN_S]} tone="accent" label="The 400 samples inside the window, zoomed in." />
         </Figure>
-        <Figure label={`Inside the window · ${Math.round(winStart * 1000)} to ${Math.round((winStart + WIN_S) * 1000)} ms`} caption="Zoomed in, the sound inside one window repeats a few times. A repeating shape has a frequency.">
-          <Waveform samples={sound} sampleRate={SR} height={170} view={[winStart, winStart + WIN_S]} tone="accent" label="The 400 samples inside the window, zoomed in." />
-        </Figure>
-        {autoButton}
+        {windowSlider}
       </div>
     )
   }
@@ -118,13 +125,11 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
   if (scene === 'fft') {
     return (
       <div className="sg-scene">
-        <Figure label="The whole sound · drag the window">
-          <Waveform samples={sound} sampleRate={SR} height={120} label="Waveform with a 25 millisecond window. Drag it or use the arrow keys to move it." {...windowProps} />
+        <StftMachine {...machine} upto="fft" height={165} />
+        <Figure label="Frequencies in this window · 0 to 2 500 Hz · bins 31.25 Hz wide">
+          <Spectrum values={frameSpectrum} sampleRate={SR} nFft={NFFT} fMax={2500} peaks={3} height={140} label="Bar chart of energy per frequency for the current window. The tallest bars are the notes playing." />
         </Figure>
-        <Figure label="Frequencies in this window · 0 to 2 500 Hz" caption="Each bar is one frequency bin, 31.25 Hz wide. Tall bars are the notes in the window and their overtones.">
-          <Spectrum values={frameSpectrum} sampleRate={SR} nFft={NFFT} fMax={2500} peaks={3} height={220} label="Bar chart of energy per frequency for the current window. The tallest bars are the notes playing." />
-        </Figure>
-        {autoButton}
+        {windowSlider}
       </div>
     )
   }
@@ -134,11 +139,9 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
     const frame = shown - 1
     return (
       <div className="sg-scene">
-        <Figure label={`Window ${shown} of ${spec.nFrames}`}>
-          <Waveform samples={sound} sampleRate={SR} height={110} window={{ start: (frame * HOP) / SR, length: WIN_S }} label="Waveform with the window moving from left to right, 10 milliseconds at a time." />
-        </Figure>
-        <Figure label="Spectrogram · each column is one window" caption="Turn each bar chart on its side and colour it by height. Stronger colour means more energy.">
-          <Spectrogram spec={spec} fMax={2500} reveal={shown} highlightFrame={reduced ? undefined : frame} height={250} valueUnit="dB" label="A spectrogram building up one column at a time as the window moves." />
+        <StftMachine {...machine} at={(frame * HOP) / SR / duration} upto="stack" tile={tile} progress={shown / spec.nFrames} height={200} />
+        <Figure label={`Spectrogram · window ${shown} of ${spec.nFrames} · each column is one window`} caption="Stronger colour means more energy.">
+          <Spectrogram spec={spec} fMax={2500} reveal={shown} highlightFrame={reduced ? undefined : frame} height={180} valueUnit="dB" label="A spectrogram building up one column at a time as the window moves." />
         </Figure>
       </div>
     )
@@ -173,7 +176,7 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
       <div className="sg-scene">
         <AudioSource samples={[{ id: 'hello', label: hello.label, make: () => hello.samples }, ...SAMPLES]} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
         <Figure label={`${picked.label} · ${(picked.samples.length / SR).toFixed(2)} s`}>
-          <Waveform samples={picked.samples} sampleRate={SR} height={100} playhead={playPos ?? undefined} label={`Waveform of ${picked.label}.`} />
+          <Waveform samples={picked.samples} sampleRate={SR} height={80} playhead={playPos ?? undefined} label={`Waveform of ${picked.label}.`} />
         </Figure>
         <OwnSpectrogram samples={picked.samples} axis={ownAxis} />
         <Controls>
@@ -194,7 +197,7 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'model') return <ModelView samples={picked.samples} label={picked.label} />
 
-  return <Recap stepIndex={stepIndex} playing={playing} />
+  return <Recap stepIndex={stepIndex} playing={playing} samples={ribbon} tile={tile} />
 }
 
 /** Without `setWinIndex` the slider and the verdict stay hidden, so the predict step does not give the answer away. */
@@ -208,7 +211,7 @@ function Tradeoff({ winIndex, setWinIndex }: { winIndex: number; setWinIndex?: (
   return (
     <div className="sg-scene">
       <Figure label={`Window ${winMs} ms · rows ${binHz.toFixed(binHz < 100 ? 1 : 0)} Hz apart`} caption="The tune now has three short taps on top. Watch the taps (thin vertical lines) and the notes (flat lines).">
-        <Spectrogram spec={spec} fMax={2500} height={300} valueUnit="dB" label={`Spectrogram with a ${winMs} millisecond window.`} />
+        <Spectrogram spec={spec} fMax={2500} height={240} valueUnit="dB" label={`Spectrogram with a ${winMs} millisecond window.`} />
       </Figure>
       {setWinIndex && (
         <>
@@ -233,7 +236,7 @@ function OwnSpectrogram({ samples, axis }: { samples: Float32Array; axis: 'linea
   const spec = useMemo(() => toDb(stft(samples, SR, { nFft: NFFT, winLength: WIN, hop: HOP, center: true }), { topDb: 70 }), [samples])
   return (
     <Figure label="Spectrogram · 25 ms windows every 10 ms">
-      <Spectrogram spec={spec} axis={axis} height={240} valueUnit="dB" label="Spectrogram of the chosen sound, from 0 to 8000 hertz." />
+      <Spectrogram spec={spec} axis={axis} height={170} valueUnit="dB" label="Spectrogram of the chosen sound, from 0 to 8000 hertz." />
     </Figure>
   )
 }
@@ -263,25 +266,13 @@ const STATIONS = [
   { label: 'Log-mel', sub: '80 bands' },
 ]
 
-function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Recap({ stepIndex, playing, samples, tile }: { stepIndex: number; playing: boolean; samples: number[]; tile: number[][] }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 5000, loop: true })
   const active = reduced ? -1 : Math.floor(t * STATIONS.length)
-  // Moving +x and -y by the same amount moves straight right on screen, so the stations sit in a row.
-  const GAP = 3.2
-  const SIZE = 2.4
   return (
     <div className="sg-scene sg-recap">
-      <Figure label="From sound to features" caption="Each station does one job. The last one gives the grid a speech model reads.">
-        <IsoStage width={680} height={190} unit={22} origin={[62, 70]} grid={0} label="The pipeline from sound to features: sound, windows, FFT, stack, log-mel.">
-          {STATIONS.slice(1).map((_, i) => (
-            <IsoArrow key={i} from={[i * GAP + SIZE, -i * GAP + 0.3, 0.5]} to={[(i + 1) * GAP + 0.3, -(i + 1) * GAP + SIZE, 0.5]} active={i + 1 === active} />
-          ))}
-          {STATIONS.map((s, i) => (
-            <IsoBlock key={s.label} x={i * GAP} y={-i * GAP} w={SIZE} d={SIZE} h={1} label={s.label} sublabel={s.sub} active={i === active} tone={i === STATIONS.length - 1 ? 'accent' : 'paper'} />
-          ))}
-        </IsoStage>
-      </Figure>
+      <StftMachine samples={samples} at={reduced ? 0.5 : t} upto="mel" tile={tile} playing={playing} stepKey={stepIndex} height={170} label="The pipeline from sound to features: the sound ribbon, a 25 millisecond window, the FFT, the spectrogram, and the log-mel block." />
       <ol className="sg-stations">
         {STATIONS.map((s, i) => (
           <li key={s.label} className={i === active ? 'is-active' : ''}>

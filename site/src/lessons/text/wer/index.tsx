@@ -21,10 +21,15 @@ const lesson: Lesson = {
     'Why WER is summed over a corpus, and when CER is the better measure',
   ],
   readouts: [
-    { id: 's', label: 'S', value: '—' },
-    { id: 'd', label: 'D', value: '—' },
-    { id: 'i', label: 'I', value: '—' },
-    { id: 'wer', label: 'WER', value: '—' },
+    { id: 's', label: 'S', value: '—', tone: 'orange' },
+    { id: 'd', label: 'D', value: '—', tone: 'orange' },
+    { id: 'i', label: 'I', value: '—', tone: 'orange' },
+    { id: 'wer', label: 'WER', value: '—', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'reference', tone: 'teal', shape: 'square' },
+    { label: 'model output', tone: 'blue', shape: 'square' },
+    { label: 'a mistake', tone: 'orange', shape: 'square' },
   ],
   Stage: WerStage,
   steps: [
@@ -34,7 +39,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>A person said "the cat sat on the mat", a test sentence with shorter words than your hello. The model wrote "the cat sat on mat": one word left out. Yet position by position, 2 of 6 words look wrong, the amber tiles.</p>
+          <p>A person said "the cat sat on the mat", a test sentence with shorter words than your hello. The model wrote "the cat sat on mat": one word left out. Yet position by position, 2 of 6 words look wrong, the orange struck-through tiles.</p>
           <p>Every word after the gap shifts one place. To count real mistakes, you need to line the words up first.</p>
         </>
       ),
@@ -49,7 +54,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>Lined up, each amber column is one of three mistakes: a substitution (S) is a wrong word, a deletion (D) a word left out, an insertion (I) a word added.</p>
+          <p>Lined up, each orange column is one of three mistakes, dropped in its own orange bin: a substitution (S) is a wrong word, a deletion (D) a word left out, an insertion (I) a word added.</p>
           <p>
             The <b>word error rate</b> (WER) adds them and divides by N, the number of reference words. Here: (1 + 1 + 1) / 6 = 50%.
           </p>
@@ -85,7 +90,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>Each cell looks at three filled neighbours. From the diagonal, add 0 if the words match or 1 for a substitution. From above, add 1 for a deletion. From the left, add 1 for an insertion. Keep the smallest.</p>
-          <p>Watch the blue outline move. The corner ends at 3: the three mistakes you counted.</p>
+          <p>Watch the outlined cell move. The corner ends at 3: the three mistakes you counted.</p>
         </>
       ),
       changed: [
@@ -125,12 +130,12 @@ for i in range(1, len(ref) + 1):
         <>
           <p>The corner gives how many edits. To see which, walk back from the corner to the start, stepping each time to the neighbour the cell came from.</p>
           <p>
-            That walk, the solid blue cells, is the <b>backtrace</b>. A diagonal step is a match or an S, a step up is a D, a step left is an I.
+            That walk, the solid green cells, is the <b>backtrace</b>. A diagonal step is a match or an S, a step up is a D, a step left is an I.
           </p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Blue backtrace path, corner to start' },
+        { op: '+', text: 'Green backtrace path, corner to start' },
         { op: '+', text: 'Alignment built from the path' },
       ],
     },
@@ -244,7 +249,7 @@ print(cer(refs, hyps))`,
         <ul>
           <li>Position: one missing word made 2 of 6 look wrong.</li>
           <li>Grid: the corner held 3, the fewest edits.</li>
-          <li>Backtrace: the blue path showed which words were S, D and I.</li>
+          <li>Backtrace: the green path showed which words were S, D and I.</li>
           <li>The myth broke: eight extra words scored 133.3%.</li>
           <li>CER and corpus WER: count characters for close words, and sum before you divide.</li>
         </ul>

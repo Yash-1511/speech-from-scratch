@@ -21,8 +21,13 @@ const lesson: Lesson = {
     'How big real speech tokenizers are',
   ],
   readouts: [
-    { id: 'tokens', label: 'Tokens', value: '—' },
-    { id: 'vocab', label: 'Vocabulary', value: '—' },
+    { id: 'tokens', label: 'Tokens', value: '—', tone: 'blue' },
+    { id: 'vocab', label: 'Vocabulary', value: '—', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'id or merged piece', tone: 'blue', shape: 'square' },
+    { label: 'Devanagari', tone: 'violet', shape: 'square' },
+    { label: 'unknown', tone: 'orange', shape: 'square' },
   ],
   Stage: TokenizersStage,
   steps: [
@@ -101,7 +106,7 @@ print(tok.decode(ids))         # 'the cat'`,
       body: (
         <>
           <p>
-            "cats" becomes <b>&lt;unk&gt;</b>, for unknown: the amber dashed tile. The model can never write that word, however clearly it hears it.
+            "cats" becomes <b>&lt;unk&gt;</b>, for unknown: the orange dashed tile. The model can never write that word, however clearly it hears it.
           </p>
           <p>Sequences are short, 7 tokens instead of 34, but the vocabulary would need every word you will ever meet. Type "markets" and see.</p>
         </>
@@ -120,7 +125,7 @@ print(tok.decode(ids))         # 'the cat'`,
         question: 'A word tokenizer meets a word that is not in its vocabulary. What does it write?',
         choices: ['An unknown token', 'The word, letter by letter', 'The closest word it knows'],
         answer: 0,
-        explain: '"cats" became the amber <unk> tile, so the model could never write it, however clearly it heard it.',
+        explain: '"cats" became the orange <unk> tile, so the model could never write it, however clearly it heard it.',
       },
     },
     {
@@ -216,6 +221,7 @@ repeat until the vocabulary is big enough:
     {
       title: 'Real tokenizers hold thousands of pieces',
       short: 'Sizes',
+      legend: [],
       kind: 'case',
       body: (
         <>
@@ -248,12 +254,13 @@ print([tok.id_to_token(i) for i in ids])`,
     {
       title: 'Choose the vocabulary first',
       short: 'Recap',
+      legend: [],
       kind: 'recap',
       body: (
         <ul>
           <li>Ids: "the cat" became 7 numbers from a fixed vocabulary.</li>
           <li>Characters: any word, but 34 tokens for one sentence.</li>
-          <li>The myth broke: words gave 7 tokens, but "cats" was an amber unknown.</li>
+          <li>The myth broke: words gave 7 tokens, but "cats" was an orange unknown.</li>
           <li>BPE: merging the most common pair, again and again, gave blue pieces in between.</li>
           <li>Scripts: one vocabulary held Latin and violet Devanagari pieces.</li>
         </ul>

@@ -3,6 +3,7 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Controls, Figure, Segmented, TokenRow, usePlayhead, useReducedMotion, AlignView, align, chars, counts, editTable, pct, words, type ErrorCounts, EditGrid } from '../../../ui'
 import '../_shared/text.css'
+import { WerMachine } from './Machine'
 import './wer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -41,7 +42,7 @@ export function WerStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'problem') return <ProblemScene />
   // The myth step shows the 50% example, where WER still looks like a share of words.
-  if (scene === 'kinds' || scene === 'myth') return <KindsScene />
+  if (scene === 'kinds' || scene === 'myth') return <KindsScene stepIndex={stepIndex} playing={playing} />
   if (scene === 'grid') return <GridIntro />
   if (scene === 'fill' || scene === 'check-kinds') return <FillScene stepIndex={stepIndex} playing={playing} />
   if (scene === 'backtrace') return <BacktraceScene stepIndex={stepIndex} playing={playing} />
@@ -49,7 +50,7 @@ export function WerStage({ stepIndex, playing }: StageProps) {
   if (scene === 'edit' || scene === 'check-over') return <EditScene refText={ref} setRef={setRef} hyp={hyp} setHyp={setHyp} c={c} />
   if (scene === 'cer') return <CerScene unit={unit} setUnit={setUnit} lang={lang} setLang={setLang} />
   if (scene === 'corpus') return <CorpusScene />
-  return <RecapScene />
+  return <RecapScene stepIndex={stepIndex} playing={playing} />
 }
 
 function ProblemScene() {
@@ -93,14 +94,15 @@ function Legend() {
   )
 }
 
-function KindsScene() {
+function KindsScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const ops = align(words(REF), words(HYP))
+  const c = counts(ops)
   return (
     <div className="txt-scene">
-      <Figure label="Reference on top, model output below" caption="Line the two up so matching words sit together. Each column is then a match or one of three mistakes.">
+      <WerMachine c={c} n={words(REF).length} playing={playing} stepKey={stepIndex} height={170} label="The teal reference and the blue model output go into the aligner, which drops each mistake into an orange bin: 1 substitution, 1 deletion, 1 insertion. WER 50%." />
+      <Figure label="Reference on top, model output below · each column is a match or one of three mistakes">
         <AlignView ops={ops} label="The reference and hypothesis aligned word by word." />
       </Figure>
-      <Legend />
       <p className="wer-formula">
         WER = (S + D + I) / N = (1 + 1 + 1) / 6 = <b>50%</b>
       </p>
@@ -142,7 +144,7 @@ function FillScene({ stepIndex, playing }: { stepIndex: number; playing: boolean
   const best = Math.min(...options.map(o => o.value))
   return (
     <div className="txt-scene">
-      <Figure label={`Cell ${filled} of ${total} · row "${r[i - 1]}", column "${h[j - 1]}"`} caption="Each cell takes the cheapest of three ways in, using cells already filled.">
+      <Figure label={`Cell ${filled} of ${total} · row "${r[i - 1]}", column "${h[j - 1]}"`}>
         <EditGrid refTokens={r} hypTokens={h} D={D} filled={filled} active={reduced ? undefined : [i, j]} label="The edit distance grid filling one cell at a time." />
       </Figure>
       {!reduced && (
@@ -171,10 +173,12 @@ function BacktraceScene({ stepIndex, playing }: { stepIndex: number; playing: bo
   const shownOps = ops.slice(ops.length - walked)
   return (
     <div className="txt-scene">
-      <Figure label={`The answer is in the corner: ${D[r.length][h.length]} edits`} caption="Step back to the neighbour each cell came from: diagonal is a match or S, up D, left I.">
-        <EditGrid refTokens={r} hypTokens={h} D={D} path={shownOps} label="The finished grid with the backtrace path marked from the bottom right corner to the top left." />
+      <Figure label={`The answer is in the corner: ${D[r.length][h.length]} edits`}>
+        <div className="wer-side">
+          <EditGrid refTokens={r} hypTokens={h} D={D} path={shownOps} label="The finished grid with the backtrace path marked from the bottom right corner to the top left." />
+          <AlignView ops={ops} active={ops.length - walked} label="The alignment recovered by the backtrace." />
+        </div>
       </Figure>
-      <AlignView ops={ops} active={ops.length - walked} label="The alignment recovered by the backtrace." />
       <Legend />
     </div>
   )
@@ -216,10 +220,10 @@ function EditScene({ refText, setRef, hyp, setHyp, c }: { refText: string; setRe
           <input id="wer-hyp" className="txt-input" value={hyp} onChange={e => setHyp(e.target.value)} spellCheck={false} />
         </div>
       </div>
-      {!big && (
-        <EditGrid refTokens={r} hypTokens={h} D={D} path={ops} label="The edit distance grid for your sentences, with the backtrace path." />
-      )}
-      <AlignView ops={ops} label="Your sentences aligned word by word." />
+      <div className={big ? undefined : 'wer-side'}>
+        {!big && <EditGrid refTokens={r} hypTokens={h} D={D} path={ops} label="The edit distance grid for your sentences, with the backtrace path." />}
+        <AlignView ops={ops} label="Your sentences aligned word by word." />
+      </div>
       <Controls>
         <p className="wer-formula" aria-live="polite">
           WER = ({c.substitutions} + {c.deletions} + {c.insertions}) / {c.refLength} = <b>{pct(c.rate)}</b>
@@ -331,17 +335,15 @@ function CorpusScene() {
   )
 }
 
-function RecapScene() {
+function RecapScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const ops = align(words(REF), words(HYP))
   return (
     <div className="txt-scene">
-      <Figure label="Everything in one picture">
+      <WerMachine c={counts(ops)} n={words(REF).length} playing={playing} stepKey={stepIndex} height={120} label="The whole scorer: reference and output into the aligner, one orange bin each for S, D and I, and a WER of 50%." />
+      <div className="wer-side">
         <EditGrid refTokens={words(REF)} hypTokens={words(HYP)} D={editTable(words(REF), words(HYP))} path={ops} label="The finished grid with its backtrace." />
-      </Figure>
-      <AlignView ops={ops} label="The alignment." />
-      <p className="wer-formula">
-        WER = (S + D + I) / reference words
-      </p>
+        <AlignView ops={ops} label="The alignment." />
+      </div>
     </div>
   )
 }

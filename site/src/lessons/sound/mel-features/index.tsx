@@ -21,9 +21,9 @@ const lesson: Lesson = {
     'What the 80 × 100-per-second input of a speech model is',
   ],
   readouts: [
-    { id: 'rows', label: 'Rows', value: 257 },
-    { id: 'fps', label: 'Frames / s', value: 100 },
-    { id: 'perSecond', label: 'Numbers / s', value: 25700 },
+    { id: 'rows', label: 'Rows', value: 257, tone: 'teal' },
+    { id: 'fps', label: 'Frames / s', value: 100, tone: 'amber' },
+    { id: 'perSecond', label: 'Numbers / s', value: 25700, tone: 'green' },
   ],
   Stage: MelFeaturesStage,
   steps: [
@@ -149,7 +149,7 @@ print(fb.shape)    # torch.Size([80, 257]): 80 triangles over 257 bins`,
       kind: 'try',
       body: (
         <>
-          <p>The grey shape is the energy of one 25 ms frame of the vowel "a". The blue triangle weighs the bins under it and adds them up.</p>
+          <p>The thin outline is the energy of one 25 ms frame of the vowel "a". The blue triangle weighs the bins under it and adds them up.</p>
           <p>
             The result is one number, a <b>mel band</b>: the blue bar in the lower plot. Drag the filter slider. 80 filters turn 257 numbers into 80.
           </p>
@@ -172,10 +172,14 @@ mel = fb @ spec                  # [80, frames]: each row is one triangle's sum`
     {
       title: 'Eighty bands give the vowels most of the height',
       short: 'Warp',
+      legend: [
+        { label: 'linear columns', tone: 'amber', shape: 'square' },
+        { label: 'mel columns', tone: 'teal', shape: 'square' },
+      ],
       kind: 'idea',
       body: (
         <>
-          <p>Do that for every frame. Each column of 257 bins becomes a column of 80 bands, built left to right in the lower picture.</p>
+          <p>Do that for every frame. Each column of 257 bins goes through the teal filters and becomes a column of 80 bands, built left to right in the mel tile and the lower picture.</p>
           <p>The vowels now fill most of the height. The hiss, which needs little detail, fits in a few wide bands at the top.</p>
         </>
       ),
@@ -199,6 +203,10 @@ mel = fb @ spec                  # [80, frames]: each row is one triangle's sum`
     {
       title: 'The log lets the quiet parts show',
       short: 'Log',
+      legend: [
+        { label: 'mel energy', tone: 'teal', shape: 'square' },
+        { label: 'log of energy', tone: 'green', shape: 'square' },
+      ],
       kind: 'try',
       body: (
         <>
@@ -216,6 +224,10 @@ mel = fb @ spec                  # [80, frames]: each row is one triangle's sum`
     {
       title: 'A model reads 80 numbers every 10 ms',
       short: 'Input',
+      legend: [
+        { label: 'samples', tone: 'blue', shape: 'square' },
+        { label: 'log-mel frames', tone: 'green', shape: 'square' },
+      ],
       kind: 'case',
       body: (
         <>

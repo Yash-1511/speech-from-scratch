@@ -21,17 +21,22 @@ const lesson: Lesson = {
     'What a speech model takes as input',
   ],
   readouts: [
-    { id: 'sr', label: 'Sample rate', value: 16000, unit: 'Hz' },
-    { id: 'window', label: 'Window', value: '—', unit: 'ms' },
-    { id: 'hop', label: 'Hop', value: '—', unit: 'ms' },
-    { id: 'fps', label: 'Frames / s', value: '—' },
-    { id: 'bins', label: 'Bins', value: '—' },
+    { id: 'sr', label: 'Sample rate', value: 16000, unit: 'Hz', tone: 'blue' },
+    { id: 'window', label: 'Window', value: '—', unit: 'ms', tone: 'blue' },
+    { id: 'hop', label: 'Hop', value: '—', unit: 'ms', tone: 'green' },
+    { id: 'fps', label: 'Frames / s', value: '—', tone: 'amber' },
+    { id: 'bins', label: 'Bins', value: '—', tone: 'violet' },
   ],
   Stage: SpectrogramStage,
+  legend: [
+    { label: 'samples in the window', tone: 'blue', shape: 'square' },
+    { label: 'one column of energy', tone: 'amber', shape: 'square' },
+  ],
   steps: [
     {
       title: 'The waveform hides the notes',
       short: 'Wave',
+      legend: [],
       kind: 'problem',
       body: (
         <>
@@ -50,9 +55,9 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            How many samples fit in 25 milliseconds? At 16 000 a second, 400. That short piece is a <b>window</b>: the blue box on the waveform.
+            How many samples fit in 25 milliseconds? At 16 000 a second, 400. That short piece is a <b>window</b>: the blue box riding on the sound ribbon.
           </p>
-          <p>Inside one window the note does not change, so the zoomed view below repeats one steady shape. Drag the window to see other parts.</p>
+          <p>Inside one window the note does not change, so the zoomed view below repeats one steady shape. Drag the window slider to see other parts.</p>
         </>
       ),
       changed: [
@@ -77,7 +82,7 @@ window = audio[start:start + win]`,
           <p>
             Which frequencies are in this window? The <b>FFT</b>, the fast way to run lesson 3's Fourier transform, answers with one bar per frequency: 257 bars, 31.25 Hz apart, from 0 to 8 000 Hz.
           </p>
-          <p>Drag the window onto each note and watch the tallest bar move.</p>
+          <p>Drag the window slider onto each note and watch the tallest bar move.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'The FFT pads the 400 samples to 512 first. 512 samples give 257 frequency bins.' },
@@ -140,6 +145,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'Each note is a flat line',
       short: 'Read it',
+      legend: [],
       kind: 'idea',
       body: (
         <>
@@ -156,6 +162,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'A longer window is always sharper, right?',
       short: 'Myth',
+      legend: [],
       kind: 'myth',
       body: (
         <>
@@ -167,6 +174,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'Guess what a shorter window sharpens',
       short: 'Predict',
+      legend: [],
       kind: 'predict',
       body: (
         <>
@@ -183,6 +191,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'Short windows sharpen time and blur pitch',
       short: 'Trade-off',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -209,6 +218,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'Read your own voice',
       short: 'Your own',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -227,6 +237,7 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
     {
       title: 'A model reads 100 frames a second',
       short: 'Input',
+      legend: [],
       kind: 'case',
       body: (
         <>

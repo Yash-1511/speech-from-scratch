@@ -3,6 +3,7 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Figure, Toggle, TokenRow, usePlayhead, useReducedMotion, DiffText, align, corpusWer, pct, words, codePoints, normalizeText } from '../../../ui'
 import { EN_RULES, HI_RULES, applyRules, type Rule } from '../_shared/normalize'
+import { NormMachine, RULE_SHORT } from '../_shared/Machine'
 import '../_shared/text.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -40,9 +41,9 @@ export function NormalizationStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'problem' || scene === 'myth') return <TranscriptTable refText={EN_REF} hyps={EN_HYPS} rules={EN_RULES} on={new Set()} />
   if (scene === 'predict') return <PipelineScene stepIndex={stepIndex} playing={playing} />
-  if (scene === 'apply' || scene === 'check-sides') return <ApplyScene rules={EN_RULES} on={enOn} setOn={setEnOn} refText={EN_REF} hyps={EN_HYPS} />
+  if (scene === 'apply' || scene === 'check-sides') return <ApplyScene rules={EN_RULES} on={enOn} setOn={setEnOn} refText={EN_REF} hyps={EN_HYPS} stepIndex={stepIndex} playing={playing} />
   if (scene === 'sfs') return <SfsScene />
-  if (scene === 'hindi') return <ApplyScene rules={HI_RULES} on={hiOn} setOn={setHiOn} refText={HI_REF} hyps={HI_HYPS} gloss={HI_GLOSS} />
+  if (scene === 'hindi') return <ApplyScene rules={HI_RULES} on={hiOn} setOn={setHiOn} refText={HI_REF} hyps={HI_HYPS} gloss={HI_GLOSS} stepIndex={stepIndex} playing={playing} />
   if (scene === 'nfc') return <NfcScene />
   if (scene === 'too-far' || scene === 'check-nukta') return <TooFarScene />
   if (scene === 'compare') return <CompareScene />
@@ -60,7 +61,7 @@ function TranscriptTable({ refText, hyps, rules, on, gloss, switches = false }: 
   })
   const total = corpusWer(rows.map(row => [r, row.n]))
   return (
-    <Figure label={`${hyps.length} correct transcripts of one recording${gloss ? ` · "${gloss}"` : ''}`} caption={switches ? undefined : `Every one of them is a correct transcript. Together they score a word error rate of ${pct(total)}.`}>
+    <Figure label={switches && !gloss ? undefined : `${hyps.length} correct transcripts of one recording${gloss ? ` · "${gloss}"` : ''}`} caption={switches ? undefined : `Every one of them is a correct transcript. Together they score a word error rate of ${pct(total)}.`}>
       <table className="txt-table">
         <thead>
           <tr>
@@ -89,37 +90,23 @@ function TranscriptTable({ refText, hyps, rules, on, gloss, switches = false }: 
   )
 }
 
-function RuleToggles({ rules, on, setOn }: { rules: Rule[]; on: Set<string>; setOn: (s: Set<string>) => void }) {
+function ApplyScene({ rules, on, setOn, refText, hyps, gloss, stepIndex, playing }: { rules: Rule[]; on: Set<string>; setOn: (s: Set<string>) => void; refText: string; hyps: string[]; gloss?: string; stepIndex: number; playing: boolean }) {
   const flip = (id: string) => {
     const next = new Set(on)
     if (next.has(id)) next.delete(id)
     else next.add(id)
     setOn(next)
   }
-  return (
-    <div className={rules.length > 4 ? 'txt-rules is-many' : 'txt-rules'}>
-      {rules.map(r => (
-        <div key={r.id}>
-          <Toggle label={r.label} checked={on.has(r.id)} onChange={() => flip(r.id)} />
-          <p className="kit-hint">
-            {r.does}
-            {r.risky ? '. Careful: it can merge two different words.' : ''}
-          </p>
-        </div>
-      ))}
-    </div>
-  )
-}
-
-function ApplyScene({ rules, on, setOn, refText, hyps, gloss }: { rules: Rule[]; on: Set<string>; setOn: (s: Set<string>) => void; refText: string; hyps: string[]; gloss?: string }) {
+  const wer = pct(scoreAll(refText, hyps, rules, on))
   return (
     <div className="txt-scene">
-      <RuleToggles rules={rules} on={on} setOn={setOn} />
+      <NormMachine rules={rules} on={on} wer={wer} onToggle={flip} playing={playing} stepKey={stepIndex} height={94} label={`The reference and the transcripts run through ${rules.length} rule gates; ${on.size} are on. Press a gate to switch it. The scorer reads a word error rate of ${wer}.`} />
       <TranscriptTable refText={refText} hyps={hyps} rules={rules} on={on} gloss={gloss} switches />
-      <div>
+      <div className="txt-buttons">
+        <span className="kit-hint">Press a gate to switch its rule.</span>
         <button type="button" className="kit-btn" onClick={() => setOn(new Set())}>
           All off
-        </button>{' '}
+        </button>
         <button type="button" className="kit-btn" onClick={() => setOn(new Set(rules.filter(r => !r.risky).map(r => r.id)))}>
           All safe rules on
         </button>
@@ -136,16 +123,19 @@ function PipelineScene({ stepIndex, playing }: { stepIndex: number; playing: boo
   const on = new Set<string>()
   for (const r of EN_RULES) {
     on.add(r.id)
-    stages.push({ label: r.label, text: applyRules(EN_REF, EN_RULES, on) })
+    stages.push({ label: RULE_SHORT[r.id] ?? r.label, text: applyRules(EN_REF, EN_RULES, on) })
   }
   const shown = reduced ? stages.length : Math.min(stages.length, 1 + Math.floor(t * stages.length))
+  const lit = new Set(EN_RULES.slice(0, shown - 1).map(r => r.id))
   return (
-    <Figure label="One sentence through four rules" caption="Each rule changes one kind of difference. At the end, only the words are left, in one fixed form.">
+    <div className="txt-scene">
+    <NormMachine rules={EN_RULES} on={lit} wer="?" playing={playing} stepKey={stepIndex} height={108} label={`The gates switch on one at a time: ${lit.size} of ${EN_RULES.length} are on. What the scorer will read is the question.`} />
+    <Figure>
       <table className="txt-table">
         <tbody>
           {stages.map((s, i) => (
             <tr key={i} style={{ opacity: i < shown ? 1 : 0.15 }}>
-              <td style={{ width: '13em' }}>
+              <td style={{ width: '10em' }}>
                 <span className="label">{i === 0 ? s.label : `${i}. ${s.label}`}</span>
               </td>
               <td>
@@ -155,8 +145,8 @@ function PipelineScene({ stepIndex, playing }: { stepIndex: number; playing: boo
           ))}
         </tbody>
       </table>
-      <TokenRow tokens={words(stages[stages.length - 1].text).map(w => ({ text: w, tone: 'accent' as const }))} label="The normalised sentence as words." />
     </Figure>
+    </div>
   )
 }
 

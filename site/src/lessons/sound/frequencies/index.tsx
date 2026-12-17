@@ -20,15 +20,20 @@ const lesson: Lesson = {
     'Why a voice is a stack of related sines',
   ],
   readouts: [
-    { id: 'sines', label: 'Sines', value: '—' },
-    { id: 'nfft', label: 'FFT size', value: '—' },
-    { id: 'bin', label: 'Bin spacing', value: '—', unit: 'Hz' },
+    { id: 'sines', label: 'Sines', value: '—', tone: 'violet' },
+    { id: 'nfft', label: 'FFT size', value: '—', tone: 'green' },
+    { id: 'bin', label: 'Bin spacing', value: '—', unit: 'Hz', tone: 'amber' },
   ],
   Stage: FrequenciesStage,
+  legend: [
+    { label: 'one sine', tone: 'violet', shape: 'square' },
+    { label: 'the sound, their sum', tone: 'blue', shape: 'square' },
+  ],
   steps: [
     {
       title: 'A vowel repeats one bumpy shape',
       short: 'Vowel',
+      legend: [],
       kind: 'problem',
       body: (
         <>
@@ -44,6 +49,7 @@ const lesson: Lesson = {
     {
       title: 'A bumpy wave is one messy sound, right?',
       short: 'Myth',
+      legend: [],
       kind: 'myth',
       body: (
         <>
@@ -55,6 +61,7 @@ const lesson: Lesson = {
     {
       title: 'A turning point draws a sine wave',
       short: 'Sine',
+      legend: [],
       kind: 'idea',
       body: (
         <>
@@ -113,7 +120,7 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
       kind: 'try',
       body: (
         <>
-          <p>Each slider pair sets one sine's frequency and amplitude. The blue sum changes shape with every move. Play it after each change.</p>
+          <p>Each slider pair sets one sine's frequency and amplitude: the violet generator grows with it. The blue sum on the ribbon changes shape with every move. Play it after each change.</p>
           <p>Try 200, 400 and 600 Hz. Whole-number multiples of one frequency blend into one note. Unrelated frequencies sound like separate tones heard together.</p>
         </>
       ),
@@ -123,6 +130,10 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
     {
       title: 'Guess what a missing frequency scores',
       short: 'Predict',
+      legend: [
+        { label: 'test sine', tone: 'violet', shape: 'dot' },
+        { label: 'your sound', tone: 'blue', shape: 'square' },
+      ],
       kind: 'predict',
       body: (
         <>
@@ -139,11 +150,16 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
     {
       title: 'Only a matching test sine scores high',
       short: 'Test',
+      legend: [
+        { label: 'test sine', tone: 'violet', shape: 'dot' },
+        { label: 'sound and product', tone: 'blue', shape: 'square' },
+        { label: 'average', tone: 'green', shape: 'square' },
+      ],
       kind: 'try',
       body: (
         <>
           <p>At 300 Hz the blue product swings above and below zero equally, so its average is close to zero.</p>
-          <p>Drag the test frequency onto one of your sines. Now the two rise and fall together, the product stays above zero, and the average jumps up. That average measures how much of the frequency the sound holds.</p>
+          <p>Drag the test frequency onto one of your sines. Now the two rise and fall together, the product stays above zero, and the green average tank fills. That average measures how much of the frequency the sound holds.</p>
         </>
       ),
       changed: [
@@ -196,13 +212,14 @@ print(freqs[spec.argmax()])                 # the strongest sine`,
     {
       title: 'A voice is a stack of harmonics',
       short: 'Stack',
+      legend: [],
       kind: 'try',
       body: (
         <>
           <p>
             Here is the vowel from step 1. Its spectrum is a row of grey bars at 140, 280, 420 Hz and up: whole-number multiples of the voice's pitch, called <b>harmonics</b>.
           </p>
-          <p>The mouth makes some harmonics louder; the tallest are marked blue. Switch vowels and watch those loud groups, the formants, move. They tell an "a" from an "i".</p>
+          <p>The mouth makes some harmonics louder; the tallest carry pills. Switch vowels and watch those loud groups, the formants, move. They tell an "a" from an "i".</p>
         </>
       ),
       changed: [
@@ -213,6 +230,7 @@ print(freqs[spec.argmax()])                 # the strongest sine`,
     {
       title: 'Time in, frequencies out',
       short: 'Recap',
+      legend: [],
       kind: 'recap',
       body: (
         <ul>

@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, Segmented, Slider, Spectrum, Waveform, binFrequency, fade, spectrum, sumOfSines, usePlayhead, useReducedMotion, vowel, type SinePart, LinePlot, curve, PipelineRecap } from '../../../ui'
+import { Controls, Figure, PlayButton, SvgPill, Segmented, Slider, Spectrum, Waveform, binFrequency, fade, spectrum, sumOfSines, usePlayhead, useReducedMotion, vowel, type SinePart, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR } from '../_shared/audio'
 import '../_shared/sound.css'
+import { Mixer, ProbeMachine } from './Mixer'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['problem', 'myth', 'sine', 'add', 'check-sum', 'build', 'predict', 'probe', 'fft', 'check-fft', 'vowel', 'recap'] as const
@@ -66,9 +67,9 @@ export function FrequenciesStage({ stepIndex, playing }: StageProps) {
   if (scene === 'problem' || scene === 'myth') return <ProblemScene />
   if (scene === 'sine') return <SineScene stepIndex={stepIndex} playing={playing} />
   if (scene === 'add' || scene === 'check-sum') return <AddScene parts={START} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'build') return <BuildScene parts={parts} setParts={setParts} sound={sound} />
-  if (scene === 'predict') return <ProbeScene parts={parts} probe={PREDICT_PROBE} />
-  if (scene === 'probe') return <ProbeScene parts={parts} probe={probe} setProbe={setProbe} />
+  if (scene === 'build') return <BuildScene parts={parts} setParts={setParts} sound={sound} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'predict') return <ProbeScene parts={parts} probe={PREDICT_PROBE} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'probe') return <ProbeScene parts={parts} probe={probe} setProbe={setProbe} stepIndex={stepIndex} playing={playing} />
   if (scene === 'fft' || scene === 'check-fft') return <FftScene parts={parts} sound={sound} stepIndex={stepIndex} playing={playing} />
   if (scene === 'vowel') return <VowelScene voice={voice} setVoice={setVoice} />
 
@@ -81,10 +82,10 @@ export function FrequenciesStage({ stepIndex, playing }: StageProps) {
       caption="The FFT turns a list of samples into a list of frequencies."
       stations={[
         { label: 'Air', sub: 'pressure', text: 'A wave of pressure.' },
-        { label: 'Samples', sub: '16 000 / s', text: 'Measured 16 000 times a second.' },
-        { label: 'Frequencies', sub: 'FFT', text: 'Which sines, at which strength, add up to the sound.' },
-        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: the FFT of many short windows.' },
-        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: the picture a model reads.' },
+        { label: 'Samples', sub: '16 000 / s', text: '16 000 a second.' },
+        { label: 'Frequencies', sub: 'FFT', text: 'Which sines, how strong.' },
+        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: many FFTs.' },
+        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: what a model reads.' },
       ]}
     />
   )
@@ -98,7 +99,7 @@ function ProblemScene() {
         <Waveform samples={s} sampleRate={SR} height={100} label="Waveform of a one-second vowel." />
       </Figure>
       <Figure label="The same vowel · 30 ms" caption="Zoomed in, one shape repeats about every 7 ms. What is that shape made of?">
-        <Waveform samples={s} sampleRate={SR} height={190} view={[0.4, 0.43]} tone="accent" label="Thirty milliseconds of the vowel. A bumpy shape repeats about four times." />
+        <Waveform samples={s} sampleRate={SR} height={170} view={[0.4, 0.43]} tone="accent" label="Thirty milliseconds of the vowel. A bumpy shape repeats about four times." />
       </Figure>
       <Controls>
         <PlayButton samples={s} sampleRate={SR} label="Play the vowel" />
@@ -132,15 +133,16 @@ function SineScene({ stepIndex, playing }: { stepIndex: number; playing: boolean
     <div className="snd-scene">
       <Figure label="A sine wave · one turn of the circle is one wave" caption="The height of the point, drawn over time, is a sine wave. Turns per second is its frequency. The radius is its amplitude.">
         <svg viewBox={`0 0 ${W} ${H}`} className="snd-air" role="img" aria-label="A point turning around a circle. Its height, traced to the right over time, draws a sine wave.">
-          <line x1={x0} x2={W} y1={cy} y2={cy} stroke="var(--rule-soft)" />
-          <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--rule)" />
-          <line x1={cx} y1={cy} x2={px} y2={py} stroke="var(--ink-soft)" />
-          <line x1={px} y1={py} x2={x0} y2={py} stroke="var(--accent)" strokeDasharray="3 3" />
-          <path d={trace.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')} fill="none" stroke="var(--accent)" strokeWidth={2.2} />
-          <circle cx={px} cy={py} r={5} fill="var(--accent)" />
-          <line x1={x0 + 2} x2={x0 + pxPerTurn - 2} y1={H - 10} y2={H - 10} stroke="var(--ink-soft)" />
-          <text x={x0 + pxPerTurn / 2} y={H - 14} textAnchor="middle" className="kit-svg-label">one wave</text>
-          <text x={cx + 4} y={cy - r / 2} className="kit-svg-label">amplitude</text>
+          <line x1={x0} x2={W} y1={cy} y2={cy} stroke="var(--line-strong)" strokeDasharray="3 3" />
+          <circle cx={cx} cy={cy} r={r} fill="var(--tone-blue-fill)" stroke="var(--stroke)" strokeWidth={1.5} />
+          <line x1={cx} y1={cy} x2={px} y2={py} stroke="var(--stroke)" strokeWidth={1.5} />
+          <line x1={px} y1={py} x2={x0} y2={py} stroke="var(--tone-blue-ink)" strokeDasharray="3 3" />
+          <path d={trace.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('')} fill="none" stroke="var(--tone-blue-ink)" strokeWidth={2.4} />
+          <circle cx={px} cy={py} r={6} fill="var(--tone-blue-shade)" stroke="var(--stroke)" strokeWidth={1.5} />
+          <line x1={x0 + 2} x2={x0 + pxPerTurn - 2} y1={H - 12} y2={H - 12} stroke="var(--stroke)" strokeWidth={1.5} />
+          <SvgPill x={x0 + pxPerTurn / 2} y={H - 12} text="one wave" anchor="middle" size={11} />
+          <SvgPill x={cx} y={cy + r + 16} text="radius = amplitude" anchor="middle" size={11} />
+          <SvgPill x={px + 10} y={py - 14} text="330 Hz" size={11} color="var(--tone-blue-ink)" />
         </svg>
       </Figure>
       <Controls>
@@ -159,34 +161,28 @@ function AddScene({ parts, stepIndex, playing }: { parts: SinePart[]; stepIndex:
   const t = usePlayhead({ key: stepIndex, playing, duration: 4500 })
   const shown = Math.min(parts.length, 1 + Math.floor(t * parts.length * 1.0001))
   const total = parts.reduce((s, p) => s + p.amp, 0)
+  const sum = sumPoints(parts.slice(0, shown), 300).map(([, v]) => v / total)
   return (
     <div className="snd-scene">
-      {parts.map((p, i) => (
-        <Figure key={i} label={`Sine ${i + 1} · ${p.freq} Hz · amplitude ${p.amp}`}>
-          <LinePlot x={[0, VIEW]} y={[-1, 1]} height={62} series={[{ points: sinePoints(p), tone: i < shown ? 'data' : 'rule', width: 1.6 }]} label={`A sine wave at ${p.freq} hertz.`} />
-        </Figure>
-      ))}
-      <Figure label={`Their sum, sample by sample · ${shown} of ${parts.length} added`} caption="At every moment, add the three heights. The result looks nothing like a sine, yet it is only three sines.">
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={140} series={[{ points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2 }]} xTicks={msTicks} label="The sum of the sine waves added so far." />
+      <Mixer parts={parts} shown={shown} sum={sum} playing={playing} stepKey={stepIndex} label={`Three violet sine generators, at ${parts.map(p => p.freq).join(', ')} hertz, feed a blue adder. ${shown} of them are on; the adder prints their sum on a ribbon.`} />
+      <Figure label={`Their sum, sample by sample · ${shown} of ${parts.length} added`} caption="At every moment, add the heights. The result looks nothing like a sine, yet it is only three sines.">
+        <LinePlot x={[0, VIEW]} y={[-total, total]} height={140} series={[...parts.slice(0, shown).map(p => ({ points: sinePoints(p, 300), tone: 'data' as const, width: 1 })), { points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2.2 }]} xTicks={msTicks} label="The violet sines added so far, faint, and their blue sum." />
       </Figure>
     </div>
   )
 }
 
-function BuildScene({ parts, setParts, sound }: { parts: SinePart[]; setParts: (p: SinePart[]) => void; sound: Float32Array }) {
+function BuildScene({ parts, setParts, sound, stepIndex, playing }: { parts: SinePart[]; setParts: (p: SinePart[]) => void; sound: Float32Array; stepIndex: number; playing: boolean }) {
   const total = Math.max(0.2, parts.reduce((s, p) => s + p.amp, 0))
   const set = (i: number, patch: { freq?: number; amp?: number }) => setParts(parts.map((p, j) => (j === i ? { ...p, ...patch } : p)))
   const playable = useMemo(() => fade(Float32Array.from(sound, v => (v / total) * 0.8), SR, 0.02), [sound, total])
   return (
     <div className="snd-scene">
-      <Figure label="Your sound · the first 20 ms" caption="Every slider changes one sine. The sum changes shape, but it is always just these three added up.">
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={170} series={[...parts.map(p => ({ points: sinePoints(p, 300), tone: 'rule' as const, width: 1 })), { points: sumPoints(parts), tone: 'accent', width: 2.2 }]} xTicks={msTicks} label="The three sine waves, faint, and their sum, strong." />
-      </Figure>
+      <Mixer parts={parts} sum={sumPoints(parts, 300).map(([, v]) => v / total)} playing={playing} stepKey={stepIndex} height={175} label={`Your three sines, ${parts.map(p => `${p.freq} hertz at ${p.amp.toFixed(2)}`).join(', ')}, feed the adder, which prints their blue sum on the ribbon.`} />
       <div className="snd-partials">
         {parts.map((p, i) => (
           <div key={i}>
-            <span className="label">Sine {i + 1}</span>
-            <Slider label="Frequency" min={50} max={2000} step={10} value={p.freq} onChange={v => set(i, { freq: v })} unit="Hz" />
+            <Slider label={`Sine ${i + 1} frequency`} min={50} max={2000} step={10} value={p.freq} onChange={v => set(i, { freq: v })} unit="Hz" />
             <Slider label="Amplitude" min={0} max={1} step={0.05} value={p.amp} onChange={v => set(i, { amp: v })} format={v => v.toFixed(2)} />
           </div>
         ))}
@@ -207,7 +203,7 @@ function BuildScene({ parts, setParts, sound }: { parts: SinePart[]; setParts: (
  * sine drifts in and out of step and averages to about zero.
  */
 /** Without `setProbe` the product, its average and the slider stay hidden, so the predict step does not give the answer away. */
-function ProbeScene({ parts, probe, setProbe }: { parts: SinePart[]; probe: number; setProbe?: (v: number) => void }) {
+function ProbeScene({ parts, probe, setProbe, stepIndex, playing }: { parts: SinePart[]; probe: number; setProbe?: (v: number) => void; stepIndex: number; playing: boolean }) {
   const total = Math.max(0.2, parts.reduce((s, p) => s + p.amp, 0))
   const signal = (t: number) => parts.reduce((s, p) => s + p.amp * Math.sin(2 * Math.PI * p.freq * t), 0)
   const test = (t: number) => Math.sin(2 * Math.PI * probe * t)
@@ -225,24 +221,22 @@ function ProbeScene({ parts, probe, setProbe }: { parts: SinePart[]; probe: numb
     return (2 * Math.hypot(re, im)) / n
   }, [parts, probe])
   const match = parts.find(p => Math.abs(p.freq - probe) < 5 && p.amp > 0)
+  const peak = Math.max(0.2, ...parts.map(p => p.amp))
   return (
     <div className="snd-scene">
-      <Figure label={`Your sound and a ${probe} Hz test sine · 20 ms`}>
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={80} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} label="Your sound, and a dashed test sine." />
-      </Figure>
+      <ProbeMachine match={!!match} sound={curve(signal, 0, VIEW, 300).map(([, v]) => v / total)} probe={probe} score={setProbe ? score : undefined} max={peak} playing={playing} stepKey={stepIndex} />
+      {!setProbe && (
+        <Figure label={`Your sound and a ${probe} Hz test sine · 20 ms`}>
+          <LinePlot x={[0, VIEW]} y={[-total, total]} height={150} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} xTicks={msTicks} label="Your sound, and a dashed violet test sine." />
+        </Figure>
+      )}
       {setProbe && (
         <>
-          <Figure label="Sound × test sine" caption={match ? 'The test sine matches one of your sines. The product stays mostly above zero, so its average is large.' : 'No match. The product swings above and below zero equally, so its average is close to zero.'}>
-            <LinePlot x={[0, VIEW]} y={[-total, total]} height={80} series={[{ points: curve(t => signal(t) * test(t), 0, VIEW, 600), tone: 'accent', width: 1.6, fill: true }]} hlines={[{ y: 0, tone: 'soft' }]} yTicks={[{ value: 0, label: '0' }]} xTicks={msTicks} label="The product of the sound and the test sine, shaded." />
+          <Figure label="Sound × test sine">
+            <LinePlot x={[0, VIEW]} y={[-total, total]} height={110} series={[{ points: curve(t => signal(t) * test(t), 0, VIEW, 600), tone: 'accent', width: 1.6, fill: true }]} hlines={[{ y: 0, tone: 'soft' }]} yTicks={[{ value: 0, label: '0' }]} xTicks={msTicks} label="The product of the sound and the test sine, shaded." />
           </Figure>
-          <div className="snd-cards">
-            <div className={match ? 'is-on' : ''}>
-              <span className="label">Average of the product · how much {probe} Hz is in the sound</span>
-              <span className="snd-big">{score.toFixed(2)}</span>
-            </div>
-          </div>
           <Controls>
-            <Slider label="Test frequency" min={50} max={2000} step={10} value={probe} onChange={setProbe} unit="Hz" hint={`Your sines: ${parts.filter(p => p.amp > 0).map(p => `${p.freq} Hz`).join(', ')}. Try them and the gaps.`} />
+            <Slider label="Test frequency" min={50} max={2000} step={10} value={probe} onChange={setProbe} unit="Hz" />
           </Controls>
         </>
       )}
@@ -264,13 +258,16 @@ function FftScene({ parts, sound, stepIndex, playing }: { parts: SinePart[]; sou
   }
   const live = parts.filter(p => p.amp > 0)
   const peaks = findPeaks(amps, N_SHOW, live.length).filter(p => p.freq <= reach)
+  const found = live.map(p => peaks.find(q => Math.abs(q.freq - p.freq) < 10))
+  const total = Math.max(0.2, live.reduce((s, p) => s + p.amp, 0))
   return (
     <div className="snd-scene">
+      <Mixer split parts={live} found={found} sum={sumPoints(live, 300).map(([, v]) => v / total)} playing={playing} stepKey={stepIndex} height={150} label={`Your sound goes into the green FFT block, which finds the sines again: ${found.filter(Boolean).map(f => `${Math.round(f!.freq)} hertz`).join(', ') || 'none yet'}.`} />
       <Figure label={`FFT of your sound · ${N_SHOW} samples · 0 to 2 000 Hz`} caption="The FFT tests every frequency at once, one bin every 3.9 Hz. Each sine you added becomes one peak.">
         <LinePlot
           x={[0, F_MAX]}
           y={[0, 1.05]}
-          height={240}
+          height={170}
           series={[{ points, tone: 'accent', width: 1.8, fill: true }]}
           markers={[...peaks.map(p => ({ x: p.freq, label: `${Math.round(p.freq)} Hz`, tone: 'accent' as const })), ...(reach < F_MAX ? [{ x: reach, tone: 'soft' as const, dash: '1 3' }] : [])]}
           xTicks={[0, 500, 1000, 1500, 2000].map(v => ({ value: v, label: `${v} Hz` }))}
@@ -280,27 +277,6 @@ function FftScene({ parts, sound, stepIndex, playing }: { parts: SinePart[]; sou
           label="The spectrum of your sound. One peak stands at the frequency of each sine, with height equal to its amplitude."
         />
       </Figure>
-      <table className="snd-compare">
-        <thead>
-          <tr>
-            <th>You put in</th>
-            <th>The FFT found</th>
-          </tr>
-        </thead>
-        <tbody>
-          {live.map((p, i) => {
-            const near = peaks.find(q => Math.abs(q.freq - p.freq) < 10)
-            return (
-              <tr key={i}>
-                <td>
-                  {p.freq} Hz at {p.amp.toFixed(2)}
-                </td>
-                <td className={near ? 'is-good' : ''}>{near ? `${Math.round(near.freq)} Hz at ${near.amp.toFixed(2)}` : '…'}</td>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
     </div>
   )
 }
@@ -310,8 +286,8 @@ function VowelScene({ voice, setVoice }: { voice: 'a' | 'i' | 'u'; setVoice: (v:
   const spec = useMemo(() => spectrum(s.subarray(4000, 4000 + 2048), { nFft: 2048 }), [s])
   return (
     <div className="snd-scene">
-      <Figure label={`The vowel "${voice}" · spectrum of 2 048 samples`} caption="A voice is a stack of sines at 140, 280, 420 Hz and up: whole-number multiples of the pitch. The mouth makes some of them louder, and that pattern tells the vowels apart.">
-        <Spectrum values={spec} sampleRate={SR} nFft={2048} fMax={4000} peaks={3} height={240} label={`Spectrum of the vowel ${voice}: evenly spaced peaks, with the loudest ones in groups that depend on the vowel.`} />
+      <Figure label={`The vowel "${voice}" · spectrum of 2 048 samples`} caption="Sines at 140, 280, 420 Hz and up: multiples of the pitch. The loud groups tell vowels apart.">
+        <Spectrum values={spec} sampleRate={SR} nFft={2048} fMax={4000} peaks={3} height={215} label={`Spectrum of the vowel ${voice}: evenly spaced peaks, with the loudest ones in groups that depend on the vowel.`} />
       </Figure>
       <Controls>
         <Segmented

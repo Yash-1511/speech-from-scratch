@@ -1,10 +1,44 @@
-import { Undo2 } from 'lucide-react'
+import { Brain, Cpu, Mic, Undo2, Volume2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { clearHello, saveHello, useHello } from '../../../engine/hello'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioSource, Controls, Figure, Icon, PlayButton, Slider, Waveform, fade, sine, usePlayhead, useReducedMotion, vowel, LinePlot, curve, PipelineRecap } from '../../../ui'
+import {
+  AudioSource,
+  Controls,
+  Figure,
+  Icon,
+  IsoBadge,
+  IsoBlock,
+  IsoBox,
+  IsoGauge,
+  IsoMicrophone,
+  IsoModel,
+  IsoPlatform,
+  IsoSpeaker,
+  IsoStage,
+  IsoWaveRibbon,
+  IsoWire,
+  LinePlot,
+  Packets,
+  Pill,
+  PipelineRecap,
+  PlayButton,
+  Slider,
+  Waveform,
+  boxAnchor,
+  curve,
+  fade,
+  isoCircle,
+  sine,
+  toneClass,
+  useIso,
+  usePlayhead,
+  useReducedMotion,
+  vowel,
+} from '../../../ui'
 import { SR, WORD_PARTS, hiss, madeUpWord } from '../_shared/audio'
+import { RecordBench, Split, peaks } from '../_shared/bench'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -63,32 +97,42 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
   const view = clampView((fixed ? PREDICT_CENTER : center) - span / 2, span, word.length / SR)
 
   useEffect(() => {
-    const shownDuration = scene === 'zoom' || scene === 'predict' ? span : scene === 'yours' || scene === 'hear' || scene === 'myth' ? own.samples.length / SR : scene === 'numbers' ? 24 / SR : word.length / SR
+    const shownDuration = scene === 'zoom' || scene === 'predict' ? span : scene === 'yours' || scene === 'hear' || scene === 'myth' ? own.samples.length / SR : scene === 'numbers' ? 24 / SR : scene === 'model' ? 30 : word.length / SR
     const none = scene === 'air' || scene === 'mic' || scene === 'check' || scene === 'loud-high' || scene === 'check-loud' || scene === 'recap'
     setReadouts({
       sr: scene === 'air' ? '—' : 16000,
       duration: none ? '—' : formatSeconds(shownDuration),
       samples: none ? '—' : Math.round(shownDuration * SR),
+      pitch: scene === 'loud-high' || scene === 'check-loud' ? freq : '—',
     })
-  }, [scene, span, own, word, setReadouts])
+  }, [scene, span, own, word, freq, setReadouts])
 
   if (scene === 'hear' || scene === 'myth') {
     const isWord = own.id === 'word'
     const name = isWord ? 'a made-up word, "sah-ee"' : own.label
+    const duration = own.samples.length / SR
     return (
       <div className="snd-scene">
         {scene === 'hear' && source}
-        <Figure
-          label={`Waveform · ${(own.samples.length / SR).toFixed(2)} s · ${name}`}
-          caption={scene === 'myth' ? 'Is there a copy of your words somewhere in this line? Keep your answer in mind.' : 'Up is air pushed together. Down is air pulled apart. Left to right is time.'}
-        >
+        {scene === 'myth' && (
+          <RecordBench
+            samples={peaks(own.samples, 60)}
+            progress={playPos === null ? 1 : playPos / duration}
+            playing={playing}
+            stepKey={stepIndex}
+            badge="a copy of “hello”?"
+            badgeTone="red"
+            height={200}
+            label="You speak into a microphone. Amber packets of sound cross the air; the blue sampler sends blue samples that print the waveform ribbon."
+          />
+        )}
+        <Figure label={`Waveform · ${duration.toFixed(2)} s · ${name}`}>
           {isWord && <PartLabels duration={word.length / SR} />}
-          <Waveform key={own.id + own.samples.length} samples={own.samples} sampleRate={SR} height={230} playhead={playPos ?? undefined} label={isWord ? 'Waveform of a short made-up word: a fuzzy hiss, then two smooth vowels.' : `Waveform of ${own.label}.`} />
+          <Waveform key={own.id + own.samples.length} samples={own.samples} sampleRate={SR} height={scene === 'hear' ? 160 : 120} playhead={playPos ?? undefined} label={isWord ? 'Waveform of a short made-up word: a fuzzy hiss, then two smooth vowels.' : `Waveform of ${own.label}.`} />
         </Figure>
         <Controls>
           <PlayButton samples={own.samples} sampleRate={SR} label={isWord ? 'Play the word' : 'Play it'} onPosition={setPlayPos} />
           {scene === 'hear' && backToSample}
-          {scene === 'hear' && <p className="kit-hint">Watch the line move as you listen. Loud parts swing far, quiet parts stay near the middle.</p>}
         </Controls>
       </div>
     )
@@ -105,7 +149,7 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
           <Waveform samples={word} sampleRate={SR} height={100} window={{ start: view[0], length: span, label: formatSeconds(span) }} onWindowChange={fixed ? undefined : s => setCenter(s + span / 2)} label="The whole word, with a box showing the part that is zoomed in below. Drag the box or use the arrow keys." />
         </Figure>
         <Figure label={`Zoomed in · ${formatSeconds(span)} · ${n.toLocaleString('en-US')} samples`} caption={zoomCaption(span, fixed ? PREDICT_CENTER : center)}>
-          <Waveform samples={word} sampleRate={SR} height={210} view={view} tone="accent" label={`The word zoomed in to ${formatSeconds(span)}.`} />
+          <Waveform samples={word} sampleRate={SR} height={135} view={view} tone="accent" label={`The word zoomed in to ${formatSeconds(span)}.`} />
         </Figure>
         {!fixed && (
           <Controls>
@@ -124,6 +168,15 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
     const period = 1000 / freq
     return (
       <div className="snd-scene">
+        <Split
+          left={
+            <IsoStage width={220} height={250} unit={40} fit pad={12} label={`A speaker playing a ${freq} hertz tone with a swing of ${amp.toFixed(2)}.`}>
+              <IsoSpeaker x={0} y={0} size={1.3} tone="amber" playing={playing} label="speaker" labelIcon={Volume2} />
+              <IsoGauge at={[0.55, 0.6, 1.9]} dy={-34} value={amp} tone="blue" text={`swing ${amp.toFixed(2)}`} />
+              <IsoBadge at={[0.55, 0.6, 1.9]} dy={-66} value={`${freq} Hz`} tone="violet" />
+            </IsoStage>
+          }
+        >
         <Figure label={`The first 20 ms · ${freq} waves per second`} caption={`One wave lasts ${period.toFixed(2)} ms. The swing reaches ${amp.toFixed(2)} on each side.`}>
           <LinePlot
             x={[0, 0.02]}
@@ -137,6 +190,7 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
             label={`A pure tone at ${freq} hertz with a swing of ${amp.toFixed(2)}.`}
           />
         </Figure>
+        </Split>
         <Controls>
           <Slider label="Loudness (swing)" min={0.05} max={1} step={0.05} value={amp} onChange={setAmp} format={v => v.toFixed(2)} />
           <Slider label="Pitch (waves per second)" min={100} max={1000} step={10} value={freq} onChange={setFreq} unit="Hz" />
@@ -161,7 +215,7 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'model') return <ModelScene />
+  if (scene === 'model') return <ModelScene stepIndex={stepIndex} playing={playing} />
 
   return (
     <PipelineRecap
@@ -169,13 +223,13 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
       playing={playing}
       here={0}
       label="Sound to features: this lesson is the first station"
-      caption="This lesson covered the first station. The next lessons build the rest."
+      caption="This lesson covered the first station."
       stations={[
-        { label: 'Air', sub: 'pressure', text: 'Air pressure rises and falls many times a second.' },
-        { label: 'Samples', sub: '16 000 / s', text: 'A microphone and a sampler turn it into numbers.' },
-        { label: 'Frequencies', sub: 'FFT', text: 'Lesson 3: which pitches the numbers hold.' },
-        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: pitches over time.' },
-        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: the picture a model reads.' },
+        { label: 'Air', sub: 'pressure', text: 'Pressure rising and falling.' },
+        { label: 'Samples', sub: '16 000 / s', text: 'A mic and sampler make numbers.' },
+        { label: 'Frequencies', sub: 'FFT', text: 'Lesson 3: which pitches.' },
+        { label: 'Spectrogram', sub: '100 / s', text: 'Lesson 4: pitch over time.' },
+        { label: 'Log-mel', sub: '80 bands', text: 'Lesson 5: what a model reads.' },
       ]}
     />
   )
@@ -226,60 +280,135 @@ function AirScene({ stepIndex, playing, withMic }: { stepIndex: number; playing:
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const phase = reduced ? 0.6 : t * 2 * Math.PI * 3
-  const W = 640
-  const H = 150
-  const COLS = 46
-  const ROWS = 7
-  const x0 = 70
-  const x1 = withMic ? W - 80 : W - 20
+  const x0 = 1.5
+  const x1 = withMic ? 7.2 : 10.4
+  const COLS = withMic ? 20 : 30
+  const ROWS = 6
   const dx = (x1 - x0) / (COLS - 1)
-  const k = (2 * Math.PI) / ((x1 - x0) / 2.2)
-  const A = dx * 1.7
+  const wavelength = withMic ? 2.9 : 3.8
+  const k = (2 * Math.PI) / wavelength
+  const A = dx * 1.6
   // Pressure is high where neighbouring columns move toward each other: minus the slope of the displacement.
   const pressureAt = (x: number) => -Math.cos(k * (x - x0) - phase)
-  const cone = A * Math.sin(-phase)
-  const micX = x1 + 20
+  // The crest and trough that sit in the middle third, for the two pills.
+  const crest = x0 + 1.2 + ((((Math.PI + phase) / k - 1.2) % wavelength) + wavelength) % wavelength
+  const trough = crest + wavelength / 2 > x1 - 0.4 ? crest - wavelength / 2 : crest + wavelength / 2
+  const micX = x1 + 1.1
   // The microphone hears the pressure at its own position. Show the last 3 cycles it measured.
   const history = 3 * 2 * Math.PI
-  const trace = curve(s => -Math.cos(k * (micX - 20 - x0) - (phase - history + s * history)), 0, 1, 300)
-  const samplesTaken = 16
-  const stems = Array.from({ length: samplesTaken }, (_, i) => {
-    const s = (i + 0.5) / samplesTaken
-    return { x: s, y: -Math.cos(k * (micX - 20 - x0) - (phase - history + s * history)) }
-  })
+  const at = (s: number) => -Math.cos(k * (micX - x0) - (phase - history + s * history))
+  const trace = curve(at, 0, 1, 300)
+  const stems = Array.from({ length: 16 }, (_, i) => ({ x: (i + 0.5) / 16, y: at((i + 0.5) / 16) }))
+  const mic = { x: micX, y: 1.6, size: 1.1 }
+  const adc = { x: micX + 1.6, y: -0.9, w: 1.2, d: 1.2, h: 0.85 }
+  const cable = { from: IsoMicrophone.anchor(mic, 'out'), to: boxAnchor(adc, 'in', 0.4), elbow: 'x' as const }
+  const ribbon = { x: adc.x + 2.4, y: -3.3, length: 3, depth: 1 }
+  const out = { from: boxAnchor(adc, 'out', 0.4), to: IsoWaveRibbon.anchor(ribbon, 'in'), elbow: 'x' as const }
 
   return (
     <div className="snd-scene">
-      <Figure label={withMic ? 'Air molecules reach a microphone' : 'Air molecules in front of a speaker'} caption={withMic ? 'The microphone feels the pressure where it stands. It writes down a number again and again.' : 'Each dot is a patch of air. Crowded dots mean high pressure. Spread-out dots mean low pressure.'}>
-        <svg viewBox={`0 0 ${W} ${H + 80}`} className="snd-air" role="img" aria-label="An animation of air in front of a speaker. Bands of crowded dots travel away from the speaker, with a pressure curve underneath.">
-          <rect x={18} y={20} width={22} height={H - 40} rx={3} fill="var(--bg-raised)" stroke="var(--ink)" />
-          <path d={`M40 35 L${52 + cone} 10 L${52 + cone} ${H - 10} L40 ${H - 35} Z`} fill="var(--accent-tint)" stroke="var(--ink)" />
-          <text x={18} y={H + 4} className="kit-svg-label">speaker</text>
-          {Array.from({ length: COLS }, (_, c) => {
-            const rest = x0 + c * dx
-            const x = rest + A * Math.sin(k * (rest - x0) - phase)
-            return Array.from({ length: ROWS }, (_, r) => <circle key={`${c}-${r}`} cx={x} cy={22 + r * ((H - 44) / (ROWS - 1))} r={2.4} fill="var(--ink)" />)
-          })}
-          {withMic && (
-            <g>
-              <line x1={micX} x2={micX} y1={20} y2={H - 20} stroke="var(--accent)" strokeWidth={4} strokeLinecap="round" />
-              <rect x={micX + 4} y={H / 2 - 14} width={36} height={28} rx={6} fill="var(--bg-raised)" stroke="var(--ink)" />
-              <text x={micX - 10} y={H + 4} className="kit-svg-label kit-svg-accent">mic</text>
-            </g>
-          )}
-          <g transform={`translate(0 ${H + 12})`}>
-            <line x1={x0} x2={x1} y1={25} y2={25} stroke="var(--rule-soft)" />
-            <path d={curve(x => pressureAt(x), x0, x1, 200).map(([x, p], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${(25 - p * 20).toFixed(1)}`).join('')} fill="none" stroke="var(--accent)" strokeWidth={2} />
-            <text x={x1} y={58} textAnchor="end" className="kit-svg-label">pressure along the room: high up, low down</text>
-          </g>
-        </svg>
-      </Figure>
+      <IsoStage
+        width={640}
+        height={withMic ? 260 : 330}
+        unit={30}
+        fit
+        pad={withMic ? 8 : 14}
+        label={withMic ? 'A microphone at the end of the air feels the pressure arrive, and a sampler measures it again and again, sending one number at a time.' : 'A speaker cone pushes the air. Amber bands of crowded dots travel away from it, and a blue curve on the back wall draws the pressure.'}
+      >
+        <PressureWall x0={x0} x1={x1} pressureAt={pressureAt} />
+        <AirSpeaker push={0.14 * Math.sin(-phase)} />
+        <AirField x0={x0} x1={x1} cols={COLS} rows={ROWS} A={A} k={k} phase={phase} pressureAt={pressureAt} />
+        <IsoBadge at={[crest, FIELD_Y[1] + 0.2, 0]} dy={14} value="high" tone="amber" />
+        <IsoBadge at={[trough, FIELD_Y[1] + 0.2, 0]} dy={14} value="low" />
+        {withMic && (
+          <>
+            <IsoMicrophone {...mic} tone="blue" live={playing} label="mic" labelIcon={Mic} />
+            <IsoBlock {...adc} tone="blue" icon={Cpu} sublabel="sampler" />
+            <IsoWaveRibbon {...ribbon} samples={stems.map(s => s.y)} label="samples" />
+            <IsoWire {...cable} />
+            <IsoWire {...out} tone="blue" />
+            <Packets {...out} tone="blue" shape="square" count={4} size={3.6} playing={playing} stepKey={stepIndex} duration={1500} />
+          </>
+        )}
+      </IsoStage>
       {withMic && (
-        <Figure label="What the microphone measured · newest on the right" caption="Each dot is one measurement, called a sample. The line through them is the waveform.">
-          <LinePlot x={[0, 1]} y={[-1.2, 1.2]} height={140} series={[{ points: trace, tone: 'soft', width: 1.2, dash: '3 3' }]} stems={stems} label="The pressure measured at the microphone over time, with a dot for each sample." />
+        <Figure label="What the sampler measured · newest on the right">
+          <LinePlot x={[0, 1]} y={[-1.2, 1.2]} height={96} series={[{ points: trace, tone: 'soft', width: 1.2, dash: '3 3' }]} stems={stems} label="The pressure measured at the microphone over time, with a blue dot for each sample." />
         </Figure>
       )}
     </div>
+  )
+}
+
+const FIELD_Y = [0.3, 2.9] as const
+
+/** A box speaker facing down the room (+x), its cone pushed out by `push` grid units. */
+function AirSpeaker({ push }: { push: number }) {
+  const { project } = useIso()
+  const face = 1 + push
+  return (
+    <g className={`kit-iso-object ${toneClass('amber')}`}>
+      <IsoBox x={0} y={0.1} z={0} w={1} d={3} h={2.1} tone="amber" />
+      <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.85, 'x').map(p => p.join(',')).join(' ')} className="kit-iso-cone" />
+      <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.5, 'x').map(p => p.join(',')).join(' ')} className="kit-iso-cone-inner" />
+      <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.16, 'x', 16).map(p => p.join(',')).join(' ')} className="kit-iso-cone-cap" />
+      <Pill x={project([0.2, 3.4, 0])[0]} y={project([0.2, 3.4, 0])[1] + 18} text="speaker" icon={Volume2} />
+    </g>
+  )
+}
+
+/** The pressure along the room, drawn on a sheet standing behind the air: high up, low down. */
+function PressureWall({ x0, x1, pressureAt }: { x0: number; x1: number; pressureAt: (x: number) => number }) {
+  const { project } = useIso()
+  const y = -0.1
+  const mid = 2.75
+  const sheet = [project([x0 - 0.2, y, 1.9]), project([x1 + 0.2, y, 1.9]), project([x1 + 0.2, y, 3.6]), project([x0 - 0.2, y, 3.6])]
+  const line = curve(pressureAt, x0, x1, 160).map(([x, p]) => project([x, y, mid + 0.65 * p]))
+  const axis = [project([x0, y, mid]), project([x1, y, mid])]
+  const [lx, ly] = project([x1 + 0.2, y, 3.6])
+  return (
+    <g className={toneClass('blue')}>
+      <polygon points={sheet.map(p => p.join(',')).join(' ')} className="snd-wall" />
+      <polyline points={axis.map(p => p.join(',')).join(' ')} className="snd-wall-axis" />
+      <polyline points={line.map(p => p.join(',')).join(' ')} className="snd-wall-curve" />
+      <Pill x={lx - 4} y={ly - 4} text="pressure" tone="blue" size={11} />
+    </g>
+  )
+}
+
+/** Columns of air, each swinging about its rest place. Floor bands mark where the columns crowd. */
+function AirField({ x0, x1, cols, rows, A, k, phase, pressureAt }: { x0: number; x1: number; cols: number; rows: number; A: number; k: number; phase: number; pressureAt: (x: number) => number }) {
+  const { project, unit } = useIso()
+  const dx = (x1 - x0) / (cols - 1)
+  const [ya, yb] = FIELD_Y
+  const bands = []
+  for (let i = 0; i < 80; i++) {
+    const a = x0 + (i / 80) * (x1 - x0)
+    const b = a + (x1 - x0) / 80
+    const p = pressureAt((a + b) / 2)
+    if (p < 0.35) continue
+    bands.push(
+      <polygon
+        key={i}
+        points={[project([a, ya - 0.2, 0]), project([b, ya - 0.2, 0]), project([b, yb + 0.2, 0]), project([a, yb + 0.2, 0])].map(q => q.join(',')).join(' ')}
+        className="snd-band"
+        style={{ opacity: (p - 0.35) / 0.65 }}
+      />,
+    )
+  }
+  return (
+    <g className={toneClass('amber')}>
+      <polygon points={[project([x0 - 0.2, ya - 0.2, 0]), project([x1 + 0.2, ya - 0.2, 0]), project([x1 + 0.2, yb + 0.2, 0]), project([x0 - 0.2, yb + 0.2, 0])].map(q => q.join(',')).join(' ')} className="snd-floor" />
+      {bands}
+      {Array.from({ length: rows }, (_, r) =>
+        Array.from({ length: cols }, (_, c) => {
+          const rest = x0 + c * dx
+          const x = rest + A * Math.sin(k * (rest - x0) - phase)
+          const [sx, sy] = project([x, ya + (r * (yb - ya)) / (rows - 1), 0.5])
+          return <circle key={`${r}-${c}`} cx={sx} cy={sy} r={unit * 0.1} className="snd-molecule" />
+        }),
+      )}
+    </g>
   )
 }
 
@@ -294,7 +423,7 @@ function NumbersScene({ word, stepIndex, playing }: { word: Float32Array; stepIn
   return (
     <div className="snd-scene">
       <Figure label={`24 samples from the vowel · 1.5 ms`} caption="The computer stores the dots and nothing else. The line between them is drawn for your eyes.">
-        <Waveform samples={word} sampleRate={SR} height={180} view={[t0 - 0.5 / SR, t0 + (N - 0.5) / SR]} tone="accent" playhead={active >= 0 ? t0 + active / SR : undefined} label="Twenty-four samples of the vowel, each a dot on a stem." />
+        <Waveform samples={word} sampleRate={SR} height={105} view={[t0 - 0.5 / SR, t0 + (N - 0.5) / SR]} tone="accent" playhead={active >= 0 ? t0 + active / SR : undefined} label="Twenty-four samples of the vowel, each a dot on a stem." />
       </Figure>
       <Figure label="The same 24 samples as numbers · index: value">
         <ol className="snd-numbers" aria-label="The 24 sample values.">
@@ -310,37 +439,34 @@ function NumbersScene({ word, stepIndex, playing }: { word: Float32Array; stepIn
   )
 }
 
-function ModelScene() {
-  const rows = [
-    { what: 'One second', s: 1 },
-    { what: 'A four-second sentence', s: 4 },
-    { what: "One of Whisper's windows", s: 30 },
-  ]
+const MODEL_ROWS = [
+  { what: '1 s', s: 1, tone: 'violet' as const },
+  { what: '4 s', s: 4, tone: 'violet' as const },
+  { what: '30 s', s: 30, tone: 'blue' as const },
+]
+
+/** Bars of samples laid on the bench, to scale: 0.3 grid units per second. The 30-second bar feeds a model. */
+function ModelScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+  const PER_S = 0.3
+  const bars = MODEL_ROWS.map((r, i) => ({ ...r, x: 0, y: i * 1.25, w: r.s * PER_S, d: 0.7, h: 0.55 }))
+  const long = bars[2]
+  const model = { x: long.w + 1.6, y: -1.4, layers: 4, w: 1.9, d: 1.9 }
+  const feed = { from: boxAnchor({ ...long, z: 0.2 }, 'out', 0.5), to: IsoModel.anchor(model, 'in'), elbow: 'x' as const }
   return (
     <div className="snd-scene">
-      <Figure label="How many numbers a sound becomes · 16 000 a second">
-        <div className="snd-cards">
-          {rows.map(r => (
-            <div key={r.what}>
-              <span className="label">{r.what}</span>
-              <span className="snd-big">{(r.s * SR).toLocaleString('en-US').replace(/,/g, ' ')}</span>
-              <br />
-              <span className="kit-hint">{r.s} s × 16 000 samples</span>
-            </div>
-          ))}
-        </div>
-      </Figure>
-      <Figure label="The same three, drawn to scale">
-        <LinePlot
-          x={[0, 31]}
-          y={[-0.5, 2.5]}
-          height={110}
-          series={rows.map((r, i) => ({ points: [[0, 2 - i], [r.s, 2 - i]] as [number, number][], tone: i === 2 ? ('accent' as const) : ('data' as const), width: 12 }))}
-          xTicks={[0, 5, 10, 15, 20, 25, 30].map(v => ({ value: v, label: `${v} s` }))}
-          label="Three bars for 1, 4 and 30 seconds of sound. The 30-second bar is thirty times longer than the first."
-        />
-      </Figure>
-      <p className="snd-note">Every speech model in this course starts from this list. The next lessons turn it into a smaller picture: 80 numbers for every 10 ms.</p>
+      <IsoStage width={640} height={330} unit={34} fit pad={12} label="Three bars of samples drawn to scale: 1 second is 16 000 numbers, 4 seconds 64 000, and Whisper's 30-second window 480 000, the longest blue bar, which feeds the model.">
+        <IsoPlatform x={-0.4} y={-0.4} w={long.w + 0.8} d={3.4} h={0.2} />
+        {bars.map(b => (
+          <IsoBox key={b.what} x={b.x} y={b.y} z={0.2} w={b.w} d={b.d} h={b.h} tone={b.tone} />
+        ))}
+        <IsoModel {...model} tone="sand" label="model" labelIcon={Brain} />
+        <IsoWire {...feed} tone="blue" />
+        <Packets {...feed} tone="blue" shape="square" count={5} size={3.6} playing={playing} stepKey={stepIndex} duration={2200} />
+        {bars.map(b => (
+          <IsoBadge key={b.what} at={[b.x + b.w, b.y + b.d, 0.75]} dx={b.s === 30 ? 10 : 70} dy={b.s === 30 ? 26 : 8} value={`${b.what} · ${(b.s * SR).toLocaleString('en-US').replace(/,/g, ' ')}`} tone={b.tone} leader />
+        ))}
+      </IsoStage>
+      <p className="snd-note">16 000 numbers for every second. The next lessons turn them into a smaller picture: 80 numbers for every 10 ms.</p>
     </div>
   )
 }

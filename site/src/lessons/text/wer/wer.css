@@ -46,3 +46,28 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The grid shares the stage with the alignment: shorter cells so both fit. */
+.txt-scene .kit-editgrid {
+  border-spacing: 2px;
+  font-size: 0.78rem;
+}
+
+.txt-scene .kit-editgrid td {
+  min-width: 26px;
+  height: 19px;
+}
+
+/* Grid on the left, the alignment it gives on the right. */
+.wer-side {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+
+@media (max-width: 760px) {
+  .wer-side {
+    grid-template-columns: 1fr;
+  }
+}

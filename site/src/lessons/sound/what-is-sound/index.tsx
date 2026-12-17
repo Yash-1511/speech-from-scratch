@@ -21,15 +21,21 @@ const lesson: Lesson = {
     'How loudness and pitch look in a waveform',
   ],
   readouts: [
-    { id: 'sr', label: 'Sample rate', value: 16000, unit: 'Hz' },
-    { id: 'duration', label: 'Shown', value: '—' },
-    { id: 'samples', label: 'Samples shown', value: '—' },
+    { id: 'sr', label: 'Sample rate', value: 16000, unit: 'Hz', tone: 'blue' },
+    { id: 'duration', label: 'Shown', value: '—', tone: 'amber' },
+    { id: 'samples', label: 'Samples shown', value: '—', tone: 'green' },
+    { id: 'pitch', label: 'Pitch', value: '—', unit: 'Hz', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'sound in the air', tone: 'amber', shape: 'dot' },
+    { label: 'samples', tone: 'blue', shape: 'square' },
   ],
   Stage: WhatIsSoundStage,
   steps: [
     {
       title: 'Say hello and watch the line',
       short: 'Hello',
+      legend: [],
       kind: 'problem',
       body: (
         <>
@@ -55,17 +61,22 @@ const lesson: Lesson = {
     {
       title: 'Sound is air bunching up and spreading out',
       short: 'Air',
+      legend: [
+        { label: 'crowded air: high pressure', tone: 'amber', shape: 'square' },
+        { label: 'pressure curve', tone: 'blue', shape: 'dot' },
+      ],
       kind: 'idea',
       body: (
         <>
-          <p>Your voice reaches the phone through the air. Here a speaker cone on the left pushes the air, then pulls back. Watch the black dots: bands of crowded dots travel away from it.</p>
+          <p>Your voice reaches the phone through the air. Here the amber speaker on the left pushes the air, then pulls back. Watch the dots: amber bands of crowded dots travel away from it.</p>
           <p>
-            Where the dots crowd, the air's <b>pressure</b> is a little higher. Where they spread out, it is a little lower. The blue curve underneath draws that pressure.
+            Where the dots crowd, the air's <b>pressure</b> is a little higher. Where they spread out, it is a little lower. The blue curve on the back sheet draws that pressure.
           </p>
         </>
       ),
       changed: [
         { op: '+', text: 'Air in front of a speaker' },
+        { op: '+', text: 'Amber bands where the air crowds' },
         { op: '+', text: 'Blue pressure curve' },
         { op: '-', text: 'Waveform' },
       ],
@@ -73,23 +84,28 @@ const lesson: Lesson = {
     {
       title: 'A microphone writes the pressure down',
       short: 'Mic',
+      legend: [
+        { label: 'high pressure', tone: 'amber', shape: 'square' },
+        { label: 'samples', tone: 'blue', shape: 'square' },
+      ],
       kind: 'idea',
       body: (
         <>
-          <p>The blue plate on the right is a microphone, like the one in your phone. The pressure pushes it back and forth, and it turns that motion into an electric signal.</p>
+          <p>The blue microphone on the right is like the one in your phone. The pressure pushes it back and forth, and it turns that motion into an electric signal.</p>
           <p>
-            A chip measures the signal at fixed moments and writes each value down. One measurement is a <b>sample</b>: one blue dot in the lower plot.
+            The blue sampler chip measures the signal at fixed moments and writes each value down. One measurement is a <b>sample</b>: one blue square on the wire, one blue dot in the lower plot.
           </p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Microphone' },
+        { op: '+', text: 'Microphone and sampler' },
         { op: '+', text: 'Plot of what it measured, one dot per sample' },
       ],
     },
     {
       title: 'Guess what full zoom shows',
       short: 'Predict',
+      legend: [{ label: 'zoomed part', tone: 'blue', shape: 'square' }],
       kind: 'predict',
       body: (
         <>
@@ -106,6 +122,7 @@ const lesson: Lesson = {
     {
       title: 'Zoom in until the line breaks into dots',
       short: 'Zoom',
+      legend: [{ label: 'zoomed part', tone: 'blue', shape: 'square' }],
       kind: 'try',
       body: (
         <>
@@ -130,6 +147,7 @@ const lesson: Lesson = {
     {
       title: 'Each dot is one number',
       short: 'Numbers',
+      legend: [{ label: 'sample now read', tone: 'blue', shape: 'square' }],
       kind: 'idea',
       body: (
         <>
@@ -154,10 +172,14 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
     {
       title: 'Louder is a bigger swing, not a higher note',
       short: 'Louder',
+      legend: [
+        { label: 'the tone', tone: 'blue', shape: 'dot' },
+        { label: 'one wave', tone: 'violet', shape: 'ring' },
+      ],
       kind: 'try',
       body: (
         <>
-          <p>Many people think a louder sound is also a higher one. Drag only the loudness slider: the blue wave swings further, but the violet "one wave" marker stays put.</p>
+          <p>Many people think a louder sound is also a higher one. Drag only the loudness slider: the blue wave and the speaker's swing gauge grow, but the violet "one wave" marker stays put.</p>
           <p>
             Now drag the pitch slider. More waves fit in the window and the note sounds higher. Waves per second is the <b>frequency</b>, measured in hertz (Hz).
           </p>
@@ -171,6 +193,7 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
     {
       title: 'Zoom into your own hello',
       short: 'Yours',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -183,11 +206,15 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
     {
       title: 'A model starts from 16 000 numbers a second',
       short: 'Input',
+      legend: [
+        { label: 'samples', tone: 'blue', shape: 'square' },
+        { label: 'shorter clips', tone: 'violet', shape: 'square' },
+      ],
       kind: 'case',
       body: (
         <>
           <p>The models in this course take audio at 16 000 samples a second. OpenAI's Whisper also converts every input to that rate and reads 30-second pieces.</p>
-          <p>30 seconds is 480 000 numbers, the longest blue bar. That is a lot to read one by one, so the next lessons make it smaller.</p>
+          <p>30 seconds is 480 000 numbers, the longest blue bar, feeding the model. That is a lot to read one by one, so the next lessons make it smaller.</p>
         </>
       ),
       aside: {
@@ -224,12 +251,13 @@ save_audio("copy.wav", wave, sr)`,
     {
       title: 'Pressure in, numbers out',
       short: 'Recap',
+      legend: [],
       kind: 'recap',
       body: (
         <ul>
           <li>The myth broke: at 1.5 ms the line was 24 dots, with no copy of your words.</li>
-          <li>Air: crowded black dots were high pressure, drawn as the blue curve.</li>
-          <li>Microphone: it measured the pressure at fixed moments.</li>
+          <li>Air: the amber bands of crowded dots were high pressure.</li>
+          <li>Mic and sampler: one blue sample at each fixed moment.</li>
           <li>Loud and high: the loudness slider changed the swing, the pitch slider the number of waves.</li>
           <li>Your hello is now 16 000 numbers a second, what every model here starts from.</li>
         </ul>

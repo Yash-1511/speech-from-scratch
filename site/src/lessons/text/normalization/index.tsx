@@ -21,20 +21,26 @@ const lesson: Lesson = {
     'Why error rates from different normalisers cannot be compared',
   ],
   readouts: [
-    { id: 'rules', label: 'Rules on', value: 0 },
-    { id: 'wer', label: 'WER', value: '—' },
+    { id: 'rules', label: 'Rules on', value: 0, tone: 'violet' },
+    { id: 'wer', label: 'WER', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'reference', tone: 'teal', shape: 'square' },
+    { label: 'transcripts', tone: 'blue', shape: 'square' },
+    { label: 'rule on', tone: 'violet', shape: 'square' },
   ],
   Stage: NormalizationStage,
   steps: [
     {
       title: 'Four right answers',
       short: 'Answers',
+      legend: [],
       kind: 'problem',
       body: (
         <>
           <p>Your hello can differ only in capitals and commas. This sentence can be typed in more ways, so it shows the problem better. The reference, what a person wrote: "Dr. Smith paid $5 on the 3rd of May."</p>
           <p>
-            Four correct transcripts score a <b>word error rate</b> (WER) of 47.2%, the share of reference words they got wrong. The blue-shaded words count only because they are written differently.
+            Four correct transcripts score a <b>word error rate</b> (WER) of 47.2%, the share of reference words they got wrong. The orange-marked words count only because they are written differently.
           </p>
         </>
       ),
@@ -44,6 +50,7 @@ const lesson: Lesson = {
     {
       title: 'Only one transcript is right, surely?',
       short: 'Myth',
+      legend: [],
       kind: 'myth',
       body: (
         <>
@@ -59,7 +66,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            <b>Text normalisation</b> rewrites a transcript into one fixed form. Watch the reference pass through four rules: spell out abbreviations, write numbers as words, lowercase, remove punctuation.
+            <b>Text normalisation</b> rewrites a transcript into one fixed form. Watch the four violet gates light up: spell out abbreviations, write numbers as words, lowercase, remove punctuation.
           </p>
           <p>Next you run the same four rules on the reference and on all four transcripts. Where will the WER land?</p>
         </>
@@ -76,7 +83,7 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>Turn the rules on one at a time. The same rules run on the reference and on every transcript, and the WER falls. With all four on it reaches 7.5%, not 0%.</p>
+          <p>Press the gates to turn the rules on one at a time. The same rules run on the teal reference and on every blue transcript, and the WER falls. With all four on it reaches 7.5%, not 0%.</p>
           <p>One transcript keeps an error: "May 3rd" against "the 3rd of May". No simple rule fixes a change in word order.</p>
         </>
       ),
@@ -100,6 +107,7 @@ const lesson: Lesson = {
     {
       title: 'sfs fixes case and punctuation only',
       short: 'sfs',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -143,6 +151,7 @@ normalize_text("Don't stop, it's Dr. Smith's $5, OK?")
     {
       title: 'One letter, two spellings',
       short: 'NFC',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -160,6 +169,7 @@ normalize_text("Don't stop, it's Dr. Smith's $5, OK?")
     {
       title: 'Too many rules merge different words',
       short: 'Too far',
+      legend: [],
       kind: 'try',
       body: (
         <>
@@ -185,6 +195,7 @@ normalize_text("Don't stop, it's Dr. Smith's $5, OK?")
     {
       title: 'Compare like with like',
       short: 'Compare',
+      legend: [],
       kind: 'case',
       body: (
         <>
@@ -209,6 +220,7 @@ print(wer(refs, hyps))     # same rules on both sides`,
     {
       title: 'Same rules on both sides, and say which',
       short: 'Recap',
+      legend: [],
       kind: 'recap',
       body: (
         <ul>

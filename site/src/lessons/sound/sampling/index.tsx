@@ -21,12 +21,17 @@ const lesson: Lesson = {
     'Why the course uses 16 000 samples a second',
   ],
   readouts: [
-    { id: 'sr', label: 'Sample rate', value: 1200, unit: 'Hz' },
-    { id: 'nyquist', label: 'Nyquist', value: 600, unit: 'Hz' },
-    { id: 'bits', label: 'Bit depth', value: '—' },
-    { id: 'levels', label: 'Levels', value: '—' },
+    { id: 'sr', label: 'Sample rate', value: 1200, unit: 'Hz', tone: 'blue' },
+    { id: 'nyquist', label: 'Nyquist', value: 600, unit: 'Hz', tone: 'violet' },
+    { id: 'bits', label: 'Bit depth', value: '—', tone: 'amber' },
+    { id: 'levels', label: 'Levels', value: '—', tone: 'green' },
   ],
   Stage: SamplingStage,
+  legend: [
+    { label: 'sound in', tone: 'amber', shape: 'dot' },
+    { label: 'samples', tone: 'blue', shape: 'square' },
+    { label: 'a different tone comes out', tone: 'violet', shape: 'ring' },
+  ],
   steps: [
     {
       title: 'A 1 000 Hz tone comes back as 200 Hz',
@@ -88,6 +93,7 @@ const lesson: Lesson = {
     {
       title: 'Half the sample rate is the limit',
       short: 'Nyquist',
+      legend: [{ label: 'folds back', tone: 'violet', shape: 'square' }],
       kind: 'try',
       body: (
         <>
@@ -128,12 +134,17 @@ print(heard(3000, 4000))    # 1000: folded back`,
     {
       title: 'A filter stops the whistle from folding',
       short: 'Whistle',
+      legend: [
+        { label: 'sound in', tone: 'amber', shape: 'dot' },
+        { label: 'samples', tone: 'blue', shape: 'square' },
+        { label: 'low-pass filter', tone: 'teal', shape: 'square' },
+      ],
       kind: 'try',
       body: (
         <>
           <p>This whistle rises from 100 Hz to 7 500 Hz. At 8 000 Hz its line bounces back down halfway: you hear the pitch fall while the real whistle still rises.</p>
           <p>
-            Turn on the <b>low-pass filter</b>. It removes every frequency above the Nyquist frequency before sampling, so the whistle stops instead of folding.
+            Turn on the <b>low-pass filter</b>, the teal block before the sampler. It removes every frequency above the Nyquist frequency, so the whistle stops instead of folding.
           </p>
         </>
       ),
@@ -146,6 +157,7 @@ print(heard(3000, 4000))    # 1000: folded back`,
     {
       title: 'Each sample is rounded to a level',
       short: 'Bit depth',
+      legend: [{ label: 'rounded samples', tone: 'blue', shape: 'square' }],
       kind: 'try',
       body: (
         <>
@@ -163,6 +175,7 @@ print(heard(3000, 4000))    # 1000: folded back`,
     {
       title: 'Fewer bits add a hiss',
       short: 'Rounding',
+      legend: [{ label: 'rounded samples', tone: 'blue', shape: 'square' }],
       kind: 'try',
       body: (
         <>
@@ -180,6 +193,7 @@ print(heard(3000, 4000))    # 1000: folded back`,
     {
       title: 'Speech models sample at 16 000 Hz',
       short: 'Models',
+      legend: [],
       kind: 'case',
       body: (
         <>
@@ -226,6 +240,7 @@ wave8 = resample(wave16, 16000, 8000)       # loses everything above 4 kHz`,
     {
       title: 'Measure often and finely, filter first',
       short: 'Recap',
+      legend: [],
       kind: 'recap',
       body: (
         <ul>
