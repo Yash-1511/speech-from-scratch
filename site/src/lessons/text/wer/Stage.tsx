@@ -6,12 +6,13 @@ import '../_shared/text.css'
 import './wer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'kinds', 'grid', 'fill', 'backtrace', 'edit', 'cer', 'corpus', 'recap'] as const
+export const SCENES = ['problem', 'kinds', 'grid', 'fill', 'check-kinds', 'backtrace', 'myth', 'extra', 'edit', 'check-over', 'cer', 'corpus', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 export const REF = 'the cat sat on the mat'
 export const HYP = 'a big cat sat on mat'
 const SHIFTED = 'the cat sat on mat'
+const EXTRA = `${REF} and the dog sat on the log too`
 
 const HI_REF = 'मैं घर जा रहा हूँ'
 const HI_HYP = 'मै घर जा रहा हु'
@@ -24,12 +25,12 @@ export function WerStage({ stepIndex, playing }: StageProps) {
   const [unit, setUnit] = useState<'word' | 'char'>('word')
   const [lang, setLang] = useState<'en' | 'hi'>('hi')
 
-  const pair = scene === 'edit' ? [ref, hyp] : scene === 'problem' ? [REF, SHIFTED] : scene === 'cer' ? (lang === 'hi' ? [HI_REF, HI_HYP] : [REF, HYP]) : [REF, HYP]
+  const pair = scene === 'edit' || scene === 'check-over' ? [ref, hyp] : scene === 'problem' ? [REF, SHIFTED] : scene === 'cer' ? (lang === 'hi' ? [HI_REF, HI_HYP] : [REF, HYP]) : [REF, HYP]
   const split = scene === 'cer' && unit === 'char' ? chars : words
   const c = useMemo(() => counts(align(split(pair[0]), split(pair[1]))), [pair[0], pair[1], split])
 
   useEffect(() => {
-    const show = scene !== 'grid' && scene !== 'corpus' && scene !== 'recap'
+    const show = scene !== 'grid' && scene !== 'extra' && scene !== 'corpus' && scene !== 'recap'
     setReadouts({
       s: show ? c.substitutions : '—',
       d: show ? c.deletions : '—',
@@ -39,11 +40,13 @@ export function WerStage({ stepIndex, playing }: StageProps) {
   }, [scene, c, setReadouts])
 
   if (scene === 'problem') return <ProblemScene />
-  if (scene === 'kinds') return <KindsScene />
+  // The myth step shows the 50% example, where WER still looks like a share of words.
+  if (scene === 'kinds' || scene === 'myth') return <KindsScene />
   if (scene === 'grid') return <GridIntro />
-  if (scene === 'fill') return <FillScene stepIndex={stepIndex} playing={playing} />
+  if (scene === 'fill' || scene === 'check-kinds') return <FillScene stepIndex={stepIndex} playing={playing} />
   if (scene === 'backtrace') return <BacktraceScene stepIndex={stepIndex} playing={playing} />
-  if (scene === 'edit') return <EditScene refText={ref} setRef={setRef} hyp={hyp} setHyp={setHyp} c={c} />
+  if (scene === 'extra') return <ExtraScene />
+  if (scene === 'edit' || scene === 'check-over') return <EditScene refText={ref} setRef={setRef} hyp={hyp} setHyp={setHyp} c={c} />
   if (scene === 'cer') return <CerScene unit={unit} setUnit={setUnit} lang={lang} setLang={setLang} />
   if (scene === 'corpus') return <CorpusScene />
   return <RecapScene />
@@ -168,10 +171,24 @@ function BacktraceScene({ stepIndex, playing }: { stepIndex: number; playing: bo
   const shownOps = ops.slice(ops.length - walked)
   return (
     <div className="txt-scene">
-      <Figure label={`The answer is in the corner: ${D[r.length][h.length]} edits`} caption="Walk back from the corner. At each cell, step to the neighbour it came from. A diagonal step is a match or S, up is D, left is I.">
+      <Figure label={`The answer is in the corner: ${D[r.length][h.length]} edits`} caption="Step back to the neighbour each cell came from: diagonal is a match or S, up D, left I.">
         <EditGrid refTokens={r} hypTokens={h} D={D} path={shownOps} label="The finished grid with the backtrace path marked from the bottom right corner to the top left." />
       </Figure>
       <AlignView ops={ops} active={ops.length - walked} label="The alignment recovered by the backtrace." />
+      <Legend />
+    </div>
+  )
+}
+
+/** The predict step: a copy of the reference with words added, and no rate shown yet. */
+function ExtraScene() {
+  const r = words(REF)
+  const h = words(EXTRA)
+  return (
+    <div className="txt-scene">
+      <Figure label={`${r.length} reference words · the model wrote ${h.length}`} caption={`Every reference word is there. Then come ${h.length - r.length} words nobody said.`}>
+        <AlignView ops={align(r, h)} label="The reference aligned with an output that copies it and then adds extra words." />
+      </Figure>
       <Legend />
     </div>
   )
@@ -203,14 +220,11 @@ function EditScene({ refText, setRef, hyp, setHyp, c }: { refText: string; setRe
         <EditGrid refTokens={r} hypTokens={h} D={D} path={ops} label="The edit distance grid for your sentences, with the backtrace path." />
       )}
       <AlignView ops={ops} label="Your sentences aligned word by word." />
-      <p className="wer-formula" aria-live="polite">
-        WER = ({c.substitutions} + {c.deletions} + {c.insertions}) / {c.refLength} = <b>{pct(c.rate)}</b>
-      </p>
       <Controls>
-        <button type="button" className="kit-btn" onClick={() => setHyp(REF)}>
-          Perfect copy
-        </button>
-        <button type="button" className="kit-btn" onClick={() => setHyp(`${REF} and the dog sat on the log too`)}>
+        <p className="wer-formula" aria-live="polite">
+          WER = ({c.substitutions} + {c.deletions} + {c.insertions}) / {c.refLength} = <b>{pct(c.rate)}</b>
+        </p>
+        <button type="button" className="kit-btn" onClick={() => setHyp(EXTRA)}>
           Add extra words
         </button>
         <button type="button" className="kit-btn" onClick={() => { setRef(REF); setHyp(HYP) }}>

@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
-  Callout,
   CellGrid,
+  Cite,
   Controls,
   Figure,
   IsoPipeline,
@@ -18,13 +18,13 @@ import {
   isDevanagari,
   type Cell,
 } from '../../../ui'
-import { Bars, Estimate, Mono, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
+import { Bars, Estimate, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { num } from '../_shared/prices'
 import { PIECES, type Piece } from './pieces'
 import './finetune.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['latin', 'nopieces', 'options', 'merge', 'surgery', 'freeze', 'mix', 'traps', 'smoke', 'cost', 'recap'] as const
+export const SCENES = ['latin', 'nopieces', 'options', 'merge', 'check-merge', 'myth', 'predict', 'surgery', 'check-copy', 'freeze', 'mix', 'smoke', 'cost', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const REF = 'कुछ अणुओं में अस्थिर केंद्रक होता है जिसका मतलब यह है कि उनमें थोड़े या बिना किसी झटके से टूटने की प्रवृत्ति होती है'
@@ -88,12 +88,14 @@ function rows(merged: boolean): Cell[][] {
 }
 
 export function FinetuneStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'latin'
+  const named: Scene = SCENES[stepIndex] ?? 'latin'
+  // The myth sees the output rows, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-merge' ? 'merge' : named === 'check-copy' ? 'surgery' : named
   const setReadouts = useReadouts()
   const [option, setOption] = useState<'swap' | 'agg' | 'merge'>('merge')
   const [row, setRow] = useState(2)
   const [after, setAfter] = useState(true)
-  const [init, setInit] = useState<'unk' | 'zero'>('unk')
+  const [init, setInit] = useState<'unk' | 'zero'>('zero')
   const [step, setStep] = useState(1000)
   const [replay, setReplay] = useState(15)
   const [temp, setTemp] = useState(0.5)
@@ -107,7 +109,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'latin') {
     return (
       <Scene>
-        <Figure label="FLEURS Hindi test clip · reference" caption="Coloured by script: Devanagari in the accent colour, Latin letters in the data colour.">
+        <Figure label="FLEURS Hindi test clip · reference" caption="Coloured by script: Devanagari in blue, Latin letters in violet.">
           <TokenRow tokens={REF.split(' ').map(w => ({ text: w, tone: scriptTone(w) }))} label="The reference transcript, in Devanagari." />
         </Figure>
         <Figure label="parakeet-tdt-0.6b-v3 · its transcript">
@@ -130,7 +132,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
         <Figure label={`“${p.text}” · Parakeet's tokenizer`} caption="Each Hindi word becomes a space marker ▁ and one <unk>, the unknown token. The text is lost before the model sees it.">
           <TokenRow tokens={p.before.map(pieceToken)} showIndex label="The Hindi sentence in Parakeet's pieces: a space marker and an unknown token for every word." />
         </Figure>
-        <Source>docs/research/models.md · runs/sfs-indic-cpu/tokenizer/report.json (14 pieces, 7 unknown)</Source>
+        <Source><Cite bare to={['models:P1']} /> · the course’s laptop tokenizer run (14 pieces, 7 unknown)</Source>
       </Scene>
     )
   }
@@ -197,8 +199,11 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Segmented label="Sentence" value={String(row)} onChange={v => setRow(Number(v))} options={PIECES.map((r, i) => ({ value: String(i), label: i === 3 ? 'Hindi 2' : r.lang }))} />
           <Toggle label="After the merge" checked={after} onChange={setAfter} />
         </Controls>
-        <Figure label={`“${p.text}” · ${after ? `merged tokenizer, ${num(MERGED)} pieces` : `Parakeet v3, ${num(BASE)} pieces`}`}>
-          <TokenRow tokens={pieces.map(pieceToken)} label={`The sentence in ${pieces.length} pieces. Unknown pieces in the error colour, new pieces in the accent colour.`} />
+        <Figure
+          label={`“${p.text}” · ${after ? `merged tokenizer, ${num(MERGED)} pieces` : `Parakeet v3, ${num(BASE)} pieces`}`}
+          caption="Encoded with the tokenizer from the CPU smoke run (runs/sfs-indic-cpu/tokenizer), 248 new pieces."
+        >
+          <TokenRow tokens={pieces.map(pieceToken)} label={`The sentence in ${pieces.length} pieces. Unknown pieces in amber, new pieces in blue.`} />
           <div className="ft-idlist" aria-hidden="true">
             {pieces.map((x, i) => (
               <span key={i} className={x.id >= BASE ? 'is-new' : x.unk ? 'is-unk' : undefined}>
@@ -212,27 +217,27 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
         </Figure>
         <Verdicts
           items={[
-            { label: 'Pieces', text: `${p.before.length} before, ${p.after.length} after` },
-            { label: 'Unknown', text: `${p.before.filter(x => x.unk).length} before, ${p.after.filter(x => x.unk).length} after` },
-            { label: 'Same ids as before?', text: same ? 'Yes. This text tokenises exactly as it did.' : 'No. It now uses the new pieces.' },
+            { label: same ? 'Same ids as before' : 'New pieces', text: `${p.before.length} pieces before, ${p.after.length} after · ${p.before.filter(x => x.unk).length} unknown before, ${p.after.filter(x => x.unk).length} after` },
           ]}
         />
-        <Source>Encoded with the tokenizer from the CPU smoke run (runs/sfs-indic-cpu/tokenizer), 248 new pieces</Source>
       </Scene>
     )
   }
 
-  if (scene === 'surgery') {
+  if (scene === 'surgery' || scene === 'predict') {
+    const grid = (
+      <Figure label="The joint's output rows · one row per possible output" caption="Old token rows, the blank and the 5 duration rows are copied to their new places. New rows go in between.">
+        <div className="ft-rows">
+          <span className="label">before · 8 192 + blank + 5</span>
+          <CellGrid cells={rows(false)} cellW={16} cellH={16} label="Before: token rows, then the blank row, then five duration rows." />
+          <span className="label">after · 8 440 + blank + 5</span>
+          <CellGrid cells={rows(true)} cellW={16} cellH={16} label="After: the same token rows, four new rows in blue, then the blank and duration rows." />
+        </div>
+      </Figure>
+    )
+    if (scene === 'predict') return <Scene>{grid}</Scene>
     return (
       <Scene>
-        <Figure label="The joint's output rows · one row per possible output" caption="Old token rows, the blank and the 5 duration rows are copied to their new places. New rows go in between.">
-          <div className="ft-rows">
-            <span className="label">before · 8 192 + blank + 5</span>
-            <CellGrid cells={rows(false)} cellW={22} cellH={22} label="Before: token rows, then the blank row, then five duration rows." />
-            <span className="label">after · 8 440 + blank + 5</span>
-            <CellGrid cells={rows(true)} cellW={22} cellH={22} label="After: the same token rows, four new rows in the accent colour, then the blank and duration rows." />
-          </div>
-        </Figure>
         <Controls>
           <Segmented
             label="New rows start as"
@@ -281,7 +286,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             ]}
             sublabels
             active={frozen ? 1 : 0}
-            height={170}
+            height={150}
             label={frozen ? 'Stage A: only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.'}
           />
         </Figure>
@@ -289,7 +294,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <LinePlot
             frame
             width={640}
-            height={180}
+            height={160}
             x={[0, 20000]}
             y={[0, 10.5]}
             series={[
@@ -336,53 +341,12 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             { key: 's', label: 'Share sampled', align: 'right', cell: r => `${(r.share * 100).toFixed(1)}%` },
           ]}
         />
-        <p className="kit-hint">Temperature 1 keeps each source at its share of hours. Temperature 0 gives every source the same share.</p>
-      </Scene>
-    )
-  }
-
-  if (scene === 'traps') {
-    return (
-      <Scene>
-        <div className="bd-two">
-          <Figure label="Trap 1 · the TDT loss needs CUDA">
-            <Mono
-              label="The two errors NeMo's TDT losses raise on a CPU."
-              lines={[
-                { text: 'loss_name: tdt', tone: 'mute' },
-                { text: 'TDT is not yet implemented for non CUDA computation', tone: 'accent' },
-                { text: '' },
-                { text: 'loss_name: tdt_pytorch', tone: 'mute' },
-                { text: 'Torch not compiled with CUDA enabled', tone: 'accent' },
-              ]}
-            />
-            <p className="kit-hint">Fix for the laptop check only: cpu_tdt_loss.py, the same recursion on any device. It matches NeMo's reference to 2e-7.</p>
-          </Figure>
-          <Figure label="Trap 2 · change_vocabulary resets the loss">
-            <IsoPipeline
-              stations={[
-                { label: 'TDT loss', sub: 'from __init__', tone: 'accent' },
-                { label: 'change_vocab', sub: 'NeMo 3.0.0' },
-                { label: 'RNN-T loss', sub: 'wrong' },
-              ]}
-              sublabels
-              active={2}
-              gap={3.4}
-              size={2.2}
-              height={150}
-              label="change_vocabulary rebuilds the loss as plain RNN-T, without the duration outputs."
-            />
-            <p className="kit-hint">Fix: finetune.py builds the TDT loss again after the swap. Without it the run trains with the wrong loss and reports no error.</p>
-          </Figure>
-        </div>
-        <Source>recipes/parakeet-indic/README.md, sections 2 and 6</Source>
       </Scene>
     )
   }
 
   if (scene === 'smoke') {
     const runs = [
-      { what: 'uv sync, NeMo 3.0.0', result: 'Ran', time: '~14 min' },
       { what: 'Load Parakeet v3, transcribe one clip', result: '627 008 134 parameters', time: '30 to 106 s load' },
       { what: 'extend_tokenizer.py, 12 Hindi transcripts', result: '8 192 → 8 440, base ids unchanged', time: '29 s' },
       { what: 'finetune.py, 4 steps of 2 clips', result: 'Ran, with cpu_tdt_loss.py', time: '1 087 s' },
@@ -391,7 +355,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Table
-          label="The CPU smoke run on an Apple M4"
+          label="The CPU smoke run on an Apple M4 · README sections 2 and 6"
           rows={runs}
           rowKey={r => r.what}
           columns={[
@@ -400,17 +364,13 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             { key: 't', label: 'Time', align: 'right', cell: r => r.time },
           ]}
         />
-        <Figure label="Train loss over the 4 steps">
-          <Bars
-            items={[8.75, 12.52, 12.51, 12.71].map((v, i) => ({ label: `step ${i + 1}`, note: i < 3 ? 'encoder frozen' : 'everything trains', value: v, tone: i < 3 ? 'ink' : 'accent' }))}
-            format={v => v.toFixed(2)}
-            labelWidth={130}
-            max={14}
-            label="Train loss for the four smoke steps: 8.75, 12.52, 12.51 and 12.71."
-          />
-        </Figure>
-        <Callout tone="note">Four steps teach a 0.6B model nothing. Validation WER on Hindi stayed at 1.00. The run proves that every piece connects.</Callout>
-        <Source>recipes/parakeet-indic/README.md, section 6</Source>
+        <Verdicts
+          items={[
+            { label: 'Trap 1', text: 'NeMo’s TDT losses raise “not yet implemented for non CUDA computation”. Fix for the laptop: cpu_tdt_loss.py, which matches NeMo’s reference to 2e-7.' },
+            { label: 'Trap 2', text: 'change_vocabulary rebuilds the loss as plain RNN-T. Fix: finetune.py builds the TDT loss again.' },
+            { label: 'Hindi WER', text: '1.00 after 4 steps. The run proves every piece connects, not that the model learned.' },
+          ]}
+        />
       </Scene>
     )
   }
@@ -449,7 +409,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             label="Open ASR Leaderboard v1.18.2, Hindi WER: IndicConformer 8.78, nemotron 14.18. sfs-indic has no number yet."
           />
         </Figure>
-        <Source>recipes/parakeet-indic/README.md, section 5 · docs/research/leaderboard.md, Hindi leaderboard</Source>
+        <Source>recipes/parakeet-indic/README.md, section 5 · <Cite bare to={['leaderboard:L1']} />, Hindi tab</Source>
       </Scene>
     )
   }

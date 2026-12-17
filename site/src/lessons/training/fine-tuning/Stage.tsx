@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts, type PlotSeries } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, Toggle, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts, type PlotSeries } from '../../../ui'
 import { LANGS, fineTune, makeData, predict, pretrain, type FineTuneOptions, type Model, type Point } from '../_shared/finetune'
 import '../../encoders/_shared/figures.css'
 import './finetune.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'data', 'naive', 'why', 'replay', 'lowlr', 'frozen', 'try', 'case', 'recap'] as const
+export const SCENES = ['problem', 'data', 'myth', 'guess', 'naive', 'why', 'check-why', 'replay', 'lowlr', 'frozen', 'try', 'check-fixes', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const STEPS = 300
@@ -44,11 +44,13 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
   const [replay, setReplay] = useState(0)
   const [lr, setLr] = useState<'high' | 'low'>('high')
   const [frozen, setFrozen] = useState(false)
+  const [compare, setCompare] = useState(false)
+  const fix = scene === 'replay' || scene === 'lowlr' || scene === 'frozen'
 
   const opts: FineTuneOptions =
-    scene === 'try' || scene === 'recap'
+    scene === 'try' || scene === 'check-fixes' || scene === 'recap'
       ? { replay: replay / 100, lr: lr === 'high' ? HIGH : LOW, freezeEncoder: frozen, steps: STEPS }
-      : scene === 'replay' || scene === 'lowlr' || scene === 'frozen'
+      : fix && !compare
         ? FIXES[scene]
         : NAIVE
   const run = useMemo(() => fineTune(world.base, world.train, world.test, opts, 10), [world, opts.replay, opts.lr, opts.freezeEncoder])
@@ -63,20 +65,21 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
   const oldNow = (now[0] + now[1] + now[2]) / 3
   const oldBefore = (before[0] + before[1] + before[2]) / 3
 
-  const showRun = scene !== 'problem' && scene !== 'data'
+  const showRun = scene !== 'problem' && scene !== 'data' && scene !== 'myth' && scene !== 'guess'
   const freshNow = now[3]
   const stepNow = visible[visible.length - 1].step
   useEffect(() => {
     setReadouts({ old: pct(showRun ? oldNow : oldBefore), fresh: pct(showRun ? freshNow : before[3]), step: showRun ? stepNow : 0 })
   }, [showRun, oldNow, oldBefore, freshNow, before, stepNow, setReadouts])
 
-  if (scene === 'problem') return <Problem acc={before} />
+  // The myth leans on A, B and C sitting high before anything changes.
+  if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} />
   if (scene === 'data') return <Languages world={world} />
-  if (scene === 'why') return <Why world={world} after={run.model} />
+  if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} />
   if (scene === 'case') return <Case />
 
   const chart = (
-    <Figure label={`Accuracy on held-out test points while fine-tuning on D · ${describe(opts)}`} caption="Each line is one language. A, B and C were learned first. D is new.">
+    <Figure label={`Accuracy on held-out test points while fine-tuning on D · ${describe(opts)}`} caption={scene === 'try' ? undefined : 'Each line is one language. A, B and C were learned first. D is new.'}>
       <AccuracyChart history={visible} />
       <Legend items={LANGS.map((l, i) => ({ label: `Language ${l}`, tone: TONES[i] }))} />
     </Figure>
@@ -90,7 +93,7 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
     />
   )
 
-  if (scene === 'try')
+  if (scene === 'try' || scene === 'check-fixes')
     return (
       <div className="fx-scene">
         {chart}
@@ -107,6 +110,11 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
     <div className="fx-scene">
       {chart}
       {verdicts}
+      {fix && (
+        <Controls>
+          <Toggle label="Compare: fine-tune on D alone, no fix" checked={compare} onChange={setCompare} />
+        </Controls>
+      )}
     </div>
   )
 }
@@ -128,7 +136,7 @@ function AccuracyChart({ history }: { history: { step: number; acc: number[] }[]
     <LinePlot
       frame
       width={640}
-      height={220}
+      height={210}
       series={series}
       xLabel="fine-tuning steps"
       yLabel="accuracy %"
@@ -187,15 +195,19 @@ function Scatter({ points, wrong, title }: { points: Point[]; wrong?: (p: Point)
 }
 
 function Languages({ world }: { world: NonNullable<typeof cache> }) {
+  const [classes, setClasses] = useState(true)
   return (
     <div className="fx-scene">
       <Figure label="The same sounds, sorted 3 ways by each language" caption="Every dot is a sound. Its colour is the class it belongs to in that language. The inputs overlap, the labels differ.">
-        <div className="ft-scatters">
+        <div className={`ft-scatters${classes ? '' : ' is-plain'}`}>
           {LANGS.map((l, i) => (
             <Scatter key={l} points={world.test.filter(p => p.lang === i)} title={`Language ${l}${i === 3 ? ' · new' : ''}`} />
           ))}
         </div>
       </Figure>
+      <Controls>
+        <Toggle label="Colour each sound by its class" checked={classes} onChange={setClasses} />
+      </Controls>
     </div>
   )
 }
@@ -226,7 +238,7 @@ function Case() {
           { label: 'sfs-indic plan', text: 'Fine-tune Parakeet v3 on Indian languages, with new tokens for their scripts' },
         ]}
       />
-      <p className="kit-hint">Sources: docs/research/models.md and docs/research/datasets.md. Whether its tokenizer has any Indian-script pieces is not verified.</p>
+      <p className="kit-hint">Sources: <Cite bare to={['models:P1', 'models:P7']} />. The course scanned every piece of its tokenizer: none is in an Indian script.</p>
     </div>
   )
 }

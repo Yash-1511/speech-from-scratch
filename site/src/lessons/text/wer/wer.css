@@ -1,4 +1,14 @@
 /* Styles used only by the WER lesson. */
+
+/* Shorter grid rows, so the grid and the alignment under it fit without the stage scrolling. */
+.txt-scene .kit-editgrid {
+  border-spacing: 2px;
+}
+
+.txt-scene .kit-editgrid td {
+  height: 24px;
+}
+
 .wer-calc {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

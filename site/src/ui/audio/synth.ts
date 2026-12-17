@@ -186,3 +186,28 @@ export function normalize(x: Float32Array, peak = 0.9) {
   const g = peak / max
   return x.map(v => v * g)
 }
+
+/**
+ * The built-in "Hello, can you hear me?", for learners who have not recorded
+ * their own. A rough synthetic voice: vowels for the voiced sounds, quiet
+ * hums for l, n and m, and noise for h and k, with the pitch rising at the
+ * end like a question. About 1.9 s.
+ */
+export function sampleHello(sampleRate = DEFAULT_SAMPLE_RATE) {
+  const gap = (s: number) => new Float32Array(sampleCount(s, sampleRate))
+  const v = (vw: Vowel, f0: number, duration: number, amp = 0.8) => vowel({ vowel: vw, f0, duration, sampleRate, amp })
+  const breath = (duration: number, amp: number, seed: number) => fade(noise({ duration, sampleRate, amp, seed }), sampleRate, duration / 3)
+  return normalize(
+    concat([
+      gap(0.1),
+      breath(0.08, 0.12, 7), v('e', 150, 0.15), v('u', 142, 0.06, 0.45), v('o', 132, 0.24, 0.85),
+      gap(0.14),
+      breath(0.03, 0.3, 11), v('a', 148, 0.13), v('u', 145, 0.05, 0.35),
+      v('i', 150, 0.05, 0.5), v('u', 156, 0.12, 0.7),
+      breath(0.06, 0.1, 13), v('i', 168, 0.14), v('e', 172, 0.08, 0.6),
+      v('u', 175, 0.06, 0.35), v('i', 195, 0.24, 0.75),
+      gap(0.12),
+    ]),
+    0.85,
+  )
+}

@@ -1,16 +1,16 @@
 import { useState } from 'react'
-import { Bars, Controls, Figure, Slider } from '../../ui'
+import { Bars, Cite, Controls, Figure, Slider } from '../../ui'
 import { GPUS, PRICES_READ, usd, volumeMonthly } from '../../lessons/build/_shared/prices'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const PODS = see('build/runpod', 2, 'Pods and volumes')
-const GPU = see('build/runpod', 3, 'Pick a GPU')
-const COST = see('build/runpod', 4, 'What will it cost?')
-const REQUEST = see('build/runpod', 7, 'Read the request first')
-const COPY = see('build/runpod', 9, 'Copy the weights home')
-const STOP = see('build/runpod', 10, 'Stop paying')
+const PODS = see('build/runpod', 4, 'Only the volume survives a stop')
+const GPU = see('build/runpod', 5, 'Pick a GPU')
+const COST = see('build/runpod', 6, 'What will it cost?')
+const REQUEST = see('build/runpod', 9, 'Read the request first')
+const COPY = see('build/runpod', 11, 'Copy the weights home')
+const STOP = see('build/runpod', 12, 'Stop paying')
 
 const RTX = GPUS.find(g => g.alias === '4090')!
 const TRAIN_H = 12
@@ -54,7 +54,7 @@ function Fig({ choice }: FigureProps) {
         <Slider label="Hours before you look" min={0} max={48} value={idle} onChange={setIdle} unit="h" />
       </Controls>
       <Result good={choice === 'maxhours' ? true : choice === 'terminate' ? undefined : false}>{text}</Result>
-      <p className="sx-src">RunPod prices read {PRICES_READ}: docs/research/compute.md.</p>
+      <p className="sx-src">RunPod prices read {PRICES_READ}: <Cite bare to={['compute:R1']} />.</p>
     </>
   )
 }

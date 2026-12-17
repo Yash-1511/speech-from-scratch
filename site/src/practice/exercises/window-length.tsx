@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const SHORT_LONG = see('sound/spectrograms', 6, 'Short or long windows')
-const WINDOW = see('sound/spectrograms', 2, 'Look through a short window')
-const READ = see('sound/spectrograms', 5, 'Read the picture')
-const EATS = see('sound/mel-features', 8, 'What the model eats')
+const SHORT_LONG = see('sound/spectrograms', 9, 'Short windows sharpen time and blur pitch')
+const WINDOW = see('sound/spectrograms', 2, 'Cut out 25 ms of sound')
+const READ = see('sound/spectrograms', 6, 'Each note is a flat line')
+const EATS = see('sound/mel-features', 12, 'A model reads 80 numbers every 10 ms')
 
 
 /** A vowel, two taps 40 ms apart, then another vowel. */

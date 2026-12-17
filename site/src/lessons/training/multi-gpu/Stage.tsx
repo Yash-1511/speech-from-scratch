@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, formatNumber, seededRandom, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts } from '../../../ui'
+import { Cite, Controls, Figure, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, formatNumber, seededRandom, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts } from '../../../ui'
 import { MODEL_SIZES, conformerEncoderParams, formatParams } from '../../encoders/_shared/params'
 import '../../encoders/_shared/figures.css'
 import './multigpu.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'copies', 'split', 'grads', 'average', 'try', 'case', 'code', 'recap'] as const
+export const SCENES = ['problem', 'copies', 'split', 'grads', 'check-copies', 'myth', 'guess', 'average', 'check-average', 'try', 'case', 'code', 'check-link', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 /**
@@ -35,13 +35,13 @@ function epoch(n: number, linkGbps: number) {
 const fmtTime = (h: number) => (h >= 1 ? `${h.toFixed(1)} h` : h * 60 >= 1 ? `${(h * 60).toFixed(1)} min` : `${Math.round(h * 3600)} s`)
 
 /** A two-weight model y = w·x + b, so per-GPU gradients can be computed and shown exactly. */
-function useToyData() {
+function useToyData(seed: number) {
   return useMemo(() => {
-    const rand = seededRandom(9)
+    const rand = seededRandom(seed)
     const xs = Array.from({ length: 16 }, () => rand() * 4 - 2)
     const ys = xs.map(x => 1.5 * x + 0.5 + (rand() - 0.5) * 1.2)
     return { xs, ys }
-  }, [])
+  }, [seed])
 }
 
 /** Gradient of mean squared error at w = 0, b = 0, over the given points. */
@@ -63,14 +63,17 @@ export function MultiGpuStage({ stepIndex, playing }: StageProps) {
   const setReadouts = useReadouts()
   const [gpus, setGpus] = useState(8)
   const [link, setLink] = useState(10)
-  const n = scene === 'problem' ? 1 : scene === 'try' || scene === 'recap' ? gpus : 4
+  const [points, setPoints] = useState(9)
+  const n = scene === 'problem' ? 1 : scene === 'try' || scene === 'check-link' || scene === 'recap' ? gpus : 4
   const e = epoch(n, link)
   useEffect(() => setReadouts({ gpus: n, epoch: fmtTime(e.hours), cost: `$${e.cost.toFixed(2)}` }), [n, e.hours, e.cost, setReadouts])
 
   if (scene === 'problem') return <Problem />
-  if (scene === 'copies' || scene === 'split') return <Copies split={scene === 'split'} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'grads' || scene === 'average') return <Grads average={scene === 'average'} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'try') return <Try gpus={gpus} setGpus={setGpus} link={link} setLink={setLink} />
+  if (scene === 'copies' || scene === 'split' || scene === 'check-copies') return <Copies split={scene !== 'copies'} stepIndex={stepIndex} playing={playing} />
+  // The myth leans on the four different arrows; the guess keeps the average hidden.
+  if (scene === 'grads' || scene === 'myth' || scene === 'guess' || scene === 'average' || scene === 'check-average')
+    return <Grads average={scene === 'average' || scene === 'check-average'} seed={points} onNew={scene === 'grads' || scene === 'average' ? () => setPoints(p => p + 1) : undefined} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'try' || scene === 'check-link') return <Try gpus={gpus} setGpus={setGpus} link={link} setLink={setLink} />
   if (scene === 'case') return <Case />
   if (scene === 'code') return <Code />
   return <Recap stepIndex={stepIndex} playing={playing} />
@@ -78,17 +81,21 @@ export function MultiGpuStage({ stepIndex, playing }: StageProps) {
 
 function Problem() {
   const one = epoch(1, 10)
+  const [epochs, setEpochs] = useState(100)
   return (
     <div className="fx-scene">
       <Verdicts
         items={[
           { label: 'Data', text: `${DATA_HOURS} h of audio, like LibriSpeech train-clean-100` },
           { label: 'One epoch on one GPU', text: <span className="fx-big">{fmtTime(one.hours)}</span> },
-          { label: '100 epochs', text: <span className="fx-big is-accent">{fmtTime(one.hours * 100)}</span> },
+          { label: `${epochs} epochs`, text: <span className="fx-big is-accent">{fmtTime(one.hours * epochs)}</span> },
         ]}
       />
+      <Controls>
+        <Slider label="Epochs" min={10} max={200} step={10} value={epochs} onChange={setEpochs} />
+      </Controls>
       <p className="kit-hint">
-        Assumption from docs/research/compute.md: a small model on an RTX 4090 gets through 500 to 2 000 hours of audio per GPU-hour. We use {formatNumber(THROUGHPUT)}. A model the size of Parakeet, on hundreds of thousands of hours, would take far longer.
+        The course’s assumption, not yet measured: a small model on an RTX 4090 gets through 500 to 2 000 hours of audio per GPU-hour. We use {formatNumber(THROUGHPUT)}. A model the size of Parakeet, on hundreds of thousands of hours, would take far longer.
       </p>
     </div>
   )
@@ -126,8 +133,8 @@ function Copies({ split, stepIndex, playing }: { split: boolean; stepIndex: numb
   )
 }
 
-function Grads({ average, stepIndex, playing }: { average: boolean; stepIndex: number; playing: boolean }) {
-  const { xs, ys } = useToyData()
+function Grads({ average, seed, onNew, stepIndex, playing }: { average: boolean; seed: number; onNew?: () => void; stepIndex: number; playing: boolean }) {
+  const { xs, ys } = useToyData(seed)
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 5000 })
   const shards = [0, 1, 2, 3].map(g => gradient(xs.slice(g * 4, g * 4 + 4), ys.slice(g * 4, g * 4 + 4)))
@@ -188,11 +195,18 @@ function Grads({ average, stepIndex, playing }: { average: boolean; stepIndex: n
           </tbody>
         </table>
       </div>
-      <p className="kit-hint">
-        {average
-          ? 'The arrows slide to their average, which falls on the circle: the gradient of the whole batch. Every GPU then takes the same step.'
-          : 'A toy model, y = w·x + b, fit to 16 points. Each GPU sees 4 of them, so each computes a different gradient.'}
-      </p>
+      <Controls>
+        {onNew && (
+          <button type="button" className="kit-btn" onClick={onNew}>
+            New points
+          </button>
+        )}
+        <span className="kit-hint">
+          {average
+            ? 'The arrows slide to their average, which falls on the circle: the gradient of the whole batch.'
+            : 'A toy model, y = w·x + b, fit to 16 points. Each GPU sees 4 of them, so each computes a different gradient.'}
+        </span>
+      </Controls>
     </div>
   )
 }
@@ -204,7 +218,7 @@ function Try({ gpus, setGpus, link, setLink }: { gpus: number; setGpus: (n: numb
   const e = epoch(gpus, link)
   return (
     <div className="fx-scene">
-      <Figure label={`Time per epoch · sfs small (${formatParams(PARAMS)}) · ${DATA_HOURS} h of audio · ${BATCH_SECONDS} s per GPU per step`} caption="Dashed: perfect splitting. Solid: plus the time to average gradients every step. Both axes are logarithmic.">
+      <Figure label={`Time per epoch · sfs small (${formatParams(PARAMS)}) · ${DATA_HOURS} h of audio · ${BATCH_SECONDS} s per GPU per step · both axes logarithmic`}>
         <LinePlot
           frame
           width={640}
@@ -226,16 +240,12 @@ function Try({ gpus, setGpus, link, setLink }: { gpus: number; setGpus: (n: numb
         />
         <Legend items={[{ label: 'Compute only', tone: 'mute', dashed: true }, { label: 'With gradient averaging', tone: 'accent' }]} />
       </Figure>
-      <Verdicts
-        items={[
-          { label: 'Time per epoch', text: <span className="fx-big">{fmtTime(e.hours)}</span> },
-          { label: 'Averaging share', text: <span className="tabular">{Math.round((e.comm / e.hours) * 100)}% of the time</span> },
-          { label: 'Cost per epoch', text: <span className="tabular">${e.cost.toFixed(2)} at ${PRICE}/GPU-hour</span> },
-        ]}
-      />
       <Controls>
         <Slider label="GPUs" min={0} max={counts.length - 1} value={counts.indexOf(gpus)} onChange={i => setGpus(counts[i])} format={i => String(counts[i])} />
-        <Slider label="Link speed" min={1} max={100} value={link} onChange={setLink} unit="GB/s" hint="How fast GPUs swap gradients. An assumption to play with, not a measured number." />
+        <Slider label="Link speed, assumed" min={1} max={100} value={link} onChange={setLink} unit="GB/s" />
+        <span className="kit-hint tabular">
+          Averaging takes {Math.round((e.comm / e.hours) * 100)}% of the time. Cost at ${PRICE}/GPU-hour.
+        </span>
       </Controls>
     </div>
   )
@@ -258,7 +268,7 @@ function Case() {
           { label: 'Wall-clock time', text: 'Not published' },
         ]}
       />
-      <p className="kit-hint">Source: docs/research/models.md and docs/research/compute.md.</p>
+      <p className="kit-hint">Sources: <Cite bare to={['models:P1', 'models:P7']} />.</p>
     </div>
   )
 }

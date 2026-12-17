@@ -10,7 +10,7 @@ import '../_shared/figures.css'
 import './transformer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'block', 'attention', 'ff', 'residual', 'position', 'explore', 'stack', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'position', 'check-order', 'attention', 'block', 'ff', 'residual', 'check-skip', 'explore', 'stack', 'check-weights', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const shapeT = (c: { d: number }) => `[T/4, ${c.d}]`
@@ -43,10 +43,10 @@ export function TransformerStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'problem') return <Problem />
   if (scene === 'block') return <Flow stepIndex={stepIndex} playing={playing} />
-  if (scene === 'attention') return <Attention stepIndex={stepIndex} playing={playing} />
+  if (scene === 'attention' || scene === 'myth') return <Attention stepIndex={stepIndex} playing={playing} />
   if (scene === 'ff') return <FeedForward />
-  if (scene === 'residual') return <Residual stepIndex={stepIndex} playing={playing} />
-  if (scene === 'position') return <Positions />
+  if (scene === 'residual' || scene === 'check-skip') return <Residual stepIndex={stepIndex} playing={playing} />
+  if (scene === 'predict' || scene === 'position' || scene === 'check-order') return <Positions />
   if (scene === 'explore')
     return (
       <BlockExplorer
@@ -64,7 +64,7 @@ export function TransformerStage({ stepIndex, playing }: StageProps) {
         label="One Transformer block. The data packet sits at the chosen station."
       />
     )
-  if (scene === 'stack') return <Stack size={size} layers={layers} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'stack' || scene === 'check-weights') return <Stack size={size} layers={layers} stepIndex={stepIndex} playing={playing} />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
@@ -135,12 +135,12 @@ function Attention({ stepIndex, playing }: { stepIndex: number; playing: boolean
     .slice(0, 3)
   return (
     <div className="fx-scene">
-      <Figure label="Attention weights · row = the frame asking · column = the frame it borrows from" caption="Each row adds up to 1. Frames of the same sound borrow from each other, even when they are far apart.">
-        <Matrix data={weights} rowLabels={names} colLabels={labels} highlight={{ row }} cellSize={20} range={[0, Math.max(...weights.flat())]} format={v => v.toFixed(2)} onHover={setHover} label="An 18 by 18 grid of attention weights between encoder frames." />
+      <Figure
+        label="Attention weights · each row borrows from the columns, adding up to 1"
+        caption={`Frame ${row + 1} (${labels[row]}) borrows most from ${top.map(x => `${x.j + 1} (${Math.round(x.w * 100)}%)`).join(', ')}.`}
+      >
+        <Matrix data={weights} rowLabels={names} colLabels={labels} highlight={{ row }} cellSize={15} range={[0, Math.max(...weights.flat())]} format={v => v.toFixed(2)} onHover={setHover} label="An 18 by 18 grid of attention weights between encoder frames." />
       </Figure>
-      <p className="kit-hint" aria-live="polite">
-        Frame {row + 1} ({labels[row]}) borrows most from {top.map(x => `frame ${x.j + 1} (${labels[x.j]}, ${Math.round(x.w * 100)}%)`).join(', ')}.
-      </p>
     </div>
   )
 }
@@ -221,7 +221,7 @@ function Positions() {
   const { frames, labels } = useFrames()
   const [shuffled, setShuffled] = useState(false)
   const [withPos, setWithPos] = useState(false)
-  const enc = useMemo(() => sinusoidal(16, 16), [])
+  const enc = useMemo(() => sinusoidal(8, 16), [])
   const order = shuffled ? SHUFFLE : frames.map((_, i) => i)
   const before = useMemo(() => attendFrom(frames, frames.map((_, i) => i), withPos), [frames, withPos])
   const now = useMemo(() => attendFrom(frames, order, withPos), [frames, order, withPos])
@@ -229,13 +229,15 @@ function Positions() {
   const top = Math.max(...before.row, ...now.row)
   return (
     <div className="fx-scene">
-      <Figure label="Sinusoidal position encodings · row = position · column = dimension" caption="Left columns are fast waves for fine position. Right columns are slow waves for coarse position. Every row is different.">
-        <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={14} format={v => v.toFixed(2)} label="A 16 by 16 grid of sine and cosine values, one row per position." />
-      </Figure>
-      <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) attends · columns in the current order`} caption={`Top: how much frame ${WATCH + 1} borrows from each frame. Bottom: what it gets back, in order and now.`}>
-        <Matrix data={[now.row]} rowLabels={['weights']} colLabels={order.map(i => `${i + 1}`)} range={[0, top]} cellSize={20} format={v => v.toFixed(2)} label={`Frame ${WATCH + 1}'s attention weights over the ${order.length} frames, in the current order.`} />
-        <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={20} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
-      </Figure>
+      <div className="fx-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
+        <Figure label="Position encodings" caption="Each row is one position. Fast waves left, slow right.">
+          <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={10} format={v => v.toFixed(2)} label="An 8 by 16 grid of sine and cosine values, one row per position." />
+        </Figure>
+        <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) attends · current order`} caption="Top: its weights. Bottom: what it gets back, in order and now.">
+          <Matrix data={[now.row]} rowLabels={['weights']} colLabels={order.map(i => `${i + 1}`)} range={[0, top]} cellSize={18} format={v => v.toFixed(2)} label={`Frame ${WATCH + 1}'s attention weights over the ${order.length} frames, in the current order.`} />
+          <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={18} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
+        </Figure>
+      </div>
       <Controls>
         <Toggle label="Shuffle the frames" checked={shuffled} onChange={setShuffled} />
         <Toggle label="Add position encodings" checked={withPos} onChange={setWithPos} />
@@ -296,7 +298,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const active = reduced ? -1 : Math.floor(t * RECAP.length)
   return (
     <div className="fx-scene">
-      <Figure label="The Transformer encoder block" caption="Attention mixes frames. Feed-forward works on each frame. Skips and norms keep a deep stack trainable.">
+      <Figure label="The Transformer encoder block">
         <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Transformer block from input to output." />
       </Figure>
       <ol className="fx-steps">

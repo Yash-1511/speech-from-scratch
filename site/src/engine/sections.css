@@ -6,12 +6,18 @@
 }
 
 .top-nav-link {
-  padding: 7px 10px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: var(--text-side);
+  font-weight: 500;
   color: var(--ink-soft);
   text-decoration: none;
   border-radius: var(--radius);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .top-nav-link:hover {
@@ -20,8 +26,8 @@
 }
 
 .top-nav-link[aria-current='page'] {
-  color: var(--ink);
-  background: var(--accent-tint-strong);
+  color: var(--accent-text);
+  background: var(--accent-tint);
 }
 
 @media (max-width: 1180px) {

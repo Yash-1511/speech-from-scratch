@@ -11,6 +11,11 @@
   border-radius: var(--radius);
 }
 
+.mem-error.is-idle {
+  color: var(--ink-soft);
+  border-color: var(--rule-soft);
+}
+
 .mem-formats {
   display: flex;
   flex-direction: column;

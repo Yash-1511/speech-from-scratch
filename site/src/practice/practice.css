@@ -14,8 +14,10 @@
   color: var(--data-2);
 }
 
-.pr-status.is-solved::before {
-  content: '✓ ';
+.pr-status.is-solved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
 }
 
 .pr-status.is-tried {
@@ -42,7 +44,7 @@
 
 .pr-title-row h1 {
   margin: 0;
-  font-size: clamp(1.4rem, 2.6vw, 1.9rem);
+  font-size: var(--text-title);
   letter-spacing: -0.015em;
 }
 
@@ -140,8 +142,8 @@
 }
 
 .pr-option.is-chosen {
-  border-color: var(--rule);
-  box-shadow: var(--shadow-hard);
+  border-color: var(--rule-mid);
+  box-shadow: var(--shadow-sm);
 }
 
 .pr-option.is-chosen.v-right,
@@ -177,12 +179,9 @@
 
 .pr-verdict {
   margin: 0 0 6px;
-  font-family: var(--font-mono);
   font-weight: 600;
-  font-size: 0.8rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: 0.9rem;
+  color: var(--accent-text);
 }
 
 .v-right > .pr-verdict {
@@ -228,10 +227,9 @@
 }
 
 .pr-mini-verdict {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  color: var(--accent-text);
 }
 
 .v-right .pr-mini-verdict {
@@ -266,7 +264,7 @@
 }
 
 .pr-verdict-line.is-bad {
-  background: var(--accent-tint);
+  background: var(--data-warn-tint);
 }
 
 .pr-split {
@@ -310,11 +308,8 @@
 }
 
 .pr-table th {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-tiny);
+  font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -386,7 +381,7 @@
 }
 
 .pr-att-stats dd.is-bad {
-  color: var(--accent);
+  color: var(--data-warn);
 }
 
 /* Text lists in the text exercises. */
@@ -491,7 +486,7 @@
 
 .pr-cap-row.is-picked {
   border-color: var(--accent);
-  box-shadow: var(--shadow-hard);
+  box-shadow: var(--shadow-sm);
 }
 
 .pr-cap-wait {

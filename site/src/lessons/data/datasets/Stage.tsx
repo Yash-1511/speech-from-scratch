@@ -1,15 +1,18 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, Segmented, Toggle, TokenRow, Waveform, concat, fade, noise, normalize, vowel, mix } from '../../../ui'
+import { Cite, Controls, Figure, PlayButton, Segmented, Toggle, TokenRow, Waveform, concat, fade, noise, normalize, vowel, mix } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow, fmt, type BarItem } from '../_shared/charts'
 import { CV27, DATASETS, GROUP_LABEL, LABEL_KIND, type Commercial, type Dataset, type Group } from './datasets'
+import './datasets.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['pairs', 'hours', 'licences', 'explore', 'english', 'indian-cv', 'indian-ai4b', 'disk', 'recap'] as const
+export const SCENES = ['pairs', 'myth', 'guess', 'hours', 'licences', 'check-labelled', 'explore', 'english', 'indian-cv', 'indian-ai4b', 'check-licence', 'disk', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const SR = 16000
+// Datasets per page in the explorer, so the chart fits the stage without scrolling.
+const PAGE = 6
 
 function utterance() {
   const parts = [vowel({ vowel: 'o', f0: 125, duration: 0.28 }), new Float32Array(1200), vowel({ vowel: 'u', f0: 120, duration: 0.22 }), vowel({ vowel: 'e', f0: 130, duration: 0.3 }), new Float32Array(2400), vowel({ vowel: 'i', f0: 135, duration: 0.25 }), vowel({ vowel: 'a', f0: 118, duration: 0.35 })]
@@ -25,6 +28,7 @@ export function DatasetsStage({ stepIndex }: StageProps) {
   const [commercialOnly, setCommercialOnly] = useState(false)
   const [scale, setScale] = useState<'log' | 'linear'>('log')
   const [selected, setSelected] = useState('LibriSpeech')
+  const [page, setPage] = useState(0)
 
   const shown = useMemo(
     () =>
@@ -43,11 +47,15 @@ export function DatasetsStage({ stepIndex }: StageProps) {
   }, [scene, shown, setReadouts])
 
   if (scene === 'pairs') return <Pairs />
-  if (scene === 'hours') return <HoursKinds scale={scale} setScale={setScale} />
-  if (scene === 'licences') return <Licences />
+  // The myth leans on the big grey bar alone; the guess then asks about the hidden violet one.
+  if (scene === 'myth' || scene === 'guess') return <HoursKinds scale={scale} setScale={setScale} hidden />
+  if (scene === 'hours' || scene === 'check-labelled') return <HoursKinds scale={scale} setScale={setScale} />
+  if (scene === 'licences' || scene === 'check-licence') return <Licences />
   if (scene === 'explore') {
     const pick = DATASETS.find(d => d.name === selected) ?? DATASETS[0]
-    const items: BarItem[] = shown.map(d => ({
+    const pages = Math.max(1, Math.ceil(shown.length / PAGE))
+    const at = Math.min(page, pages - 1)
+    const items: BarItem[] = shown.slice(at * PAGE, (at + 1) * PAGE).map(d => ({
       key: d.name,
       label: d.name,
       note: d.languages === GROUP_LABEL[d.group] ? d.languages : `${GROUP_LABEL[d.group]} · ${d.languages}`,
@@ -62,16 +70,28 @@ export function DatasetsStage({ stepIndex }: StageProps) {
           <Segmented label="Who wrote the labels" value={labels} onChange={setLabels} options={[{ value: 'any', label: 'Any' }, { value: 'human', label: 'People' }, { value: 'machine', label: 'Model or captions' }]} />
           <Segmented label="Hours axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />
           <Toggle label="Commercial use allowed" checked={commercialOnly} onChange={setCommercialOnly} />
+          {pages > 1 && (
+            <div className="ds-pager">
+              <button type="button" className="btn btn-small" disabled={at === 0} onClick={() => setPage(at - 1)}>
+                Bigger
+              </button>
+              <button type="button" className="btn btn-small" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
+                Smaller
+              </button>
+            </div>
+          )}
         </Controls>
-        <Figure label={`Labelled hours · ${shown.length} datasets · click a row`} caption="Teal: labelled by people. Orange: labelled by a model or by captions. Grey: check the licence first.">
+        <Figure label={`Labelled hours · ${shown.length} datasets · showing ${at * PAGE + 1}–${Math.min(shown.length, (at + 1) * PAGE)} · click a row`}>
           {shown.length ? (
-            <Bars items={items} scale={scale} min={5} max={700000} labelWidth={170} onSelect={setSelected} selected={pick.name} label="Bar chart of labelled hours per open speech dataset." />
+            <div className="ds-tight">
+              <Bars items={items} scale={scale} min={5} max={700000} labelWidth={250} onSelect={setSelected} selected={pick.name} label="Bar chart of labelled hours per open speech dataset." />
+            </div>
           ) : (
             <p className="kit-hint">No dataset matches every filter. Loosen one.</p>
           )}
         </Figure>
         <DatasetCard d={pick} />
-        <Source>docs/research/datasets.md, checked 2026-12-10</Source>
+        <Source><Cite bare to={[`datasets:${pick.tag}` as const]} />, checked 2026-12-10</Source>
       </Scene>
     )
   }
@@ -113,27 +133,32 @@ function Pairs() {
   )
 }
 
-function HoursKinds({ scale, setScale }: { scale: 'log' | 'linear'; setScale: (s: 'log' | 'linear') => void }) {
+function HoursKinds({ scale, setScale, hidden = false }: { scale: 'log' | 'linear'; setScale: (s: 'log' | 'linear') => void; hidden?: boolean }) {
   return (
     <Scene>
-      <Figure label="VoxPopuli · European Parliament speeches" caption="Almost all of it has no transcript. Lesson 4 shows how a model can write the missing labels.">
+      <Figure
+        label="VoxPopuli · European Parliament speeches"
+        caption={hidden ? 'The grey bar is audio with no transcript. How long is the violet bar for audio with one?' : 'Almost all of it has no transcript. Lesson 4 shows how a model can write the missing labels.'}
+      >
         <Bars
           scale={scale}
           min={100}
           max={400000}
           labelWidth={160}
           items={[
-            { label: 'Labelled', note: '16 languages', value: 1800, text: '1.8K h', tone: 'data' },
+            hidden ? { label: 'Labelled', note: '16 languages', value: null, text: '?' } : { label: 'Labelled', note: '16 languages', value: 1800, text: '1.8K h', tone: 'data' },
             { label: 'Unlabelled', note: '23 languages', value: 400000, text: '400K h', tone: 'mute' },
           ]}
-          label="VoxPopuli has 1.8 thousand labelled hours and 400 thousand unlabelled hours."
+          label={hidden ? 'VoxPopuli has 400 thousand unlabelled hours. The labelled bar is hidden.' : 'VoxPopuli has 1.8 thousand labelled hours and 400 thousand unlabelled hours.'}
         />
       </Figure>
-      <Controls>
-        <Segmented label="Hours axis" value={scale} onChange={setScale} options={[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log' }]} />
-        <span className="kit-hint">On a linear axis the labelled bar almost disappears. A log axis gives each power of ten the same width.</span>
-      </Controls>
-      <Source>docs/research/datasets.md [D5]</Source>
+      {!hidden && (
+        <Controls>
+          <Segmented label="Hours axis" value={scale} onChange={setScale} options={[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log' }]} />
+          <span className="kit-hint">On a linear axis the labelled bar almost disappears. A log axis gives each power of ten the same width.</span>
+        </Controls>
+      )}
+      <Source><Cite bare to={['datasets:D5']} /></Source>
     </Scene>
   )
 }
@@ -149,7 +174,7 @@ const LICENCE_GROUPS: { title: string; rule: string; match: (d: Dataset) => bool
 function Licences() {
   return (
     <Scene>
-      <ul className="dm-cards">
+      <ul className="ds-licences">
         {LICENCE_GROUPS.map(g => (
           <li key={g.title} className={`dm-card${g.tone === 'yes' ? ' is-good' : ' is-bad'}`}>
             <span className="label">{g.title}</span>
@@ -165,7 +190,7 @@ function Licences() {
       <p className="kit-hint">
         Two datasets list two different licences in two places: Kathbath and Lahaja. Both licences allow commercial use. This is a reading of the stated licences, not legal advice.
       </p>
-      <Source>docs/research/datasets.md, "How to read the table"</Source>
+      <Source>each dataset’s own licence, linked in the dataset explorer · Kathbath and Lahaja: <Cite bare to={['datasets:D14', 'datasets:D17']} /></Source>
     </Scene>
   )
 }
@@ -226,7 +251,7 @@ function English() {
         <Stat value="CC BY 4.0" label="Licence. Commercial use allowed with credit." tone="data" />
         <Stat value="~0.3 GB" label="Each of dev-clean, test-clean, test-other: the sets every paper reports." />
       </StatRow>
-      <Source>docs/research/datasets.md [D1], "Recommended data mix: sfs-tiny"</Source>
+      <Source><Cite bare to={['datasets:D1']} /> · the mix is the course’s plan for sfs-tiny</Source>
     </Scene>
   )
 }
@@ -235,7 +260,8 @@ function CommonVoiceIndian() {
   const [show, setShow] = useState<'validated' | 'total'>('validated')
   return (
     <Scene>
-      <Figure label={`Common Voice 27.0 · ${show} hours per language`} caption="Hindi has 15.7 validated hours. English has 2 826.8. Gujarati and Kannada are absent.">
+      <Figure label={`Common Voice 27.0 · ${show} hours per language`}>
+        <div className="ds-tight">
         <Bars
           scale="log"
           min={0.5}
@@ -244,12 +270,13 @@ function CommonVoiceIndian() {
           items={CV27.map(c => ({ key: c.locale, label: c.name, note: c.locale, value: c[show], text: `${fmt(c[show], 1)} h`, tone: c.locale === 'hi' ? 'accent' : c.locale === 'en' ? 'ink' : 'data' }))}
           label="Common Voice hours per language on a log axis. English is far larger than every Indian language."
         />
+        </div>
       </Figure>
       <Controls>
         <Segmented label="Hours" value={show} onChange={setShow} options={[{ value: 'validated', label: 'Validated' }, { value: 'total', label: 'Recorded' }]} />
-        <span className="kit-hint">Validated clips were checked by other volunteers. Bengali recorded 1 277.9 h but only 54.4 h are validated.</span>
+        <span className="kit-hint">Validated clips were checked by other volunteers.</span>
       </Controls>
-      <Source>docs/research/datasets.md [D2], "Common Voice 27.0: languages relevant to the course"</Source>
+      <Source><Cite bare to={['datasets:D2']} />, Common Voice 27.0</Source>
     </Scene>
   )
 }
@@ -279,7 +306,7 @@ function AI4Bharat() {
           <p>Vistaar test sets, FLEURS test, Lahaja for Hindi accents, Svarah for Indian English.</p>
         </div>
       </div>
-      <Source>docs/research/datasets.md, "sfs-indic"</Source>
+      <Source><Cite bare to={['datasets:D12', 'datasets:D16', 'datasets:D14']} /> · the split is the course’s plan for sfs-indic</Source>
     </Scene>
   )
 }
@@ -310,7 +337,7 @@ function Disk() {
         <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />
         <span className="kit-hint">Grey bars are Hugging Face repo sizes. They count every file and old version, so a single download is smaller.</span>
       </Controls>
-      <Source>docs/research/datasets.md, "Download size"</Source>
+      <Source><Cite bare to={['datasets:D1', 'datasets:D4', 'datasets:D2', 'datasets:D5', 'datasets:D6']} /></Source>
     </Scene>
   )
 }
@@ -349,7 +376,7 @@ function Recap() {
           </table>
         </div>
       </Figure>
-      <Source>docs/research/datasets.md, "Recommended data mix per release"</Source>
+      <Source>the course’s plan for each release, built from the datasets in the explorer</Source>
     </Scene>
   )
 }

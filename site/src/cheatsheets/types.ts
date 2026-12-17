@@ -22,5 +22,5 @@ export interface Sheet {
   intro: string
   cards: SheetCard[]
   /** Shown in the sheet footer. */
-  sources?: string
+  sources?: ReactNode
 }

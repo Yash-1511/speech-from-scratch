@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { CtcStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 4.2.
 const lesson: Lesson = {
   id: 'm04-l02',
   title: 'CTC',
   summary: 'Predict a letter or a blank for every frame, then merge repeats and drop blanks. Training adds up every path that spells the right text.',
+  mystery: 'Your model writes one symbol for every frame, so “hello” comes out as a long run of letters and blanks. How does that become “hello”?',
+  cliffhanger: 'Training is solved. But at test time, picking the likeliest symbol in each frame can spell the wrong word. How?',
   minutes: 22,
   level: 'intermediate',
   notebook: 'notebooks/m04-l02-ctc.ipynb',
@@ -25,30 +29,65 @@ const lesson: Lesson = {
   Stage: CtcStage,
   steps: [
     {
-      title: 'One symbol per frame',
+      title: 'Write one symbol for every frame',
+      short: 'Per frame',
       kind: 'problem',
       body: (
         <>
-          <p>The last lesson ended with a question: how do 31 frames become 5 letters?</p>
+          <p>Your hello has far more frames than letters, and so does the short word "oasis": 31 frames, 5 letters. A short word fits on screen, so we use it.</p>
           <p>
-            <b>CTC</b>, short for Connectionist Temporal Classification, has a simple answer. The model writes exactly one symbol for every frame: a letter, or the <b>blank</b> {'∅'} when no letter fits. A fixed rule then shortens that row to the text.
+            <b>CTC</b>, short for Connectionist Temporal Classification, writes exactly one symbol under every frame: a letter, or the blank {'∅'} when no letter fits. Some fixed rule must then shorten that row to the text.
           </p>
         </>
       ),
-      keyIdea: 'A CTC model outputs one symbol per frame. The text comes from shortening that row.',
+      changed: [
+        { op: '+', text: 'One symbol per frame · 31 frames' },
+        { op: '+', text: 'Transcript · 5 letters' },
+      ],
     },
     {
-      title: 'The collapse rule',
-      kind: 'concept',
+      title: 'Every letter it writes ends up in the text, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A natural guess at the rule: drop the blanks and keep every letter. Each l the model writes under a frame becomes one l in the text.</p>
+          <p>This row of 12 frames spells part of "hello", with four l's in a row. The next two steps test the guess on it.</p>
+        </>
+      ),
+      changed: [
+        { op: '~', text: 'Frames 31 → 12' },
+        { op: '+', text: 'Row · h h e ∅ l l l l o o ∅ ∅' },
+      ],
+    },
+    {
+      title: "Guess how many l's survive",
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>The row has four l frames in a row and no blank between them.</p>
+          <p>Once the rule has shortened the row, how many l's are left in the text?</p>
+        </>
+      ),
+      choices: ['Four', 'Two', 'One'],
+    },
+    {
+      title: 'Merge repeats, then drop blanks',
+      short: 'Collapse',
+      kind: 'idea',
       body: (
         <>
           <p>
-            The rule has two moves, always in this order. First, merge every run of the same symbol into one. Then remove every blank. Together they are the <b>collapse</b>.
+            One l. The rule first merges every run of the same symbol into one, then removes every blank. Together they are the <b>collapse</b>.
           </p>
-          <p>Watch the row of 12 frames turn into "hello".</p>
+          <p>Watch this row turn into "hello". Here a blank sits between two runs of l, so both l's survive. The blue letters are what is left.</p>
         </>
       ),
-      keyIdea: 'Merge repeats, then drop blanks.',
+      changed: [
+        { op: '~', text: 'Row · h h e ∅ l l ∅ l o o ∅ ∅' },
+        { op: '+', text: 'Rows: frames → merge repeats → drop blanks' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.ctc import collapse
@@ -59,65 +98,111 @@ collapse([1, 1, 2, 0, 3, 3, 0, 3, 4, 4, 0, 0])   # [1, 2, 3, 3, 4]: hello`,
       },
     },
     {
-      title: 'Edit the frames',
+      title: 'Check: collapse a row',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'collapse-a-row',
+        question: 'A CTC model writes one symbol per frame: t t o o ∅ o o ∅. What text does that row spell?',
+        choices: ['too', 'to', 'ttoooo', 'tooo'],
+        answer: 0,
+        explain: 'Merging repeats gives t o ∅ o ∅. Dropping blanks gives t o o. The blank between the two o runs keeps both.',
+      },
+    },
+    {
+      title: "Four l's collapse to one",
+      short: 'Edit',
       kind: 'try',
       body: (
         <>
-          <p>Click a frame, then pick a symbol. The output below changes as you edit.</p>
-          <p>Right now the row spells "helo". Make it spell "hello". Then try the other goals. Which ones need a blank, and where?</p>
+          <p>Back to the row from your guess: the four l's merge into a single l, so it spells "helo".</p>
+          <p>Click a frame, then pick a symbol, and the blue output updates. Make it spell "hello", then try the other goals. Which need a blank, and where?</p>
         </>
       ),
-      keyIdea: 'Two equal letters in a row only survive the collapse if a blank sits between them.',
+      aside: { label: 'Watch out', body: 'Holding a letter for more frames never repeats it. Only a blank between two runs keeps both letters.' },
+      changed: [
+        { op: '+', text: 'Symbol buttons · ∅ h e l o' },
+        { op: '+', text: 'Live collapse and goal list' },
+      ],
     },
     {
-      title: 'Two jobs for the blank',
-      kind: 'concept',
+      title: 'The blank also fills the gaps',
+      short: 'Blank',
+      kind: 'idea',
       body: (
         <>
           <p>The blank separates double letters. It also fills every frame where no new letter starts.</p>
-          <p>So a model does not have to hold a letter for its whole sound. It can say each letter once and then wait. Switch between the two rows. Both collapse to "oasis".</p>
+          <p>So a model need not hold a letter for its whole sound: it can say each letter once and then wait. Switch between the two rows. Both collapse to "oasis".</p>
         </>
       ),
-      keyIdea: 'The blank means "no new letter here". It lets letters be short spikes.',
+      changed: [
+        { op: '~', text: 'Frames 12 → 31 · Letters out → 5' },
+        { op: '+', text: 'Toggle · letters as short spikes' },
+      ],
     },
     {
-      title: 'Many paths, one text',
-      kind: 'concept',
+      title: 'Dozens of paths spell "cat"',
+      short: 'Paths',
+      kind: 'idea',
       body: (
         <>
           <p>
-            A row of symbols is a <b>path</b>. Many different paths collapse to the same text. With 5 frames, dozens of paths spell "cat".
+            A row of symbols is a <b>path</b>. With 5 frames, dozens of different paths collapse to "cat". Drag the slider to add frames and watch the list grow.
           </p>
-          <p>Nobody knows which path is right, because nobody knows the alignment. CTC does not choose. It treats every one of them as a correct answer.</p>
+          <p>Nobody knows which path is right, because nobody knows the alignment. CTC does not choose: every one of them counts as correct.</p>
         </>
       ),
-      keyIdea: 'Every path that collapses to the transcript counts as correct.',
+      changed: [
+        { op: '~', text: 'Frames 31 → 5 · Letters out 5 → 3' },
+        { op: '+', text: 'Frames slider · 3 to 8' },
+      ],
     },
     {
-      title: 'Chances, frame by frame',
-      kind: 'concept',
+      title: 'Multiply along a path, add across paths',
+      short: 'Chances',
+      kind: 'idea',
       body: (
         <>
-          <p>A real model does not output one symbol per frame. It outputs a chance for every symbol at every frame, here as a percentage.</p>
+          <p>A real model gives a chance for every symbol at every frame, here in percent. Each column adds up to 100.</p>
           <p>
-            The chance of one path is the product of its cells. The chance of the text is the <b>sum over all paths</b> that spell it. Pick a path and compare.
+            One path's chance is the product of its outlined cells. The chance of the text is the <b>sum over all paths</b> that spell it. Pick a path and compare.
           </p>
         </>
       ),
-      keyIdea: 'P(text) = the sum of P(path) over every path that collapses to the text.',
+      changed: [
+        { op: '~', text: 'Frames 5 → 8' },
+        { op: '+', text: 'Chance grid · ∅ c a t × 8 frames' },
+        { op: '+', text: 'P(text) readout' },
+      ],
     },
     {
-      title: 'Add them up with a lattice',
-      kind: 'concept',
+      title: 'Check: the chance of a text',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'ctc-sum-paths',
+        question: 'A CTC model gives a chance for every symbol at every frame. How does it get the chance of the whole text "cat"?',
+        choices: ['Multiply along each path, then add across every path that spells "cat"', 'Take the single most likely path', 'Add up the chances of the letters c, a and t'],
+        answer: 0,
+        explain: 'One path’s chance is the product of its cells. Dozens of paths collapse to "cat", and P(text) is the sum of them all.',
+      },
+    },
+    {
+      title: 'A lattice adds every path in one pass',
+      short: 'Lattice',
+      kind: 'idea',
       body: (
         <>
           <p>Listing paths does not scale. Instead, write the text with blanks around every letter and fill a grid one frame at a time.</p>
           <p>
-            Each cell adds the cells it can be reached from: the same row, the row above, or two rows above across a blank. This is the <b>forward algorithm</b>. The last column holds the total.
+            Each cell adds the cells it can come from: stay, step down, or skip a blank. This is the <b>forward algorithm</b>. The last column holds the total.
           </p>
         </>
       ),
-      keyIdea: 'The lattice adds every path in one pass, frame by frame, instead of listing them.',
+      changed: [
+        { op: '+', text: 'Lattice rows · ∅ c ∅ a ∅ t ∅' },
+        { op: '+', text: 'Cards · Stay, Step, Skip' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.ctc import ctc_alpha, ctc_log_likelihood
@@ -131,30 +216,35 @@ loss = -ctc_log_likelihood(log_probs, [1, 2, 3])`,
       },
     },
     {
-      title: 'The loss picks the right text',
+      title: 'The true text gets the lowest loss',
+      short: 'Loss',
       kind: 'try',
       body: (
         <>
           <p>
             <b>CTC loss</b> is minus the logarithm of P(text). Training pushes it down for the true transcript.
           </p>
-          <p>Switch the target text. The lattice changes shape and the loss changes. The text the model heard has the lowest loss. Turn on the best path to see the single most likely alignment.</p>
+          <p>Switch the target text. The lattice changes shape and the loss bar moves. "cat", the text the model heard, has the shortest bar. The outlined cells are the single most likely path.</p>
         </>
       ),
-      keyIdea: 'CTC loss is low when the model gives high chance to paths that spell the true text.',
+      changed: [
+        { op: '+', text: 'Loss bars for cat · act · at · ca · tac' },
+        { op: '~', text: 'CTC loss — → value for the picked text' },
+      ],
     },
     {
-      title: 'A CTC model',
+      title: 'Encoder plus one linear layer',
+      short: 'Model',
       kind: 'case',
       body: (
         <>
           <p>A CTC speech model is an encoder plus one linear layer that scores each token and the blank, on every frame.</p>
           <p>
-            NVIDIA's Parakeet family includes CTC versions at 0.6 and 1.1 billion parameters, for English (<code>docs/research/models.md</code>). The course's first model in module 09 is CTC too.
+            NVIDIA's Parakeet family includes CTC versions at 0.6 and 1.1 billion parameters, for English <Cite to={['models:P4']} />. The course's first model in module 09 is CTC too.
           </p>
         </>
       ),
-      keyIdea: 'Encoder, one linear layer, CTC loss. That is a complete speech recogniser.',
+      changed: [{ op: '+', text: 'Features → encoder → linear → scores per frame' }],
       code: {
         language: 'python',
         source: `import torch.nn.functional as F
@@ -168,21 +258,18 @@ same = ctc_loss_reference(lp, tokens, out_lens, token_lens)  # by hand`,
       },
     },
     {
-      title: 'Recap',
+      title: 'A letter or a blank per frame, then collapse',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A CTC model outputs a letter or a blank for every frame.</li>
-            <li>Collapse: merge repeats, then drop blanks.</li>
-            <li>The blank splits double letters and fills the gaps.</li>
-            <li>P(text) sums every path that collapses to it. The lattice computes it fast.</li>
-            <li>CTC loss is −log P(text).</li>
-          </ul>
-          <p>Next, run the forward algorithm yourself in the notebook. Then learn to decode.</p>
-        </>
+        <ul>
+          <li>The 31 frames of "oasis" each got one symbol: a letter or a blank.</li>
+          <li>Not every l survives: four l's in a row became one, and only a blank kept the double l of blue "hello".</li>
+          <li>Dozens of paths spelled "cat", and P(text) added them all up.</li>
+          <li>The lattice filled that sum one column at a time.</li>
+          <li>CTC loss, −log P(text), was lowest for "cat".</li>
+        </ul>
       ),
-      keyIdea: 'Predict a letter or a blank for every frame, then merge repeats and drop blanks.',
     },
   ],
 }

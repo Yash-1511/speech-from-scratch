@@ -7,16 +7,22 @@ import '../../encoders/_shared/figures.css'
 import './bucketing.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'waste', 'try', 'epochs', 'seconds', 'case', 'recap'] as const
+export const SCENES = ['problem', 'waste', 'guess', 'try', 'myth', 'epochs', 'check-sort', 'seconds', 'case', 'check-seconds', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const POOL = 96
 const SIZE = 8
+// Cell size for the grids of 12 batches, small enough that all 12 fit the stage.
+const SMALL = 5
+// Batches drawn on the seconds step; the readouts still count all of them.
+const SHOWN = 5
 const STRATEGIES: { value: Strategy; label: string }[] = [
   { value: 'random', label: 'Random' },
   { value: 'sorted', label: 'Sorted' },
   { value: 'bucket', label: 'Buckets' },
 ]
+// Buckets enter only after sorting fails, so the try step offers the first two.
+const SORT_ONLY = STRATEGIES.slice(0, 2)
 
 /** One batch as a grid: one row per clip, one cell per second, padding dashed. */
 function batchCells(batch: number[], durations: number[], cols?: number): Cell[][] {
@@ -29,7 +35,7 @@ function batchCells(batch: number[], durations: number[], cols?: number): Cell[]
 function BatchGrid({ batch, durations, title, cellW = 8, cols }: { batch: number[]; durations: number[]; title: string; cellW?: number; cols?: number }) {
   const waste = paddingFraction([batch], durations)
   return (
-    <Figure label={`${title} · ${Math.round(waste * 100)}% padding`}>
+    <Figure label={`${title} · ${Math.round(waste * 100)}% pad`}>
       <CellGrid cells={batchCells(batch, durations, cols)} cellW={cellW} cellH={cellW} gap={1} label={`${title}: ${batch.length} clips, ${Math.round(waste * 100)} percent padding.`} />
     </Figure>
   )
@@ -44,20 +50,34 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
   const durations = useMemo(() => clipPool(POOL, seed), [seed])
 
   const view: { s: Strategy; opts: { size?: number; seconds?: number } } =
-    scene === 'problem' || scene === 'waste' ? { s: 'random', opts: { size: SIZE } } : scene === 'try' ? { s: strategy, opts: { size: SIZE } } : scene === 'seconds' ? { s: 'bucket', opts: { seconds: batchSeconds } } : { s: 'bucket', opts: { size: SIZE } }
+    scene === 'problem' || scene === 'waste' || scene === 'guess'
+      ? { s: 'random', opts: { size: SIZE } }
+      : scene === 'try'
+        ? { s: strategy, opts: { size: SIZE } }
+        : scene === 'myth'
+          ? { s: 'sorted', opts: { size: SIZE } }
+          : scene === 'seconds' || scene === 'check-seconds'
+            ? { s: 'bucket', opts: { seconds: batchSeconds } }
+            : { s: 'bucket', opts: { size: SIZE } }
   const batches = useMemo(() => makeBatches(durations, view.s, view.opts), [durations, view.s, view.opts.size, view.opts.seconds])
   const waste = paddingFraction(batches, durations)
   const real = durations.reduce((a, b) => a + b, 0)
-  useEffect(() => setReadouts({ waste: Math.round(waste * 100), batches: batches.length, compute: Math.round(paddedSeconds(batches, durations)) }), [waste, batches, durations, setReadouts])
+  // Step 1 draws only the first batch, so the readouts describe that batch alone.
+  const counted = useMemo(() => (scene === 'problem' ? batches.slice(0, 1) : batches), [scene, batches])
+  useEffect(
+    () => setReadouts({ waste: Math.round(paddingFraction(counted, durations) * 100), batches: counted.length, compute: Math.round(paddedSeconds(counted, durations)) }),
+    [counted, durations, setReadouts],
+  )
 
   if (scene === 'problem') return <Problem durations={durations} batch={batches[0]} />
-  if (scene === 'waste') return <Waste durations={durations} batches={batches} real={real} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'try')
+  if (scene === 'waste' || scene === 'guess') return <Waste durations={durations} batches={batches} real={real} stepIndex={stepIndex} playing={playing} />
+  // The myth shows the sorted batches at their best: almost no padding.
+  if (scene === 'try' || scene === 'myth')
     return (
       <div className="fx-scene">
         <div className="bk-batches">
           {batches.map((b, i) => (
-            <BatchGrid key={i} batch={b} durations={durations} title={`Batch ${i + 1}`} cols={20} />
+            <BatchGrid key={i} batch={b} durations={durations} title={`Batch ${i + 1}`} cellW={SMALL} cols={20} />
           ))}
         </div>
         <Legend items={[{ label: 'Real audio, 1 s per cell', tone: 'data' }, { label: 'Padding', tone: 'pad' }]} />
@@ -67,23 +87,28 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
             { label: 'Compute spent', text: <span className="tabular">{formatNumber(Math.round(paddedSeconds(batches, durations)))} s for {formatNumber(Math.round(real))} s of audio</span> },
           ]}
         />
-        <Controls>
-          <Segmented label="Batching" value={strategy} onChange={setStrategy} options={STRATEGIES} />
-          <button type="button" className="kit-btn" onClick={() => setSeed(seed + 1)}>
-            New clips
-          </button>
-        </Controls>
+        {scene === 'try' && (
+          <Controls>
+            <Segmented label="Batching" value={strategy} onChange={setStrategy} options={SORT_ONLY} />
+            <button type="button" className="kit-btn" onClick={() => setSeed(seed + 1)}>
+              New clips
+            </button>
+          </Controls>
+        )}
       </div>
     )
-  if (scene === 'epochs') return <Epochs durations={durations} />
-  if (scene === 'seconds')
+  if (scene === 'epochs' || scene === 'check-sort') return <Epochs durations={durations} />
+  if (scene === 'seconds' || scene === 'check-seconds')
     return (
       <div className="fx-scene">
-        <div className="bk-batches">
-          {batches.map((b, i) => (
-            <BatchGrid key={i} batch={b} durations={durations} title={`${b.length} clips`} cellW={6} cols={20} />
+        <div className="bk-batches bk-few">
+          {batches.slice(0, SHOWN).map((b, i) => (
+            <BatchGrid key={i} batch={b} durations={durations} title={`${b.length} clips`} cellW={4} cols={20} />
           ))}
         </div>
+        <p className="kit-hint">
+          The first {Math.min(SHOWN, batches.length)} of {batches.length} batches this epoch.
+        </p>
         <Verdicts
           items={[
             { label: 'Batches', text: <span className="fx-big">{batches.length}</span> },
@@ -92,7 +117,7 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
           ]}
         />
         <Controls>
-          <Slider label="Seconds per batch" min={30} max={160} step={10} value={batchSeconds} onChange={setBatchSeconds} unit="s" hint="Short clips pack many to a batch, long clips few. Each batch holds about the same seconds of audio." />
+          <Slider label="Seconds per batch" min={30} max={160} step={10} value={batchSeconds} onChange={setBatchSeconds} unit="s" />
         </Controls>
       </div>
     )
@@ -123,7 +148,7 @@ function Waste({ durations, batches, real, stepIndex, playing }: { durations: nu
       <div className="bk-batches">
         {batches.map((b, i) => (
           <div key={i} style={{ opacity: i < shown ? 1 : 0.15 }}>
-            <BatchGrid batch={b} durations={durations} title={`Batch ${i + 1}`} cols={20} />
+            <BatchGrid batch={b} durations={durations} title={`Batch ${i + 1}`} cellW={SMALL} cols={20} />
           </div>
         ))}
       </div>
@@ -203,7 +228,7 @@ function Recap({ durations, stepIndex, playing }: { durations: number[]; stepInd
     <div className="fx-scene">
       <div className="bk-batches">
         {batches.map((b, i) => (
-          <BatchGrid key={i} batch={b} durations={durations} title={`${s.label} ${i + 1}`} cols={20} />
+          <BatchGrid key={i} batch={b} durations={durations} title={`${s.label} ${i + 1}`} cellW={SMALL} cols={20} />
         ))}
       </div>
       <ol className="fx-steps">

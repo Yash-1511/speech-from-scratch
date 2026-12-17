@@ -1,10 +1,6 @@
 import { see } from '../practice/shared/see'
 import type { Blueprint } from './types'
 
-const D = 'docs/research/datasets.md'
-const C = 'docs/research/compute.md'
-const G = 'docs/research/granary.md'
-
 export const dataScale: Blueprint = {
   id: 'data-scale',
   title: 'A data pipeline from one folder to Granary scale',
@@ -34,9 +30,9 @@ export const dataScale: Blueprint = {
         { dim: 'Steps', value: 'Resample to 16 kHz, Unicode NFC on the text, one manifest line per clip.' },
         { dim: 'Labels', value: 'Human transcripts, normalised with your language’s rules.' },
         { dim: 'Compute', value: 'A laptop.' },
-        { dim: 'Storage', value: 'LibriSpeech train-clean-100, ten times this size, is a 6.3 GB download.', basis: 'sourced', src: D },
+        { dim: 'Storage', value: 'LibriSpeech train-clean-100, ten times this size, is a 6.3 GB download.', basis: 'sourced', src: ['datasets:D1'] },
       ],
-      see: [see('data/manifests', 3, 'Build the manifest'), see('text/normalization', 6, 'One letter, two spellings')],
+      see: [see('data/manifests', 3, 'Build the manifest'), see('text/normalization', 8, 'One letter, two spellings')],
     },
     {
       at: '1k h',
@@ -45,11 +41,11 @@ export const dataScale: Blueprint = {
       rows: [
         { dim: 'Input', value: 'Long recordings with a transcript for the whole file.' },
         { dim: 'New step', value: 'Forced alignment with a CTC model, then cut at the gaps between words.' },
-        { dim: 'Piece length', value: 'A setting you choose, such as 5 to 20 seconds. Granary v1 capped segments at 40 s.', basis: 'sourced', src: G },
+        { dim: 'Piece length', value: 'A setting you choose, such as 5 to 20 seconds. Granary v1 capped segments at 40 s.', basis: 'sourced', src: ['granary:G1'] },
         { dim: 'Bad pieces', value: 'Where audio and text disagree, the alignment fits badly. Drop that piece, keep the rest.' },
         { dim: 'Manifest', value: 'Offset and duration pick a slice of a long file, so the audio need not be cut on disk.' },
       ],
-      see: [see('data/forced-alignment', 3, 'Force the path to spell the text'), see('data/forced-alignment', 7, 'Choose the piece length'), see('data/manifests', 7, 'Many lines, one file')],
+      see: [see('data/forced-alignment', 3, 'Force the path to spell the text'), see('data/forced-alignment', 8, 'Choose the piece length'), see('data/manifests', 11, 'Many lines, one file')],
     },
     {
       at: '10k h',
@@ -61,13 +57,13 @@ export const dataScale: Blueprint = {
         </p>
       ),
       rows: [
-        { dim: 'Input', value: 'Audio with no transcript, such as VoxPopuli’s unlabelled 400K hours (CC0, 6.4 TB).', basis: 'sourced', src: D },
-        { dim: 'Teacher', value: 'Granary v1 used Whisper large-v3 in two passes, with Silero VAD first.', basis: 'sourced', src: G },
-        { dim: 'Filters', value: '4 to 30 characters a second, an allowed character set, repeated n-grams, known invented phrases.', basis: 'sourced', src: G },
-        { dim: 'Compute', value: 'About 285 A100-hours to label 10k hours, assuming 8 A100s per node at ~281 audio-hours per node-hour.', basis: 'estimate', src: C },
-        { dim: 'Cost', value: '$396 to $624 of GPU time on RunPod.', basis: 'estimate', src: C },
+        { dim: 'Input', value: 'Audio with no transcript, such as VoxPopuli’s unlabelled 400K hours (CC0, 6.4 TB).', basis: 'sourced', src: ['datasets:D5'] },
+        { dim: 'Teacher', value: 'Granary v1 used Whisper large-v3 in two passes, with Silero VAD first.', basis: 'sourced', src: ['granary:G1'] },
+        { dim: 'Filters', value: '4 to 30 characters a second, an allowed character set, repeated n-grams, known invented phrases.', basis: 'sourced', src: ['granary:G1'] },
+        { dim: 'Compute', value: 'About 285 A100-hours to label 10k hours, assuming 8 A100s per node at ~281 audio-hours per node-hour.', basis: 'estimate', src: ['compute:G2'] },
+        { dim: 'Cost', value: '$396 to $624 of GPU time on RunPod.', basis: 'estimate', src: ['compute:R1'] },
       ],
-      see: [see('data/pseudo-labelling', 4, 'Two passes: language first'), see('data/filtering', 6, 'All the filters together')],
+      see: [see('data/pseudo-labelling', 4, 'Two passes: language first'), see('data/filtering', 7, 'All the filters together')],
     },
     {
       at: '100k h',
@@ -79,13 +75,13 @@ export const dataScale: Blueprint = {
         </p>
       ),
       rows: [
-        { dim: 'Teachers', value: 'Granary v2 routes 7 language groups to different primary and recovery models. Hindi goes to Indic-Transcribe-core.', basis: 'sourced', src: G },
-        { dim: 'Agreement', value: 'Keep a label when two models agree: CER ≤ 0.05 for languages scored by character.', basis: 'sourced', src: G },
-        { dim: 'LLM text', value: 'Restore punctuation and capitals. Granary v1 kept the original text when the LLM changed more than 5% of characters.', basis: 'sourced', src: G },
-        { dim: 'Throughput', value: 'Text enrichment runs at 15 to 25 audio-hours per node-hour, 11 to 19 times slower than labelling.', basis: 'sourced', src: C },
-        { dim: 'Storage', value: '10 TB of audio on RunPod network storage is about $500 a month.', basis: 'estimate', src: C },
+        { dim: 'Teachers', value: 'Granary v2 routes 7 language groups to different primary and recovery models. Hindi goes to Indic-Transcribe-core.', basis: 'sourced', src: ['granary:G5'] },
+        { dim: 'Agreement', value: 'Keep a label when two models agree: CER ≤ 0.05 for languages scored by character.', basis: 'sourced', src: ['granary:G5'] },
+        { dim: 'LLM text', value: 'Restore punctuation and capitals. Granary v1 kept the original text when the LLM changed more than 5% of characters.', basis: 'sourced', src: ['granary:G1'] },
+        { dim: 'Throughput', value: 'Text enrichment runs at 15 to 25 audio-hours per node-hour, 11 to 19 times slower than labelling.', basis: 'sourced', src: ['compute:G2'] },
+        { dim: 'Storage', value: '10 TB of audio on RunPod network storage is about $500 a month.', basis: 'estimate', src: ['compute:R1'] },
       ],
-      see: [see('data/pseudo-labelling', 8, 'Granary v2: a teacher per language'), see('data/filtering', 5, 'Ask a second model'), see('data/filtering', 7, 'Let an LLM add punctuation, carefully')],
+      see: [see('data/pseudo-labelling', 12, 'Granary v2: a teacher per language'), see('data/filtering', 6, 'Ask a second model'), see('data/filtering', 9, 'Let an LLM add punctuation, carefully')],
     },
     {
       at: '1M h',
@@ -97,14 +93,14 @@ export const dataScale: Blueprint = {
         </p>
       ),
       rows: [
-        { dim: 'Granary v1', value: '1 059 596 hours in, 643 238 kept: 60.7%. 25 European languages. Manifests 203.5 GB.', basis: 'sourced', src: G },
-        { dim: 'Granary v2', value: '419 974 public hours in 48 languages, from 843 579 processed internally.', basis: 'sourced', src: G },
-        { dim: 'Quality wins', value: 'Training on the high-quality 47% gave lower WER than all of it: 4.67 vs 4.91.', basis: 'sourced', src: G },
-        { dim: 'Filter cost', value: 'The quality filter runs on CPUs at ~10 400 audio-hours per CPU-node-hour.', basis: 'sourced', src: G },
-        { dim: 'Storage', value: 'YODAS alone is 34.9 TB (v1.1) and 60.3 TB (v2.1) on Hugging Face.', basis: 'sourced', src: D },
-        { dim: 'Gaps', value: 'Granary v2 has under about 45 hours for each Indian language. Indian data still comes from AI4Bharat.', basis: 'sourced', src: G },
+        { dim: 'Granary v1', value: '1 059 596 hours in, 643 238 kept: 60.7%. 25 European languages. Manifests 203.5 GB.', basis: 'sourced', src: ['granary:G1', 'granary:G2'] },
+        { dim: 'Granary v2', value: '419 974 public hours in 48 languages, from 843 579 processed internally.', basis: 'sourced', src: ['granary:G4', 'granary:G5'] },
+        { dim: 'Quality wins', value: 'Training on the high-quality 47% gave lower WER than all of it: 4.67 vs 4.91.', basis: 'sourced', src: ['granary:G5'] },
+        { dim: 'Filter cost', value: 'The quality filter runs on CPUs at ~10 400 audio-hours per CPU-node-hour.', basis: 'sourced', src: ['granary:G5'] },
+        { dim: 'Storage', value: 'YODAS alone is 34.9 TB (v1.1) and 60.3 TB (v2.1) on Hugging Face.', basis: 'sourced', src: ['datasets:D6'] },
+        { dim: 'Gaps', value: 'Granary v2 has under about 45 hours for each Indian language. Indian data still comes from AI4Bharat.', basis: 'sourced', src: ['granary:G5'] },
       ],
-      see: [see('data/pseudo-labelling', 6, 'Granary kept 60.7%'), see('data/filtering', 8, 'Less data, lower WER'), see('data/datasets', 7, 'Where Indian data does exist')],
+      see: [see('data/pseudo-labelling', 9, 'Granary kept 60.7%'), see('data/filtering', 12, 'Less data, lower WER'), see('data/datasets', 10, 'Indian data lives at AI4Bharat')],
     },
   ],
 }

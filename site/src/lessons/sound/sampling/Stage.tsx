@@ -6,7 +6,7 @@ import { SR, madeUpWord, quantize, reconstruct, snrDb } from '../_shared/audio'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'rate', 'nyquist', 'hear-alias', 'bits', 'hear-bits', 'model', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'rate', 'nyquist', 'check-nyquist', 'hear-alias', 'bits', 'hear-bits', 'model', 'check-filter', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 /** Sample rates the learner can pick for the 1 kHz tone. */
@@ -27,8 +27,8 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
   const [bitsView, setBitsView] = useState(3)
   const [bits, setBits] = useState(4)
 
-  const rate = scene === 'problem' ? 1200 : scene === 'nyquist' ? nyqRate : scene === 'hear-alias' ? WHISTLE_RATES[whistleIdx] : scene === 'rate' ? TONE_RATES[rateIdx] : 16000
-  const bitsShown = scene === 'bits' ? bitsView : scene === 'hear-bits' ? bits : scene === 'model' || scene === 'recap' ? 16 : null
+  const rate = scene === 'problem' ? 1200 : scene === 'myth' ? 3000 : scene === 'nyquist' ? nyqRate : scene === 'hear-alias' ? WHISTLE_RATES[whistleIdx] : scene === 'rate' ? TONE_RATES[rateIdx] : 16000
+  const bitsShown = scene === 'bits' ? bitsView : scene === 'hear-bits' ? bits : scene === 'model' || scene === 'check-filter' || scene === 'recap' ? 16 : null
 
   useEffect(() => {
     setReadouts({
@@ -40,6 +40,11 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
   }, [rate, bitsShown, setReadouts])
 
   if (scene === 'problem') return <ToneScene rate={1200} caption="The dots sit on the fast wave. They also fit a slow wave, and the slow wave is what the computer plays back." />
+
+  // The myth step shows a rate where fewer dots still trace the tone, so the belief looks right.
+  if (scene === 'myth') return <ToneScene rate={3000} caption={toneVerdict(3000)} />
+
+  if (scene === 'predict' || scene === 'check-nyquist') return <ToneScene rate={16000} caption={toneVerdict(16000)} />
 
   if (scene === 'rate') {
     const r = TONE_RATES[rateIdx]
@@ -61,7 +66,7 @@ export function SamplingStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'hear-bits') return <HearBits bits={bits} setBits={setBits} />
 
-  if (scene === 'model') return <ModelScene />
+  if (scene === 'model' || scene === 'check-filter') return <ModelScene />
 
   return (
     <PipelineRecap

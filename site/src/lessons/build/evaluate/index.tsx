@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { EvaluateStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 9.4.
 const lesson: Lesson = {
   id: 'm09-l04',
   title: 'Evaluate like a lab',
   summary: 'Score every model on the same clips with the same normaliser and the same formula, per language, and treat published numbers as context.',
+  mystery: 'One model, two different English WERs. Nobody cheated. How?',
+  cliffhanger: 'You can train and measure a model. What would the strong one, in 36 languages, cost, and who would pay for it?',
   minutes: 15,
   level: 'intermediate',
   notebook: 'notebooks/m09-l04-evaluate.ipynb',
@@ -24,31 +28,37 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'One model, two numbers',
+      short: 'Numbers',
       kind: 'problem',
       body: (
         <>
           <p>
-            Parakeet v3's model card gives its English average <b>WER</b>, word error rate, as 6.34. The Open ASR Leaderboard, version 1.18.2, shows 7.04 for the same weights.
+            Is Parakeet v3's English <b>WER</b>, word error rate, 6.34 or 7.04? The grey bar is its model card; the blue bar is the Open ASR Leaderboard, version 1.18.2. Same weights.
           </p>
-          <p>Nothing about the model changed. The leaderboard swapped its English test sets. Source: <code>docs/research/leaderboard.md</code>.</p>
+          <p>Nothing about the model changed. The leaderboard swapped its English test sets. Your hello would get a different score from each, too.</p>
         </>
       ),
-      keyIdea: 'A WER means something only next to its test set, its normaliser and its formula.',
+      aside: { label: 'Good to know', body: <>Both numbers and the test-set change are published: <Cite bare to={['models:P1', 'leaderboard:L1']} />.</> },
+      changed: [{ op: '+', text: 'English WER bars · 6.34 and 7.04' }],
     },
     {
       title: 'Normalise both sides',
-      kind: 'concept',
+      short: 'Clean up',
+      kind: 'try',
       body: (
         <>
+          <p>The reference says “25 to 30 year.” Parakeet wrote “25-30 years.” Compared as raw text, every comma and full stop is an amber error.</p>
           <p>
-            The reference says “25 to 30 year.” Parakeet wrote “25-30 years.” Compared as raw text, every comma and full stop makes a word wrong.
-          </p>
-          <p>
-            A <b>normaliser</b> rewrites both texts the same way first. <code>sfs.text.normalize_text</code> lowercases and turns punctuation into spaces. Turn it on and watch what is left.
+            A <b>normaliser</b> rewrites both texts the same way first: <code>normalize_text</code> lowercases and turns punctuation into spaces. Turn it on and see which errors are left.
           </p>
         </>
       ),
-      keyIdea: 'Normalise to remove differences in writing style, and keep the differences in words.',
+      aside: { label: 'So', body: 'Normalising removes differences in writing style and keeps the differences in words.' },
+      changed: [
+        { op: '-', text: 'WER bars' },
+        { op: '+', text: 'Word alignment of one clip' },
+        { op: '+', text: 'Switch · normalise both sides' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.metrics import wer
@@ -62,29 +72,40 @@ print(wer(refs, hyps))`,
     },
     {
       title: 'Count over the whole set',
-      kind: 'concept',
+      short: 'All clips',
+      kind: 'try',
       body: (
         <>
           <p>
-            <b>Corpus WER</b> adds up the errors of every clip and divides by all the reference words. It is not the average of each clip's WER.
+            The blue number is <b>corpus WER</b>: add up every clip's errors, then divide by all the reference words. Flip the switch to average the three clip WERs instead.
           </p>
-          <p>The two differ when clips have different lengths. Some publishers average per clip, so their numbers are not corpus WER.</p>
+          <p>The two differ because clips have different lengths. Some publishers average per clip, so their numbers are not corpus WER.</p>
         </>
       ),
-      keyIdea: 'Sum the errors, sum the words, divide once.',
+      changed: [
+        { op: '-', text: 'Word alignment' },
+        { op: '+', text: 'Errors and words per clip' },
+        { op: '+', text: 'Switch · average the clip WERs' },
+      ],
     },
     {
       title: 'Per language, per test set',
-      kind: 'concept',
+      short: 'Split',
+      kind: 'idea',
       body: (
         <>
           <p>
-            The recipe reports WER for each language on two sets. <b>FLEURS</b> test has read sentences in all 36 languages. <b>IndicVoices</b> valid covers the 11 Indian ones.
+            Each dot in the grid is a model scored on a language. The recipe reports WER per language on <b>FLEURS</b> test, read sentences in all 36 languages, and on IndicVoices valid for the 11 Indian ones.
           </p>
-          <p>IndicVoices has no public test split. So its valid split is held out, and nothing trains on it. Each model is scored only on languages it supports.</p>
+          <p>Each model is scored only on languages it supports. An average would hide the one that failed.</p>
         </>
       ),
-      keyIdea: 'One number per language per test set. An average hides the language that failed.',
+      aside: { label: 'Needs', body: 'IndicVoices has no public test split, so its valid split is held out and nothing trains on it.' },
+      changed: [
+        { op: '-', text: 'Per-clip table' },
+        { op: '+', text: 'Model × language grid' },
+        { op: '+', text: 'Two test suites' },
+      ],
       code: {
         language: 'text',
         source: `uv run --project recipes/parakeet-indic python recipes/parakeet-indic/evaluate.py \\
@@ -93,58 +114,131 @@ print(wer(refs, hyps))`,
       },
     },
     {
+      title: 'Check: corpus WER',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'corpus-wer-sum',
+        question: 'Clip A has 1 error in 4 words. Clip B has 1 error in 96 words. What is the corpus WER?',
+        choices: ['2%', 'About 13%', '25%'],
+        answer: 0,
+        explain: 'Corpus WER adds the errors and the words: 2 errors over 100 words is 2%. Averaging the clip WERs, 25% and about 1%, gives about 13%.',
+      },
+    },
+    {
+      title: 'The lower WER is the better model, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: put the models on the same clips, sort by WER, and the top one is the best. Here the blue bar on top is the one to ship, and the violet Model C, last, is out.</p>
+          <p>The next two steps change one thing that is not a model and watch the order.</p>
+        </>
+      ),
+      changed: [
+        { op: '-', text: 'Language grid' },
+        { op: '+', text: 'Ranking of 3 models · no normaliser' },
+        { op: '~', text: 'Normaliser — → None' },
+      ],
+    },
+    {
+      title: 'Guess where Model C lands',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>Three models, three clips, no normaliser. Model C, in violet, is made up: it writes plain lower case with no punctuation and two real word errors. Right now it comes last.</p>
+          <p>Apply the full normaliser to every model. Where does Model C land?</p>
+        </>
+      ),
+      choices: ['Still last', 'In the middle', 'First'],
+    },
+    {
       title: 'Change the normaliser, change the winner',
+      short: 'Ranking',
       kind: 'try',
       body: (
         <>
-          <p>Here are three models on the same three clips. Two transcripts are real. Model C is made up: it writes plain lower case with no punctuation.</p>
-          <p>Switch the normaliser. With none, Model C comes last. With the full normaliser, it wins.</p>
+          <p>With normalize_text, Model C wins, in blue: once capitals and commas stop counting, it has the fewest real word errors. With no normaliser, every missing capital and comma counted against it.</p>
+          <p>Switch through the four normalisers and watch the order change. The transcripts never do.</p>
         </>
       ),
-      keyIdea: 'Compare models only under one normaliser, applied to every model and every reference.',
+      aside: { label: 'Watch out', body: 'Compare models only under one normaliser, applied to every model and every reference.' },
+      changed: [
+        { op: '+', text: 'Normaliser switch · 4 options' },
+        { op: '~', text: 'Normaliser None → normalize_text' },
+      ],
     },
     {
-      title: 'Compare fairly',
-      kind: 'concept',
-      body: (
-        <>
-          <p>
-            A published number joins your table only with the same test set, the same normaliser and the same formula. The Hindi leaderboard uses Voice Arena sets, not FLEURS.
-          </p>
-          <p>
-            So <code>evaluate.py</code> runs IndicConformer and nemotron itself, on the same clips. It prints published numbers underneath, labelled as context.
-          </p>
-        </>
-      ),
-      keyIdea: 'Run the baselines yourself. Quote other people’s numbers only as context.',
+      title: 'Check: what a normaliser can change',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'normaliser-reorders',
+        question: 'Three models are scored on the same clips. You switch from no normaliser to one that drops capitals and punctuation. What can change?',
+        choices: ['Only the WER numbers, never the order', 'The order of the models', 'Nothing, because the transcripts are the same'],
+        answer: 1,
+        explain: 'Model C went from last to first: once capitals and commas stopped counting, it had the fewest real word errors.',
+      },
     },
     {
       title: 'Three clips rank nothing',
+      short: 'Too few',
       kind: 'case',
       body: (
         <>
-          <p>The laptop check scored Parakeet v3 at 4.11 and the 4-step model at 5.48 on three English clips.</p>
-          <p>Those clips hold 73 words. 3 errors is 4.11%, 4 errors is 5.48%. The whole gap is one word.</p>
+          <p>The laptop check scored Parakeet v3 at 4.11 and the 4-step model, in blue, at 5.48 on three English clips.</p>
+          <p>Those clips hold 73 words. 3 errors is 4.11%, 4 errors is 5.48%. The whole gap is one dropped “and”.</p>
         </>
       ),
-      keyIdea: 'A small test set makes small gaps meaningless. Use thousands of words per language.',
+      aside: { label: 'So', body: 'With 73 words, one word is 1.37 points of WER. Small gaps need thousands of words per language before they mean anything.' },
+      changed: [
+        { op: '-', text: 'Ranking' },
+        { op: '+', text: 'WER bars · 4.11 and 5.48' },
+      ],
     },
     {
-      title: 'Recap',
-      kind: 'recap',
+      title: 'Compare fairly',
+      short: 'Fair',
+      kind: 'idea',
       body: (
         <>
-          <ul>
-            <li>A WER belongs to a model, a test set, a normaliser and a formula.</li>
-            <li>Normalise reference and hypothesis with the same rules.</li>
-            <li>Corpus WER sums errors and words over all clips.</li>
-            <li>The normaliser alone can reorder models.</li>
-            <li>Run baselines on your own clips. Published numbers are context.</li>
-          </ul>
-          <p>In the notebook, score the same clips with sfs and flip a ranking yourself.</p>
+          <p>A published number joins your table only with the same test set, normaliser and formula. Of the four Hindi rows, only the highlighted last one passes. The Hindi leaderboard uses Voice Arena sets, not FLEURS.</p>
+          <p>
+            So <code>evaluate.py</code> runs IndicConformer and nemotron itself, on the same clips, and prints published numbers underneath as context.
+          </p>
         </>
       ),
-      keyIdea: 'Same clips, same rules, every model, every language.',
+      changed: [
+        { op: '-', text: 'WER bars' },
+        { op: '+', text: 'Published Hindi numbers vs the recipe' },
+      ],
+    },
+    {
+      title: 'Check: three clips',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'three-clips-rank-nothing',
+        question: 'Two models score 4.11% and 5.48% WER on three clips that hold 73 words. What does the gap tell you?',
+        choices: ['The second model is clearly worse', 'Almost nothing: it is one word', 'The normaliser was wrong'],
+        answer: 1,
+        explain: 'With 73 words, one word is 1.37 points of WER. The whole gap was one dropped “and”.',
+      },
+    },
+    {
+      title: 'Same clips, same rules',
+      short: 'Recap',
+      kind: 'recap',
+      body: (
+        <ul>
+          <li>The same weights scored 6.34 and 7.04 on two sets of English tests.</li>
+          <li>Normalising both sides cleared the amber commas and left the real word errors.</li>
+          <li>Corpus WER sums errors and words; the clip average gave a different number.</li>
+          <li>The myth broke: Model C went from last to first when only the normaliser changed.</li>
+          <li>On 73 words, the gap between two models was one word.</li>
+        </ul>
+      ),
     },
   ],
 }

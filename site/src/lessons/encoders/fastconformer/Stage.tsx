@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, CellGrid, Legend, LinePlot, Verdicts, type Cell } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, CellGrid, Legend, LinePlot, Verdicts, type Cell } from '../../../ui'
 import { subsampledLength } from '../_shared/grids'
 import '../_shared/figures.css'
 import './fastconformer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'eight', 'local', 'try', 'growth', 'reach', 'case', 'recap'] as const
+export const SCENES = ['problem', 'eight', 'local', 'check-quarter', 'try', 'predict', 'growth', 'check-linear', 'myth', 'reach', 'check-reach', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 /** The arithmetic behind every number on this page. */
@@ -34,7 +34,7 @@ export function FastConformerStage({ stepIndex, playing }: StageProps) {
 
   const view = (() => {
     if (scene === 'problem') return { s: 3600, f: 4, c: null }
-    if (scene === 'eight') return { s: 3600, f: 8, c: null }
+    if (scene === 'eight' || scene === 'check-quarter') return { s: 3600, f: 8, c: null }
     if (scene === 'try' || scene === 'reach') return { s: LENGTHS[lenIndex], f: Number(factor), c: mode === 'full' ? null : context }
     return { s: 3600, f: 8, c: 128 }
   })()
@@ -43,8 +43,8 @@ export function FastConformerStage({ stepIndex, playing }: StageProps) {
   useEffect(() => setReadouts({ audio: fmtLen(view.s), frames: n, pairs: fmtBig(p), memory: fmtGb(scoreGb(p)) }), [view.s, n, p, setReadouts])
 
   if (scene === 'problem') return <Problem />
-  if (scene === 'eight') return <Eight />
-  if (scene === 'local') return <Local />
+  if (scene === 'eight' || scene === 'check-quarter') return <Eight />
+  if (scene === 'local' || scene === 'predict' || scene === 'myth') return <Local />
   if (scene === 'try')
     return (
       <div className="fx-scene">
@@ -53,12 +53,12 @@ export function FastConformerStage({ stepIndex, playing }: StageProps) {
           <Slider label="Audio length" min={0} max={LENGTHS.length - 1} value={lenIndex} onChange={setLenIndex} format={i => fmtLen(LENGTHS[i])} />
           <Segmented label="Subsampling" value={factor} onChange={setFactor} options={[{ value: '4', label: '4× Conformer' }, { value: '8', label: '8× FastConformer' }]} />
           <Segmented label="Attention" value={mode} onChange={setMode} options={[{ value: 'full', label: 'Full' }, { value: 'limited', label: 'Limited context' }]} />
-          <Slider label="Context each side" min={16} max={512} step={16} value={context} onChange={setContext} unit="frames" hint={`${((context * 8 * 10) / 1000).toFixed(1)} s each side at 8×.`} />
+          <Slider label="Context each side" min={16} max={512} step={16} value={context} onChange={setContext} unit="frames" />
         </Controls>
       </div>
     )
-  if (scene === 'growth') return <Growth stepIndex={stepIndex} playing={playing} />
-  if (scene === 'reach') return <Reach context={context} setContext={setContext} />
+  if (scene === 'growth' || scene === 'check-linear') return <Growth stepIndex={stepIndex} playing={playing} />
+  if (scene === 'reach' || scene === 'check-reach') return <Reach context={context} setContext={setContext} />
   if (scene === 'case') return <Case />
   return <Recap />
 }
@@ -75,7 +75,7 @@ function Problem() {
           { label: 'Attention pairs, one layer', text: <span className="fx-big is-accent">{fmtBig(p)}</span> },
         ]}
       />
-      <Figure label="Attention scores, one layer" caption={`Storing one score per pair, ${HEADS} heads, ${BYTES} bytes each (bf16), takes ${fmtGb(scoreGb(p))}. An A100 has ${GPU_GB} GB in total (docs/research/compute.md).`}>
+      <Figure label="Attention scores, one layer" caption={<>Storing one score per pair, {HEADS} heads, {BYTES} bytes each (bf16), takes {fmtGb(scoreGb(p))}. An A100 has {GPU_GB} GB in total <Cite to={['compute:R1']} />.</>}>
         <div className="fc-bar">
           <div className="fc-bar-fill is-over" style={{ width: '100%' }}>
             <span>{fmtGb(scoreGb(p))} of scores</span>
@@ -128,15 +128,17 @@ function Local() {
   const used = limited ? cells.flat().filter(c => c.tone !== 'pad').length : LN * LN
   return (
     <div className="fx-scene">
-      <Figure label={`${LN} frames · which pairs get a score · ${limited ? `${LW} frames each side` : 'every pair'}`} caption="Rows are the frame asking, columns the frame it reads. Dashed cells are never computed.">
-        <CellGrid cells={cells} cellW={15} cellH={15} label={limited ? 'A band of scored pairs along the diagonal.' : 'Every pair of frames is scored.'} />
-      </Figure>
-      <Verdicts
-        items={[
-          { label: 'Pairs scored', text: <span className="fx-big">{used} of {LN * LN}</span> },
-          { label: 'Per frame', text: limited ? `At most ${2 * LW + 1}, however long the audio` : `${LN}, and it grows with the audio` },
-        ]}
-      />
+      <div className="fx-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)', alignItems: 'center' }}>
+        <Figure label={`Scored pairs of ${LN} frames · ${limited ? `${LW} each side` : 'all'}`} caption="Dashed cells are never computed.">
+          <CellGrid cells={cells} cellW={11} cellH={11} label={limited ? 'A band of scored pairs along the diagonal.' : 'Every pair of frames is scored.'} />
+        </Figure>
+        <Verdicts
+          items={[
+            { label: 'Pairs scored', text: <span className="fx-big">{used} of {LN * LN}</span> },
+            { label: 'Per frame', text: limited ? `At most ${2 * LW + 1}, however long the audio` : `${LN}, and it grows with the audio` },
+          ]}
+        />
+      </div>
       <Controls>
         <Segmented label="Attention" value={limited ? 'limited' : 'full'} onChange={v => setLimited(v === 'limited')} options={[{ value: 'full', label: 'Full' }, { value: 'limited', label: 'Limited context' }]} />
       </Controls>
@@ -164,11 +166,11 @@ function MemoryChart({ seconds, factor, context, mode }: { seconds: number; fact
   const gb = scoreGb(pairs(n, mode === 'full' ? null : context))
   return (
     <div className="fx-scene">
-      <Figure label={`Memory for one layer's attention scores · ${HEADS} heads · bf16`} caption="Both axes are logarithmic. A straight line twice as steep means cost grows with the square of the length.">
+      <Figure label={`Memory for one layer's attention scores · ${HEADS} heads · 2 bytes each · log axes`}>
         <LinePlot
           frame
           width={640}
-          height={220}
+          height={130}
           series={series}
           xLabel="audio length"
           yLabel="scores"
@@ -186,9 +188,8 @@ function MemoryChart({ seconds, factor, context, mode }: { seconds: number; fact
       </Figure>
       <Verdicts
         items={[
-          { label: 'Frames', text: <span className="tabular">{formatNumber(n)}</span> },
           { label: mode === 'full' ? 'Full attention' : 'Limited context', text: <span className={`fx-big${gb > GPU_GB ? ' is-accent' : ''}`}>{fmtGb(gb)}</span> },
-          { label: 'Fits in 80 GB?', text: gb > GPU_GB ? 'No. The scores alone overflow the GPU.' : 'The scores do. The rest of the model needs room too.' },
+          { label: 'Fits in 80 GB?', text: gb > GPU_GB ? 'No. The scores alone overflow it.' : 'The scores do. The model needs room too.' },
         ]}
       />
     </div>
@@ -275,7 +276,7 @@ function Case() {
           <p>{f.text}</p>
         </div>
       ))}
-      <p className="kit-hint">Source: docs/research/models.md, FastConformer and parakeet-tdt-0.6b-v3 sections.</p>
+      <p className="kit-hint">Sources: <Cite bare to={['models:P6', 'models:P1']} />.</p>
     </div>
   )
 }

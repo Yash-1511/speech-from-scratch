@@ -11,11 +11,8 @@
 .kit-fig-label,
 .kit-control-label,
 .kit-code-head {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: var(--text-small);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-soft);
   margin: 0;
 }
@@ -49,7 +46,6 @@
 
 .kit-wave canvas {
   background: var(--bg);
-  border: 1px solid var(--rule-soft);
 }
 
 .kit-wave-zoom {
@@ -61,6 +57,9 @@
 }
 
 .kit-wave-zoom button {
+  display: grid;
+  place-items: center;
+  color: var(--ink);
   width: 30px;
   height: 30px;
   font-family: var(--font-mono);
@@ -98,33 +97,33 @@
 }
 
 /* Readouts */
+/* One compact row: "Label value" pairs, no filled tiles. A value that changed on this step turns blue. */
 .kit-readouts {
   display: flex;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 4px 18px;
   margin: 0;
 }
 
 .kit-readout {
-  min-width: 84px;
-  padding: 6px 10px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.kit-readout.is-changed dd {
+  color: var(--accent-text);
 }
 
 .kit-readout dt {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font-size: var(--text-tiny);
   color: var(--ink-soft);
 }
 
 .kit-readout dd {
   margin: 0;
   font-family: var(--font-mono);
-  font-size: 1rem;
+  font-size: var(--text-side);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
@@ -162,8 +161,6 @@
   color: var(--accent);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
-  text-transform: none;
-  letter-spacing: 0.02em;
 }
 
 .kit-slider input[type='range'] {
@@ -190,7 +187,7 @@
   position: relative;
   width: 38px;
   height: 22px;
-  border: 1.5px solid var(--rule);
+  border: 1px solid var(--rule-mid);
   border-radius: 999px;
   background: var(--bg-surface);
   transition: background-color var(--motion-feedback) var(--ease-out);
@@ -208,7 +205,7 @@
 }
 
 .kit-toggle[aria-pressed='true'] .kit-toggle-track {
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .kit-toggle[aria-pressed='true'] .kit-toggle-thumb {
@@ -231,10 +228,10 @@
 .kit-segment {
   min-height: 36px;
   padding: 0 12px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  font-size: var(--text-small);
+  font-weight: 500;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-mid);
   border-radius: var(--radius);
   cursor: pointer;
   transition: background-color var(--motion-feedback) var(--ease-out);
@@ -247,8 +244,8 @@
 .kit-segment[aria-checked='true'],
 .kit-segment[aria-pressed='true'] {
   color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--rule);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
 }
 
 .kit-btn {
@@ -257,16 +254,23 @@
   gap: 6px;
   min-height: 36px;
   padding: 0 12px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  background: var(--bg-surface);
-  border: 1px solid var(--rule);
+  font-size: var(--text-small);
+  font-weight: 500;
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-mid);
   border-radius: var(--radius);
   cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .kit-btn:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
+  background: var(--bg-surface);
+}
+
+.kit-btn:active:not(:disabled) {
+  transform: scale(0.97);
 }
 
 .kit-btn:disabled {
@@ -275,15 +279,17 @@
 }
 
 .kit-btn[aria-pressed='true'] {
+  color: var(--accent-text);
   background: var(--accent-tint-strong);
+  border-color: transparent;
 }
 
 .kit-btn.is-recording {
   color: var(--accent-ink);
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
-.kit-btn.is-recording span {
+.kit-btn.is-recording svg {
   animation: blink 1s steps(2) infinite;
 }
 
@@ -302,7 +308,14 @@
 
 .kit-source-own {
   display: flex;
+  align-items: center;
   gap: 6px;
+}
+
+.kit-source-private {
+  margin-left: 4px;
+  font-size: 0.78rem;
+  color: var(--ink-mute);
 }
 
 .kit-source .kit-hint {
@@ -314,51 +327,54 @@
   display: flex;
   gap: 10px;
   padding: 10px 12px;
-  border: 1px solid var(--rule-soft);
   border-radius: var(--radius);
-  background: var(--bg);
+  background: var(--bg-surface);
 }
 
 .kit-callout-key {
   background: var(--accent-tint);
-  border-color: var(--accent);
 }
 
 .kit-callout-warn {
-  border-style: dashed;
-  border-color: var(--rule);
+  background: var(--warn-tint);
 }
 
 .kit-callout-icon {
-  flex: 0 0 24px;
-  height: 24px;
+  flex: 0 0 20px;
+  height: 20px;
+  margin-top: 1px;
   display: grid;
   place-items: center;
-  font-family: var(--font-mono);
   font-size: 0.75rem;
   font-weight: 700;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
-  background: var(--bg-raised);
+  color: var(--ink-soft);
 }
 
 .kit-callout-key .kit-callout-icon {
   color: var(--accent);
-  border-color: var(--accent);
+}
+
+.kit-callout-note .kit-callout-icon {
+  color: var(--info);
+}
+
+.kit-callout-warn .kit-callout-icon {
+  color: var(--warn);
 }
 
 .kit-callout-title {
   margin: 0 0 2px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: var(--text-small);
   font-weight: 600;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--ink);
+}
+
+.kit-callout-key .kit-callout-title {
+  color: var(--accent-text);
 }
 
 .kit-callout-body {
-  font-size: 0.94rem;
+  font-size: var(--text-side);
 }
 
 .kit-callout-body p:last-child {
@@ -366,11 +382,11 @@
 }
 
 /* Code */
+/* A panel like the step card, told apart from the page by tone; one hairline under its title. */
 .kit-code {
   margin: 0;
-  border: 1px solid var(--rule-soft);
   border-radius: var(--radius-lg);
-  background: var(--code-bg);
+  background: var(--bg-raised);
   overflow: hidden;
 }
 
@@ -380,7 +396,6 @@
   align-items: center;
   padding: 8px 12px;
   border-bottom: 1px solid var(--rule-soft);
-  background: var(--bg-raised);
 }
 
 .kit-code pre {
@@ -515,7 +530,7 @@ button.kit-frame {
   text-align: center;
   white-space: pre;
   background: var(--bg-raised);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-mid);
   border-radius: 4px;
 }
 
@@ -539,7 +554,7 @@ button.kit-frame {
 
 .tone-accent .kit-token-text {
   color: var(--accent-ink);
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .tone-data .kit-token-text {
@@ -549,7 +564,7 @@ button.kit-frame {
 
 .tone-error .kit-token-text {
   text-decoration: line-through;
-  text-decoration-color: var(--accent);
+  text-decoration-color: var(--data-warn);
   text-decoration-thickness: 2px;
   border-style: dashed;
 }

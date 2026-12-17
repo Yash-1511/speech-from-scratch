@@ -1,17 +1,18 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle, formatNumber, useReducedMotion, usePlayhead, CellGrid, StackBar, Verdicts, type BarPart, type Cell } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, Toggle, formatNumber, useReducedMotion, usePlayhead, CellGrid, StackBar, Verdicts, type BarPart, type Cell } from '../../../ui'
 import { formatParams } from '../../encoders/_shared/params'
 import { GPUS, SIZES, fmtGb, gb, memory, type GpuName, type MemSize } from '../_shared/memory'
 import '../../encoders/_shared/figures.css'
 import './memory.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'weights', 'grads', 'optimizer', 'activations', 'try', 'bf16', 'code', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'weights', 'grads', 'optimizer', 'activations', 'check-biggest', 'try', 'guess', 'bf16', 'code', 'check-bf16', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
-const BUILD: Record<Scene, number> = { problem: 4, weights: 1, grads: 2, optimizer: 3, activations: 4, try: 4, bf16: 4, code: 4, recap: 4 }
+const BUILD: Record<Scene, number> = { problem: 4, myth: 4, weights: 1, grads: 2, optimizer: 3, activations: 4, 'check-biggest': 4, try: 4, guess: 4, bf16: 4, code: 4, 'check-bf16': 4, recap: 4 }
+const CLIP_S = 15
 
 function parts(m: ReturnType<typeof memory>, upTo = 4): BarPart[] {
   const all: BarPart[] = [
@@ -31,8 +32,18 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
   const [batchSeconds, setBatchSeconds] = useState(360)
   const [clipSeconds, setClipSeconds] = useState(15)
   const [bf16, setBf16] = useState(false)
+  const [started, setStarted] = useState(false)
+  const [clips, setClips] = useState(24)
 
-  const input = scene === 'try' || scene === 'recap' ? { size, batchSeconds, clipSeconds, bf16 } : { size: 'base' as MemSize, batchSeconds: 360, clipSeconds: 15, bf16: scene === 'bf16' ? bf16 : false }
+  const building = scene === 'weights' || scene === 'grads' || scene === 'optimizer'
+  const input =
+    scene === 'try' || scene === 'recap'
+      ? { size, batchSeconds, clipSeconds, bf16 }
+      : building
+        ? { size, batchSeconds: 360, clipSeconds: CLIP_S, bf16: false }
+        : scene === 'activations' || scene === 'check-biggest'
+          ? { size: 'base' as MemSize, batchSeconds: clips * CLIP_S, clipSeconds: CLIP_S, bf16: false }
+          : { size: 'base' as MemSize, batchSeconds: 360, clipSeconds: CLIP_S, bf16: scene === 'bf16' ? bf16 : false }
   const m = memory(input)
   const shown = parts(m, BUILD[scene])
   const total = shown.reduce((s, p) => s + p.value, 0)
@@ -43,17 +54,33 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
     <StackBar parts={shown} capacity={cap} format={fmtGb} capacityLabel={`${Math.round(gb(cap))} GB GPU`} label={`GPU memory: ${shown.map(p => `${p.label} ${fmtGb(p.value)}`).join(', ')}.`} />
   )
 
-  if (scene === 'problem') return <Problem bar={bar} total={total} cap={cap} />
-  if (scene === 'weights' || scene === 'grads' || scene === 'optimizer') return <Build scene={scene} m={m} bar={bar} />
-  if (scene === 'activations') return <Activations m={m} bar={bar} />
+  // The myth leans on the out-of-memory bar: a big model must be what overflows.
+  if (scene === 'problem' || scene === 'myth') return <Problem bar={bar} total={total} cap={cap} started={started || scene === 'myth'} onStart={() => setStarted(true)} />
+  if (building)
+    return (
+      <Build scene={scene} m={m} bar={bar}>
+        <Controls>
+          <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
+        </Controls>
+      </Build>
+    )
+  if (scene === 'activations' || scene === 'check-biggest' || scene === 'guess')
+    return (
+      <Activations m={m} bar={bar}>
+        {scene !== 'guess' && (
+          <Controls>
+            <Slider label={`Clips of ${CLIP_S} s in the batch`} min={1} max={40} value={clips} onChange={setClips} />
+          </Controls>
+        )}
+      </Activations>
+    )
   if (scene === 'try')
     return (
       <div className="fx-scene">
         <Figure label={`sfs ${size} · ${formatParams(m.params)} parameters · ${m.clips} clips of ${clipSeconds} s · ${bf16 ? 'bf16 mixed precision' : 'fp32'}`}>{bar}</Figure>
         <Verdicts
           items={[
-            { label: 'Total', text: <span className={`fx-big${total > cap ? ' is-accent' : ''}`}>{fmtGb(total)}</span> },
-            { label: 'Fits?', text: total > cap ? 'No: out of memory. Shrink the batch, the clips or the model, or turn on bf16.' : `Yes, with ${fmtGb(cap - total)} to spare.` },
+            { label: `Total ${fmtGb(total)}`, text: total > cap ? 'No: out of memory. Shrink something, or try bf16.' : `Fits, with ${fmtGb(cap - total)} to spare.` },
           ]}
         />
         <Controls>
@@ -61,16 +88,30 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
           <Segmented label="GPU" value={gpu} onChange={setGpu} options={(Object.keys(GPUS) as GpuName[]).map(k => ({ value: k, label: GPUS[k].label }))} />
           <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
           <Slider label="Audio per batch" min={30} max={600} step={30} value={batchSeconds} onChange={setBatchSeconds} unit="s" />
-          <Slider label="Clip length" min={5} max={30} value={clipSeconds} onChange={setClipSeconds} unit="s" hint="Longer clips cost more per second: attention pairs grow with the square of the length." />
+          <Slider label="Clip length" min={5} max={30} value={clipSeconds} onChange={setClipSeconds} unit="s" />
         </Controls>
       </div>
     )
   if (scene === 'bf16') return <Bf16 bar={bar} bf16={bf16} setBf16={setBf16} m={m} />
-  if (scene === 'code') return <Code />
+  if (scene === 'code' || scene === 'check-bf16') return <Code />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
-function Problem({ bar, total, cap }: { bar: ReactNode; total: number; cap: number }) {
+function Problem({ bar, total, cap, started, onStart }: { bar: ReactNode; total: number; cap: number; started: boolean; onStart: () => void }) {
+  if (!started)
+    return (
+      <div className="fx-scene">
+        <Figure label="Training sfs base · 6 minutes of audio per batch · fp32 · on an RTX 4090" caption="Nothing is on the GPU yet. Start training to load the model and fill the bar.">
+          <StackBar parts={[]} capacity={cap} format={fmtGb} capacityLabel={`${Math.round(gb(cap))} GB GPU`} label={`GPU memory: empty, ${fmtGb(cap)} available.`} />
+        </Figure>
+        <pre className="mem-error is-idle">$ python train.py --model base --batch-seconds 360</pre>
+        <Controls>
+          <button type="button" className="kit-btn" onClick={onStart}>
+            Start training
+          </button>
+        </Controls>
+      </div>
+    )
   return (
     <div className="fx-scene">
       <Figure label="Training sfs base · 6 minutes of audio per batch · fp32 · on an RTX 4090" caption="The run stops before the first step with an out-of-memory error.">
@@ -88,12 +129,13 @@ const BUILD_TEXT = {
   optimizer: { title: 'AdamW state', rule: 'two running averages per weight: 8 more bytes' },
 }
 
-function Build({ scene, m, bar }: { scene: 'weights' | 'grads' | 'optimizer'; m: ReturnType<typeof memory>; bar: ReactNode }) {
+function Build({ scene, m, bar, children }: { scene: 'weights' | 'grads' | 'optimizer'; m: ReturnType<typeof memory>; bar: ReactNode; children: ReactNode }) {
   const t = BUILD_TEXT[scene]
   const perParam = scene === 'weights' ? 4 : scene === 'grads' ? 8 : 16
   return (
     <div className="fx-scene">
-      <Figure label={`sfs base · ${formatNumber(m.params)} parameters`}>{bar}</Figure>
+      <Figure label={`${formatNumber(m.params)} parameters`}>{bar}</Figure>
+      {children}
       <Verdicts
         items={[
           { label: t.title, text: t.rule },
@@ -105,13 +147,14 @@ function Build({ scene, m, bar }: { scene: 'weights' | 'grads' | 'optimizer'; m:
   )
 }
 
-function Activations({ m, bar }: { m: ReturnType<typeof memory>; bar: ReactNode }) {
+function Activations({ m, bar, children }: { m: ReturnType<typeof memory>; bar: ReactNode; children: ReactNode }) {
   const c = SIZES.base
   return (
     <div className="fx-scene">
-      <Figure label="sfs base · 24 clips of 15 s · fp32" caption="Activations dwarf everything else. They grow with batch size, clip length and depth.">
+      <Figure label={`sfs base · ${m.clips} clips of ${CLIP_S} s · fp32`} caption="Activations dwarf everything else. They grow with batch size, clip length and depth.">
         {bar}
       </Figure>
+      {children}
       <Verdicts
         items={[
           { label: 'Per clip, per block', text: `51 × ${c.d} values per frame + 7 × ${c.heads} per pair of frames` },
@@ -199,7 +242,7 @@ function Code() {
         </div>
       </Figure>
       <p className="kit-hint">
-        “large” is a bigger Conformer (d_model 1024, 24 blocks) added for comparison; sfs itself only has tiny, small and base. It has about as many parameters as Parakeet v3, which has 600M (docs/research/models.md).
+        “large” is a bigger Conformer (d_model 1024, 24 blocks) added for comparison; sfs itself only has tiny, small and base. It has about as many parameters as Parakeet v3, which has 600M <Cite to={['models:P1']} />.
       </p>
     </div>
   )

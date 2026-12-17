@@ -2,10 +2,13 @@ import type { Lesson } from '../../../engine/types'
 import { AugmentationStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 7.1.
 const lesson: Lesson = {
   id: 'm07-l01',
   title: 'SpecAugment and noise',
   summary: 'Blank out bands of time and frequency, add noise and change speed, so the model cannot lean on any one detail of its training clips.',
+  mystery: 'The model hears the same clip every epoch, so it can learn its tiny details by heart. How do you make one clip look new every time?',
+  cliffhanger: 'A batch is a rectangle, so every short clip is padded to the longest. How much of your GPU is paying for padding?',
   minutes: 14,
   level: 'intermediate',
   notebook: 'notebooks/m07-l01-augmentation.ipynb',
@@ -24,53 +27,78 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'The same clip, every epoch',
+      short: 'Problem',
       kind: 'problem',
       body: (
         <>
           <p>
-            Training goes over the data many times. One pass is an <b>epoch</b>. A model can learn the exact pictures of its clips instead of what speech sounds like.
+            Press Play. In 50 passes over the data, the model sees this exact picture 50 times. Each pass is an <b>epoch</b>. Will it learn speech, or just this picture?
           </p>
-          <p>Training clips are often clean. Real users talk over noise, on cheap microphones, fast or slow. A model that leans on one detail breaks when that detail is missing.</p>
+          <p>Training clips are often clean, like this one. Your hello on a phone is not: real users talk over noise, on cheap microphones, fast or slow.</p>
         </>
       ),
-      keyIdea: 'Show the model many slightly different versions of each clip, so it learns the speech and not the recording.',
+      changed: [{ op: '+', text: 'One clean clip · normalised log-mel' }],
+    },
+    {
+      title: 'Hiding part of the input can only hurt, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: the model needs every detail of this picture to learn the words. Blank out part of it and you throw information away, so the model can only get worse.</p>
+          <p>The next steps hide parts of the clip on purpose, and look at what the model has to do instead.</p>
+        </>
+      ),
     },
     {
       title: 'Mask frequency bands',
-      kind: 'concept',
+      short: 'Bands',
+      kind: 'idea',
       body: (
         <>
           <p>
-            <b>SpecAugment</b> changes the features, not the sound. Its first trick is a <b>frequency mask</b>: pick a random band of mel rows and set it to the average value.
+            SpecAugment edits the features, not the sound. Its first trick is the <b>frequency mask</b>: the flat horizontal bands, each up to 27 mel rows set to the average value.
           </p>
-          <p>The model can no longer rely on any single band. It must also use the others, as it would with a phone line that cuts off high pitches.</p>
+          <p>The model can no longer lean on one band, so it learns to use the others, as with a phone line that cuts off high pitches. Press Draw again.</p>
         </>
       ),
-      keyIdea: 'A frequency mask hides a random band of pitch for the whole clip.',
+      changed: [
+        { op: '+', text: '2 frequency masks · up to 27 bands each' },
+        { op: '~', text: 'Cells masked 0% → a few %' },
+      ],
     },
     {
       title: 'Mask time spans',
-      kind: 'concept',
+      short: 'Spans',
+      kind: 'idea',
       body: (
         <>
           <p>
-            The second trick is a <b>time mask</b>: pick a random stretch of frames and set every band in it to the average.
+            The second trick is the <b>time mask</b>: the flat vertical stripes, each a stretch of frames up to 5% of the clip, set to the average in every band.
           </p>
           <p>The model has to fill short gaps from the context around them, like a listener who missed a syllable.</p>
         </>
       ),
-      keyIdea: 'A time mask hides a short stretch of the clip in every band.',
+      changed: [
+        { op: '-', text: 'Frequency masks' },
+        { op: '+', text: '10 time masks · up to 5% of the clip each' },
+      ],
     },
     {
       title: 'Mask it yourself',
+      short: 'Mask it',
       kind: 'try',
       body: (
         <>
-          <p>Set how many masks of each kind to draw, and how wide each can be. Press <b>New masks</b> for another random draw.</p>
-          <p>The readout shows the share of cells masked. Too much and even a person could not read the clip. The <b>sfs defaults</b> button restores the settings sfs trains with.</p>
+          <p>Set how many masks of each kind to draw and how wide each can be. Press New masks for another random draw.</p>
+          <p>Watch Cells masked. Too much and even a person could not read the clip. The sfs defaults button restores the settings sfs trains with.</p>
         </>
       ),
-      keyIdea: 'Masks are random, small and many. Each one is easy to work around, so the model learns to use everything.',
+      aside: { label: 'So', body: 'Masks are random, small and many. Each is easy to work around, so the model learns to use everything.' },
+      changed: [
+        { op: '+', text: 'Both kinds of mask, with four sliders' },
+        { op: '+', text: 'Buttons · new masks, sfs defaults' },
+      ],
       code: {
         language: 'python',
         source: `import torch
@@ -83,17 +111,50 @@ masked = spec_augment(feats, lengths, cfg)   # feats: [batch, time, 80]`,
       },
     },
     {
-      title: 'Add noise',
-      kind: 'concept',
+      title: 'Check: the two kinds of mask',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'two-masks',
+        question: 'SpecAugment hides parts of a clip’s features so the model cannot lean on one detail. What are its two kinds of mask?',
+        choices: ['Frequency bands and time spans', 'Noise and speed', 'Words and letters'],
+        answer: 0,
+        explain: 'Frequency masks blank horizontal bands of pitch, time masks blank short vertical stretches. Noise and speed change the sound itself.',
+      },
+    },
+    {
+      title: 'Guess where the noise shows first',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>Noise is added to the sound itself. On the right, white noise is mixed in so quietly it barely shows.</p>
+          <p>Turn it up until it is as loud as the speech. Where will it show first: in the bright speech, or in the dark gaps?</p>
+        </>
+      ),
+      choices: ['In the bright speech', 'In the dark gaps', 'Evenly everywhere'],
+      changed: [
+        { op: '+', text: 'Original and changed, side by side' },
+        { op: '~', text: 'Noise SNR — → 30 dB' },
+      ],
+    },
+    {
+      title: 'Noise fills the gaps first',
+      short: 'Noise',
+      kind: 'try',
       body: (
         <>
           <p>
-            Noise is added to the sound itself. Its loudness is set by the <b>signal-to-noise ratio</b> (SNR), in decibels. 20 dB is quiet noise. 0 dB is noise as loud as the speech.
+            Drag the slider down. Noise loudness is the <b>signal-to-noise ratio</b> (SNR), in decibels: 20 dB is quiet noise, 0 dB is as loud as the speech.
           </p>
-          <p>Drag the slider and listen. The noise fills the empty parts of the picture first.</p>
+          <p>The dark gaps light up first, because the speech there is quietest. Listen at 0 dB.</p>
         </>
       ),
-      keyIdea: 'Mixing noise in at a random SNR teaches the model to ignore it.',
+      aside: { label: 'So', body: 'Mixing noise in at a random SNR teaches the model to ignore it.' },
+      changed: [
+        { op: '+', text: 'SNR slider · −5 to 30 dB' },
+        { op: '~', text: 'Noise SNR 30 dB → 10 dB' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.data import add_noise
@@ -104,16 +165,21 @@ noisy = add_noise(wave, snr_db=10)   # white noise, 10 dB below the speech`,
     },
     {
       title: 'Change the speed',
-      kind: 'concept',
+      short: 'Speed',
+      kind: 'try',
       body: (
         <>
           <p>
-            <b>Speed perturbation</b> plays the clip a little faster or slower, like a tape. It gets shorter and higher, or longer and lower.
+            <b>Speed perturbation</b> plays the clip a little faster or slower, like a tape. At 1.1× it gets shorter and higher; below 1.0× longer and lower. Compare the two lengths in the labels.
           </p>
-          <p>Each speed gives the model a new speaker and a new speaking rate, for free.</p>
+          <p>Each speed gives the model a new voice and speaking rate, for free.</p>
         </>
       ),
-      keyIdea: 'Speed changes make new speakers and speaking rates out of the clips you already have.',
+      changed: [
+        { op: '-', text: 'Noise' },
+        { op: '~', text: 'Speed 1.0× → 1.10×' },
+        { op: '+', text: 'Speed slider · 0.8× to 1.2×' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.data import speed_perturb
@@ -124,41 +190,58 @@ fast = speed_perturb(wave, factor=1.1)   # 10% shorter, a little higher`,
     },
     {
       title: 'Different every epoch',
-      kind: 'concept',
+      short: 'Epochs',
+      kind: 'idea',
       body: (
         <>
-          <p>Each time the clip comes round, the masks, noise and speed are drawn again. In 50 epochs the model sees 50 different versions.</p>
-          <p>At test time, and when people use the model, nothing is masked or added.</p>
+          <p>Each time the clip comes round, masks, noise and speed are drawn again. Three pictures are epochs 1, 2 and 3, each masked differently. In 50 epochs the model sees 50 versions.</p>
+          <p>The fourth, Test time, is how the model hears real use: nothing masked or added.</p>
         </>
       ),
-      keyIdea: 'Augmentation is random, fresh each epoch, and switched off at test time.',
+      changed: [
+        { op: '+', text: 'Epochs 1, 2, 3 · fresh masks each' },
+        { op: '+', text: 'Test time · no augmentation' },
+      ],
+    },
+    {
+      title: 'Check: what test time gets',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'no-augment-at-test',
+        question: 'A trained model transcribes a real phone call. Which augmentations does it apply to that audio?',
+        choices: ['Fresh masks, noise and speed', 'Only noise', 'None: it hears the audio as it is'],
+        answer: 2,
+        explain: 'Augmentation is for training only. The test-time picture had nothing masked or added.',
+      },
     },
     {
       title: 'Your own sound',
+      short: 'Your own',
       kind: 'try',
       body: (
         <>
           <p>Record yourself or choose a file. The sound stays in your browser.</p>
-          <p>Switch noise, speed and SpecAugment on and off, and press <b>Next epoch</b> to draw again. Play it back: could you still understand it?</p>
+          <p>Switch noise, speed and SpecAugment on and off, and press Next epoch to draw again. Play it back: could you still understand it?</p>
         </>
       ),
-      keyIdea: 'If a person can still understand the augmented clip, the model can learn from it.',
+      aside: { label: 'Watch out', body: 'If a person could not understand the augmented clip, it is too strong for the model to learn from.' },
+      changed: [
+        { op: '+', text: 'Your recording or a file' },
+        { op: '+', text: 'Toggles · noise 10 dB, speed 1.1×, SpecAugment' },
+      ],
     },
     {
-      title: 'Recap',
+      title: 'Hide, add, stretch',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Models memorise clean clips. Augmentation makes each clip different every epoch.</li>
-            <li>Frequency masks hide bands of pitch. Time masks hide stretches of frames.</li>
-            <li>Noise at a random SNR and small speed changes alter the sound itself.</li>
-            <li>None of it is used at test time.</li>
-          </ul>
-          <p>Next, apply the same masks in the notebook. Then learn how to batch clips efficiently.</p>
-        </>
+        <ul>
+          <li>The myth broke: bands and stripes made it use everything.</li>
+          <li>Lower SNR filled the dark gaps first.</li>
+          <li>Epochs 1 to 3 each looked different.</li>
+        </ul>
       ),
-      keyIdea: 'Hide, add, stretch: the model learns what stays the same.',
     },
   ],
 }

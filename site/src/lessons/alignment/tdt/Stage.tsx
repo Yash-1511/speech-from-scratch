@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, usePlayhead, useReducedMotion, Lattice, type GridPoint } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, usePlayhead, useReducedMotion, Lattice, type GridPoint } from '../../../ui'
 import { greedyPath, pathOf, tdtPath, type ToyTransducer } from '../_shared/transducer'
 import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'duration', 'walk', 'tryJump', 'zero', 'training', 'case', 'recap'] as const
+export const SCENES = ['problem', 'duration', 'predict', 'walk', 'check-skip', 'tryJump', 'zero', 'training', 'check-blank-moves', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 type Pace = 'fast' | 'normal' | 'pauses'
@@ -31,15 +31,15 @@ export function TdtStage({ stepIndex, playing }: StageProps) {
   const setReadouts = useReadouts()
   useEffect(() => {
     const c = counts(NORMAL, 4)
-    if (scene === 'problem') setReadouts({ rnnt: c.rnnt, tdt: '—', saved: '—', max: '—' })
+    if (scene === 'problem' || scene === 'predict') setReadouts({ rnnt: c.rnnt, tdt: '—', saved: '—', max: '—' })
     else if (scene === 'duration' || scene === 'training' || scene === 'case' || scene === 'recap') setReadouts({ rnnt: c.rnnt, tdt: c.tdt, saved: `${c.ratio.toFixed(1)}×`, max: 4 })
   }, [scene, setReadouts])
 
-  if (scene === 'problem') return <Problem />
+  if (scene === 'problem' || scene === 'predict') return <Problem />
   if (scene === 'duration') return <Duration />
-  if (scene === 'walk') return <Walk stepIndex={stepIndex} playing={playing} />
+  if (scene === 'walk' || scene === 'check-skip') return <Walk stepIndex={stepIndex} playing={playing} />
   if (scene === 'tryJump') return <TryJump />
-  if (scene === 'zero') return <Zero />
+  if (scene === 'zero' || scene === 'check-blank-moves') return <Zero />
   if (scene === 'training') return <Training />
   if (scene === 'case') return <Case />
   return <Recap />
@@ -258,7 +258,7 @@ function Case() {
           <span className="label">Two savings</span>FastConformer cuts the frames 8×. TDT then skips most of the frames that remain.
         </li>
       </ul>
-      <p className="kit-hint">Source: <code>docs/research/models.md</code>, citing the TDT paper (arXiv 2304.06795) and the Parakeet model card.</p>
+      <p className="kit-hint">Sources: the TDT paper and the Parakeet model card, <Cite bare to={['models:P5', 'models:P1']} />.</p>
       <Figure label="This lesson's toy, normal speech, skips up to 4">
         <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={pathOf(tdtPath(NORMAL, 4))} cell={CELL} label="The TDT path on the toy example." />
       </Figure>

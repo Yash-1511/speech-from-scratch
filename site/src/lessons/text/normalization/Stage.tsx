@@ -6,7 +6,7 @@ import { EN_RULES, HI_RULES, applyRules, type Rule } from '../_shared/normalize'
 import '../_shared/text.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'pipeline', 'apply', 'sfs', 'hindi', 'nfc', 'too-far', 'compare', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'apply', 'check-sides', 'sfs', 'hindi', 'nfc', 'too-far', 'check-nukta', 'compare', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 export const EN_REF = 'Dr. Smith paid $5 on the 3rd of May.'
@@ -28,7 +28,7 @@ export function NormalizationStage({ stepIndex, playing }: StageProps) {
   const [enOn, setEnOn] = useState<Set<string>>(() => new Set())
   const [hiOn, setHiOn] = useState<Set<string>>(() => new Set())
 
-  const activeRules = scene === 'apply' ? enOn : scene === 'hindi' ? hiOn : scene === 'problem' ? new Set<string>() : null
+  const activeRules = scene === 'apply' || scene === 'check-sides' ? enOn : scene === 'hindi' ? hiOn : scene === 'problem' || scene === 'myth' || scene === 'predict' ? new Set<string>() : null
   const rate = scene === 'hindi' ? scoreAll(HI_REF, HI_HYPS, HI_RULES, hiOn) : scoreAll(EN_REF, EN_HYPS, EN_RULES, activeRules ?? enOn)
 
   useEffect(() => {
@@ -38,18 +38,19 @@ export function NormalizationStage({ stepIndex, playing }: StageProps) {
     })
   }, [scene, activeRules?.size, rate, setReadouts])
 
-  if (scene === 'problem') return <TranscriptTable refText={EN_REF} hyps={EN_HYPS} rules={EN_RULES} on={new Set()} />
-  if (scene === 'pipeline') return <PipelineScene stepIndex={stepIndex} playing={playing} />
-  if (scene === 'apply') return <ApplyScene rules={EN_RULES} on={enOn} setOn={setEnOn} refText={EN_REF} hyps={EN_HYPS} />
+  if (scene === 'problem' || scene === 'myth') return <TranscriptTable refText={EN_REF} hyps={EN_HYPS} rules={EN_RULES} on={new Set()} />
+  if (scene === 'predict') return <PipelineScene stepIndex={stepIndex} playing={playing} />
+  if (scene === 'apply' || scene === 'check-sides') return <ApplyScene rules={EN_RULES} on={enOn} setOn={setEnOn} refText={EN_REF} hyps={EN_HYPS} />
   if (scene === 'sfs') return <SfsScene />
   if (scene === 'hindi') return <ApplyScene rules={HI_RULES} on={hiOn} setOn={setHiOn} refText={HI_REF} hyps={HI_HYPS} gloss={HI_GLOSS} />
   if (scene === 'nfc') return <NfcScene />
-  if (scene === 'too-far') return <TooFarScene />
+  if (scene === 'too-far' || scene === 'check-nukta') return <TooFarScene />
   if (scene === 'compare') return <CompareScene />
   return <RecapScene />
 }
 
-function TranscriptTable({ refText, hyps, rules, on, gloss }: { refText: string; hyps: string[]; rules: Rule[]; on: Set<string>; gloss?: string }) {
+/** With `switches`, the rule switches sit above the table and the WER readout carries the total, so the caption is left out. */
+function TranscriptTable({ refText, hyps, rules, on, gloss, switches = false }: { refText: string; hyps: string[]; rules: Rule[]; on: Set<string>; gloss?: string; switches?: boolean }) {
   const r = applyRules(refText, rules, on)
   const rows = hyps.map(h => {
     const n = applyRules(h, rules, on)
@@ -59,7 +60,7 @@ function TranscriptTable({ refText, hyps, rules, on, gloss }: { refText: string;
   })
   const total = corpusWer(rows.map(row => [r, row.n]))
   return (
-    <Figure label={`${hyps.length} correct transcripts of one recording${gloss ? ` · "${gloss}"` : ''}`} caption={`Every one of them is a correct transcript. Together they score a word error rate of ${pct(total)}.`}>
+    <Figure label={`${hyps.length} correct transcripts of one recording${gloss ? ` · "${gloss}"` : ''}`} caption={switches ? undefined : `Every one of them is a correct transcript. Together they score a word error rate of ${pct(total)}.`}>
       <table className="txt-table">
         <thead>
           <tr>
@@ -96,7 +97,7 @@ function RuleToggles({ rules, on, setOn }: { rules: Rule[]; on: Set<string>; set
     setOn(next)
   }
   return (
-    <div className="txt-rules">
+    <div className={rules.length > 4 ? 'txt-rules is-many' : 'txt-rules'}>
       {rules.map(r => (
         <div key={r.id}>
           <Toggle label={r.label} checked={on.has(r.id)} onChange={() => flip(r.id)} />
@@ -114,7 +115,7 @@ function ApplyScene({ rules, on, setOn, refText, hyps, gloss }: { rules: Rule[];
   return (
     <div className="txt-scene">
       <RuleToggles rules={rules} on={on} setOn={setOn} />
-      <TranscriptTable refText={refText} hyps={hyps} rules={rules} on={on} gloss={gloss} />
+      <TranscriptTable refText={refText} hyps={hyps} rules={rules} on={on} gloss={gloss} switches />
       <div>
         <button type="button" className="kit-btn" onClick={() => setOn(new Set())}>
           All off

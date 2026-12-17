@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Toggle, TokenRow, type TokenTone } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Toggle, TokenRow, type TokenTone } from '../../../ui'
 import { Bars, Chips, Scene, Source, Stat, StatRow } from '../_shared/case'
 import './indic.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['scripts', 'gap', 'data', 'indicconformer', 'nemotron', 'sarvam', 'leaderboard', 'sfs-indic', 'recap'] as const
+export const SCENES = ['scripts', 'gap', 'data', 'indicconformer', 'check-data', 'predict', 'nemotron', 'sarvam', 'check-nemotron', 'leaderboard', 'sfs-indic', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 /** Unicode blocks. Each Indic block puts the letter "ka" at offset 0x15. */
@@ -51,7 +51,9 @@ const HINDI_BOARD = [
 const NEMOTRON = { given: { low: 8.13, high: 6.81 }, detected: { low: 11.47, high: 8.23 } }
 
 export function IndicStage({ stepIndex }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'scripts'
+  const named: Scene = SCENES[stepIndex] ?? 'scripts'
+  // A check shows the figure it asks about once it is answered.
+  const scene = named === 'check-nemotron' ? 'nemotron' : named === 'check-data' ? 'data' : named
   const setReadouts = useReadouts()
   const [text, setText] = useState('मेरा laptop बहुत slow है')
   const [lid, setLid] = useState<'given' | 'detected'>('given')
@@ -116,7 +118,7 @@ export function IndicStage({ stepIndex }: StageProps) {
             label="Parakeet v3 has no Hindi score. Whisper large-v3 scores 29.86, turbo 41.55."
           />
         </Figure>
-        <Source>docs/research/models.md [P1] · docs/research/leaderboard.md</Source>
+        <Source><Cite bare to={['models:P1', 'leaderboard:L1']} /></Source>
       </Scene>
     )
   }
@@ -124,7 +126,7 @@ export function IndicStage({ stepIndex }: StageProps) {
   if (scene === 'data') {
     return (
       <Scene>
-        <Figure label="Labelled hours of Indian-language speech" caption="The volunteer and pseudo-labelled sets hold a few hours of Hindi. AI4Bharat's sets hold thousands of hours across many languages.">
+        <Figure label="Labelled hours of Indian-language speech" caption="The volunteer and pseudo-labelled sets hold a few hours of Hindi. AI4Bharat's sets hold thousands of hours across many languages. From datasets.md and granary.md.">
           <Bars
             scale={scale}
             min={1}
@@ -144,7 +146,6 @@ export function IndicStage({ stepIndex }: StageProps) {
           <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />
           <span className="kit-hint">Hindi's share of IndicVoices and Shrutilipi was not collected for the research file.</span>
         </Controls>
-        <Source>docs/research/datasets.md · docs/research/granary.md, "Indian languages in Granary v2"</Source>
       </Scene>
     )
   }
@@ -163,12 +164,11 @@ export function IndicStage({ stepIndex }: StageProps) {
           </div>
           <div className="dm-card">
             <span className="label">Bodhan AI Indic-Transcribe-core</span>
-            <p>Canary-1b-v2 architecture, larger: 1.2B parameters, 7 152-token vocabulary.</p>
-            <p>25 languages: the 22 scheduled ones, Indian English, Bhojpuri and Bhili.</p>
+            <p>Canary-1b-v2 architecture, 1.2B parameters. 25 languages: the 22 scheduled ones, Indian English, Bhojpuri and Bhili.</p>
             <p>Custom Indic Open Model License. Granary v2 uses it as the first labelling model for Indian languages.</p>
           </div>
         </div>
-        <Figure label="'Voice of India' benchmark, average OIWER · Bodhan AI's own numbers">
+        <Figure label="'Voice of India' benchmark, average OIWER · Bodhan AI's own numbers" caption="The company whose model leads it ran it. No independent replication was found. models.md [A1][A3].">
           <Bars
             max={45}
             labelWidth={190}
@@ -183,8 +183,28 @@ export function IndicStage({ stepIndex }: StageProps) {
             label="Voice of India OIWER as published by Bodhan AI."
           />
         </Figure>
-        <p className="kit-hint">The benchmark comes from the company whose model leads it. No independent replication was found.</p>
-        <Source>docs/research/models.md [A1][A3] · docs/research/leaderboard.md</Source>
+      </Scene>
+    )
+  }
+
+  if (scene === 'predict') {
+    return (
+      <Scene>
+        <Figure label="nemotron-3.5-asr-streaming-0.6b · FLEURS Hindi WER · NVIDIA's numbers">
+          <Bars
+            max={12}
+            labelWidth={190}
+            items={(['given', 'detected'] as const).flatMap(l =>
+              (['low', 'high'] as const).map(lt => ({
+                key: `${l}-${lt}`,
+                label: `${l === 'given' ? 'Told' : 'Detects'} · ${lt === 'low' ? '80 ms' : '1.12 s'}`,
+                value: null,
+                text: '?',
+              })),
+            )}
+            label="The four settings, with their scores hidden."
+          />
+        </Figure>
       </Scene>
     )
   }
@@ -217,7 +237,7 @@ export function IndicStage({ stepIndex }: StageProps) {
           <Stat value="9.60" label="Nemotron-3.5-Transcribe-30B-A4B on the Hindi leaderboard · Hindi rated Leading" tone="accent" />
         </StatRow>
         <p className="kit-hint">The 30B model rates Bengali, Marathi, Tamil and Telugu as Supported. The 0.6B streaming model lists no Indian language besides Hindi.</p>
-        <Source>docs/research/models.md [N1][N2] · docs/research/leaderboard.md</Source>
+        <Source><Cite bare to={['models:N1', 'models:N2', 'leaderboard:L1']} /></Source>
       </Scene>
     )
   }
@@ -250,7 +270,7 @@ export function IndicStage({ stepIndex }: StageProps) {
             <p>Sarvam's models do not appear on the Open ASR Leaderboard, so they cannot be compared there.</p>
           </li>
         </ul>
-        <Source>docs/research/models.md [S1][S2] · docs/research/leaderboard.md</Source>
+        <Source><Cite bare to={['models:S1', 'models:S2', 'leaderboard:L1']} /></Source>
       </Scene>
     )
   }
@@ -262,10 +282,11 @@ export function IndicStage({ stepIndex }: StageProps) {
         <Controls>
           <Toggle label="Open weights only" checked={openOnly} onChange={setOpenOnly} />
         </Controls>
-        <Figure label="Open ASR Leaderboard v1.18.2 · Hindi · mean of two Voice Arena test sets" caption="Teal: open weights. Grey: API only. IndicConformer is the best open model.">
-          <Bars max={42} labelWidth={260} format={v => v.toFixed(2)} items={rows.map(r => ({ key: r.label, label: r.label, value: r.value, tone: r.label.includes('indic-conformer') ? 'accent' : r.open ? 'data' : 'mute' }))} label="Hindi WER of models on the leaderboard." />
+        <Figure label="Open ASR Leaderboard v1.18.2 · Hindi · mean of two Voice Arena test sets" caption="Violet: open weights. Grey: API only. Blue: IndicConformer, the best open model.">
+          <div className="cs-compact">
+            <Bars max={42} labelWidth={300} format={v => v.toFixed(2)} items={rows.map(r => ({ key: r.label, label: r.label, value: r.value, tone: r.label.includes('indic-conformer') ? 'accent' : r.open ? 'data' : 'mute' }))} label="Hindi WER of models on the leaderboard." />
+          </div>
         </Figure>
-        <Source>docs/research/leaderboard.md, "Hindi leaderboard (subset)"</Source>
       </Scene>
     )
   }
@@ -276,7 +297,7 @@ export function IndicStage({ stepIndex }: StageProps) {
         <ul className="dm-stations">
           {[
             ['Start', 'Parakeet v3, a strong 25-language model.'],
-            ['Tokenizer', 'Add Indian-script pieces. Parakeet v3 covers no Indian language, so it likely needs this (unverified).'],
+            ['Tokenizer', 'Add Indian-script pieces. Parakeet v3’s tokenizer has none: the course scanned every piece.'],
             ['Data', 'IndicVoices, Shrutilipi, Kathbath: about 19.3K labelled hours.'],
             ['Evaluate', 'Vistaar, FLEURS test, Lahaja. Never train on them.'],
             ['Compare', 'Report WER next to IndicConformer and Nemotron on the same tests.'],
@@ -291,7 +312,7 @@ export function IndicStage({ stepIndex }: StageProps) {
           <span className="label">Why fine-tune Parakeet, if IndicConformer already exists?</span>
           The course teaches how to add languages to a strong model. The sfs-indic model must report its WER honestly next to the open models that already cover Hindi.
         </p>
-        <Source>CURRICULUM.md · docs/research/datasets.md, "sfs-indic"</Source>
+        <Source>the course’s sfs-indic plan · <Cite bare to={['datasets:D12', 'datasets:D16', 'datasets:D14', 'datasets:D15', 'datasets:D17']} /></Source>
       </Scene>
     )
   }
@@ -304,7 +325,7 @@ export function IndicStage({ stepIndex }: StageProps) {
         <Stat value="29.86" label="Whisper large-v3 Hindi WER" tone="accent" />
         <Stat value="~19.3K h" label="AI4Bharat labelled Indian-language data" tone="data" />
       </StatRow>
-      <Source>docs/research/models.md, leaderboard.md, datasets.md</Source>
+      <Source><Cite bare to={['models:P1', 'leaderboard:L1', 'datasets:D12', 'datasets:D16', 'datasets:D14']} /></Source>
     </Scene>
   )
 }

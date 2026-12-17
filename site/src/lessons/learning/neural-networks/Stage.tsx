@@ -10,7 +10,7 @@ import { useTrainer } from '../_shared/useTrainer'
 import '../_shared/learning.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'numbers', 'neuron', 'tryNeuron', 'bend', 'layers', 'train', 'speech', 'recap'] as const
+export const SCENES = ['problem', 'numbers', 'neuron', 'tryNeuron', 'check-neuron', 'myth', 'stack', 'bend', 'check-bend', 'layers', 'train', 'speech', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const SIZES = [2, 12, 12, 1]
@@ -33,14 +33,14 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
   const neuronAcc = useMemo(() => DATA.X.filter((p, i) => neuron(p[0], p[1]) > 0.5 === DATA.Y[i] > 0.5).length / DATA.X.length, [neuron])
 
   useEffect(() => {
-    if (scene === 'neuron' || scene === 'tryNeuron') setReadouts({ weights: 3, acc: Math.round(neuronAcc * 100) })
+    if (scene === 'neuron' || scene === 'tryNeuron' || scene === 'check-neuron') setReadouts({ weights: 3, acc: Math.round(neuronAcc * 100) })
   }, [scene, neuronAcc, setReadouts])
 
   if (scene === 'problem') {
     return (
       <div className="ln-scene">
-        <Figure label={`${DATA.X.length} points · two numbers each`} caption="Orange points sit in the middle. Teal points sit in a ring around them. No single straight line can split the two.">
-          <DecisionMap X={DATA.X} Y={DATA.Y} size={340} label="A scatter of points: an orange disc in the centre, surrounded by a teal ring." />
+        <Figure label={`${DATA.X.length} points · two numbers each`} caption="Blue points sit in the middle. Violet points sit in a ring around them. No single straight line can split the two.">
+          <DecisionMap X={DATA.X} Y={DATA.Y} size={320} label="A scatter of points: a blue disc in the centre, surrounded by a violet ring." />
         </Figure>
       </div>
     )
@@ -48,19 +48,19 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'numbers') return <Numbers focus={focus} setFocus={setFocus} />
 
-  if (scene === 'neuron' || scene === 'tryNeuron') {
+  if (scene === 'neuron' || scene === 'tryNeuron' || scene === 'check-neuron') {
     const p = DATA.X[focus]
     const sum = w.w1 * p[0] + w.w2 * p[1] + w.b
     return (
       <div className="ln-scene">
         <div className="ln-row ln-row-wide">
-          <Figure label="One neuron" caption="Multiply each input by its weight, add them up, add the bias.">
+          <Figure label="One neuron" caption={scene === 'tryNeuron' ? undefined : 'Multiply each input by its weight, add them up, add the bias.'}>
             <pre className="ln-eq" aria-label="The weighted sum for the ringed point">
               {`sum = w1 × x + w2 × y + b\n    = ${w.w1.toFixed(1)} × ${p[0].toFixed(2)} + ${w.w2.toFixed(1)} × ${p[1].toFixed(2)} + ${w.b.toFixed(1)}\n    = `}
               <span className={sum >= 0 ? 'hot' : 'cool'}>{sum.toFixed(2)}</span>
               {`\nsquash(sum) = `}
               <span className={sum >= 0 ? 'hot' : 'cool'}>{sigmoid(sum).toFixed(2)}</span>
-              {sum >= 0 ? '  → says "orange"' : '  → says "teal"'}
+              {sum >= 0 ? '  → says "blue"' : '  → says "violet"'}
             </pre>
             {scene === 'tryNeuron' && (
               <Controls>
@@ -70,20 +70,21 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
               </Controls>
             )}
           </Figure>
-          <Figure label={`What the neuron answers everywhere · ${Math.round(neuronAcc * 100)}% right`} caption="Orange where the sum is above zero, teal below. The border is always a straight line.">
-            <DecisionMap fn={neuron} X={DATA.X} Y={DATA.Y} focus={focus} size={300} label="The plane coloured by one neuron's answer. A straight line separates orange from teal." />
+          <Figure label={`What the neuron answers everywhere · ${Math.round(neuronAcc * 100)}% right`} caption="Blue where the sum is above zero, violet below. The border is always a straight line.">
+            <DecisionMap fn={neuron} X={DATA.X} Y={DATA.Y} focus={focus} size={270} label="The plane coloured by one neuron's answer. A straight line separates blue from violet." />
           </Figure>
         </div>
         {scene === 'tryNeuron' && (
           <p className="ln-verdict" aria-live="polite">
-            {neuronAcc >= 0.7 ? 'That is about as good as one straight line gets. The ring still wraps around both sides.' : neuronAcc >= 0.6 ? 'Better. Can you push past 70%? A straight line will not get much further.' : 'Turn the line so more orange points fall on the orange side.'}
+            {neuronAcc >= 0.7 ? 'That is about as good as one straight line gets. The ring still wraps around both sides.' : neuronAcc >= 0.6 ? 'Better. Can you push past 70%? A straight line will not get much further.' : 'Turn the line so more blue points fall on the blue side.'}
           </p>
         )}
       </div>
     )
   }
 
-  if (scene === 'bend') return <Bend bendName={bendName} setBendName={setBendName} />
+  if (scene === 'stack' || scene === 'myth') return <Stack />
+  if (scene === 'bend' || scene === 'check-bend') return <Bend bendName={bendName} setBendName={setBendName} />
   if (scene === 'layers') return <Layers />
   if (scene === 'train') return <Train playing={playing} />
   if (scene === 'speech') return <Speech />
@@ -100,8 +101,8 @@ function Numbers({ focus, setFocus }: { focus: number; setFocus: (i: number) => 
         <Figure label={`Point ${focus + 1} · x = ${p[0].toFixed(2)}, y = ${p[1].toFixed(2)}`} caption="Every point is just two numbers: how far right and how far up.">
           <DecisionMap X={DATA.X} Y={DATA.Y} focus={focus} size={260} label="The points again. One point has a dark ring around it." />
         </Figure>
-        <Figure label="Numbers in, numbers out" caption="The two numbers go in on the left. One number comes out on the right: how sure the network is that the point is orange.">
-          <NetDiagram net={net} acts={acts} inputLabels={['x', 'y']} outputLabel="orange?" label="A network diagram. Two inputs on the left, two layers of twelve neurons, one output on the right. Neurons are shaded by their value." />
+        <Figure label="Numbers in, numbers out" caption="The two numbers go in on the left. One number comes out on the right: how sure the network is that the point is blue.">
+          <NetDiagram net={net} acts={acts} inputLabels={['x', 'y']} outputLabel="blue?" label="A network diagram. Two inputs on the left, two layers of twelve neurons, one output on the right. Neurons are shaded by their value." />
         </Figure>
       </div>
       <Controls>
@@ -110,6 +111,20 @@ function Numbers({ focus, setFocus }: { focus: number; setFocus: (i: number) => 
         </button>
         <p className="kit-hint">The output is near 1 for middle points and near 0 for ring points.</p>
       </Controls>
+    </div>
+  )
+}
+
+/** The predict step: two layers of plain weighted sums, before the learner sees what they can draw. */
+function Stack() {
+  const setReadouts = useReadouts()
+  const net = useMemo(() => createNet(SIZES, { seed: 1, act: 'none' }), [])
+  useEffect(() => setReadouts({ weights: countWeights(SIZES) }), [setReadouts])
+  return (
+    <div className="ln-scene">
+      <Figure label="Two layers of twelve neurons · no bend" caption="Every neuron is a weighted sum of the column before it. Nothing else happens between the layers.">
+        <NetDiagram net={net} inputLabels={['x', 'y']} outputLabel="blue?" label="A network with two inputs, two layers of twelve neurons and one output. The neurons only add, with no bend between layers." />
+      </Figure>
     </div>
   )
 }
@@ -174,7 +189,7 @@ function Layers() {
           <DecisionMap fn={unit} X={DATA.X} Y={DATA.Y} size={230} label={`The answer of first-layer neuron ${pick + 1}: one straight border.`} />
         </Figure>
         <Figure label="All 205 weights together" caption="The next layers combine twelve straight borders into one closed curve.">
-          <DecisionMap fn={whole} X={DATA.X} Y={DATA.Y} size={230} label="The answer of the whole network: a closed curve around the orange points." />
+          <DecisionMap fn={whole} X={DATA.X} Y={DATA.Y} size={230} label="The answer of the whole network: a closed curve around the blue points." />
         </Figure>
       </div>
       <Controls>
@@ -200,13 +215,13 @@ function Train({ playing }: { playing: boolean }) {
     <div className="ln-scene">
       <div className="ln-row ln-row-wide">
         <Figure label={`Step ${t.done} of 400`} caption="Thick lines are big weights. Watch them change as it learns.">
-          <NetDiagram net={t.net} inputLabels={['x', 'y']} outputLabel="orange?" height={230} label="The network's weights. Line thickness shows the size of each weight." />
+          <NetDiagram net={t.net} inputLabels={['x', 'y']} outputLabel="blue?" height={230} label="The network's weights. Line thickness shows the size of each weight." />
         </Figure>
         <Figure label={`The network's answer · ${Math.round(acc * 100)}% right`}>
           <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={250} version={t.version} label="The network's answer over the plane, changing as it trains." />
         </Figure>
       </div>
-      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} height={130} yRange={[0, 0.8]} label="Loss falling as the network trains." />
+      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} height={100} yRange={[0, 0.8]} label="Loss falling as the network trains." />
       <div className="ln-buttons">
         <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
           {t.done === 0 ? 'Train' : t.done >= 400 ? 'Train again' : t.running ? 'Training…' : 'Keep training'}
@@ -225,7 +240,7 @@ function Speech() {
   return (
     <div className="ln-scene">
       <Figure label="The same machine, bigger" caption="One frame of sound goes in as 80 numbers. One score per letter comes out. The middle is weighted sums and bends.">
-        <NetDiagram net={shape} inputLabels={['band 1', 'band 2', 'band 3', '…', '', '', '', '', '', 'band 80']} outputLabel="letter score" height={260} label="A wider network: eighty inputs, one per mel band, on the left, and one output per letter on the right. Only some are drawn." />
+        <NetDiagram net={shape} inputLabels={['band 1', 'band 2', 'band 3', '…', '', '', '', '', '', 'band 80']} outputLabel="letter score" height={250} label="A wider network: eighty inputs, one per mel band, on the left, and one output per letter on the right. Only some are drawn." />
       </Figure>
       <ul className="ln-cards">
         <li>
@@ -258,7 +273,7 @@ function Recap() {
   return (
     <div className="ln-scene">
       <Figure label="A neural network in one picture">
-        <NetDiagram net={net} acts={forward(net, DATA.X[0]).acts} inputLabels={['x', 'y']} outputLabel="orange?" height={220} label="The trained network with one point flowing through it." />
+        <NetDiagram net={net} acts={forward(net, DATA.X[0]).acts} inputLabels={['x', 'y']} outputLabel="blue?" height={150} label="The trained network with one point flowing through it." />
       </Figure>
       <ol className="ln-cards">
         {RECAP.map(([t, d]) => (

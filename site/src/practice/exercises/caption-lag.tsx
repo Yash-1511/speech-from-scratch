@@ -5,12 +5,12 @@ import { Result, num } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const CHUNKS = see('ship/streaming', 2, 'Cut the audio into chunks')
-const LEFT = see('ship/streaming', 3, 'Remember what you heard')
-const DELAY = see('ship/streaming', 5, 'A fixed delay')
-const TRADE = see('ship/streaming', 6, 'Trade delay for errors')
-const RTFX = see('ship/serving', 5, 'How fast is fast enough?')
-const BATCH = see('ship/serving', 4, 'Batch or streaming?')
+const CHUNKS = see('ship/streaming', 3, 'Cut the audio into chunks')
+const LEFT = see('ship/streaming', 5, 'Remember what you heard')
+const DELAY = see('ship/streaming', 8, 'A fixed delay')
+const TRADE = see('ship/streaming', 9, 'Trade delay for errors')
+const RTFX = see('ship/serving', 4, 'How fast is fast enough?')
+const BATCH = see('ship/serving', 3, 'Batch or streaming?')
 
 /** Your setting is longer than any the lesson measured, so it has no measured error rate. */
 const YOURS: Setting = { chunk: 4000, lookahead: 1000, left: 1280 }

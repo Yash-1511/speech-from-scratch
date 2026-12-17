@@ -1,4 +1,6 @@
+import { Play, Square } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { Icon } from '../Icon'
 import { playSamples, type Playback } from './io'
 
 export interface PlayButtonProps {
@@ -46,7 +48,7 @@ export function PlayButton({ samples, sampleRate, label = 'Play', onPosition }: 
 
   return (
     <button type="button" className="kit-btn" onClick={toggle} aria-pressed={playing}>
-      <span aria-hidden="true">{playing ? '■' : '▶'}</span> {playing ? 'Stop' : label}
+      <Icon icon={playing ? Square : Play} /> {playing ? 'Stop' : label}
     </button>
   )
 }

@@ -1,13 +1,13 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, seededRandom } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow, fmt } from '../_shared/charts'
 import { CV27 } from '../datasets/datasets'
 import './balance.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['skew', 'natural', 'uniform', 'formula', 'try', 'two-level', 'parakeet', 'recap'] as const
+export const SCENES = ['skew', 'natural', 'myth', 'guess', 'uniform', 'check-equal', 'formula', 'try', 'two-level', 'parakeet', 'check-alpha', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const HOURS = CV27.map(c => c.validated)
@@ -28,8 +28,9 @@ export function BalanceStage({ stepIndex }: StageProps) {
   const setReadouts = useReadouts()
   const [alpha, setAlpha] = useState(0.5)
   const [budget, setBudget] = useState<'100' | '1000' | '10000'>('1000')
+  const [draw, setDraw] = useState(0)
 
-  const a = scene === 'skew' || scene === 'natural' ? 1 : scene === 'uniform' ? 0 : scene === 'try' ? alpha : 0.5
+  const a = scene === 'skew' || scene === 'natural' ? 1 : scene === 'uniform' || scene === 'guess' || scene === 'myth' || scene === 'check-equal' ? 0 : scene === 'try' || scene === 'check-alpha' ? alpha : 0.5
   const shares = sampleShares(HOURS, a)
   const B = Number(budget)
 
@@ -40,36 +41,58 @@ export function BalanceStage({ stepIndex }: StageProps) {
     }
     const s = sampleShares(HOURS, a)
     const i = (loc: string) => CV27.findIndex(c => c.locale === loc)
-    setReadouts({ alpha: a, en: Math.round(s[i('en')] * 1000) / 10, hi: Math.round(s[i('hi')] * 1000) / 10, te: Math.round(((s[i('te')] * B) / HOURS[i('te')]) * 10) / 10 })
+    const te = Math.round(((s[i('te')] * B) / HOURS[i('te')]) * 10) / 10
+    setReadouts({ alpha: a, en: Math.round(s[i('en')] * 1000) / 10, hi: Math.round(s[i('hi')] * 1000) / 10, te: scene === 'guess' || scene === 'myth' ? '—' : te })
   }, [scene, a, B, setReadouts])
 
   if (scene === 'skew') {
     return (
       <Scene>
-        <Figure label="Common Voice 27.0 · validated hours" caption={`${fmt(TOTAL, 1)} hours in total. English is ${pct(HOURS[0] / TOTAL)} of it.`}>
-          <Bars items={CV27.map(c => ({ key: c.locale, label: c.name, note: c.locale, value: c.validated, text: `${fmt(c.validated, 1)} h`, tone: TONE(c.locale) }))} labelWidth={110} label="Validated hours per language. English has 2826.8, Telugu 0.9." />
-        </Figure>
-        <Batch shares={shares} title="A batch of 100 clips drawn at random from all of it" />
-        <Source>docs/research/datasets.md [D2]</Source>
+        <div className="dm-split bl-tight">
+          <Figure label="Common Voice 27.0 · validated hours" caption={`${fmt(TOTAL, 1)} hours in total. English is ${pct(HOURS[0] / TOTAL)} of it.`}>
+            <Bars items={CV27.map(c => ({ key: c.locale, label: c.name, value: c.validated, text: `${fmt(c.validated, 1)} h`, tone: TONE(c.locale) }))} labelWidth={80} label="Validated hours per language. English has 2826.8, Telugu 0.9." />
+          </Figure>
+          <div>
+            <Batch shares={shares} draw={draw} title="A batch of 100 clips drawn at random from all of it" />
+            <Controls>
+              <button type="button" className="kit-btn" onClick={() => setDraw(d => d + 1)}>
+                Draw another batch
+              </button>
+            </Controls>
+          </div>
+        </div>
+        <Source><Cite bare to={['datasets:D2']} /></Source>
       </Scene>
     )
   }
 
-  if (scene === 'natural' || scene === 'uniform') {
+  // The myth shows the equal shares that look fair; the guess and the check keep the repeats hidden or covered.
+  if (scene === 'natural' || scene === 'uniform' || scene === 'guess' || scene === 'myth' || scene === 'check-equal') {
+    const guess = scene === 'guess' || scene === 'myth'
     return (
       <Scene>
-        <div className="dm-split">
+        <div className="dm-split bl-tight">
           <Figure label={scene === 'natural' ? 'Share of each batch · alpha = 1' : 'Share of each batch · alpha = 0'}>
-            <Bars max={scene === 'natural' ? 1 : 0.2} labelWidth={90} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language." />
+            <Bars max={scene === 'natural' ? 1 : 0.2} labelWidth={80} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language." />
           </Figure>
           <Figure label={`Times each hour is repeated · ${fmt(B)} h of training`}>
-            <Bars scale="log" min={0.1} max={2000} labelWidth={90} format={v => `${fmt(v, v < 10 ? 1 : 0)}×`} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: (shares[i] * B) / c.validated, tone: TONE(c.locale) }))} label="How many times each language's audio is seen." />
+            <Bars
+              scale="log"
+              min={0.1}
+              max={2000}
+              labelWidth={80}
+              format={v => `${fmt(v, v < 10 ? 1 : 0)}×`}
+              items={CV27.map((c, i) => (guess ? { key: c.locale, label: c.name, value: null, text: '?' } : { key: c.locale, label: c.name, value: (shares[i] * B) / c.validated, tone: TONE(c.locale) }))}
+              label={guess ? 'Repeats hidden until you guess.' : "How many times each language's audio is seen."}
+            />
           </Figure>
         </div>
         <p className="kit-hint">
           {scene === 'natural'
             ? 'Telugu gets almost no turns. The model barely hears it.'
-            : 'Every language gets the same turns. Telugu has only 0.9 hours, so the model hears the same few clips over and over and memorises them.'}
+            : guess
+              ? 'Every language now gets the same share. How often is each Telugu clip seen?'
+              : 'Telugu has only 0.9 hours, so the model hears the same few clips over and over.'}
         </p>
       </Scene>
     )
@@ -78,9 +101,9 @@ export function BalanceStage({ stepIndex }: StageProps) {
   if (scene === 'formula') {
     return (
       <Scene>
-        <Figure label="Temperature sampling with alpha = 0.5" caption="Raise each language's hours to the power α, then divide by the total so the shares add up to 100%.">
+        <Figure label="Temperature sampling with alpha = 0.5 · the shares add up to 100%">
           <div className="dm-table-wrap">
-            <table className="dm-table">
+            <table className="dm-table bl-table">
               <thead>
                 <tr>
                   <th>Language</th>
@@ -113,23 +136,21 @@ export function BalanceStage({ stepIndex }: StageProps) {
     )
   }
 
-  if (scene === 'try') {
-    const natural = sampleShares(HOURS, 1)
+  if (scene === 'try' || scene === 'check-alpha') {
     return (
       <Scene>
         <Controls>
-          <Slider label="Temperature alpha" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={v => v.toFixed(2)} hint="1 keeps the natural mix. 0 gives every language the same share." />
+          <Slider label="Temperature alpha" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={v => v.toFixed(2)} />
           <Segmented label="Training budget" value={budget} onChange={setBudget} options={[{ value: '100', label: '100 h' }, { value: '1000', label: '1 000 h' }, { value: '10000', label: '10 000 h' }]} />
         </Controls>
-        <div className="dm-split">
+        <div className="dm-split bl-tight">
           <Figure label={`Share of each batch · alpha = ${alpha.toFixed(2)}`}>
-            <Bars max={1} labelWidth={90} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, note: `natural ${pct(natural[i])}`, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language at the chosen alpha." />
+            <Bars max={1} labelWidth={80} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language at the chosen alpha." />
           </Figure>
           <Figure label={`Times each hour is repeated · ${fmt(B)} h`}>
-            <Bars scale="log" min={0.1} max={20000} labelWidth={90} format={v => `${fmt(v, v < 10 ? 1 : 0)}×`} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: (shares[i] * B) / c.validated, tone: (shares[i] * B) / c.validated > 50 ? 'error' : TONE(c.locale) }))} label="How many times each language's audio is repeated." />
+            <Bars scale="log" min={0.1} max={20000} labelWidth={80} format={v => `${fmt(v, v < 10 ? 1 : 0)}×`} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: (shares[i] * B) / c.validated, tone: (shares[i] * B) / c.validated > 50 ? 'error' : TONE(c.locale) }))} label="How many times each language's audio is repeated." />
           </Figure>
         </div>
-        <Batch shares={shares} title="A batch of 100 clips at this alpha" />
         <p className="kit-hint">Striped bars repeat their audio more than 50 times: a sign the model will memorise it.</p>
       </Scene>
     )
@@ -159,7 +180,7 @@ export function BalanceStage({ stepIndex }: StageProps) {
         <Figure label="Level 2 · pick a language inside that corpus, with alpha = 0.5">
           <p className="kit-hint">Inside each corpus the same formula balances the languages. Sampling corpus first, then language, keeps a small high-quality corpus from being drowned out too.</p>
         </Figure>
-        <Source>docs/research/models.md, "parakeet-tdt-0.6b-v3 in detail": ≈660 000 h Granary and ≈10 000 h NeMo ASR Set 3.0, α = β = 0.5 [P1][P7]</Source>
+        <Source><Cite bare to={['models:P1', 'models:P7']} />: ≈660 000 h Granary and ≈10 000 h NeMo ASR Set 3.0, α = β = 0.5</Source>
       </Scene>
     )
   }
@@ -188,7 +209,7 @@ export function BalanceStage({ stepIndex }: StageProps) {
           />
         </Figure>
         <p className="kit-hint">Stage 1 ran 150 000 steps on 128 A100 GPUs. For most of the smaller languages, VoxPopuli supplied over 95% of the data.</p>
-        <Source>docs/research/models.md [P1][P7]. The ratios are computed here from those hours.</Source>
+        <Source><Cite bare to={['models:P1', 'models:P7']} />. The ratios are computed here from those hours.</Source>
       </Scene>
     )
   }
@@ -209,8 +230,7 @@ export function BalanceStage({ stepIndex }: StageProps) {
   )
 }
 
-/** 100 cells coloured by language, rounded so they add to 100. */
-function Batch({ shares, title }: { shares: number[]; title: string }) {
+function expectedCounts(shares: number[]) {
   const raw = shares.map(s => s * 100)
   const counts = raw.map(Math.floor)
   let left = 100 - counts.reduce((a, b) => a + b, 0)
@@ -223,6 +243,25 @@ function Batch({ shares, title }: { shares: number[]; title: string }) {
         left--
       }
     })
+  return counts
+}
+
+/** 100 clips drawn at random by share. The same `seed` always gives the same batch. */
+function drawCounts(shares: number[], seed: number) {
+  const rand = seededRandom(seed + 1)
+  const counts = shares.map(() => 0)
+  for (let k = 0; k < 100; k++) {
+    let r = rand()
+    let i = 0
+    while (i < shares.length - 1 && r >= shares[i]) r -= shares[i++]
+    counts[i]++
+  }
+  return counts
+}
+
+/** 100 cells coloured by language: rounded so they add to 100, or 100 random draws when `draw` is set. */
+function Batch({ shares, title, draw }: { shares: number[]; title: string; draw?: number }) {
+  const counts = draw === undefined ? expectedCounts(shares) : drawCounts(shares, draw)
   const cells = counts.flatMap((n, i) => Array(n).fill(i) as number[])
   return (
     <figure className="bl-batch" aria-label={`${title}. ${CV27.map((c, i) => `${c.name} ${counts[i]}`).join(', ')}.`}>

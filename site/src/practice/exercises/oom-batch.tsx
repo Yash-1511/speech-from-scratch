@@ -1,16 +1,16 @@
-import { Figure, StackBar, Verdicts } from '../../ui'
+import { Cite, Figure, StackBar, Verdicts } from '../../ui'
 import { GPUS, fmtGb, gb, memory, type GpuName, type MemoryInput } from '../../lessons/training/_shared/memory'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const OOM = see('training/memory', 1, 'Out of memory')
-const WEIGHTS = see('training/memory', 2, 'Weights')
-const ACTS = see('training/memory', 5, 'Activations')
-const FILL = see('training/memory', 6, 'Fill the GPU')
-const BF16 = see('training/memory', 7, 'Half the bits: bf16')
-const SECONDS = see('training/bucketing', 5, 'Size batches by seconds')
-const PICK_GPU = see('build/runpod', 3, 'Pick a GPU')
+const WEIGHTS = see('training/memory', 3, 'Weights')
+const ACTS = see('training/memory', 6, 'Activations')
+const FILL = see('training/memory', 8, 'Fill the GPU')
+const BF16 = see('training/memory', 10, 'Half the bits: bf16')
+const SECONDS = see('training/bucketing', 8, 'Size batches by seconds')
+const PICK_GPU = see('build/runpod', 5, 'Pick a GPU')
 
 const CLIP = 15
 const YOURS: MemoryInput = { size: 'base', batchSeconds: 64 * CLIP, clipSeconds: CLIP, bf16: false }
@@ -60,7 +60,7 @@ function Fig({ choice }: FigureProps) {
         ]}
       />
       <Result good={choice === 'both' ? true : choice === 'a100' ? undefined : false}>{text}</Result>
-      <p className="sx-src">Same estimate as the memory lesson: parameter counts plus activation sizes measured on an sfs Conformer block. GPU memory: docs/research/compute.md.</p>
+      <p className="sx-src">Same estimate as the memory lesson: parameter counts plus activation sizes measured on an sfs Conformer block. GPU memory: <Cite bare to={['compute:R1']} />.</p>
     </>
   )
 }

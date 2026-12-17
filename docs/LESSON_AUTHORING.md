@@ -41,14 +41,25 @@ Before you build a chart, grid or diagram of your own, check the kit below. Line
 From `site/src/engine/types.ts`:
 
 ```ts
-type StepKind = 'concept' | 'problem' | 'try' | 'case' | 'recap'
+type StepKind = 'problem' | 'idea' | 'predict' | 'try' | 'case' | 'myth' | 'check' | 'recap'
 
 interface Step {
-  title: string                 // short: it also labels the stepper button
+  title: string                 // an action or finding
+  short?: string                // 1 to 3 words for the step rail
   kind: StepKind                // shown as a tag on the step card
-  body: ReactNode               // short prose, one idea
-  keyIdea?: ReactNode           // the "Key idea" callout
+  body?: ReactNode              // short prose, one idea. Required on every kind but 'check'
+  aside?: { label: 'Needs' | 'So' | 'Good to know' | 'Watch out'; body: ReactNode }
+  changed?: { op: '+' | '~' | '-'; text: ReactNode }[]
+  choices?: string[]            // predict steps only
   code?: { language: 'python' | 'text'; source: string; highlight?: number[]; title?: string }
+  check?: {                     // check steps only
+    id: string                  // stable kebab-case, unique in the lesson
+    question: ReactNode         // at most 30 words, makes sense outside the lesson
+    choices: string[]           // 2 to 4
+    answer: number              // 0-based index into choices
+    explain: ReactNode          // one line, shown once answered
+    figure?: boolean            // keep the figure visible while answering
+  }
 }
 
 interface StageProps {
@@ -61,10 +72,12 @@ interface Lesson {
   id: string                    // 'm01-l04'
   title: string
   summary: string               // one sentence
+  mystery?: string              // opening question from docs/STORY.md, ≤ 30 words, ends in "?"
+  cliffhanger?: string          // question the next lesson answers, ≤ 25 words, ends in "?"
   minutes: number
   level: 'beginner' | 'intermediate' | 'advanced'
   youWillLearn: string[]        // 3 to 5 bullets
-  steps: Step[]                 // 6 to 12 steps
+  steps: Step[]                 // 6 to 12 steps, 14 with check or myth steps
   Stage: ComponentType<StageProps>
   readouts?: Readout[]          // { id, label, value, unit? } live numbers above the stage
   notebook: string              // 'notebooks/m01-l04-spectrograms.ipynb'
@@ -86,6 +99,105 @@ How the engine uses them:
   A number value gets its unit. A string value such as `'—'` shows alone. Readouts go back to the starting values on every step, so set only the ones that mean something on this step and leave the rest. `setReadouts` changes with the step, so always list it in the effect's dependencies; that is what sets the values again after the reset.
 - **You will learn.** Bullets tick in even slices as the learner reaches later steps. Order them in the order the steps teach them.
 - **Progress.** Visited steps and completed lessons live in localStorage. Nothing for you to do.
+- **Checks.** On a `check` step the engine covers the figure and hides the readouts until the learner answers, then shows the Stage for that step. Your `SCENES` array needs an entry for every check step: show the figure that backs up the answer (the spectrograms lesson shows the 25 ms window after "how many samples fit in one window?").
+
+## Checks and myths
+
+Checks are retrieval practice: the learner answers from memory and gets immediate feedback. They are the one learning signal the course measures, so write them with care. The `myth` kind names a wrong idea so the next step can knock it down. See `docs/CONTRACT.md` for the rules and the evidence behind them.
+
+A check step, from `sound/spectrograms`:
+
+```tsx
+{
+  title: 'Check: samples in one window',
+  short: 'Check',
+  kind: 'check',
+  check: {
+    id: 'samples-per-window',
+    question: 'The sound has 16 000 samples a second. How many samples fit in one 25 ms window?',
+    choices: ['160', '400', '512', '16 000'],
+    answer: 1,
+    explain: '16 000 × 0.025 = 400. The FFT then pads those 400 to 512, which gives 257 bars.',
+  },
+},
+```
+
+A myth step, placed before the predict and try steps that disprove it:
+
+```tsx
+{
+  title: 'A longer window is always sharper, right?',
+  short: 'Myth',
+  kind: 'myth',
+  body: (
+    <>
+      <p>A common belief: a longer window holds more samples, so it always gives a sharper spectrogram. …</p>
+      <p>The flat lines here do look crisp at 25 ms. The next two steps test the belief on a tune with three short taps.</p>
+    </>
+  ),
+},
+```
+
+Adding checks to a lesson:
+
+1. Add 2–3 `check` steps, one after every 3–4 steps. Never step 1, never the recap. Keep the lesson at 14 steps or fewer: merge two thin steps if you need room.
+2. Ask about something taught two or more steps earlier, not the sentence just above. Good questions make the learner compute, choose or predict ("Which window do you pick to see each tap?"), not recall a word.
+3. The right answer and every number in `explain` must come from the lesson itself or from `docs/research/`. Name the figure state the learner saw ("at 4 ms each tap was a thin line").
+4. Wrong choices are mistakes a beginner really makes: an off-by-one unit (160 samples is the hop, not the window), the opposite effect, "it does not matter". No joke answers, no "all of the above".
+5. Give each check an `id` that names its idea (`samples-per-window`) and never change it afterwards: Quick review and the recap find past answers by it.
+6. Write the question so it makes sense with no figure and no lesson around it. Quick review shows it alone at the top of a later lesson.
+7. Add a scene for each check step to `SCENES` in `Stage.tsx`, in step order, and set its readouts.
+8. If a step number moved, update `see(...)` links in practice and cheatsheets (`pnpm -C site test` lists stale ones).
+
+Adding a myth:
+
+- One per lesson at most, and only when the lesson's own figure disproves it. Write it as the belief ("A common belief: …"), not as the course's claim, and end by pointing at the test ("The next two steps test it").
+- The step after it must be `idea`, `predict`, `try` or `case`, and that step (or the one after) must show the belief failing. Its Stage scene shows the figure that makes the belief look right.
+- Good myths for this course name a picture people already have: "a spectrogram is a picture of pitch", "a longer window is always sharper", "a bigger model always has lower WER" (only with a number from `docs/research/`).
+
+No points, scores, streaks, badges or celebration animations anywhere: the engine shows a quiet right or not-quite state, and that is all.
+
+## The story
+
+Every lesson is a chapter of one story, in `docs/STORY.md`: the learner records "Hello, can you hear me?" in lesson 1 and follows that recording from air to text. Each lesson's entry gives its mystery, wrong idea and twist, guess, the moment theory enters, check and cliffhanger. `site/src/lessons/sound/what-is-sound/` is the worked example.
+
+1. Copy the entry's mystery and cliffhanger into `mystery` and `cliffhanger`. The lint keeps them short and ending in "?".
+2. Step 1 picks up the mystery and gives the learner something to do with it straight away: play, record, drag.
+3. Write the wrong idea as the `myth` step, and the guess as the `predict` step, where the entry places them.
+4. Introduce each term on the step the entry names, not earlier. If a step only explains something the current question does not need, cut it.
+5. Put the `check` right after the twist lands, and ask for the twist.
+6. Call the recording "your hello" where it fits. When the lesson uses its own example, say in one clause why.
+7. No more than two reading-only steps in a row.
+
+The engine does the rest: the journey indicator (from `site/src/engine/journey.ts`), the mystery at the top, and the "Next chapter" card on the recap.
+
+### Your hello
+
+When a lesson can show the learner's own recording, read it with `useHello()`. It is the clip they recorded or chose in lesson 1 (16 kHz mono, at most 4 s), kept in IndexedDB in their browser and never uploaded. Until they record one, it is a built-in synthetic "Hello, can you hear me?" (`sampleHello()`), so the lesson always has something to show.
+
+```tsx
+import { useHello } from '../../../engine/hello'
+
+const hello = useHello()
+// { samples, sampleRate: 16000, isOwn, label: 'Your hello' | 'Sample hello', ready, clear }
+
+const [id, setId] = useState('hello')
+const [picked, setPicked] = useState<Float32Array | null>(null)
+const samples = id === 'hello' ? hello.samples : picked!   // read the hello from the hook: it loads a moment after mount
+
+<AudioSource
+  samples={[{ id: 'hello', label: hello.label, make: () => hello.samples }, ...LESSON_SAMPLES]}
+  selected={id}
+  onChange={(x, s) => { setId(s.id); setPicked(x) }}
+/>
+<Waveform key={id + samples.length} samples={samples} sampleRate={hello.sampleRate} />
+```
+
+- Put "Your hello" first in a sound picker and make it the default, so the story's recording is what the learner sees.
+- Use `hello.label` in figure labels; it says "Sample hello" until the learner has recorded.
+- Only lesson 1 saves (`saveHello(samples)`) and offers "Use the sample instead" (`clearHello()`). Record and Choose file in other lessons stay local to that lesson.
+- `ready` is false for the moment before IndexedDB answers. Most lessons can ignore it; key the waveform on `samples.length` so it redraws when the stored hello arrives.
+- Tests and other code can build a store with `createHelloStore(storage)` and an in-memory storage (see `hello.test.ts`).
 
 ## Animation rules
 
@@ -110,6 +222,7 @@ const d = noise({ duration: 0.5, amp: 0.3, seed: 7 })      // seeded: same every
 const e = vowel({ vowel: 'a', f0: 120, duration: 0.5 })   // 'a' | 'i' | 'u' | 'e' | 'o'
 const f = notes([{ freq: 262, duration: 0.4 }, { freq: 330, duration: 0.4 }])
 const g = concat([a, e]); const h = mix(a, d); fade(x, sr, 0.01); normalize(x, 0.9)
+const hi = sampleHello()                                  // built-in "Hello, can you hear me?", ~1.9 s; lessons usually want useHello()
 ```
 
 ```ts
@@ -431,7 +544,7 @@ Sliders are native range inputs. Arrow keys move the slider and do not change th
 <AudioSource samples={[{ id: 'tune', label: 'Notes', make: melody }]} selected={id} onChange={(s, src) => ...} />
 ```
 
-`AudioSource` gives the built-in samples, a Record button and a file picker. Audio never leaves the browser.
+`AudioSource` gives the built-in samples, a Record button and a file picker, with a line saying the audio never leaves the browser. `recordLabel` changes the Record button's text ("Record again"). To offer the learner's hello, see "Your hello" above.
 
 ### Hooks
 
@@ -453,7 +566,7 @@ From `docs/CONTRACT.md`, with the house style:
 ## Before you report done
 
 - [ ] `pnpm -C site build` and `pnpm -C site test` pass.
-- [ ] Step through every step with the keyboard. Replay and Pause work.
+- [ ] Step through every step with the keyboard. Replay and Pause work. On check steps, 1–4 and Enter answer; get one wrong on purpose and read the explanation.
 - [ ] Switch to dark theme and read every step again.
 - [ ] Check a phone width (390 px). The stage sits above the step card.
 - [ ] Turn on reduced motion. Every step shows a complete picture.

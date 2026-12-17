@@ -1,15 +1,15 @@
 import { useState } from 'react'
-import { Controls, Figure, FrameStrip, Slider, TokenRow, Verdicts } from '../../ui'
+import { Cite, Controls, Figure, FrameStrip, Slider, TokenRow, Verdicts } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const STACK = see('encoders/subsampling', 4, 'Stack the layers')
-const FACTOR = see('encoders/subsampling', 5, 'Change the factor')
-const SHRINK = see('encoders/subsampling', 7, 'How far can you shrink?')
-const REAL = see('encoders/subsampling', 8, 'What real models use')
+const STACK = see('encoders/subsampling', 6, 'Stack the layers')
+const FACTOR = see('encoders/subsampling', 8, 'Change the factor')
+const SHRINK = see('encoders/subsampling', 11, 'How far can you shrink?')
+const REAL = see('encoders/subsampling', 12, 'What real models use')
 const KERNEL = see('encoders/subsampling', 2, 'A kernel reads a small patch')
-const BLANK = see('alignment/alignment-problem', 6, 'Silence and double letters')
+const BLANK = see('alignment/alignment-problem', 9, 'Silence and double letters need a blank')
 
 const PHRASE = 'i see a cat too'
 const LETTERS = [...PHRASE].map(c => (c === ' ' ? '␣' : c))
@@ -57,7 +57,7 @@ function Fig({ choice }: FigureProps) {
         <Slider label="Spoken in" min={5} max={20} value={tenths} onChange={setTenths} format={v => `${(v / 10).toFixed(1)} s`} hint="Faster speech leaves fewer frames for the same words." />
       </Controls>
       <Result good={choice === 'pieces' ? fits : choice === 'four' ? (fits ? undefined : false) : false}>{text}</Result>
-      <p className="sx-src">The pieces are illustrative. Subsampling factors of real models: docs/research/models.md.</p>
+      <p className="sx-src">The pieces are illustrative. Subsampling factors of real models: <Cite bare to={['models:W1', 'models:P6']} />.</p>
     </>
   )
 }

@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { EncoderDecoderStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 4.6.
 const lesson: Lesson = {
   id: 'm04-l06',
   title: 'Attention encoder-decoder',
   summary: "Whisper's way: an encoder listens to the whole clip, then a decoder writes the text one token at a time, like a language model.",
+  mystery: 'Whisper hears the whole clip first, then writes. So why does it sometimes write words over pure silence?',
+  cliffhanger: 'Every one of these decoders reads frames from an encoder. Your hello gives 100 frames a second. Is that too many?',
   minutes: 20,
   level: 'intermediate',
   notebook: 'notebooks/m04-l06-encoder-decoder.ipynb',
@@ -24,56 +28,122 @@ const lesson: Lesson = {
   Stage: EncoderDecoderStage,
   steps: [
     {
-      title: 'Forget the frames',
+      title: 'Write the text without walking the frames',
+      short: 'No walk',
       kind: 'problem',
       body: (
         <>
-          <p>CTC and transducers tie every output to frames. That is what makes them streamable, and also what limits them: every decision is made frame by frame.</p>
+          <p>The top row is CTC: 24 frames, one symbol each. CTC and transducers tie every output to a frame, so every decision is made frame by frame.</p>
           <p>
-            An <b>encoder-decoder</b> drops the alignment. It reads the whole clip, then writes the text token by token, the way a language model writes a sentence.
+            An <b>encoder-decoder</b> drops that tie. It reads the whole clip, then writes the text token by token, the way a language model writes a sentence: the bottom row.
           </p>
         </>
       ),
-      keyIdea: 'An encoder-decoder writes text freely. It does not walk the frames.',
+      changed: [
+        { op: '+', text: 'CTC row · 24 frames' },
+        { op: '+', text: 'Token row · the cat sat <end>' },
+      ],
     },
     {
       title: 'Encoder and decoder',
-      kind: 'concept',
+      short: 'Halves',
+      kind: 'idea',
       body: (
         <>
-          <p>
-            The <b>encoder</b> turns the audio into frames, as before. The <b>decoder</b> predicts the next token from the tokens it already wrote, and feeds each new token back in.
-          </p>
+          <p>The encoder turns the audio into frames, as before. The blue decoder predicts the next token from the tokens it already wrote, and feeds each new token back in.</p>
           <p>
             To hear, each decoder step uses <b>cross-attention</b>: attention from one token to every encoder frame, as in the attention lesson.
           </p>
         </>
       ),
-      keyIdea: 'The decoder is a language model that can look at the audio.',
+      changed: [{ op: '+', text: 'Encoder → Decoder → Token, fed back' }],
     },
     {
-      title: 'The prompt',
-      kind: 'concept',
+      title: 'A model only writes what it hears, right?',
+      short: 'Myth',
+      kind: 'myth',
       body: (
         <>
-          <p>
-            Before any words, the decoder input holds <b>special tokens</b>. In Whisper they select the language, the task (transcribe or translate) and whether to write timestamps (<code>docs/research/models.md</code>).
-          </p>
-          <p>The names here are shortened for reading. The decoder can also predict the language token itself: that is language detection.</p>
+          <p>A common belief: a speech model can only write words that are in the audio. Press Write the next token a few times. Each word of "the cat sat" comes with a bright spot on its sound.</p>
+          <p>So with nothing to hear, surely it writes nothing. The next two steps test that on a clip with no voice in it at all, not even your hello.</p>
         </>
       ),
-      keyIdea: 'Special tokens at the start tell the decoder which language and which job.',
+      changed: [{ op: '+', text: 'Decoder writing "the cat sat" · where it looks' }],
     },
     {
-      title: 'Decode token by token',
+      title: 'Guess what it writes over silence',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>Now the clip is silence only: all 24 frames are faint. The decoder starts the same way as before.</p>
+          <p>What does it write?</p>
+        </>
+      ),
+      choices: ['Nothing, it ends at once', 'A fluent sentence', 'Random letters'],
+      changed: [{ op: '~', text: 'Audio "the cat sat" → silence' }],
+    },
+    {
+      title: 'Writing over silence',
+      short: 'Silence',
       kind: 'try',
       body: (
         <>
-          <p>Press the button to write one token at a time. The bars show the decoder's top choices. The lower strip shows where it looked in the audio for that choice.</p>
-          <p>The numbers are hand-set, to show the mechanism. Turn timestamps on and decode again.</p>
+          <p>
+            Pick Silence only and press Write it all: "Thank you very much." A <b>hallucination</b> is text the audio does not contain. Its attention is spread flat, so it writes what a language model finds likely.
+          </p>
+          <p>Whisper's training kept silent clips with a "no speech" target <Cite to={['models:W1']} />. Turn on the check.</p>
         </>
       ),
-      keyIdea: 'Each step: look at the audio, look at the text so far, pick the next token.',
+      aside: { label: 'Good to know', body: <>NVIDIA's Granary pipeline filters out phrases Whisper is known to hallucinate, such as "Thank you very much" <Cite to={['granary:G1']} />.</> },
+      changed: [
+        { op: '+', text: 'Audio switch · speech / silence only' },
+        { op: '+', text: 'Toggle · check for no speech first' },
+      ],
+    },
+    {
+      title: 'Check: writing over silence',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'decoder-over-silence',
+        question: 'An encoder-decoder like Whisper gets a clip of pure silence and no check for speech. What can it write?',
+        choices: ['A fluent sentence nobody said', 'Nothing, because it only writes what it hears', 'Random letters'],
+        answer: 0,
+        explain: 'Its decoder writes like a language model. With its attention spread flat over silence, it wrote "Thank you very much."',
+      },
+    },
+    {
+      title: 'The prompt',
+      short: 'Prompt',
+      kind: 'idea',
+      body: (
+        <>
+          <p>
+            Before any words, the decoder input holds violet <b>special tokens</b>. In Whisper they set the language, the task (transcribe or translate) and whether to write timestamps <Cite to={['models:W1']} />.
+          </p>
+          <p>The names here are shortened. The decoder can also predict the language token itself: that is language detection.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Prompt · <start> <en> <transcribe> <no-timestamps>' },
+        { op: '+', text: 'Language guess bars · <en> 93%' },
+      ],
+    },
+    {
+      title: 'Decode one token at a time',
+      short: 'Decode',
+      kind: 'try',
+      body: (
+        <>
+          <p>Press Write the next token. The bars show the decoder's top choices. The lower strip shows where it looked in the audio for that choice.</p>
+          <p>The numbers are hand-set to show the mechanism. Turn timestamps on and decode again.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Buttons · Write the next token, Back, Write it all' },
+        { op: '+', text: 'Cross-attention strip for the current step' },
+      ],
       code: {
         language: 'text',
         source: `tokens = [START, EN, TRANSCRIBE, NO_TIMESTAMPS]
@@ -85,79 +155,80 @@ while tokens[-1] != END:
       },
     },
     {
-      title: 'Where it looked',
-      kind: 'concept',
+      title: 'The attention forms a staircase',
+      short: 'Staircase',
+      kind: 'idea',
       body: (
         <>
-          <p>Stack the cross-attention rows of every token. The bright cells form a staircase from top left to bottom right.</p>
+          <p>Stack every token's cross-attention row. The bright cells form a staircase from top left to bottom right.</p>
           <p>Nobody taught the model an alignment. It finds one by itself, because looking at the right frames helps it predict the right word.</p>
         </>
       ),
-      keyIdea: 'Cross-attention learns a soft alignment as a side effect of training.',
+      changed: [{ op: '+', text: 'Grid · tokens × 24 frames' }],
     },
     {
       title: 'Timestamps are tokens',
-      kind: 'concept',
+      short: 'Times',
+      kind: 'idea',
       body: (
         <>
-          <p>With timestamps on, the decoder writes time tokens around the text: where speech starts and where it ends.</p>
-          <p>This is how such a model gives subtitles their timing. The times come from the decoder's choices, so they can be off by a frame or two.</p>
+          <p>With timestamps on, the decoder writes time tokens around the text: here the speech runs from 0.12 s to 0.76 s, the underlined frames.</p>
+          <p>That is how such a model times its subtitles. The times are the decoder's choices, so they can be off by a frame or two.</p>
         </>
       ),
-      keyIdea: 'Time is just more tokens for the decoder to predict.',
-    },
-    {
-      title: 'Writing over silence',
-      kind: 'problem',
-      body: (
-        <>
-          <p>Switch the audio to silence and decode. The decoder still writes a fluent sentence. A <b>hallucination</b> is text the audio does not contain.</p>
-          <p>
-            NVIDIA's Granary pipeline filters out phrases Whisper is known to hallucinate, such as "Thank you very much" (<code>docs/research/granary.md</code>). Whisper's training kept silent clips with a "no speech" target (<code>docs/research/models.md</code>). Turn on the check.
-          </p>
-        </>
-      ),
-      keyIdea: 'A decoder is a language model. With nothing to hear, it can still write something likely.',
+      changed: [{ op: '+', text: 'Time tokens <0.12> … <0.76>' }],
     },
     {
       title: 'Thirty seconds at a time',
+      short: 'Windows',
       kind: 'case',
       body: (
         <>
-          <p>Whisper reads audio in 30-second windows (<code>docs/research/models.md</code>). Longer recordings are cut into windows and decoded one after another.</p>
-          <p>Drag the audio length. Each window costs a full encoder pass and a decoder run.</p>
+          <p>Whisper reads audio in 30-second windows <Cite to={['models:W1']} />. Longer recordings are cut into windows and decoded one after another.</p>
+          <p>Drag the audio length. 75 s needs 3 windows, and each one costs a full encoder pass and a decoder run.</p>
         </>
       ),
-      keyIdea: 'An encoder-decoder needs the whole window before it writes. It does not stream as built.',
+      aside: { label: 'So', body: 'An encoder-decoder needs the whole window before it writes. It does not stream as built.' },
+      changed: [{ op: '+', text: 'Audio length slider · 5 to 180 s' }],
     },
     {
       title: 'Four ways compared',
+      short: 'Compare',
       kind: 'case',
       body: (
         <>
           <p>
-            Parakeet comes with CTC, RNN-T and TDT decoders on one encoder family. Whisper and NVIDIA's Canary are encoder-decoders (<code>docs/research/models.md</code>).
+            Parakeet comes with CTC, RNN-T and TDT decoders on one encoder family. Whisper and NVIDIA's Canary are encoder-decoders <Cite to={['models:W1', 'models:C1']} />.
           </p>
-          <p>None is best at everything. The choice depends on speed, streaming, and how much the model should lean on language.</p>
+          <p>None is best at everything. The table shows the trade: tied to frames or not, streaming or not, and how many decoder steps.</p>
         </>
       ),
-      keyIdea: 'CTC for speed, transducers for streaming, encoder-decoders for language-heavy tasks such as translation.',
+      changed: [{ op: '+', text: 'Table · CTC, RNN-T, TDT, encoder-decoder' }],
     },
     {
-      title: 'Recap',
+      title: 'Check: four ways, side by side',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'four-ways-compared',
+        question: 'CTC, RNN-T, TDT and the encoder-decoder: which remember the text they wrote, and which tie every output to the frames?',
+        choices: ['RNN-T, TDT and encoder-decoder remember. CTC, RNN-T and TDT walk the frames.', 'Only the encoder-decoder remembers. Only CTC walks the frames.', 'All four remember. Only the encoder-decoder walks the frames.'],
+        answer: 0,
+        explain: 'CTC decides each frame alone. Transducers walk a grid of frames with memory. The encoder-decoder remembers but never walks the frames.',
+      },
+    },
+    {
+      title: 'Listen to it all, then write',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>The encoder reads the whole window. The decoder writes one token at a time.</li>
-            <li>Special tokens set the language, the task and timestamps.</li>
-            <li>Cross-attention finds the frames for each token, a soft alignment.</li>
-            <li>With no speech, a decoder can hallucinate fluent text.</li>
-          </ul>
-          <p>Next, build a tiny decoder loop in the notebook. Module 05 opens up the encoder.</p>
-        </>
+        <ul>
+          <li>The encoder read all 24 frames. The blue decoder wrote one token at a time.</li>
+          <li>Violet special tokens set the language, the task and timestamps.</li>
+          <li>Cross-attention rows stacked into a staircase: a soft alignment nobody taught.</li>
+          <li>Over silence it wrote "Thank you very much." until the no-speech check stopped it.</li>
+        </ul>
       ),
-      keyIdea: 'An encoder listens, a decoder writes like a language model.',
     },
   ],
 }

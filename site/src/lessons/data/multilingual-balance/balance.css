@@ -33,6 +33,21 @@
   opacity: 0.8;
 }
 
+/* One bar per line, so 11 languages fit the stage side by side. */
+.bl-tight .kit-bars {
+  gap: 1px;
+}
+
+.bl-tight .kit-bar-row {
+  padding: 1px 4px;
+  grid-template-columns: var(--kit-bar-label-w, 150px) minmax(0, 1fr) minmax(56px, max-content);
+}
+
+.bl-table th,
+.bl-table td {
+  padding: 3px 9px;
+}
+
 .bl-formula {
   margin: 0;
   font-family: var(--font-mono);

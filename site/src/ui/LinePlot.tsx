@@ -1,4 +1,5 @@
 import { Fragment, useId, useRef, type ReactNode } from 'react'
+import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
 import './figures.css'
 
@@ -100,7 +101,10 @@ const LOOK = {
  * Curves on x and y axes: waves and sample stems, loss curves, scaling laws on
  * log axes. Everything is in data units; ticks are given, never guessed.
  */
-export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = [], hlines = [], bands = [], xTicks = [], yTicks = [], xLabel, yLabel, frame = false, width: fixedWidth, height = 180, label }: LinePlotProps) {
+export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = [], hlines = [], bands = [], xTicks = [], yTicks = [], xLabel, yLabel, frame = false, width: fixedWidth, height: fullHeight = 180, label }: LinePlotProps) {
+  // A plot with a fixed width scales through its viewBox, so only the responsive one takes the stage's height.
+  const fitted = useFitHeight(fullHeight)
+  const height = fixedWidth ? fullHeight : fitted
   const ref = useRef<HTMLDivElement>(null)
   const clipId = `lp-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const measured = useElementSize(ref).width
@@ -246,7 +250,7 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
 
   if (fixedWidth) return svg
   return (
-    <div ref={ref} className="kit-plot">
+    <div ref={ref} className="kit-plot" data-fit={fixedWidth ? undefined : true}>
       {width > 0 && svg}
     </div>
   )

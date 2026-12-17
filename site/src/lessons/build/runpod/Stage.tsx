@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Callout, Controls, Figure, IsoArrow, IsoBlock, IsoPipeline, IsoStage, PipelineRecap, Segmented, Slider, Toggle, Verdicts } from '../../../ui'
+import { Callout, Cite, Controls, Figure, IsoArrow, IsoBlock, IsoPipeline, IsoStage, PipelineRecap, Segmented, Slider, Toggle, Verdicts } from '../../../ui'
 import { Bars, Estimate, Mono, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { GPUS, PRICES_READ, num, price, usd, volumeMonthly, type Cloud, type Gpu } from '../_shared/prices'
 import './runpod.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'words', 'gpu', 'cost', 'volume', 'setup', 'dryrun', 'train', 'download', 'stop', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'words', 'gpu', 'cost', 'check-stop', 'setup', 'dryrun', 'train', 'download', 'stop', 'check-last', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const IMAGE = 'runpod/pytorch:1.0.3-cu1281-torch291-ubuntu2404'
@@ -44,14 +44,11 @@ function dryRun(gpu: Gpu, count: number, cloud: Cloud, maxHours: number | null, 
   if (maxHours) cost += `; at most $${(perHour * maxHours).toFixed(2)} before the ${maxHours.toFixed(1)} h auto-stop`
   lines.push({ text: cost + '. Storage is billed separately.', tone: 'accent' })
   if (!maxHours) lines.push({ text: 'Warning: no --max-hours, so nothing stops this pod but you.', tone: 'accent' })
-  lines.push({ text: '' })
   lines.push({ text: 'POST https://api.runpod.io/v2/pods', tone: 'data' })
-  lines.push({ text: 'Authorization: Bearer $RUNPOD_API_KEY', tone: 'mute' })
-  lines.push({ text: 'Content-Type: application/json', tone: 'mute' })
-  lines.push({ text: '' })
-  for (const l of JSON.stringify(createBody(gpu, count, cloud, jupyter, volume), null, 2).split('\n')) lines.push({ text: l })
+  // One line per field, so the whole request fits under its controls; launch.py indents nested values too.
+  const entries = Object.entries(createBody(gpu, count, cloud, jupyter, volume))
+  entries.forEach(([k, v], i) => lines.push({ text: `${i === 0 ? '{ ' : '  '}"${k}": ${JSON.stringify(v)}${i < entries.length - 1 ? ',' : ' }'}` }))
   if (maxHours) {
-    lines.push({ text: '' })
     lines.push({ text: 'PATCH https://api.runpod.io/v2/pods/<pod_id from the response above>', tone: 'data' })
     lines.push({ text: `{ "stopAt": "${stopAt}" }` })
   }
@@ -72,7 +69,9 @@ function PodFigure({ stopped }: { stopped: boolean }) {
 }
 
 export function RunpodStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const named: Scene = SCENES[stepIndex] ?? 'problem'
+  // The myth sees the running pod, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-stop' ? 'words' : named === 'check-last' ? 'stop' : named
   const setReadouts = useReadouts()
   const [cloud, setCloud] = useState<Cloud>('COMMUNITY')
   const [alias, setAlias] = useState('4090')
@@ -81,7 +80,7 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   const [volumeGb, setVolumeGb] = useState(30)
   const [stopped, setStopped] = useState(false)
   const [maxHours, setMaxHours] = useState(12)
-  const [jupyter, setJupyter] = useState(true)
+  const jupyter = true
   const [netVolume, setNetVolume] = useState(true)
   const [days, setDays] = useState(3)
   const stopAt = useMemo(() => new Date(Date.now() + 12 * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z'), [])
@@ -124,7 +123,17 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
           <Stat value="~77 h" label="on the laptop, at the overfit speed" tone="accent" />
           <Stat value="4 to 18 h" label="on one RTX 4090 (estimate)" />
         </StatRow>
-        <Source>recipes/tiny-ctc/README.md (overfit run, time and cost) · docs/research/compute.md</Source>
+        <Source>recipes/tiny-ctc/README.md (overfit run, time and cost) · prices: <Cite bare to={['compute:R1']} /></Source>
+      </Scene>
+    )
+  }
+
+  if (scene === 'predict') {
+    return (
+      <Scene>
+        <Figure label="A running pod" caption="Three parts: the GPU, a container disk, and a network volume mounted at /workspace.">
+          <PodFigure stopped={false} />
+        </Figure>
       </Scene>
     )
   }
@@ -166,18 +175,10 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
             { key: 'use', label: 'Course run', cell: g => (g.alias === '4090' ? 'sfs-tiny' : g.alias === 'a100-sxm' ? 'sfs-indic, sfs-multilingual' : '') },
           ]}
         />
-        <Controls>{gpuControls}</Controls>
-        <Figure label={`${gpu.name} · ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud`}>
-          <Bars
-            items={GPUS.map(g => ({ key: g.alias, label: g.name, value: price(g, cloud), tone: g.alias === alias ? 'accent' : 'mute' }))}
-            format={v => `$${v.toFixed(2)}/h`}
-            labelWidth={130}
-            selected={alias}
-            onSelect={setAlias}
-            label="Price per hour of each GPU in the chosen cloud."
-          />
-        </Figure>
-        <Source>docs/research/compute.md: runpod.io/pricing, “Updated December 3, 2026”, read {PRICES_READ}</Source>
+        <Controls>
+          <Segmented label="Cloud" value={cloud} onChange={setCloud} options={CLOUDS} />
+        </Controls>
+        <Verdicts items={[{ label: `${gpu.name} · ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud`, text: `$${price(gpu, cloud).toFixed(2)} an hour, ${gpu.vram} GB of memory` }]} />
       </Scene>
     )
   }
@@ -219,31 +220,8 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
                 </>
               ),
             },
-            { label: 'Plan for', text: 'two or three times that, because first runs get restarted' },
           ]}
         />
-        <Source>Prices: docs/research/compute.md, read {PRICES_READ}. GPU-hours: recipes/tiny-ctc/README.md</Source>
-      </Scene>
-    )
-  }
-
-  if (scene === 'volume') {
-    return (
-      <Scene>
-        <Figure label="Network volumes the course's runs need, per month" caption="Standard network storage: $0.07 per GB a month under 1 TB, $0.05 over 1 TB.">
-          <Bars
-            items={[
-              { label: 'sfs-tiny', note: '30 GB: LibriSpeech, caches, both venvs', value: volumeMonthly(30), tone: 'accent' },
-              { label: 'sfs-indic, Hindi pilot', note: '250 GB, upper bound', value: volumeMonthly(250), tone: 'ink' },
-              { label: 'sfs-indic, all 19 300 h', note: '2 200 GB, upper bound', value: volumeMonthly(2200), tone: 'ink' },
-            ]}
-            format={v => `${usd(v)} / month`}
-            labelWidth={190}
-            label="Monthly volume cost: sfs-tiny $2.10, Hindi pilot $17.50, all Indian-language data $110."
-          />
-        </Figure>
-        <Callout tone="note">A volume attaches only to pods in its own data centre. Pick a data centre that has the GPU you want, then create the volume there.</Callout>
-        <Source>runpod/README.md · recipes/parakeet-indic/README.md, section 5 · docs/research/compute.md</Source>
       </Scene>
     )
   }
@@ -251,7 +229,7 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   if (scene === 'setup') {
     return (
       <Scene>
-        <Figure label="setup.sh · once per pod start" caption="Everything slow to rebuild lives on the volume, so the second start takes seconds.">
+        <Figure label="setup.sh · once per pod start" caption="The volume lives in one data centre, so the pod must start there. Everything slow to rebuild lives on the volume, so the second start takes seconds.">
           <IsoPipeline
             stations={[
               { label: 'uv', sub: 'container disk' },
@@ -279,10 +257,8 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Controls>
-          {gpuControls}
           <Slider label="--max-hours" min={0} max={48} value={maxHours} onChange={setMaxHours} format={v => (v === 0 ? 'off' : `${v} h`)} />
           <Toggle label="Network volume" checked={netVolume} onChange={setNetVolume} />
-          <Toggle label="--jupyter" checked={jupyter} onChange={setJupyter} />
         </Controls>
         <Mono
           title="python runpod/launch.py create ... --dry-run"
@@ -304,7 +280,7 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        <Figure label="One session, left to right" caption="The GPU meter runs only in the accent segments. Download data on a cheap CPU pod first.">
+        <Figure label="One session, left to right" caption="The GPU meter runs only in the blue segments. Download data on a cheap CPU pod first.">
           <ol className="rp-session" aria-label="A session: download data on a CPU pod, set up and train on a GPU pod, copy the weights off, stop.">
             {segments.map((s, i) => (
               <li key={i} className={s.gpu ? 'is-gpu' : undefined} style={{ flexGrow: s.w }}>
@@ -357,12 +333,10 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
     const capped = perHour * Math.min(24 * days, 12)
     return (
       <Scene>
-        <Callout tone="warn">A running pod bills every second, whether it trains or not. Stop it when you are done.</Callout>
         <Controls>
-          {gpuControls}
           <Slider label="Days you forget the pod" min={1} max={30} value={days} onChange={setDays} unit="days" />
         </Controls>
-        <Figure label="What a forgotten pod costs">
+        <Figure label={`What a forgotten ${gpu.name} pod costs`} caption="A running pod bills every second, whether it trains or not.">
           <Bars
             items={[
               { label: 'No --max-hours', note: `${24 * days} h of GPU`, value: forgotten, tone: 'error' },

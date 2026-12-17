@@ -1,3 +1,6 @@
+import { DraftingCompass, Dumbbell, GraduationCap, Menu, Moon, ScrollText, Search, Sun } from 'lucide-react'
+import { GitHubMark, maintainerHandle, maintainerUrl } from '../ui/GitHubMark'
+import { Icon } from '../ui/Icon'
 import { useRoute } from './router'
 import { toggleTheme, useTheme } from './theme'
 import './sections.css'
@@ -9,10 +12,10 @@ interface HeaderProps {
 }
 
 const NAV = [
-  { href: '#/', label: 'Learn', section: null },
-  { href: '#/practice', label: 'Practice', section: 'practice' },
-  { href: '#/cheatsheets', label: 'Cheatsheets', section: 'cheatsheets' },
-  { href: '#/blueprints', label: 'Blueprints', section: 'blueprints' },
+  { href: '#/', label: 'Learn', section: null, icon: GraduationCap },
+  { href: '#/practice', label: 'Practice', section: 'practice', icon: Dumbbell },
+  { href: '#/cheatsheets', label: 'Cheatsheets', section: 'cheatsheets', icon: ScrollText },
+  { href: '#/blueprints', label: 'Blueprints', section: 'blueprints', icon: DraftingCompass },
 ] as const
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
@@ -25,7 +28,7 @@ export function Header({ onSearch, onOpenTree }: HeaderProps) {
     <header className="site-header">
       {onOpenTree && (
         <button type="button" className="icon-btn tree-toggle" onClick={onOpenTree} aria-label="Open the course outline">
-          <span aria-hidden="true">☰</span>
+          <Icon icon={Menu} />
         </button>
       )}
       <a href="#/" className="logo" aria-label="Speech From Scratch, home">
@@ -40,19 +43,23 @@ export function Header({ onSearch, onOpenTree }: HeaderProps) {
       <nav className="top-nav" aria-label="Sections">
         {NAV.map(n => (
           <a key={n.label} href={n.href} className="top-nav-link" aria-current={n.section === current ? 'page' : undefined}>
+            <Icon icon={n.icon} />
             {n.label}
           </a>
         ))}
       </nav>
       <div className="header-spacer" />
       <button type="button" className="search-btn" onClick={onSearch} aria-label="Search the course" aria-keyshortcuts={isMac ? 'Meta+K' : 'Control+K'}>
-        <span aria-hidden="true">⌕</span>
+        <Icon icon={Search} />
         <span className="search-btn-text">Search the course</span>
         <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
       <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
-        <span aria-hidden="true">{theme === 'dark' ? '☀' : '☾'}</span>
+        <Icon icon={theme === 'dark' ? Sun : Moon} />
       </button>
+      <a className="icon-btn" href={maintainerUrl} target="_blank" rel="noreferrer" aria-label={`GitHub: ${maintainerHandle}`} title={`GitHub: ${maintainerHandle}`}>
+        <GitHubMark />
+      </a>
     </header>
   )
 }

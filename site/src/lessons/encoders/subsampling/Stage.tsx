@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Segmented, Slider, Spectrogram, TokenRow, formatNumber, logMel, useReducedMotion, usePlayhead, CellGrid, Verdicts } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Segmented, Slider, Spectrogram, TokenRow, formatNumber, logMel, useReducedMotion, usePlayhead, CellGrid, Verdicts, type SourceKey } from '../../../ui'
 import { crop, normalized, strideConv, subsampledLength, toCells } from '../_shared/grids'
 import { subsamplingParams } from '../_shared/params'
 import { SR, utterance } from '../_shared/sounds'
@@ -9,7 +9,7 @@ import '../_shared/figures.css'
 import './subsampling.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'kernel', 'stride', 'stack', 'factor', 'shape', 'limit', 'case', 'recap'] as const
+export const SCENES = ['problem', 'kernel', 'myth', 'stride', 'check-overlap', 'stack', 'predict', 'factor', 'shape', 'check-fps', 'limit', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const FACTORS = ['1', '2', '4', '8'] as const
@@ -29,17 +29,27 @@ export function SubsamplingStage({ stepIndex, playing }: StageProps) {
   const mel = useMemo(() => logMel(samples, SR), [samples])
   const grid = useMemo(() => normalized(mel), [mel])
 
-  const f = scene === 'problem' ? 1 : scene === 'factor' || scene === 'limit' ? Number(factor) : scene === 'case' || scene === 'recap' || scene === 'shape' ? 4 : 1
-  const seconds = scene === 'factor' ? LENGTHS[lenIndex] : 10
+  const f = scene === 'problem' ? 1 : scene === 'myth' || scene === 'factor' || scene === 'limit' ? Number(factor) : scene === 'case' || scene === 'recap' || scene === 'shape' ? 4 : 1
+  const seconds = scene === 'factor' || scene === 'problem' ? LENGTHS[lenIndex] : 10
   useEffect(() => {
     const frames = seconds * 100
     const n = subsampledLength(frames, f)
     setReadouts({ fps: 100 / f, len: n, pairs: n * n })
   }, [f, seconds, setReadouts])
 
-  if (scene === 'problem') return <Problem mel={mel} />
-  if (scene === 'kernel' || scene === 'stride') return <Kernel grid={grid} stride={scene === 'stride' ? 2 : 1} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'problem') return <Problem mel={mel} lenIndex={lenIndex} setLenIndex={setLenIndex} />
+  if (scene === 'myth')
+    return (
+      <div className="fx-scene">
+        <Stack grid={grid} factor={Number(factor)} stepIndex={stepIndex} playing={false} />
+        <Controls>
+          <Segmented label="Fewer frames by" value={factor} onChange={setFactor} options={FACTORS.map(v => ({ value: v, label: `${v}×` }))} />
+        </Controls>
+      </div>
+    )
+  if (scene === 'kernel' || scene === 'stride' || scene === 'check-overlap') return <Kernel grid={grid} stride={scene === 'kernel' ? 1 : 2} stepIndex={stepIndex} playing={playing} />
   if (scene === 'stack') return <Stack grid={grid} factor={8} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'predict') return <Stack grid={grid} factor={8} stepIndex={stepIndex} playing={false} />
   if (scene === 'factor')
     return (
       <div className="fx-scene">
@@ -53,11 +63,13 @@ export function SubsamplingStage({ stepIndex, playing }: StageProps) {
     )
   if (scene === 'shape') return <Shapes stepIndex={stepIndex} playing={playing} />
   if (scene === 'limit') return <Limit factor={factor} setFactor={setFactor} />
-  if (scene === 'case') return <Case />
+  if (scene === 'case' || scene === 'check-fps') return <Case />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
-function Problem({ mel }: { mel: ReturnType<typeof logMel> }) {
+function Problem({ mel, lenIndex, setLenIndex }: { mel: ReturnType<typeof logMel>; lenIndex: number; setLenIndex: (i: number) => void }) {
+  const seconds = LENGTHS[lenIndex]
+  const frames = seconds * 100
   return (
     <div className="fx-scene">
       <Figure label={`Log-mel features · ${(mel.nFrames / 100).toFixed(2)} s · ${mel.nFrames} frames × 80 bands`} caption="Every column is one frame, 10 ms apart. A model has to read every one of them.">
@@ -66,10 +78,13 @@ function Problem({ mel }: { mel: ReturnType<typeof logMel> }) {
       <Verdicts
         items={[
           { label: 'One second', text: <span className="fx-big">100 frames</span> },
-          { label: 'Ten seconds', text: <span className="fx-big">1 000 frames</span> },
-          { label: 'Attention pairs, 10 s', text: <span className="fx-big is-accent">1 000 000</span> },
+          { label: fmtLen(seconds), text: <span className="fx-big">{formatNumber(frames)} frames</span> },
+          { label: `Attention pairs, ${fmtLen(seconds)}`, text: <span className="fx-big is-accent">{formatPairs(frames * frames)}</span> },
         ]}
       />
+      <Controls>
+        <Slider label="Audio length" min={0} max={LENGTHS.length - 1} value={lenIndex} onChange={setLenIndex} format={i => fmtLen(LENGTHS[i])} />
+      </Controls>
     </div>
   )
 }
@@ -269,18 +284,18 @@ function Limit({ factor, setFactor }: { factor: Factor; setFactor: (f: Factor) =
   )
 }
 
-const MODELS = [
-  { name: 'Whisper', how: 'Two 1-D convolutions, the second with stride 2', factor: 2, source: 'models.md, Whisper architecture' },
-  { name: 'Conformer', how: 'Downsamples 4× at the input', factor: 4, source: 'models.md, FastConformer' },
-  { name: 'FastConformer (Parakeet)', how: 'Downsamples 8× at the input, with depthwise-separable convolutions', factor: 8, source: 'models.md, FastConformer' },
+const MODELS: { name: string; how: string; factor: number; source: SourceKey[] }[] = [
+  { name: 'Whisper', how: 'Two 1-D convolutions, the second with stride 2', factor: 2, source: ['models:W1'] },
+  { name: 'Conformer', how: 'Downsamples 4× at the input', factor: 4, source: ['models:P6'] },
+  { name: 'FastConformer (Parakeet)', how: 'Downsamples 8× at the input, with depthwise-separable convolutions', factor: 8, source: ['models:P6'] },
 ]
 
 function Case() {
   return (
     <div className="fx-scene">
       {MODELS.map(m => (
-        <Figure key={m.name} label={`${m.name} · ${m.factor}× · ${fmtFps(100 / m.factor)} frames/s`} caption={`${m.how}. Source: docs/research/${m.source}.`}>
-          <FrameStrip frames={Array.from({ length: Math.floor(100 / m.factor) }, () => ({ value: 0.35 }))} cellWidth={Math.floor(560 / Math.floor(100 / m.factor)) - 2} label={`One second of audio as ${fmtFps(100 / m.factor)} encoder frames.`} caption={`One second: ${fmtFps(100 / m.factor)} frames, each ${10 * m.factor} ms`} />
+        <Figure key={m.name} label={`${m.name} · ${m.factor}× · one second is ${fmtFps(100 / m.factor)} frames of ${10 * m.factor} ms`} caption={<>{m.how}. Source: <Cite bare to={m.source} />.</>}>
+          <FrameStrip frames={Array.from({ length: Math.floor(100 / m.factor) }, () => ({ value: 0.35 }))} cellWidth={Math.floor(560 / Math.floor(100 / m.factor)) - 2} label={`One second of audio as ${fmtFps(100 / m.factor)} encoder frames.`} />
         </Figure>
       ))}
     </div>
@@ -303,7 +318,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const SIZE = 2.4
   return (
     <div className="fx-scene">
-      <Figure label="Subsampling, start to finish" caption="Two stride-2 layers turn 100 frames a second into 25 before the encoder reads them.">
+      <Figure label="Subsampling, start to finish: 100 frames a second in, 25 out">
         <IsoStage width={680} height={190} unit={22} origin={[62, 70]} label="Pipeline: features, two stride-2 convolutions, a linear layer, then the encoder.">
           {STATIONS.slice(1).map((_, i) => (
             <IsoArrow key={i} from={[i * GAP + SIZE, -i * GAP + 0.3, 0.5]} to={[(i + 1) * GAP + 0.3, -(i + 1) * GAP + SIZE, 0.5]} active={i + 1 === active} />

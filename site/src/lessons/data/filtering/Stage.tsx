@@ -1,25 +1,25 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, Toggle, cer, normalizeText } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, Toggle, cer, normalizeText } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow } from '../_shared/charts'
-import { ClipCard } from '../_shared/ClipCard'
+import { LabelDiff } from '../_shared/ClipCard'
 import { DEFAULT_FILTERS, agreement, badChars, charRate, knownPhrase, longWord, makePool, poolStats, rejectReason, repeatedNgram, type FilterSettings, type Issue } from '../_shared/pool'
 import { Frontier, RateScatter } from './Plots'
 import './filtering.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['bad', 'rate', 'yours', 'charset', 'agreement', 'all', 'llm', 'evidence', 'recap'] as const
+export const SCENES = ['bad', 'rate', 'yours', 'charset', 'check-rate', 'agreement', 'all', 'check-agree', 'llm', 'myth', 'guess', 'evidence', 'check-less', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const OFF: FilterSettings = { ...DEFAULT_FILTERS, lang: false, hallucination: false, charRate: false, charset: false, agreement: false }
-const ISSUE_TEXT: Partial<Record<Issue, string>> = {
-  hallucination: 'Invented text: no one spoke, but the model wrote a stock phrase.',
-  loop: 'A loop: the model repeats the same words again and again.',
-  'wrong-language': 'Wrong language: the clip was transcribed as Spanish or Portuguese.',
-  charset: 'Odd characters: music symbols, broken bytes or another script.',
-  'too-long': 'Too much text for the audio: far more characters than a person can say in that time.',
-  noisy: 'Many small errors: noisy audio or a hard accent.',
+const ISSUE_NAME: Partial<Record<Issue, string>> = {
+  hallucination: 'Invented text for silence',
+  loop: 'A loop of repeated words',
+  'wrong-language': 'Wrong language',
+  charset: 'Odd characters',
+  'too-long': 'Too much text for the audio',
+  noisy: 'Many small errors',
 }
 
 export function FilteringStage({ stepIndex }: StageProps) {
@@ -33,7 +33,7 @@ export function FilteringStage({ stepIndex }: StageProps) {
   const active = useMemo<FilterSettings | null>(() => {
     if (scene === 'rate') return { ...OFF, charRate: true, rateLo: rate[0], rateHi: rate[1] }
     if (scene === 'agreement') return { ...OFF, agreement: true, maxCer }
-    return scene === 'all' ? filters : null
+    return scene === 'all' || scene === 'check-agree' ? filters : null
   }, [scene, rate, maxCer, filters])
   const stats = useMemo(() => (active ? poolStats(pool, active) : null), [pool, active])
 
@@ -46,16 +46,14 @@ export function FilteringStage({ stepIndex }: StageProps) {
     const issues: Issue[] = ['hallucination', 'loop', 'wrong-language', 'charset', 'too-long', 'noisy']
     return (
       <Scene>
-        <ul className="dm-cards">
+        <ul className="fl-bad">
           {issues.map(issue => {
             const c = pool.find(p => p.issue === issue)
             if (!c) return null
             return (
-              <li key={issue} className="fl-bad">
-                <p className="label">{ISSUE_TEXT[issue]}</p>
-                <ul className="dm-cards fl-one">
-                  <ClipCard clip={c} />
-                </ul>
+              <li key={issue} className="dm-card is-bad">
+                <span className="label">{ISSUE_NAME[issue]}</span>
+                <LabelDiff clip={c} />
               </li>
             )
           })}
@@ -68,7 +66,7 @@ export function FilteringStage({ stepIndex }: StageProps) {
   if (scene === 'rate' && stats) {
     return (
       <Scene>
-        <Figure label="Every clip in the pool · duration against label length" caption="A dot outside the shaded band has too many or too few characters for its length. Hover a dot to read its label.">
+        <Figure label="Every clip in the pool · duration against label length" caption="A dot outside the shaded band has too many or too few characters for its length.">
           <RateScatter clips={pool} lo={rate[0]} hi={rate[1]} kept={c => charRate(c) >= rate[0] && charRate(c) <= rate[1]} />
         </Figure>
         <Controls>
@@ -80,18 +78,18 @@ export function FilteringStage({ stepIndex }: StageProps) {
     )
   }
 
-  if (scene === 'yours') return <Yours />
+  if (scene === 'yours' || scene === 'check-rate') return <Yours />
   if (scene === 'charset') return <Charset />
 
   if (scene === 'agreement' && stats) {
-    const sample = pool.filter(c => c.issue === 'clean' || c.issue === 'noisy' || c.issue === 'hallucination').slice(0, 8)
+    const sample = pool.filter(c => c.issue === 'clean' || c.issue === 'noisy' || c.issue === 'hallucination').slice(0, 7)
     return (
       <Scene>
         <Controls>
           <Slider label="Keep if the two labels differ by at most" min={0} max={0.5} step={0.01} value={maxCer} onChange={setMaxCer} format={v => `${Math.round(v * 100)}% CER`} />
         </Controls>
         <div className="dm-table-wrap">
-          <table className="dm-table">
+          <table className="dm-table fl-agree">
             <thead>
               <tr>
                 <th>Model A</th>
@@ -105,8 +103,8 @@ export function FilteringStage({ stepIndex }: StageProps) {
                 const d = agreement(c)
                 return (
                   <tr key={c.id}>
-                    <td className="dm-card-text">{c.label || '(nothing)'}</td>
-                    <td className="dm-card-text">{c.second || '(nothing)'}</td>
+                    <td className="dm-card-text" title={c.label}>{c.label || '(nothing)'}</td>
+                    <td className="dm-card-text" title={c.second}>{c.second || '(nothing)'}</td>
                     <td className="num">{Math.round(d * 100)}%</td>
                     <td>
                       <span className={`dm-mark ${d <= maxCer ? 'is-yes' : 'is-no'}`}>{d <= maxCer ? 'keep' : 'drop'}</span>
@@ -122,10 +120,12 @@ export function FilteringStage({ stepIndex }: StageProps) {
     )
   }
 
-  if (scene === 'all' && stats) return <All pool={pool} filters={filters} setFilters={setFilters} stats={stats} />
+  if ((scene === 'all' || scene === 'check-agree') && stats) return <All pool={pool} filters={filters} setFilters={setFilters} stats={stats} />
   if (scene === 'llm') return <Punctuation />
 
-  if (scene === 'evidence') {
+  // The myth leans on the long grey bar of all the hours; the guess hides the WER.
+  if (scene === 'guess' || scene === 'evidence' || scene === 'myth' || scene === 'check-less') {
+    const hidden = scene === 'guess' || scene === 'myth'
     return (
       <Scene>
         <div className="dm-split">
@@ -145,11 +145,18 @@ export function FilteringStage({ stepIndex }: StageProps) {
               max={5}
               labelWidth={120}
               format={v => v.toFixed(2)}
-              items={[
-                { label: 'All data', value: 4.91, tone: 'mute' },
-                { label: 'High quality', value: 4.67, tone: 'accent' },
-              ]}
-              label="All data 4.91 WER, high quality 4.67 WER."
+              items={
+                hidden
+                  ? [
+                      { label: 'All data', value: null, text: '?' },
+                      { label: 'High quality', value: null, text: '?' },
+                    ]
+                  : [
+                      { label: 'All data', value: 4.91, tone: 'mute' },
+                      { label: 'High quality', value: 4.67, tone: 'accent' },
+                    ]
+              }
+              label={hidden ? 'WER bars hidden until you guess.' : 'All data 4.91 WER, high quality 4.67 WER.'}
             />
           </Figure>
         </div>
@@ -171,7 +178,7 @@ export function FilteringStage({ stepIndex }: StageProps) {
             <p>CER at most 0.05 between the two models' outputs.</p>
           </li>
         </ul>
-        <Source>docs/research/granary.md, "Quality filter" and "Does high-quality beat all?" [G5]</Source>
+        <Source><Cite bare to={['granary:G5']} /></Source>
       </Scene>
     )
   }
@@ -295,7 +302,7 @@ function Charset() {
         })}
       </ul>
       <p className="kit-hint">
-        Granary v1 used a list of more than 300 allowed characters across its 25 languages (<code>docs/research/granary.md</code>). Notice the Hindi sentence with an English word in it: a strict character set would drop real code-switched speech.
+        Granary v1 used a list of more than 300 allowed characters across its 25 languages <Cite to={['granary:G1', 'granary:G3']} />. Notice the Hindi sentence with an English word in it: a strict character set would drop real code-switched speech.
       </p>
     </Scene>
   )
@@ -327,19 +334,23 @@ function All({ pool, filters, setFilters, stats }: { pool: ReturnType<typeof mak
   }
   return (
     <Scene>
-      <Controls>
-        {TOGGLES.map(t => (
-          <Toggle key={t.key} label={t.label} checked={filters[t.key]} onChange={v => setFilters({ ...filters, [t.key]: v })} />
-        ))}
-      </Controls>
-      <Controls>
-        <Slider label="Agreement: max CER" min={0} max={0.5} step={0.01} value={filters.maxCer} onChange={v => setFilters({ ...filters, maxCer: v })} format={v => `${Math.round(v * 100)}%`} />
-        <Slider label="Language ID: min probability" min={0.5} max={0.99} step={0.01} value={filters.langProb} onChange={v => setFilters({ ...filters, langProb: v })} format={v => v.toFixed(2)} />
-      </Controls>
-      <Figure label="All 32 on/off combinations · the ring is your current choice" caption="Down is cleaner labels, right is more audio. No combination gets both corners. Hover a dot to see its filters.">
-        <Frontier points={points} current={{ kept: stats.keptSeconds / stats.totalSeconds, wer: stats.keptWer }} />
-      </Figure>
-      <p className="kit-hint">Clips dropped by each filter, in pipeline order: {TOGGLES.map(t => `${t.label} ${reasons.get(t.reason) ?? 0}`).join(' · ')}</p>
+      <div className="fl-side">
+        <div>
+          <Figure label="All 32 on/off combinations · ring: your choice">
+            <Frontier points={points} current={{ kept: stats.keptSeconds / stats.totalSeconds, wer: stats.keptWer }} />
+          </Figure>
+          <Controls>
+            <Slider label="Agreement: max CER" min={0} max={0.5} step={0.01} value={filters.maxCer} onChange={v => setFilters({ ...filters, maxCer: v })} format={v => `${Math.round(v * 100)}%`} />
+            <Slider label="Language ID: min probability" min={0.5} max={0.99} step={0.01} value={filters.langProb} onChange={v => setFilters({ ...filters, langProb: v })} format={v => v.toFixed(2)} />
+          </Controls>
+        </div>
+        <Controls>
+          {TOGGLES.map(t => (
+            <Toggle key={t.key} label={t.label} checked={filters[t.key]} onChange={v => setFilters({ ...filters, [t.key]: v })} />
+          ))}
+        </Controls>
+      </div>
+      <p className="kit-hint">Hover a dot for its filters. Clips dropped: {TOGGLES.map(t => `${t.label} ${reasons.get(t.reason) ?? 0}`).join(' · ')}</p>
     </Scene>
   )
 }
@@ -383,7 +394,7 @@ function Punctuation() {
           </table>
         </div>
       </Figure>
-      <Source>docs/research/granary.md, step 6: Qwen2.5-7B-Instruct with a 5% CER guard</Source>
+      <Source><Cite bare to={['granary:G1']} />: Qwen2.5-7B-Instruct with a 5% CER guard</Source>
     </Scene>
   )
 }

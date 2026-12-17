@@ -1,11 +1,7 @@
 import { useState } from 'react'
 import { see } from '../practice/shared/see'
-import { Controls, Segmented, Slider } from '../ui'
+import { Cite, Controls, Segmented, Slider } from '../ui'
 import type { Blueprint } from './types'
-
-const C = 'docs/research/compute.md'
-const L = 'docs/research/leaderboard.md'
-const M = 'docs/research/models.md'
 
 const USERS = [10, 1_000, 100_000, 10_000_000]
 /** RTFx on Open ASR Leaderboard v1.18.2: seconds of audio per second of compute. The GPU it was measured on is not verified. */
@@ -60,7 +56,7 @@ function Calculator({ stage }: { stage: number }) {
           <tr>
             <th scope="row">Model speed</th>
             <td>
-              RTFx {fmt(RTFX[mode])} ({mode === 'batch' ? 'parakeet-tdt-0.6b-v3' : 'nemotron-3.5-asr-streaming-0.6b'}) <span className="sx-badge is-sourced">sourced</span> <span className="sx-src">{L}</span>, at {UTILISATION * 100}% of
+              RTFx {fmt(RTFX[mode])} ({mode === 'batch' ? 'parakeet-tdt-0.6b-v3' : 'nemotron-3.5-asr-streaming-0.6b'}) <span className="sx-badge is-sourced">sourced</span> <Cite bare to={['leaderboard:L1']} />, at {UTILISATION * 100}% of
               benchmark speed <span className="sx-badge is-illustrative">illustrative</span>
             </td>
           </tr>
@@ -73,13 +69,13 @@ function Calculator({ stage }: { stage: number }) {
           <tr>
             <th scope="row">Self-hosted</th>
             <td className="tabular">
-              ${fmt(p.costDay, p.costDay < 10 ? 2 : 0)} a day, ${p.perAudioHour.toFixed(4)} per audio hour at ${PRICE[tier]}/h <span className="sx-badge is-estimate">estimate</span> <span className="sx-src">{C}</span>
+              ${fmt(p.costDay, p.costDay < 10 ? 2 : 0)} a day, ${p.perAudioHour.toFixed(4)} per audio hour at ${PRICE[tier]}/h <span className="sx-badge is-estimate">estimate</span> <Cite bare to={['compute:R1']} />
             </td>
           </tr>
           <tr>
             <th scope="row">Hosted API</th>
             <td className="tabular">
-              ₹{fmt(p.apiDay)} a day at Sarvam’s “as low as ₹3 a minute” <span className="sx-badge is-estimate">estimate</span> <span className="sx-src">{M}</span>
+              ₹{fmt(p.apiDay)} a day at Sarvam’s “as low as ₹3 a minute” <span className="sx-badge is-estimate">estimate</span> <Cite bare to={['models:S1']} />
             </td>
           </tr>
         </tbody>
@@ -116,11 +112,11 @@ export const productScale: Blueprint = {
       rows: [
         { dim: 'Serving', value: 'A hosted API. No GPUs of your own.' },
         { dim: 'Batch or live', value: 'Batch: upload a file, get text back. Live captions need a streaming API.' },
-        { dim: 'Price example', value: 'Sarvam quotes “as low as ₹3 a minute” end-to-end for Saaras v4.', basis: 'sourced', src: M },
-        { dim: 'Risk', value: 'The provider decides when the model changes or stops. OpenAI’s whisper-1 and gpt-4o-*-transcribe shut down on 2027-02-26.', basis: 'sourced', src: M },
+        { dim: 'Price example', value: 'Sarvam quotes “as low as ₹3 a minute” end-to-end for Saaras v4.', basis: 'sourced', src: ['models:S1'] },
+        { dim: 'Risk', value: 'The provider decides when the model changes or stops. OpenAI’s whisper-1 and gpt-4o-*-transcribe shut down on 2027-02-26.', basis: 'sourced', src: ['models:O6'] },
         { dim: 'Privacy', value: 'Every clip leaves your servers. Some customers rule that out from day one.' },
       ],
-      see: [see('case-studies/closed-models', 1, 'You can call it, not read it'), see('case-studies/closed-models', 7, 'APIs can disappear')],
+      see: [see('case-studies/closed-models', 1, 'You can call it, not read it'), see('case-studies/closed-models', 10, 'APIs can disappear')],
     },
     {
       at: '1k users',
@@ -133,11 +129,11 @@ export const productScale: Blueprint = {
       ),
       rows: [
         { dim: 'Serving', value: 'Open weights on one rented GPU. Jobs wait in a queue.' },
-        { dim: 'Model', value: 'An open model that knows your language, for example parakeet-tdt-0.6b-v3 for European languages or IndicConformer-600M for Indian ones.', basis: 'sourced', src: M },
+        { dim: 'Model', value: 'An open model that knows your language, for example parakeet-tdt-0.6b-v3 for European languages or IndicConformer-600M for Indian ones.', basis: 'sourced', src: ['models:P1', 'models:A1'] },
         { dim: 'Front end', value: 'VAD cuts out silence before decoding.' },
         { dim: 'Batch or live', value: 'Batch. Streaming waits until users ask for it.' },
       ],
-      see: [see('alignment/encoder-decoder', 7, 'Writing over silence'), see('case-studies/indic', 7, 'The Hindi leaderboard')],
+      see: [see('alignment/encoder-decoder', 5, 'Writing over silence'), see('case-studies/indic', 10, 'The Hindi leaderboard')],
     },
     {
       at: '100k users',
@@ -150,10 +146,10 @@ export const productScale: Blueprint = {
       ),
       rows: [
         { dim: 'Serving', value: 'An autoscaled GPU pool behind a queue, plus a streaming endpoint over WebSocket.' },
-        { dim: 'Streaming model', value: 'A cache-aware streaming FastConformer with an RNN-T decoder, such as nemotron-3.5-asr-streaming-0.6b. Larger chunks wait longer and make fewer errors.', basis: 'sourced', src: M },
+        { dim: 'Streaming model', value: 'A cache-aware streaming FastConformer with an RNN-T decoder, such as nemotron-3.5-asr-streaming-0.6b. Larger chunks wait longer and make fewer errors.', basis: 'sourced', src: ['models:N1'] },
         { dim: 'Cache', value: 'The same file uploaded twice is transcribed once. How often that happens depends on the product.', basis: 'illustrative' },
       ],
-      see: [see('alignment/transducer', 7, 'Text while you talk'), see('alignment/tdt', 7, 'This is what makes Parakeet fast')],
+      see: [see('alignment/transducer', 9, 'Text while you talk'), see('alignment/tdt', 10, 'This is what makes Parakeet fast')],
     },
     {
       at: '10M users',
@@ -168,7 +164,7 @@ export const productScale: Blueprint = {
         { dim: 'Model', value: 'Your own fine-tuned model, measured on your own traffic, not only on leaderboards.' },
         { dim: 'Monitoring', value: 'A small share of audio is transcribed by people and scored, so drifts in WER show up.' },
       ],
-      see: [see('case-studies/closed-models', 6, 'What you can infer'), see('text/wer', 8, 'Add up before you divide')],
+      see: [see('case-studies/closed-models', 9, 'What you can infer'), see('text/wer', 12, 'Add up before you divide')],
     },
   ],
   Extra: ({ stage }) => <Calculator stage={stage} />,

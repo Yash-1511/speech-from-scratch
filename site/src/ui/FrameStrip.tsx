@@ -38,7 +38,7 @@ export function FrameStrip({ frames, active, range, onSelect, cellWidth = 28, ca
           const style = {
             width: cellWidth,
             background: f.value !== undefined ? rampCss(lut, f.value) : undefined,
-            color: f.value !== undefined ? textOnRamp(f.value) : undefined,
+            color: f.value !== undefined ? textOnRamp(lut, f.value) : undefined,
           }
           const cls = `kit-frame${i === active ? ' is-active' : ''}${inRange ? ' is-range' : ''}`
           const content = f.label ?? ''

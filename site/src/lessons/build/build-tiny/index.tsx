@@ -2,10 +2,13 @@ import type { Lesson } from '../../../engine/types'
 import { BuildTinyStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 9.1.
 const lesson: Lesson = {
   id: 'm09-l01',
   title: 'Build sfs-tiny',
   summary: 'Join the manifest, features, Conformer, CTC loss and checkpoint into one training run, and prove it can learn on a laptop first.',
+  mystery: 'You have a manifest, features, a Conformer, CTC and a checkpoint. Join them and press go. How do you know it learns before you pay for a GPU?',
+  cliffhanger: 'It learns 40 clips on a laptop. The real run needs a GPU. How do you rent one without losing your work?',
   minutes: 20,
   level: 'intermediate',
   notebook: 'notebooks/m09-l01-build-tiny.ipynb',
@@ -25,83 +28,72 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Five parts, one run',
+      short: 'Parts',
       kind: 'problem',
       body: (
         <>
-          <p>You have built every part of a speech recogniser on its own: features, a Conformer encoder, the CTC loss, a training loop. None of them has heard real speech yet.</p>
+          <p>Can 4.66 million numbers learn English from 100 hours of speech? The five boxes in the figure are parts you built on their own: manifest, features, model, loss, checkpoint. None has heard real speech yet.</p>
           <p>
-            This lesson joins them into <b>sfs-tiny</b>: a 4.66 million parameter Conformer-CTC model that learns English from 100 hours of LibriSpeech. Every line of it is in the <code>sfs</code> package.
+            This lesson joins them into <b>sfs-tiny</b>, a Conformer-CTC model. Every line of it is in the <code>sfs</code> package. One day your hello goes through it.
           </p>
         </>
       ),
-      keyIdea: 'A training run is a pipeline: manifest, features, model, loss, checkpoint.',
+      changed: [{ op: '+', text: 'Pipeline · 5 stations' }],
       code: {
         language: 'text',
         source: `uv run sfs-train --config recipes/tiny-ctc/config.yaml`,
       },
     },
     {
-      title: 'The manifest',
-      kind: 'concept',
+      title: 'A manifest line becomes 100 × 80 numbers a second',
+      short: 'Data',
+      kind: 'try',
       body: (
         <>
           <p>
-            A <b>manifest</b> is a text file with one line per clip. Each line is a small JSON record: where the audio is, how long it lasts, and what was said.
+            Switch between the first two stations. A <b>manifest</b> is a text file with one JSON line per clip: the violet field is how long it lasts, the blue field is what was said. The loop reads it, never folders.
           </p>
-          <p>
-            The data script writes one for each LibriSpeech subset. The training loop never lists folders. It reads the manifest.
-          </p>
+          <p>Features turns each clip into log-mel columns, as in module 1: 80 numbers every 10 ms. The model never sees the waveform.</p>
         </>
       ),
-      keyIdea: 'The manifest is the list of examples. Change the manifest and you change the data.',
+      aside: { label: 'Good to know', body: 'Each band is normalised per clip to mean 0 and variance 1, so loud and quiet speakers look alike to the model.' },
+      changed: [
+        { op: '~', text: 'Active station → Manifest or Features' },
+        { op: '+', text: 'Switch · manifest line / log-mel picture' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.data import read_manifest
+from sfs.audio import FeatureConfig, load_audio, wave_to_features
 
 entries = read_manifest("data/processed/librispeech/dev-clean.jsonl",
                         max_duration=17.0, min_duration=0.5)
-print(len(entries), entries[0]["text"])`,
-        highlight: [3, 4],
-      },
-    },
-    {
-      title: 'Features',
-      kind: 'concept',
-      body: (
-        <>
-          <p>
-            Each clip becomes <b>log-mel features</b>, as in module 1: a 25 ms window every 10 ms, 80 mel bands, then a logarithm. One second of audio is 100 columns of 80 numbers.
-          </p>
-          <p>
-            The features are then <b>normalised</b> per clip: each band gets mean 0 and variance 1. Loud and quiet speakers then look alike to the model.
-          </p>
-        </>
-      ),
-      keyIdea: 'The model never sees the waveform. It sees 80 numbers every 10 ms.',
-      code: {
-        language: 'python',
-        source: `from sfs.audio import FeatureConfig, load_audio, wave_to_features
-
 cfg = FeatureConfig(n_mels=80, win_length=400, hop_length=160)
 wave, sr = load_audio(entries[0]["audio_filepath"], sample_rate=16000)
 feats = wave_to_features(wave, cfg)      # (frames, 80), normalised`,
-        highlight: [5],
+        highlight: [4, 8],
       },
     },
     {
-      title: 'The model',
-      kind: 'concept',
+      title: 'Count the weights, then the file',
+      short: 'Model',
+      kind: 'try',
       body: (
         <>
+          <p>The bar splits the 4 661 165 parameters. Subsampling (violet) squeezes four frames into one, so the model works on 40 ms steps. Eight Conformer blocks (blue) hold 87%.</p>
           <p>
-            <b>Subsampling</b> first squeezes four feature frames into one, so the encoder works on 40 ms steps. Eight <b>Conformer blocks</b> follow. Each mixes attention with a convolution.
-          </p>
-          <p>
-            A last linear layer turns each frame into one score per symbol: the CTC blank, <code>&lt;unk&gt;</code> for any character it has never seen, 26 letters, the space and the apostrophe. That makes 30. The 40 clips in this run never use a 'j', so the tokenizer built from them has 29.
+            Switch to File. Every 1 000 steps the loop saves a <b>checkpoint</b> of about 56 MB: the weights plus two optimiser buffers of the same size.
           </p>
         </>
       ),
-      keyIdea: 'sfs-tiny is 4 661 310 numbers with all 30 symbols, or 4 661 165 in this 29-symbol run. The eight Conformer blocks hold 87% of them.',
+      aside: {
+        label: 'Good to know',
+        body: "The full alphabet is 30 symbols: blank, <unk>, 26 letters, space and apostrophe. The 40 clips here never use a 'j', so this run has 29.",
+      },
+      changed: [
+        { op: '~', text: 'Active station → Model or Checkpoint' },
+        { op: '+', text: 'Switch · parameter bar / checkpoint file bar' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.models import build_ctc_model, count_parameters
@@ -112,17 +104,22 @@ print(count_parameters(model))           # 4661310 (29 symbols: 4661165)`,
       },
     },
     {
-      title: 'The CTC loss',
-      kind: 'concept',
+      title: 'CTC turns frames into letters',
+      short: 'CTC',
+      kind: 'try',
       body: (
         <>
           <p>
-            The model writes one symbol per 40 ms frame. Most letters take one or two frames. The <b>CTC loss</b> from module 4 scores every way those frames can spell the transcript.
+            Each cell is one 40 ms frame and the symbol the model chose for it. ∅ is the blank. Merge repeats, drop blanks, and the blue line spells the clip. The <b>CTC loss</b> from module 4 scores every way the frames can spell it.
           </p>
-          <p>Here is the real output of the trained model on its first clip. Switch to the untrained weights to see what training changed.</p>
+          <p>Switch to Untrained: the text turns amber and repeats the same two letters.</p>
         </>
       ),
-      keyIdea: 'Merge repeats, drop blanks. The frames spell the transcript.',
+      changed: [
+        { op: '~', text: 'Active station → CTC' },
+        { op: '+', text: 'Frame strip · best symbol per 40 ms' },
+        { op: '+', text: 'Weights switch · after 600 steps / untrained' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.train import ctc_loss
@@ -134,41 +131,39 @@ loss.backward()`,
       },
     },
     {
-      title: 'The checkpoint',
-      kind: 'concept',
+      title: 'Press go on the full run, right?',
+      short: 'Myth',
+      kind: 'myth',
       body: (
         <>
-          <p>
-            Every 1 000 steps the loop saves a <b>checkpoint</b>: <code>last.pt</code> to resume from, and <code>best.pt</code> when the validation WER improves.
-          </p>
-          <p>
-            It holds the weights, the optimiser's state, the config and the tokenizer. That is about 56 MB for sfs-tiny, three times the weights alone.
-          </p>
+          <p>A common belief: the parts are built, so start the real run. 40 000 steps over all 100 hours, an estimated 4 to 18 hours on one RTX 4090. If something is wrong, you will see it in the morning.</p>
+          <p>The next step tests that plan on a laptop first.</p>
         </>
       ),
-      keyIdea: 'A checkpoint carries everything needed to resume training or to transcribe.',
-      code: {
-        language: 'text',
-        source: `uv run sfs-transcribe --checkpoint runs/tiny-ctc/checkpoints/best.pt clip.flac`,
-      },
+      aside: { label: 'Good to know', body: <>The estimate assumes 500 to 2 000 audio-hours per GPU-hour, the course’s own assumption. Nobody has timed it yet.</> },
+      changed: [
+        { op: '-', text: 'Pipeline' },
+        { op: '+', text: 'Arithmetic for the full run · 8 889 audio-hours' },
+      ],
     },
     {
       title: 'Overfit 40 clips first',
+      short: 'Overfit',
       kind: 'case',
       body: (
         <>
           <p>
-            Before you pay for a GPU, check that the code can learn at all. <code>overfit.yaml</code> trains on 40 clips and tests on the same 40. A model that cannot memorise them has a bug.
+            A bug in any of the five parts would waste the whole night. <code>overfit.yaml</code> trains on 40 clips and tests on the same 40. If it cannot memorise those, it cannot learn anything.
           </p>
-          <p>
-            On an Apple M4 the loss fell from 3.74 to 0.0001 in 600 steps. Character error rate went from 29% at step 100 to 0% at step 300. The whole run took 340 seconds.
-          </p>
-          <p>
-            Source: <code>recipes/tiny-ctc/README.md</code>.
-          </p>
+          <p>On an Apple M4 the blue loss fell from 3.74 to 0.0001 in 600 steps. The whole run took 340 seconds.</p>
         </>
       ),
-      keyIdea: 'Memorising 40 clips proves the code works. It says nothing about new speech.',
+      aside: { label: 'Watch out', body: 'A loss near zero here does not mean a good model. Memorising 40 clips proves the code works and says nothing about new speech.' },
+      changed: [
+        { op: '-', text: 'Arithmetic' },
+        { op: '+', text: 'Loss curve, log scale · 600 steps' },
+        { op: '~', text: 'Step — → 600 · Loss — → 0.0001 · CER — → 0.0%' },
+      ],
       code: {
         language: 'text',
         source: `uv run python data/scripts/librispeech.py --subsets dev-clean --max-utterances 40
@@ -176,47 +171,73 @@ uv run sfs-train --config recipes/tiny-ctc/overfit.yaml`,
       },
     },
     {
-      title: 'Watch it learn',
+      title: 'Check: why overfit first',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'why-overfit-first',
+        question: 'Before renting a GPU, you train sfs-tiny on 40 clips and test it on the same 40. What does that tell you?',
+        choices: ['That the code can learn at all', 'That the model is good on new speech', 'How long the real run will take'],
+        answer: 0,
+        explain: 'A model that cannot memorise 40 clips has a bug. Memorising them says nothing about new speech.',
+      },
+    },
+    {
+      title: 'Guess the mistakes at step 100',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>At step 100 the character error rate is 29%, and the transcripts are hidden.</p>
+          <p>What do the wrong words look like at this point?</p>
+        </>
+      ),
+      choices: ['Right sounds, wrong spelling', 'Random letters', 'Whole words missing'],
+      changed: [
+        { op: '~', text: 'Step 600 → 100 · CER 0.0% → 29.1%' },
+        { op: '+', text: 'Marker at step 100' },
+      ],
+    },
+    {
+      title: 'It learns sounds before spelling',
+      short: 'Watch it',
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider through the run. These are the transcripts that the training loop logged at each evaluation.</p>
-          <p>At step 100 the words sound right but are spelled wrong. By step 200 one letter is off. From step 300 every word is right.</p>
+          <p>At step 100 the words sound right but are spelled wrong: "the han s talk abnuin it". Words shaded blue differ from the reference.</p>
+          <p>Drag the slider on. By step 200 one letter is off. From step 300 every word is right. Now the real run is worth paying for.</p>
         </>
       ),
-      keyIdea: 'In this run, the model learned sounds first and spelling second.',
+      changed: [
+        { op: '+', text: 'Step slider · 0 to 600' },
+        { op: '+', text: 'Reference and model transcripts' },
+      ],
     },
     {
-      title: 'The real run',
-      kind: 'case',
-      body: (
-        <>
-          <p>
-            <code>config.yaml</code> trains on all 100 hours for 40 000 steps. Each step reads 800 seconds of audio. That is 8 889 hours of audio in total.
-          </p>
-          <p>
-            On one RTX 4090 that is an estimated 4 to 18 hours. The range comes from an assumed speed in <code>docs/research/compute.md</code>, not a measurement. The next lesson rents that GPU.
-          </p>
-        </>
-      ),
-      keyIdea: 'The full run is about 900 times the audio of the overfit run. That needs a rented GPU.',
+      title: 'Check: where the parameters sit',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'tiny-parameters',
+        question: 'sfs-tiny has about 4.66 million parameters. Where do most of them sit?',
+        choices: ['In the subsampling layers', 'In the eight Conformer blocks', 'In the output layer'],
+        answer: 1,
+        explain: 'The eight Conformer blocks hold 87%. Subsampling and the output layer were thin slices of the bar.',
+      },
     },
     {
-      title: 'Recap',
+      title: 'Prove it learns, then scale it up',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A manifest lists the clips. Features turn each clip into 80 numbers every 10 ms.</li>
-            <li>Subsampling and eight Conformer blocks hold almost all of the 4.66 million parameters.</li>
-            <li>The CTC loss trains one symbol per 40 ms frame.</li>
-            <li>A checkpoint holds weights, optimiser state, config and tokenizer.</li>
-            <li>Overfit a few clips on your laptop before you rent a GPU.</li>
-          </ul>
-          <p>Next, train a small model for real in the notebook. It takes a few minutes on a laptop CPU.</p>
-        </>
+        <ul>
+          <li>Data: a manifest line became 100 columns of 80 numbers a second.</li>
+          <li>Model: the long blue bar, eight Conformer blocks, held most of the 4.66 million parameters.</li>
+          <li>The myth broke: 340 seconds on 40 clips proved the code learns before any GPU bill.</li>
+          <li>At step 100 the words sounded right but were misspelled.</li>
+          <li>Real run: 8 889 audio-hours needs a rented GPU.</li>
+        </ul>
       ),
-      keyIdea: 'Prove the pipeline learns on a few clips. Then scale it up.',
     },
   ],
 }

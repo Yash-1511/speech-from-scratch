@@ -7,9 +7,9 @@ import type { Exercise, FigureProps } from '../types'
 
 const RECT = see('training/bucketing', 1, 'Batches are rectangles')
 const WASTE = see('training/bucketing', 2, 'Count the waste')
-const SORT = see('training/bucketing', 3, 'Sort or bucket')
-const WHY_NOT = see('training/bucketing', 4, 'Why not just sort?')
-const NUMBERS = see('training/bucketing', 6, 'The numbers')
+const SORT = see('training/bucketing', 4, 'Sort the clips')
+const WHY_NOT = see('training/bucketing', 6, 'Why not just sort?')
+const NUMBERS = see('training/bucketing', 9, 'The numbers')
 const GAPS = see('data/forced-alignment', 6, 'Cut at the gaps')
 
 /** The bucketing lesson's helpers on 96 clips of 1 to 20 s, skewed short like a real corpus. */

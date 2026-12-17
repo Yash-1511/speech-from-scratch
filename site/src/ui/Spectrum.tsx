@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { binFrequency } from './audio/dsp'
+import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
 
 export interface SpectrumProps {
@@ -24,7 +25,8 @@ const PAD_B = 20
 const PAD_T = 18
 
 /** A bar chart of energy per frequency: the spectrum of one window. Hover a bar to read its frequency. */
-export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scale = 'linear', floorDb = 60, peaks = 0, height = 180, label }: SpectrumProps) {
+export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scale = 'linear', floorDb = 60, peaks = 0, height: fullHeight = 180, label }: SpectrumProps) {
+  const height = useFitHeight(fullHeight)
   const ref = useRef<HTMLDivElement>(null)
   const { width } = useElementSize(ref)
   const [hover, setHover] = useState<number | null>(null)
@@ -56,7 +58,7 @@ export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scal
   for (let f = 0; f <= fMax; f += tickStep) ticks.push(f)
 
   return (
-    <div className="kit-spectrum" ref={ref}>
+    <div className="kit-spectrum" ref={ref} data-fit>
       {width > 0 && (
         <svg width={width} height={height} role="img" aria-label={label} onPointerLeave={() => setHover(null)}>
           <line x1={PAD_L} x2={width - PAD_L} y1={PAD_T + plotH + 0.5} y2={PAD_T + plotH + 0.5} stroke="var(--rule-soft)" />

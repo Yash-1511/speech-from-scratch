@@ -1,13 +1,13 @@
 import { useMemo } from 'react'
-import { concat, Figure, logMel, Spectrogram, vowel } from '../../ui'
+import { Cite, concat, Figure, logMel, Spectrogram, vowel } from '../../ui'
 import { hiss, silence, SR } from '../../lessons/sound/_shared/audio'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const EATS = see('sound/mel-features', 8, 'What the model eats')
-const MEL = see('sound/mel-features', 3, 'The mel scale')
-const MODELS = see('sound/sampling', 7, 'What speech models use')
+const EATS = see('sound/mel-features', 12, 'A model reads 80 numbers every 10 ms')
+const MEL = see('sound/mel-features', 6, 'The mel scale makes equal steps sound equal')
+const MODELS = see('sound/sampling', 10, 'Speech models sample at 16 000 Hz')
 const WHISPER_SIZES = see('case-studies/whisper', 6, 'Six sizes')
 
 /** What whisper-large-v3 expects, from docs/research/models.md. */
@@ -71,7 +71,7 @@ function Fig({ choice }: FigureProps) {
         </tbody>
       </table>
       <Result good={choice ? allOk : false}>{allOk ? 'The features match what the model was trained on.' : 'At least one setting differs from training, so the model reads a picture it has never seen.'}</Result>
-      <p className="sx-src">Source: docs/research/models.md, Whisper architecture and mel bins</p>
+      <p className="sx-src">Sources: <Cite bare to={['models:W1', 'models:W3']} /></p>
     </>
   )
 }

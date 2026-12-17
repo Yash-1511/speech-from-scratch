@@ -1,14 +1,14 @@
-import { Figure, Table } from '../../ui'
+import { Cite, Figure, Table } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const TWO = see('build/evaluate', 1, 'One model, two numbers')
 const CORPUS = see('build/evaluate', 3, 'Count over the whole set')
-const WINNER = see('build/evaluate', 5, 'Change the normaliser, change the winner')
-const FAIR = see('build/evaluate', 6, 'Compare fairly')
-const THREE = see('build/evaluate', 7, 'Three clips rank nothing')
-const HINDI = see('case-studies/indic', 7, 'The Hindi leaderboard')
+const WINNER = see('build/evaluate', 8, 'Change the normaliser, change the winner')
+const FAIR = see('build/evaluate', 11, 'Compare fairly')
+const THREE = see('build/evaluate', 10, 'Three clips rank nothing')
+const HINDI = see('case-studies/indic', 10, 'The Hindi leaderboard')
 
 interface Row {
   what: string
@@ -49,7 +49,7 @@ function Fig({ choice }: FigureProps) {
         />
       </Figure>
       <Result good={fair ? true : choice === 'more' ? undefined : false}>{text}</Result>
-      <p className="sx-src">8.78 and the Hindi test sets: docs/research/leaderboard.md. The sfs-indic number is made up for this scenario.</p>
+      <p className="sx-src">8.78 and the Hindi test sets: <Cite bare to={['leaderboard:L1']} />. The sfs-indic number is made up for this scenario.</p>
     </>
   )
 }

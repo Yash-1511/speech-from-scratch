@@ -8,7 +8,7 @@ import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'rule', 'tryEdit', 'blank', 'many', 'probs', 'lattice', 'tryLattice', 'case', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'rule', 'check-collapse', 'tryEdit', 'blank', 'many', 'probs', 'check-sum', 'lattice', 'tryLattice', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const tone = (s: string): Token => ({ text: s, tone: s === BLANK ? 'blank' : 'default' })
@@ -34,7 +34,8 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     if (scene === 'problem' || scene === 'blank' || scene === 'recap') setReadouts({ frames: TRUTH.length, out: collapse(TRUTH).length })
-    else if (scene === 'rule') setReadouts({ frames: 12, out: 5 })
+    else if (scene === 'rule' || scene === 'check-collapse') setReadouts({ frames: 12, out: 5 })
+    else if (scene === 'myth' || scene === 'predict') setReadouts({ frames: EDIT_START.length })
     else if (scene === 'tryEdit') setReadouts({ frames: path.length, out: collapse(path).length })
     else if (scene === 'lattice') setReadouts({ frames: 8, out: 3, prob: `${(Math.exp(ctcLogLikelihood(PROBS, VOCAB, ['c', 'a', 't'])) * 100).toFixed(2)}%` })
   }, [scene, path, setReadouts])
@@ -62,7 +63,17 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'rule') return <Rule stepIndex={stepIndex} playing={playing} />
+  if (scene === 'rule' || scene === 'check-collapse') return <Rule stepIndex={stepIndex} playing={playing} />
+
+  if (scene === 'myth' || scene === 'predict') {
+    return (
+      <div className="ln-scene">
+        <Figure label="Twelve frames with four l's in a row" caption="Four l frames in a row, with no blank between them. How many l's reach the text?">
+          <FrameStrip frames={EDIT_START.map(s => ({ label: s, value: s === BLANK ? 0 : 0.3 }))} cellWidth={38} label="Twelve frames: h h e blank l l l l o o blank blank." />
+        </Figure>
+      </div>
+    )
+  }
 
   if (scene === 'tryEdit') {
     const out = collapse(path).join('')
@@ -115,7 +126,7 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'blank') return <Blank />
   if (scene === 'many') return <Many />
-  if (scene === 'probs') return <Probs />
+  if (scene === 'probs' || scene === 'check-sum') return <Probs />
   if (scene === 'lattice') return <Lattice stepIndex={stepIndex} playing={playing} />
   if (scene === 'tryLattice') return <TryLattice />
   return <Case />
@@ -249,8 +260,8 @@ function Lattice({ stepIndex, playing }: { stepIndex: number; playing: boolean }
   const { data, ext } = alphaDisplay(['c', 'a', 't'], upTo)
   return (
     <div className="ln-scene">
-      <Figure label={`The CTC lattice for "cat" · frame ${upTo + 1} of 8`} caption="Rows are the target with a blank before, between and after the letters. Each cell holds the chance of every path that reaches it. Stronger colour = more likely, compared with the rest of its column.">
-        <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={{ col: upTo }} cellSize={40} format={v => v.toFixed(2)} label="The forward lattice for cat filling in one frame at a time." />
+      <Figure label={`The CTC lattice for "cat" · frame ${upTo + 1} of 8`} caption="Rows: the target with blanks around each letter. Each cell holds the chance of every path that reaches it. Stronger colour = more likely in its column.">
+        <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={{ col: upTo }} cellSize={30} format={v => v.toFixed(2)} label="The forward lattice for cat filling in one frame at a time." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Stay</span>Repeat the same symbol on the next frame.</li>

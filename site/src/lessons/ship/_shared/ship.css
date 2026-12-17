@@ -9,8 +9,6 @@
 .sh-row-label {
   font-size: 11px;
   fill: var(--ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }
 
 .sh-chunk-line {
@@ -210,7 +208,7 @@
 
 .sh-bits span.is-sign {
   color: var(--accent-ink);
-  background: var(--accent);
+  background: var(--accent-solid);
 }
 
 .sh-bits span.is-exp {

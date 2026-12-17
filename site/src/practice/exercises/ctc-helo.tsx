@@ -5,11 +5,11 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const RULE = see('alignment/ctc', 2, 'The collapse rule')
-const EDIT = see('alignment/ctc', 3, 'Edit the frames')
-const BLANK_JOBS = see('alignment/ctc', 4, 'Two jobs for the blank')
-const DOUBLE = see('alignment/alignment-problem', 6, 'Silence and double letters')
-const LM = see('alignment/ctc-decoding', 6, 'Add a language model')
+const RULE = see('alignment/ctc', 4, 'Merge repeats, then drop blanks')
+const EDIT = see('alignment/ctc', 6, "Four l's collapse to one")
+const BLANK_JOBS = see('alignment/ctc', 7, 'The blank also fills the gaps')
+const DOUBLE = see('alignment/alignment-problem', 9, 'Silence and double letters need a blank')
+const LM = see('alignment/ctc-decoding', 11, 'A light weight fixes "sad"; a heavy one breaks "cat"')
 
 const START = ['h', 'h', 'e', BLANK, 'l', 'l', BLANK, 'l', 'o', 'o', BLANK, BLANK]
 const CYCLE = ['h', 'e', 'l', 'o', BLANK]

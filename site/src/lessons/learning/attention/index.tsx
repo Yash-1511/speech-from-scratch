@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { AttentionStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 3.4.
 const lesson: Lesson = {
   id: 'm03-l04',
   title: 'Attention',
   summary: 'Each frame of sound looks at every other frame, scores how useful each one is, and borrows a weighted mix of what they hold.',
+  mystery: 'One 40 ms frame of your hello holds a sliver of one sound. How can that frame know which word it is part of?',
+  cliffhanger: 'Your model reads hundreds of frames and must write a handful of letters. Nobody says which frame is which letter. Now what?',
   minutes: 18,
   level: 'intermediate',
   notebook: 'notebooks/m03-l04-attention.ipynb',
@@ -24,45 +28,83 @@ const lesson: Lesson = {
   Stage: AttentionStage,
   steps: [
     {
-      title: 'One frame is not enough',
+      title: 'One 40 ms frame is not enough',
+      short: '1 frame',
       kind: 'problem',
       body: (
         <>
           <p>
-            Here is a made-up utterance, "a i s a u", cut into 24 <b>frames</b> of 40 ms each. Speech models see audio as a row of frames like this.
+            This made-up utterance, "a i s a u", repeats its sounds more plainly than your hello. It is cut into 24 <b>frames</b> of 40 ms each, the row of cells under the picture.
           </p>
-          <p>A single frame holds 40 ms of sound. To know which word it belongs to, it needs what came before and after. Attention is how a frame gets that.</p>
+          <p>One frame holds only its own 40 ms. To know which word it belongs to, it needs what came before and after. How can it get that?</p>
         </>
       ),
-      keyIdea: 'A frame alone is a tiny slice. Its meaning depends on the frames around it.',
+      changed: [
+        { op: '+', text: 'Features of "a i s a u"' },
+        { op: '+', text: 'Frame strip · 24 cells of 40 ms' },
+      ],
     },
     {
-      title: 'Ask and answer',
-      kind: 'concept',
+      title: 'A query and a key give a match score',
+      short: 'Match',
+      kind: 'try',
       body: (
         <>
+          <p>Every frame makes a query, the blue bars: what it is looking for. Every frame also makes a key, the violet bars: what it holds.</p>
           <p>
-            Every frame makes a <b>query</b>: a list of numbers that says what it is looking for. Every frame also makes a <b>key</b>: a list that says what it holds. In this demo both are simply the frame's own features. A trained layer first multiplies the features by learned matrices to make them.
-          </p>
-          <p>
-            Multiply a query and a key number by number and add up. This is a <b>dot product</b>. A big result means a good match. Drag both sliders and compare two "a" frames with an "a" and an "s".
+            Multiply them number by number and add up. That is a <b>dot product</b>, and a big result means a good match. Drag the sliders and compare two "a" frames with an "a" and an "s".
           </p>
         </>
       ),
-      keyIdea: 'Match score = query · key. Similar lists give a big score.',
+      aside: { label: 'Good to know', body: "Here the query and key are simply the frame's own features. A trained layer first multiplies the features by learned matrices to make them." },
+      changed: [
+        { op: '+', text: 'Blue query bars and violet key bars' },
+        { op: '+', text: 'Match score · two frame sliders' },
+      ],
+    },
+    {
+      title: 'A frame only needs its neighbours, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: a sound lasts a few frames, so a frame only needs the frames right next to it. Frame 4 should look at frames 3 and 5 and ignore the rest of the clip.</p>
+          <p>The next two steps test the belief with frame 4, an "a".</p>
+        </>
+      ),
+    },
+    {
+      title: 'Guess which frames an "a" borrows from',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>Frame 4 is an "a". It is about to score all 24 frames and take in a share of each. Frames 15 to 19 are another "a", far away.</p>
+          <p>Which frames will get the biggest shares?</p>
+        </>
+      ),
+      choices: ['Its neighbours, frames 3 and 5', 'The other "a" frames, even far away', 'Every frame about equally'],
+      changed: [
+        { op: '~', text: 'Asking frame → 4 (a)' },
+        { op: '-', text: 'Query and key bars' },
+      ],
     },
     {
       title: 'Scores become shares',
-      kind: 'concept',
+      short: 'Softmax',
+      kind: 'try',
       body: (
         <>
-          <p>One frame scores every frame, including itself. Some scores are negative, and they do not add up to anything useful yet.</p>
+          <p>The grey bars are frame 4's raw scores, some below zero. The blue bars are the shares: the "a" frames take most, near and far alike.</p>
           <p>
-            <b>Softmax</b> fixes that. It makes every score positive and scales them to add up to 100%. Each share is an <b>attention weight</b>. Raise the sharpness and the biggest scores take almost everything.
+            <b>Softmax</b> made them: it turns every score positive and scales them to add up to 100%. Each share is an attention weight. Raise the sharpness and the top scores take almost everything.
           </p>
         </>
       ),
-      keyIdea: 'Softmax turns any list of scores into shares that sum to one.',
+      changed: [
+        { op: '+', text: 'Grey raw scores and blue shares' },
+        { op: '+', text: 'Sharpness slider' },
+      ],
       code: {
         language: 'python',
         source: `import torch
@@ -74,28 +116,48 @@ weights = scores.softmax(dim=-1)      # each row sums to 1`,
       },
     },
     {
+      title: 'Check: near or far',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'attention-near-or-far',
+        question: 'A frame of an "a" scores every frame in the clip. Which frames get the biggest shares of its attention?',
+        choices: ['Other "a" frames, near or far', 'Only its neighbours', 'Every frame about equally'],
+        answer: 0,
+        explain: 'Frame 4 gave its biggest shares to the "a" frames, including frames 15 to 19, far away.',
+      },
+    },
+    {
       title: 'Who borrows from whom',
+      short: 'The grid',
       kind: 'try',
       body: (
         <>
-          <p>Put all rows together and you get a grid: one row per frame asking, one column per frame answering.</p>
-          <p>Hover a row, or click a frame. An "a" frame borrows mostly from the other "a" frames, even the ones far away. Silence borrows from silence.</p>
+          <p>Put every frame's row together and you get a grid of 576 weights: one row per frame asking, one column per frame answering. Stronger colour means a bigger share.</p>
+          <p>Hover a row, or click a frame in the strip. An "a" borrows from the other "a" frames, even far ones. Silence borrows from silence.</p>
         </>
       ),
-      keyIdea: 'The attention grid shows, for every frame, which frames it takes information from.',
+      changed: [
+        { op: '+', text: 'Attention grid · 24 × 24' },
+        { op: '+', text: 'Top three frames the asking frame borrows from' },
+      ],
     },
     {
       title: 'Borrow the values',
-      kind: 'concept',
+      short: 'Values',
+      kind: 'try',
       body: (
         <>
           <p>
-            Each frame also makes a <b>value</b>: what it gives when chosen. The output for a frame is the weighted average of every value, using its row of weights.
+            Each frame also makes a <b>value</b>: what it gives when chosen. A frame's output is the average of every value, weighted by its row of the grid.
           </p>
-          <p>Compare the two pictures. After attention, each frame carries a blend of the frames that matched it. Move the sharpness and see the blend change.</p>
+          <p>Compare the two pictures: after attention, each frame carries a blend of the frames that matched it. Move the sharpness and watch the blend change.</p>
         </>
       ),
-      keyIdea: 'Output of a frame = sum over all frames of (attention weight × value).',
+      changed: [
+        { op: '+', text: 'Features before and after attention' },
+        { op: '-', text: 'Grid' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.models import MultiHeadSelfAttention
@@ -107,60 +169,81 @@ grid = attn.last_weights         # [batch, heads, frames, frames]`,
       },
     },
     {
-      title: 'Where is each frame',
-      kind: 'concept',
+      title: 'Position lets a frame prefer its neighbours',
+      short: 'Position',
+      kind: 'idea',
       body: (
         <>
-          <p>Attention alone ignores order. Shuffle the frames and each one finds the same matches. Speech needs order: "a s" is not "s a".</p>
+          <p>Attention alone ignores order: shuffle the frames and each finds the same matches. But speech needs order: "a s" is not "s a".</p>
           <p>
-            So models add <b>position</b> information. Here a head scores frames by distance alone. Its grid is a bright band along the diagonal: each frame looks at its neighbours.
+            So models add <b>position</b> information. This head scores frames by distance alone, and its grid becomes a bright band along the diagonal: each frame looks at its neighbours.
           </p>
         </>
       ),
-      keyIdea: 'Position information lets attention prefer nearby frames and know what came first.',
+      changed: [{ op: '~', text: 'Grid: same sound → nearby frames' }],
     },
     {
       title: 'Many heads at once',
-      kind: 'concept',
+      short: 'Heads',
+      kind: 'try',
       body: (
         <>
           <p>
-            A layer runs several attention grids side by side. Each is a <b>head</b> with its own queries and keys. One head can match sounds while another watches neighbours.
+            A layer runs several grids side by side. Each is a <b>head</b> with its own queries and keys, so one can match sounds while another watches neighbours.
           </p>
-          <p>Switch between three heads. A trained model learns what each head should look for.</p>
+          <p>Switch between the three heads: same sound, neighbours, one back. A trained model learns what each head should look for.</p>
         </>
       ),
-      keyIdea: 'Several heads let one layer look for several kinds of help at once.',
+      changed: [{ op: '+', text: 'Head switch · same sound, neighbours, one back' }],
+    },
+    {
+      title: 'Check: what the shares add up to',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'softmax-shares-sum',
+        question: 'Softmax turns one frame’s match scores into shares. What do the shares add up to?',
+        choices: ['100%', 'The number of frames', 'It depends on the scores'],
+        answer: 0,
+        explain: 'Softmax makes every score positive and scales them to add up to 100%. Each row of the grid sums to 1.',
+      },
     },
     {
       title: 'The cost of long audio',
+      short: 'Cost',
       kind: 'case',
       body: (
         <>
-          <p>The grid has one weight for every pair of frames. Ten times more frames means a hundred times more weights.</p>
-          <p>
-            That is why encoders first shrink the frame rate. NVIDIA's FastConformer, used in Parakeet, shrinks it 8× (<code>docs/research/models.md</code>). Module 05 shows how. Drag the audio length.
-          </p>
+          <p>The grid has one weight for every pair of frames, so ten times the frames means a hundred times the weights. Drag the audio length and watch the blue bars.</p>
+          <p>That is why encoders shrink the frame rate first. NVIDIA's FastConformer, used in Parakeet, shrinks it 8×. Module 05 shows how.</p>
         </>
       ),
-      keyIdea: 'Attention cost grows with the square of the number of frames.',
+      aside: {
+        label: 'Good to know',
+        body: (
+          <>
+            The 8× figure is from the FastConformer paper: <Cite bare to={['models:P6']} />.
+          </>
+        ),
+      },
+      changed: [
+        { op: '+', text: 'Weights for 100, 25 and 12.5 frames a second' },
+        { op: '+', text: 'Audio length slider · 10 s' },
+      ],
     },
     {
-      title: 'Recap',
+      title: 'Each frame borrows from the frames it matches',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Each frame makes a query, a key and a value.</li>
-            <li>Query times key gives a score. Softmax turns scores into weights.</li>
-            <li>Each frame's output is a weighted mix of all values.</li>
-            <li>Position information and several heads make it useful for speech.</li>
-            <li>The cost grows with the square of the frame count.</li>
-          </ul>
-          <p>Next, look inside real attention weights in the notebook. Then module 04 turns frames into text.</p>
-        </>
+        <ul>
+          <li>Match: blue query times violet key gave a score; two "a" frames scored high.</li>
+          <li>The myth broke: frame 4's shares went to the "a" frames, near and far.</li>
+          <li>Values: after attention, each frame was a blend of its matches.</li>
+          <li>Position and heads: one head lit the diagonal, another matched sounds.</li>
+          <li>Cost: ten times the frames meant a hundred times the weights.</li>
+        </ul>
       ),
-      keyIdea: 'Each frame looks at every other frame and decides what to borrow.',
     },
   ],
 }

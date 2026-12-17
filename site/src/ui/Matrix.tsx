@@ -58,7 +58,7 @@ export function Matrix({ data, rowLabels, colLabels, range, highlight, showValue
                   <td
                     key={j}
                     className={`${on ? 'is-hl' : ''}${hover && hover[0] === i && hover[1] === j ? ' is-hover' : ''}`}
-                    style={{ width: cellSize, height: cellSize, background: rampCss(lut, t(v)), color: textOnRamp(t(v)) }}
+                    style={{ width: cellSize, height: cellSize, background: rampCss(lut, t(v)), color: textOnRamp(lut, t(v)) }}
                     onPointerEnter={() => set([i, j])}
                     title={`${rowLabels?.[i] ?? i}, ${colLabels?.[j] ?? j}: ${format(v)}`}
                   >

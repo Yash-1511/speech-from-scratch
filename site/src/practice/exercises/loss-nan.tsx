@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const PICK = see('learning/training-loop', 5, 'Pick the learning rate')
+const PICK = see('learning/training-loop', 8, 'Pick the learning rate')
 const NUDGE = see('learning/training-loop', 4, 'Nudge: one step downhill')
-const YOUR_RATE = see('learning/training-loop', 7, 'Train with your rate')
-const WARMUP = see('learning/training-loop', 8, 'Warm up, then slow down')
+const YOUR_RATE = see('learning/training-loop', 11, 'Train with your rate')
+const WARMUP = see('learning/training-loop', 12, 'Warm up, then slow down')
 
 const STEPS = 300
 const BLOWUP = 1e4

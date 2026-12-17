@@ -7,10 +7,12 @@ import { SFS_DEFAULTS, addNoise, applyMasks, drawMasks, maskedShare, normalizedL
 import '../../encoders/_shared/figures.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'freq', 'time', 'specaug', 'noise', 'speed', 'epochs', 'yours', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'freq', 'time', 'specaug', 'check-masks', 'guess', 'noise', 'speed', 'epochs', 'check-test', 'yours', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const RANGE: [number, number] = [-2.5, 2.5]
+/** The predict step: noise so quiet it barely shows, before the learner lowers the SNR. */
+const quiet = (w: Float32Array) => addNoise(w, 30)
 const melSpec = (spec: ReturnType<typeof normalizedLogMel>, label: string, height = 220) => (
   <Spectrogram spec={spec} rows="mel" range={RANGE} height={height} valueUnit="σ" label={label} />
 )
@@ -30,14 +32,17 @@ export function AugmentationStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => setReadouts({ masked: Math.round(masked * 100), snr: state.snr, speed: state.speed }), [masked, state, setReadouts])
   useEffect(() => {
-    if (scene === 'problem' || scene === 'noise' || scene === 'speed' || scene === 'recap') setMasked(0)
-    setState({ snr: scene === 'noise' ? `${snr} dB` : '—', speed: scene === 'speed' ? `${speed.toFixed(2)}×` : '1.0×' })
+    if (scene === 'problem' || scene === 'myth' || scene === 'guess' || scene === 'noise' || scene === 'speed' || scene === 'recap') setMasked(0)
+    setState({ snr: scene === 'noise' ? `${snr} dB` : scene === 'guess' ? '30 dB' : '—', speed: scene === 'speed' ? `${speed.toFixed(2)}×` : '1.0×' })
   }, [scene, snr, speed])
 
-  if (scene === 'problem') return <Problem feats={feats} clean={clean} />
+  // The myth leans on the clean, complete picture: every detail present.
+  if (scene === 'problem' || scene === 'myth') return <Problem feats={feats} clean={clean} />
+  if (scene === 'guess') return <Wave clean={clean} make={quiet} label="White noise at 30 dB SNR" />
+
   if (scene === 'freq' || scene === 'time')
     return <OneKind feats={feats} kind={scene} stepIndex={stepIndex} playing={playing} onShare={setMasked} />
-  if (scene === 'specaug') return <Live feats={feats} cfg={cfg} setCfg={setCfg} seed={seed} setSeed={setSeed} onShare={setMasked} />
+  if (scene === 'specaug' || scene === 'check-masks') return <Live feats={feats} cfg={cfg} setCfg={setCfg} seed={seed} setSeed={setSeed} onShare={setMasked} />
   if (scene === 'noise')
     return (
       <Wave clean={clean} make={w => addNoise(w, snr)} label={`White noise at ${snr} dB SNR`}>
@@ -50,7 +55,7 @@ export function AugmentationStage({ stepIndex, playing }: StageProps) {
         <Slider label="Speed" min={0.8} max={1.2} step={0.05} value={speed} onChange={setSpeed} format={v => `${v.toFixed(2)}×`} hint="The tiny-ctc recipe picks 0.9, 1.0 or 1.1 for each clip." />
       </Wave>
     )
-  if (scene === 'epochs') return <Epochs feats={feats} cfg={cfg} />
+  if (scene === 'epochs' || scene === 'check-test') return <Epochs feats={feats} cfg={cfg} />
   if (scene === 'yours') return <Yours cfg={cfg} onShare={setMasked} />
   return <Recap feats={feats} clean={clean} stepIndex={stepIndex} playing={playing} />
 }
@@ -77,7 +82,8 @@ function Problem({ feats, clean }: { feats: ReturnType<typeof normalizedLogMel>;
 function OneKind({ feats, kind, stepIndex, playing, onShare }: { feats: ReturnType<typeof normalizedLogMel>; kind: 'freq' | 'time'; stepIndex: number; playing: boolean; onShare: (s: number) => void }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
-  const seed = reduced ? 4 : 1 + Math.floor(t * 4)
+  const [extra, setExtra] = useState(0)
+  const seed = (reduced ? 4 : 1 + Math.floor(t * 4)) + extra * 4
   const cfg = kind === 'freq' ? { ...SFS_DEFAULTS, timeMasks: 0 } : { ...SFS_DEFAULTS, freqMasks: 0 }
   const masks = useMemo(() => drawMasks(feats.nFrames, feats.nBins, cfg, seed), [feats, seed, kind])
   const share = maskedShare(feats.nFrames, feats.nBins, masks)
@@ -88,7 +94,14 @@ function OneKind({ feats, kind, stepIndex, playing, onShare }: { feats: ReturnTy
       <Figure label={kind === 'freq' ? `${cfg.freqMasks} frequency masks · up to ${cfg.freqWidth} bands each · draw ${seed}` : `${cfg.timeMasks} time masks · each up to 5% of the clip · draw ${seed}`} caption={kind === 'freq' ? 'Whole bands of pitch are set to the average value. The model has to read the word from the bands that are left.' : 'Short stretches of time are set to the average value. The model has to fill the gap from what comes before and after.'}>
         {melSpec(applyMasks(feats, masks), kind === 'freq' ? 'Features with horizontal bands masked.' : 'Features with vertical spans masked.', 240)}
       </Figure>
-      <p className="kit-hint" aria-live="polite">Masked now: {spans.join(' and ')}. A new random draw comes every couple of seconds.</p>
+      <Controls>
+        <button type="button" className="kit-btn" onClick={() => setExtra(e => e + 1)}>
+          Draw again
+        </button>
+        <span className="kit-hint" aria-live="polite">
+          Masked now: {spans.join(' and ')}. A new random draw also comes every couple of seconds.
+        </span>
+      </Controls>
     </div>
   )
 }
@@ -121,7 +134,7 @@ function Live({ feats, cfg, setCfg, seed, setSeed, onShare }: { feats: ReturnTyp
   )
 }
 
-function Wave({ clean, make, label, children }: { clean: Float32Array; make: (w: Float32Array) => Float32Array; label: string; children: ReactNode }) {
+function Wave({ clean, make, label, children }: { clean: Float32Array; make: (w: Float32Array) => Float32Array; label: string; children?: ReactNode }) {
   const out = useMemo(() => make(clean), [clean, make])
   const feats = useMemo(() => normalizedLogMel(out, SR), [out])
   const ref = useMemo(() => normalizedLogMel(clean, SR), [clean])
@@ -150,10 +163,10 @@ function Epochs({ feats, cfg }: { feats: ReturnType<typeof normalizedLogMel>; cf
             {melSpec(d, `The clip as the model sees it in epoch ${i + 1}, with fresh masks.`, 130)}
           </Figure>
         ))}
+        <Figure label="Test time · no augmentation">
+          {melSpec(feats, 'The same clip without masks, as used at test time.', 130)}
+        </Figure>
       </div>
-      <Figure label="Testing and real use · no augmentation" caption="Masks, noise and speed changes are only for training. At test time the model hears the clip as it is.">
-        {melSpec(feats, 'The same clip without masks, as used at test time.', 130)}
-      </Figure>
     </div>
   )
 }

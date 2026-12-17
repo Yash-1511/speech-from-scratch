@@ -12,7 +12,7 @@
 
 .sx-head h1 {
   margin: 6px 0 10px;
-  font-size: clamp(1.7rem, 3vw, 2.4rem);
+  font-size: var(--text-title);
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
@@ -20,7 +20,7 @@
 .sx-lede {
   margin: 0;
   color: var(--ink-soft);
-  font-size: 1.02rem;
+  font-size: var(--text-body);
   line-height: 1.55;
 }
 
@@ -53,7 +53,7 @@
 
 .sx-group-title {
   margin: 0 0 12px;
-  font-size: 1.15rem;
+  font-size: var(--text-step);
   display: flex;
   gap: 10px;
   align-items: baseline;
@@ -111,7 +111,7 @@ a.sx-card:active {
 
 .sx-card-title {
   font-weight: 600;
-  font-size: 1.02rem;
+  font-size: var(--text-body);
   line-height: 1.3;
 }
 
@@ -124,11 +124,9 @@ a.sx-card:active {
 .sx-tag {
   display: inline-block;
   padding: 2px 8px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--accent);
+  font-size: var(--text-tiny);
+  font-weight: 500;
+  color: var(--accent-text);
   background: var(--accent-tint);
   border-radius: 999px;
 }
@@ -165,6 +163,7 @@ a.sx-card:active {
 .sx-see {
   display: inline-flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0 6px;
   font-size: 0.86rem;
   color: var(--accent);
@@ -192,13 +191,11 @@ a.sx-card:active {
 
 .sx-badge {
   display: inline-block;
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 0.64rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  padding: 0 7px;
+  font-size: 0.6875rem;
+  font-weight: 500;
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: 999px;
   white-space: nowrap;
 }
 

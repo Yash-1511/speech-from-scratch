@@ -6,10 +6,10 @@ import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const FOUR = see('text/normalization', 1, 'Four right answers')
-const RULES = see('text/normalization', 3, 'Apply the rules')
-const LIKE = see('text/normalization', 8, 'Compare like with like')
-const ADD_UP = see('text/wer', 8, 'Add up before you divide')
-const CER_STEP = see('text/wer', 7, 'Count characters instead')
+const RULES = see('text/normalization', 4, 'Apply the rules')
+const LIKE = see('text/normalization', 11, 'Compare like with like')
+const ADD_UP = see('text/wer', 12, 'Add up before you divide')
+const CER_STEP = see('text/wer', 11, 'Count characters instead')
 
 /** [human transcript, model output] */
 const PAIRS: [string, string][] = [

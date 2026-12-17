@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { RunpodStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 9.2.
 const lesson: Lesson = {
   id: 'm09-l02',
   title: 'Train on a rented GPU',
   summary: 'Rent a GPU on RunPod, keep your work on a network volume, train sfs-tiny, copy the weights home and stop paying.',
+  mystery: 'Your laptop is too slow, so you rent a GPU by the hour. When you stop it, what survives?',
+  cliffhanger: 'sfs-tiny writes English. Say your hello in Hindi and it cannot. Can you teach a strong model a new script?',
   minutes: 20,
   level: 'beginner',
   notebook: 'notebooks/m09-l02-runpod.ipynb',
@@ -25,48 +29,80 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Your laptop is too slow',
+      short: 'Too slow',
       kind: 'problem',
       body: (
         <>
-          <p>The overfit run pushed about 10 hours of audio through sfs-tiny in 311 seconds on an Apple M4. The full run pushes 8 889 hours.</p>
-          <p>At the same speed the laptop would need about 77 hours. One rented RTX 4090 is estimated at 4 to 18 hours, for a few dollars.</p>
+          <p>How long would your laptop take for the full sfs-tiny run? The grey bar is the Apple M4: about 116 hours of audio per hour. The full run pushes 8 889 hours, so about 77 hours.</p>
+          <p>The blue bar is one rented RTX 4090 at its assumed fast end. The estimate is 4 to 18 hours, for a few dollars.</p>
         </>
       ),
-      keyIdea: 'Prove the code on the laptop. Rent a GPU for the long run.',
+      changed: [{ op: '+', text: 'Speed bars · M4, RTX 4090 slow and fast end' }],
     },
     {
-      title: 'Pods and volumes',
-      kind: 'concept',
+      title: 'Stop it like a laptop lid, right?',
+      short: 'Myth',
+      kind: 'myth',
       body: (
         <>
           <p>
-            A <b>pod</b> is a rented computer with a GPU. You pay per second while it runs. Its <b>container disk</b> is wiped every time it stops.
+            A <b>pod</b> is a rented computer with a GPU, billed per second while it runs. The figure shows its three parts: the GPU, a container disk, and the blue network volume.
           </p>
-          <p>
-            A <b>network volume</b> is a disk that outlives every pod. It appears at <code>/workspace</code>. Keep the repo, the data and the checkpoints there.
-          </p>
-          <p>Toggle the switch to stop the pod.</p>
+          <p>A common belief: Stop is like closing a laptop lid. Everything on the pod waits for you until tomorrow. The next two steps test it.</p>
         </>
       ),
-      keyIdea: 'Anything outside /workspace is gone when the pod stops.',
+      changed: [
+        { op: '-', text: 'Speed bars' },
+        { op: '+', text: 'Pod · GPU, container disk, network volume' },
+      ],
+    },
+    {
+      title: 'Guess what survives a stop',
+      short: 'Predict',
+      kind: 'predict',
+      body: <p>You press Stop. Which of the three parts still hold your files?</p>,
+      choices: ['All three', 'Only the network volume', 'Nothing'],
+    },
+    {
+      title: 'Only the volume survives a stop',
+      short: 'Volume',
+      kind: 'try',
+      body: (
+        <>
+          <p>Toggle the switch. The GPU is released and the container disk is wiped. Only the blue <b>network volume</b> keeps its files, and it outlives every pod.</p>
+          <p>
+            It appears at <code>/workspace</code>. Keep the repo, the data and the checkpoints there.
+          </p>
+        </>
+      ),
+      aside: { label: 'Watch out', body: 'Anything saved outside /workspace is gone the moment the pod stops.' },
+      changed: [
+        { op: '+', text: 'Stop switch' },
+        { op: '+', text: 'Verdicts · GPU, container disk, volume' },
+      ],
     },
     {
       title: 'Pick a GPU',
-      kind: 'concept',
+      short: 'Pick GPU',
+      kind: 'idea',
       body: (
         <>
           <p>
-            RunPod rents each GPU in two clouds. <b>Secure Cloud</b> runs in RunPod's own data centres. <b>Community Cloud</b> runs on machines other people supply, and costs less.
+            Each GPU comes in two clouds. Secure Cloud runs in RunPod's own data centres. <b>Community Cloud</b> runs on machines other people supply, and costs less. Click a row and switch the cloud to see its price.
           </p>
-          <p>
-            An RTX 4090 with 24 GB is enough for sfs-tiny. The 0.6 billion parameter models later in this module use an A100 with 80 GB. Prices are from <code>docs/research/compute.md</code>, read on 10 December 2026.
-          </p>
+          <p>An RTX 4090 with 24 GB is enough for sfs-tiny. The 0.6 billion parameter models later in this module use an A100 with 80 GB.</p>
         </>
       ),
-      keyIdea: 'Pick the cheapest GPU whose memory fits the model and the batch.',
+      aside: { label: 'Good to know', body: <>Prices are from <Cite bare to={['compute:R1']} />, read on 10 December 2026.</> },
+      changed: [
+        { op: '-', text: 'Pod' },
+        { op: '+', text: 'Price table · cloud switch' },
+        { op: '~', text: 'GPU — → 1 × RTX 4090 · Per hour — → $0.34' },
+      ],
     },
     {
       title: 'What will it cost?',
+      short: 'Cost',
       kind: 'try',
       body: (
         <>
@@ -74,7 +110,8 @@ const lesson: Lesson = {
           <p>The verdict compares your choice with the estimate for sfs-tiny. Plan on two or three times that for a first attempt.</p>
         </>
       ),
-      keyIdea: 'Cost is GPUs × price × hours. Storage is small, but it bills every month.',
+      aside: { label: 'So', body: 'Storage is small next to GPU time, but it bills every month until you delete the volume.' },
+      changed: [{ op: '+', text: 'GPUs, hours and volume sliders' }],
       code: {
         language: 'python',
         source: `price = 0.34          # RTX 4090, Community, $/h (compute.md, 2026-12-10)
@@ -83,30 +120,34 @@ print(f"\${price * gpu_hours:.2f}")   # $6.05`,
       },
     },
     {
-      title: 'Create the volume',
-      kind: 'concept',
-      body: (
-        <>
-          <p>
-            Create the volume first, in <b>Storage</b>. A volume attaches only to pods in its own <b>data centre</b>, so choose one that has your GPU.
-          </p>
-          <p>For sfs-tiny, 30 GB holds the LibriSpeech downloads, the extracted audio and both environments. That costs $2.10 a month.</p>
-        </>
-      ),
-      keyIdea: 'The data centre you pick for the volume decides which GPUs you can use.',
+      title: 'Check: what a stop keeps',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'what-survives-a-stop',
+        question: 'You saved checkpoints in /root on a RunPod pod, then pressed Stop. Where are they now?',
+        choices: ['Still in /root, waiting for you', 'Gone: only the network volume at /workspace survives', 'Moved to the network volume'],
+        answer: 1,
+        explain: 'Stop releases the GPU and wipes the container disk. Only the network volume, mounted at /workspace, keeps its files.',
+      },
     },
     {
-      title: 'Set up the pod',
-      kind: 'concept',
+      title: 'One script sets up the pod',
+      short: 'Setup',
+      kind: 'idea',
       body: (
         <>
+          <p>Create the volume first, in a data centre that has your GPU: it attaches only to pods there. 30 GB holds sfs-tiny's data and environments for $2.10 a month.</p>
           <p>
-            Start a pod from the <b>RunPod PyTorch</b> template with your volume attached. Open a terminal on it, over SSH or in JupyterLab, and run <code>setup.sh</code>.
+            Start a pod with it attached and run <code>setup.sh</code>. The blue stations put the repo and its <b>venv</b>, the Python environment, on the volume, so the next pod starts in seconds.
           </p>
-          <p>It installs uv, clones the repo onto the volume and installs <code>sfs</code>. It ends by printing the GPU's name, which proves CUDA works.</p>
         </>
       ),
-      keyIdea: 'setup.sh puts everything slow on the volume, so the next pod starts in seconds.',
+      aside: { label: 'Good to know', body: 'The script ends by printing the GPU name, which proves CUDA works.' },
+      changed: [
+        { op: '-', text: 'Cost calculator' },
+        { op: '+', text: 'setup.sh · 5 stations' },
+      ],
       code: {
         language: 'text',
         source: `bash /workspace/speech-to-text/runpod/setup.sh           # sfs-tiny
@@ -115,18 +156,23 @@ bash /workspace/speech-to-text/runpod/setup.sh --nemo    # also NeMo, for sfs-in
     },
     {
       title: 'Read the request first',
+      short: 'Dry run',
       kind: 'try',
       body: (
         <>
           <p>
-            <code>launch.py</code> creates pods through RunPod's API. With <code>--dry-run</code> it prints the request and the estimated cost, and sends nothing. It needs no key.
+            <code>launch.py</code> creates pods through RunPod's API. With <code>--dry-run</code> it prints the request and the estimated cost, and sends nothing.
           </p>
           <p>
-            Change the settings and read the request. <code>--max-hours</code> sets a stop time, so RunPod stops a forgotten pod for you. Always use it.
+            Change the settings and read the request. <code>--max-hours</code> sets a stop time, so RunPod stops a forgotten pod for you. Slide it to off and watch the warning appear.
           </p>
         </>
       ),
-      keyIdea: 'Look at exactly what you are about to rent before you rent it.',
+      changed: [
+        { op: '-', text: 'setup.sh stations' },
+        { op: '+', text: 'Dry-run output · cost line, then the requests' },
+        { op: '+', text: '--max-hours slider · 12 h' },
+      ],
       code: {
         language: 'text',
         source: `python runpod/launch.py create --gpu 4090 --cloud COMMUNITY \\
@@ -136,19 +182,21 @@ bash /workspace/speech-to-text/runpod/setup.sh --nemo    # also NeMo, for sfs-in
       },
     },
     {
-      title: 'Train',
-      kind: 'concept',
+      title: 'Train in tmux, resume after a stop',
+      short: 'Train',
+      kind: 'idea',
       body: (
         <>
           <p>
-            Download the data on a cheap CPU pod attached to the same volume. Then start the GPU pod and train inside <b>tmux</b>, a terminal that keeps running when your connection drops.
+            Download the data on a cheap CPU pod, then train on the GPU pod inside <b>tmux</b>, a terminal that keeps running when your connection drops. The GPU meter runs only in the blue segments.
           </p>
-          <p>
-            Watch <code>metrics.csv</code> from a second terminal. If the pod stops, run the same command again. The loop resumes from <code>last.pt</code> on the volume.
-          </p>
+          <p>If the pod stops, run the same command again. The loop resumes from <code>last.pt</code> on the volume.</p>
         </>
       ),
-      keyIdea: 'Pay GPU prices only for the steps that need a GPU.',
+      changed: [
+        { op: '-', text: 'Dry-run output' },
+        { op: '+', text: 'One session · CPU pod, GPU pod, stopped' },
+      ],
       code: {
         language: 'text',
         source: `bash runpod/sync_data.sh librispeech     # on a CPU pod
@@ -160,30 +208,39 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
     },
     {
       title: 'Copy the weights home',
-      kind: 'concept',
+      short: 'Download',
+      kind: 'idea',
       body: (
         <>
           <p>
-            When training ends, copy <code>best.pt</code> to your computer. Direct SSH works with <code>scp</code>. <code>runpodctl send</code> works through RunPod's proxy. JupyterLab has a Download button.
+            When training ends, copy <code>best.pt</code> to your computer. The table lists four ways: <code>scp</code>, <code>runpodctl send</code>, the S3 API, or JupyterLab's Download button.
           </p>
           <p>Check that the file opens on your machine before you delete anything on RunPod.</p>
         </>
       ),
-      keyIdea: 'The run is not finished until the weights are on your own disk.',
+      aside: { label: 'So', body: 'The run is not finished until the weights are on your own disk.' },
+      changed: [
+        { op: '-', text: 'Session strip' },
+        { op: '+', text: 'Four ways to copy · best.pt about 56 MB' },
+      ],
     },
     {
       title: 'Stop paying',
-      kind: 'problem',
+      short: 'Stop',
+      kind: 'try',
       body: (
         <>
+          <p>Drag the slider to see what a forgotten pod costs. The amber bar has no <code>--max-hours</code>; the blue bar stops after 12 hours.</p>
           <p>
-            <b>Stop</b> releases the GPU and keeps the pod's settings. <b>Terminate</b> deletes the pod. The network volume survives both, and bills until you delete it.
+            <b>Terminate</b> deletes the pod; Stop only releases the GPU. The volume survives both and bills until you delete it.
           </p>
-          <p>Drag the slider to see what a pod you forget costs, and what <code>--max-hours</code> saves.</p>
-          <p>Add only the credit you plan to spend, with auto-pay off, so a forgotten pod can only spend what you put in.</p>
         </>
       ),
-      keyIdea: 'Before you walk away, open the Pods page and check that nothing is running.',
+      aside: { label: 'Watch out', body: 'Add only the credit you plan to spend, with auto-pay off, so a forgotten pod can only spend what you put in.' },
+      changed: [
+        { op: '+', text: 'Days-forgotten slider · 3 days' },
+        { op: '+', text: 'Cost bars · no auto-stop, 12 h auto-stop, volume' },
+      ],
       code: {
         language: 'text',
         source: `python runpod/launch.py list
@@ -192,21 +249,29 @@ python runpod/launch.py terminate <pod_id>`,
       },
     },
     {
-      title: 'Recap',
+      title: 'Check: the last command',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'last-command-of-a-session',
+        question: 'You copied best.pt home from a RunPod GPU pod. What must the last command of the session be?',
+        choices: ['Stop or terminate the pod', 'Close the terminal', 'Nothing: the pod stops when you log out'],
+        answer: 0,
+        explain: 'A pod bills every second while it runs, training or not. A forgotten one grew the amber bar day after day.',
+      },
+    },
+    {
+      title: 'Rent, train, copy, stop',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A pod is a rented GPU computer. Its container disk is wiped on every stop.</li>
-            <li>Keep the repo, data and runs on a network volume at /workspace.</li>
-            <li>Cost is GPUs × price × hours. Read the dry run before you create a pod.</li>
-            <li>Train in tmux. The loop resumes from last.pt.</li>
-            <li>Copy the weights home, then stop or terminate the pod and delete the volume.</li>
-          </ul>
-          <p>The notebook prints a real dry-run request and builds the cost table. It creates nothing and spends nothing.</p>
-        </>
+        <ul>
+          <li>Speed: about 77 hours on the laptop, 4 to 18 on one RTX 4090.</li>
+          <li>The myth broke: only the blue network volume kept its files.</li>
+          <li>Cost: the dry run printed it before anything was sent.</li>
+          <li>The amber bar grew every day a pod was forgotten. Stop it.</li>
+        </ul>
       ),
-      keyIdea: 'Rent, train, copy, stop. The last step is the one people forget.',
     },
   ],
 }

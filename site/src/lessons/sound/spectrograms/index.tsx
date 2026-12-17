@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { SpectrogramStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 1.4.
 const lesson: Lesson = {
   id: 'm01-l04',
   title: 'Spectrograms',
   summary: 'Slice a sound into short windows, find the frequencies in each, and stack them into a picture of time, frequency and energy.',
+  mystery: 'The waveform shows when you spoke but hides which notes you used. How can one picture show both at once?',
+  cliffhanger: 'Your hello is a picture now. But half its rows show only hiss your ear barely notices. Can we squash it the way ears do?',
   minutes: 15,
   level: 'beginner',
   notebook: 'notebooks/m01-l04-spectrograms.ipynb',
@@ -26,30 +30,35 @@ const lesson: Lesson = {
   Stage: SpectrogramStage,
   steps: [
     {
-      title: 'A waveform hides the notes',
+      title: 'The waveform hides the notes',
+      short: 'Wave',
       kind: 'problem',
       body: (
         <>
           <p>
-            This tune plays three notes and then a chord. The picture is its <b>waveform</b>: air pressure, measured 16 000 times a second. That rate is the <b>sample rate</b>.
+            This tune plays three notes and then a chord, notes that are easier to name than the ones in your hello. The picture is its <b>waveform</b>: air pressure, measured 16 000 times a second.
           </p>
-          <p>Play it, then look. You can hear the notes change. You cannot read them from the wiggles.</p>
+          <p>Play it. You can hear the notes change, but you cannot read them from the wiggles.</p>
         </>
       ),
-      keyIdea: 'A waveform shows how the pressure moves over time. It does not show which pitches are in the sound.',
+      changed: [{ op: '+', text: 'Waveform · 1.95 s · 31 200 samples' }],
     },
     {
-      title: 'Look through a short window',
-      kind: 'concept',
+      title: 'Cut out 25 ms of sound',
+      short: 'Window',
+      kind: 'idea',
       body: (
         <>
           <p>
-            Cut out a short piece of the sound, 25 milliseconds long. This piece is a <b>window</b>. At 16 000 samples a second, it holds 400 samples.
+            How many samples fit in 25 milliseconds? At 16 000 a second, 400. That short piece is a <b>window</b>: the blue box on the waveform.
           </p>
-          <p>Inside one window the note does not change. The window holds one steady shape that repeats. Drag the window to see other parts.</p>
+          <p>Inside one window the note does not change, so the zoomed view below repeats one steady shape. Drag the window to see other parts.</p>
         </>
       ),
-      keyIdea: 'A window is short enough that the pitch inside it stays the same.',
+      changed: [
+        { op: '+', text: 'Window · 25 ms · 400 samples' },
+        { op: '+', text: 'Zoomed view of the window' },
+      ],
       code: {
         language: 'python',
         source: `sr = 16000
@@ -60,20 +69,22 @@ window = audio[start:start + win]`,
       },
     },
     {
-      title: 'Find the frequencies in one window',
-      kind: 'concept',
+      title: 'The FFT finds the notes in one window',
+      short: 'FFT',
+      kind: 'idea',
       body: (
         <>
           <p>
-            The <b>Fourier transform</b> from lesson 3 says how much of each frequency a piece of sound contains. The fast way to compute it is the <b>FFT</b>.
+            Which frequencies are in this window? The <b>FFT</b>, the fast way to run lesson 3's Fourier transform, answers with one bar per frequency: 257 bars, 31.25 Hz apart, from 0 to 8 000 Hz.
           </p>
-          <p>
-            The FFT pads the 400 samples to 512. That gives 257 <b>frequency bins</b>, 31.25 Hz apart, from 0 Hz to 8 000 Hz. Each bar is one bin.
-          </p>
-          <p>Drag the window onto each note. Watch the tallest bar move.</p>
+          <p>Drag the window onto each note and watch the tallest bar move.</p>
         </>
       ),
-      keyIdea: 'One window goes in. A list of energies, one per frequency, comes out.',
+      aside: { label: 'Good to know', body: 'The FFT pads the 400 samples to 512 first. 512 samples give 257 frequency bins.' },
+      changed: [
+        { op: '+', text: 'Bar chart: energy per frequency' },
+        { op: '~', text: 'Bins — → 257' },
+      ],
       code: {
         language: 'python',
         source: `import numpy as np
@@ -86,20 +97,22 @@ print(freqs[energy.argmax()])               # the loudest pitch`,
       },
     },
     {
-      title: 'Stack the windows',
-      kind: 'concept',
+      title: 'Slide the window and stack the bars',
+      short: 'Stack',
+      kind: 'idea',
       body: (
         <>
+          <p>Slide the window along the sound 10 ms at a time, and take the FFT of each piece. Turn each bar chart on its side, colour it by height, and line the columns up.</p>
           <p>
-            Now slide the window along the whole sound, 10 ms at a time. This step is the <b>hop</b>.
-          </p>
-          <p>Take the FFT of every window. Turn each bar chart on its side and colour each bar by its height. Put the columns side by side.</p>
-          <p>
-            The result is a <b>spectrogram</b>: time runs across, frequency runs up, and colour shows energy.
+            That picture is a <b>spectrogram</b>: time runs across, frequency runs up, and colour shows energy.
           </p>
         </>
       ),
-      keyIdea: 'A spectrogram is many short spectra, side by side.',
+      aside: { label: 'So', body: 'A 10 ms step between windows gives 100 columns for every second of sound.' },
+      changed: [
+        { op: '+', text: 'Hop · 10 ms' },
+        { op: '+', text: 'Spectrogram, built one column at a time' },
+      ],
       code: {
         language: 'python',
         source: `hop = int(0.010 * sr)    # 160 samples
@@ -113,64 +126,128 @@ spec_db = 20 * np.log10(spec + 1e-10)      # decibels, for display`,
       },
     },
     {
-      title: 'Read the picture',
-      kind: 'concept',
-      body: (
-        <>
-          <p>
-            Each note is a flat line of strong colour at its pitch. The fainter lines above it are <b>overtones</b>: whole-number multiples of the note that give an instrument its colour.
-          </p>
-          <p>The notes step up: C4, E4, G4. The chord shows two lines at once. The waveform could not show that.</p>
-          <p>Hover over the picture to read the time, frequency and energy of any cell.</p>
-        </>
-      ),
-      keyIdea: 'Time runs left to right. Pitch runs up. Stronger colour means more energy.',
+      title: 'Check: samples in one window',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'samples-per-window',
+        question: 'The sound has 16 000 samples a second. How many samples fit in one 25 ms window?',
+        choices: ['160', '400', '512', '16 000'],
+        answer: 1,
+        explain: '16 000 × 0.025 = 400. The FFT then pads those 400 to 512, which gives 257 bars.',
+      },
     },
     {
-      title: 'Short or long windows',
+      title: 'Each note is a flat line',
+      short: 'Read it',
+      kind: 'idea',
+      body: (
+        <>
+          <p>Which part is the chord? Each note is a flat line of strong colour at its pitch. The notes step up: C4, E4, G4. The chord, C5 + E5, is two lines at once.</p>
+          <p>The waveform could not show that. Hover any cell to read its time, frequency and energy.</p>
+        </>
+      ),
+      aside: { label: 'Good to know', body: 'The fainter lines above each note are overtones: whole-number multiples of the note that give an instrument its sound.' },
+      changed: [
+        { op: '+', text: 'Labels C4 · E4 · G4 · C5 + E5' },
+        { op: '-', text: 'Waveform' },
+      ],
+    },
+    {
+      title: 'A longer window is always sharper, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: a longer window holds more samples, so it always gives a sharper spectrogram. By that logic 128 ms beats 32 ms, and 32 ms beats 4 ms.</p>
+          <p>The flat lines here do look crisp at 25 ms. The next two steps test the belief on a tune with three short taps.</p>
+        </>
+      ),
+    },
+    {
+      title: 'Guess what a shorter window sharpens',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>The tune now has three short taps on top. The window is 32 ms.</p>
+          <p>If you shrink the window to 4 ms, what gets sharper: the taps or the notes?</p>
+        </>
+      ),
+      choices: ['The taps', 'The notes', 'Both'],
+      changed: [
+        { op: '+', text: 'Three taps on top of the tune' },
+        { op: '~', text: 'Window 25 ms → 32 ms' },
+      ],
+    },
+    {
+      title: 'Short windows sharpen time and blur pitch',
+      short: 'Trade-off',
       kind: 'try',
       body: (
         <>
-          <p>The window length is a choice, and each choice has a cost. Drag the slider.</p>
+          <p>Drag the slider down to 4 ms. The taps become thin vertical lines, but the notes melt into thick bands: a short window holds too few waves to measure pitch.</p>
           <p>
-            A <b>short window</b> shows exactly <em>when</em> things happen. It holds too few waves to measure their pitch well. A <b>long window</b> measures pitch finely but smears quick sounds across time.
+            Drag up to 128 ms and the opposite happens. This is the <b>time–frequency trade-off</b>. Find a length where both look clear.
           </p>
-          <p>Find the length where both the taps and the notes look clear.</p>
         </>
       ),
-      keyIdea: 'Short windows give sharp time and blurred pitch. Long windows give sharp pitch and blurred time.',
+      changed: [{ op: '+', text: 'Window slider · 4 to 128 ms' }],
     },
     {
-      title: 'Your own sound',
+      title: 'Check: catch the taps',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'window-for-taps',
+        question: 'You need to see exactly when each short tap happens. Which window do you pick?',
+        choices: ['4 ms', '128 ms', 'Any length works the same'],
+        answer: 0,
+        explain: 'A short window sharpens time: at 4 ms each tap was a thin vertical line, while the notes blurred into thick bands.',
+      },
+    },
+    {
+      title: 'Read your own voice',
+      short: 'Your own',
       kind: 'try',
       body: (
         <>
+          <p>What does your hello look like? Press Record and say “Hello, can you hear me?”, or pick a sample. The sound stays in your browser.</p>
           <p>
-            Pick a sample, or press <b>Record</b> and speak for up to four seconds. You can also choose an audio file. The sound stays in your browser.
-          </p>
-          <p>Vowels show as stacks of even lines. A hissing sound such as “s” spreads over the high frequencies.</p>
-          <p>
-            Switch the axis to <b>mel spaced</b> to give the low frequencies more room. Lesson 5 explains why.
+            <b>Vowels</b> show as stacks of even lines. A hissing “s” spreads across the high frequencies.
           </p>
         </>
       ),
-      keyIdea: 'Every sound has a spectrogram. Speech has patterns you can learn to read.',
+      aside: { label: 'Good to know', body: 'Switch the axis to Mel spaced to give the low frequencies more room. Lesson 5 explains why.' },
+      changed: [
+        { op: '+', text: 'Your recording, a file or a sample' },
+        { op: '+', text: 'Axis switch · linear Hz / mel spaced' },
+      ],
     },
     {
-      title: 'What a model sees',
+      title: 'A model reads 100 frames a second',
+      short: 'Input',
       kind: 'case',
       body: (
         <>
           <p>
-            The models in this course read a spectrogram, not the waveform. Lesson 5 adds two changes: frequencies are grouped into 80 <b>mel bands</b>, and each value becomes its logarithm.
+            How many numbers does a model get for one second of speech? Windows are 25 ms long and start every 10 ms, so each second has 100 columns, called <b>frames</b>.
           </p>
-          <p>
-            Windows are 25 ms long and start every 10 ms. That gives 100 columns, called <b>frames</b>, per second. OpenAI's Whisper uses the same window and hop, and 80 bands (128 in large-v3 and turbo; see <code>docs/research/models.md</code>).
-          </p>
-          <p>A one-second clip becomes 100 × 80 = 8 000 numbers.</p>
+          <p>Lesson 5 squeezes each frame into 80 mel bands and takes the log. One second becomes 100 × 80 = 8 000 numbers.</p>
         </>
       ),
-      keyIdea: 'A speech model takes a picture as input: 100 frames a second, 80 numbers per frame.',
+      aside: {
+        label: 'Good to know',
+        body: (
+          <>
+            OpenAI's Whisper uses the same window and hop, and 80 bands (128 in large-v3 and turbo) <Cite to={['models:W1', 'models:W3', 'models:W4']} />.
+          </>
+        ),
+      },
+      changed: [
+        { op: '~', text: 'Bins 257 → 80 mel bands' },
+        { op: '+', text: 'Frame strip · one cell per 10 ms' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.audio import load_audio, log_mel
@@ -182,21 +259,18 @@ print(feats.shape)       # (frames, 80): about 100 frames per second`,
       },
     },
     {
-      title: 'Recap',
+      title: 'Slice, transform, stack',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A waveform shows pressure over time but hides pitch.</li>
-            <li>A short window holds a steady piece of sound. The FFT turns it into energy per frequency.</li>
-            <li>Slide the window by a hop and stack the results. That is a spectrogram.</li>
-            <li>Window length trades sharp time against sharp frequency.</li>
-            <li>The models in this course read log-mel spectrograms: 100 frames a second, 80 bands.</li>
-          </ul>
-          <p>Next, build the same thing in the notebook. Then go on to the mel scale.</p>
-        </>
+        <ul>
+          <li>Sound: the waveform showed pressure, 16 000 times a second, but no notes.</li>
+          <li>Windows: the blue 25 ms box held one steady shape.</li>
+          <li>FFT: it turned that window into 257 bars, one per frequency.</li>
+          <li>Stack: columns every 10 ms made C4, E4 and G4 into flat lines. At 4 ms the taps were sharp and the notes blurred.</li>
+          <li>Your hello: a model reads 100 frames a second.</li>
+        </ul>
       ),
-      keyIdea: 'Slice, transform, stack. That is a spectrogram.',
     },
   ],
 }

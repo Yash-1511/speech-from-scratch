@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useHello } from '../../../engine/hello'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
@@ -29,12 +30,12 @@ import {
   curve,
   PipelineRecap,
 } from '../../../ui'
-import type { SpectrogramData as SpecData } from '../../../ui'
+import type { AudioSample, SpectrogramData as SpecData } from '../../../ui'
 import { SR, hiss, madeUpWord } from '../_shared/audio'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'ears', 'mel-scale', 'filters', 'one-frame', 'warp', 'log', 'grid', 'yours', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'ears', 'check-ears', 'mel-scale', 'filters', 'one-frame', 'warp', 'check-bands', 'log', 'grid', 'yours', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const NFFT = 512
@@ -76,12 +77,15 @@ export function MelFeaturesStage({ stepIndex, playing }: StageProps) {
   const [band, setBand] = useState(10)
   const [warpView, setWarpView] = useState<'linear' | 'mel'>('mel')
   const [scale, setScale] = useState<'power' | 'log'>('power')
-  const [own, setOwn] = useState<{ samples: Float32Array; id: string; label: string }>(() => ({ samples: word, id: 'word', label: 'Made-up word' }))
+  const hello = useHello()
+  const [own, setOwn] = useState<{ samples: Float32Array; id: string; label: string }>(() => ({ samples: word, id: 'hello', label: 'Your hello' }))
+  // Read the hello from the hook: it arrives from storage a moment after mount.
+  const picked = own.id === 'hello' ? { samples: hello.samples, id: 'hello', label: hello.label } : own
   const [norm, setNorm] = useState(false)
 
   useEffect(() => {
-    const rows = scene === 'problem' ? 257 : scene === 'filters' ? nMels : scene === 'warp' ? (warpView === 'linear' ? 257 : 80) : scene === 'ears' || scene === 'mel-scale' ? '—' : 80
-    const showsFrames = !['ears', 'mel-scale', 'filters', 'one-frame'].includes(scene)
+    const rows = scene === 'problem' ? 257 : scene === 'filters' ? nMels : scene === 'warp' ? (warpView === 'linear' ? 257 : 80) : scene === 'myth' || scene === 'predict' || scene === 'ears' || scene === 'check-ears' || scene === 'mel-scale' ? '—' : 80
+    const showsFrames = !['myth', 'predict', 'ears', 'check-ears', 'mel-scale', 'filters', 'one-frame'].includes(scene)
     setReadouts({
       rows,
       fps: showsFrames ? 100 : '—',
@@ -90,14 +94,15 @@ export function MelFeaturesStage({ stepIndex, playing }: StageProps) {
   }, [scene, nMels, warpView, setReadouts])
 
   if (scene === 'problem') return <ProblemScene spec={linDb} word={word} />
-  if (scene === 'ears') return <EarsScene />
+  if (scene === 'myth' || scene === 'predict') return <EarsScene withSound={false} />
+  if (scene === 'ears' || scene === 'check-ears') return <EarsScene withSound />
   if (scene === 'mel-scale') return <MelScaleScene />
   if (scene === 'filters') return <FiltersScene nMels={nMels} setNMels={setNMels} />
   if (scene === 'one-frame') return <OneFrameScene power={power} band={band} setBand={setBand} />
-  if (scene === 'warp') return <WarpScene linDb={linDb} melPower={melPower} view={warpView} setView={setWarpView} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'warp' || scene === 'check-bands') return <WarpScene linDb={linDb} melPower={melPower} view={warpView} setView={setWarpView} stepIndex={stepIndex} playing={playing} />
   if (scene === 'log') return <LogScene melPower={melPower} scale={scale} setScale={setScale} />
   if (scene === 'grid') return <GridScene word={word} />
-  if (scene === 'yours') return <YoursScene own={own} setOwn={setOwn} norm={norm} setNorm={setNorm} />
+  if (scene === 'yours') return <YoursScene own={picked} sources={[{ id: 'hello', label: hello.label, make: () => hello.samples }, ...SAMPLES]} setOwn={setOwn} norm={norm} setNorm={setNorm} />
 
   return (
     <PipelineRecap
@@ -150,14 +155,15 @@ const PAIRS = [
   { a: 4000, b: 6000, note: 'Same ratio as 200 to 300' },
 ]
 
-function EarsScene() {
+/** Without sound the pairs show only as bars, so the predict step asks before the learner can listen. */
+function EarsScene({ withSound }: { withSound: boolean }) {
   const sounds = useMemo(() => PAIRS.map(p => pair(p.a, p.b)), [])
   return (
     <div className="snd-scene">
       <div className="snd-cards">
         {PAIRS.map((p, i) => (
           <div key={i} className={i === 1 ? 'is-on' : ''}>
-            <span className="label">{p.note}</span>
+            <span className="label">{withSound ? p.note : `Pair ${i + 1}`}</span>
             <span className="snd-big">
               {p.a} → {p.b} Hz
             </span>
@@ -165,13 +171,15 @@ function EarsScene() {
             <span className="kit-hint">
               gap {p.b - p.a} Hz · ratio {(p.b / p.a).toFixed(3).replace(/\.?0+$/, '')}
             </span>
-            <div style={{ marginTop: 8 }}>
-              <PlayButton samples={sounds[i]} sampleRate={SR} label="Play the pair" />
-            </div>
+            {withSound && (
+              <div style={{ marginTop: 8 }}>
+                <PlayButton samples={sounds[i]} sampleRate={SR} label="Play the pair" />
+              </div>
+            )}
           </div>
         ))}
       </div>
-      <Figure label="The three pairs on a frequency line · 0 to 8 000 Hz" caption="On a straight Hz line, the first two pairs are the same width. Your ear disagrees.">
+      <Figure label="The three pairs on a frequency line · 0 to 8 000 Hz" caption={withSound ? 'On a straight Hz line, the first two pairs are the same width. Your ear disagrees.' : 'On a straight Hz line, the first two pairs are the same width.'}>
         <LinePlot
           x={[0, 8000]}
           y={[0, 3]}
@@ -358,21 +366,21 @@ function GridScene({ word }: { word: Float32Array }) {
       <Figure label={`Log-mel features · ${mel.nFrames} frames × 80 bands`} caption={`${(word.length / SR).toFixed(2)} s of sound: ${thousands(word.length)} samples became ${thousands(mel.nFrames * 80)} numbers.`}>
         <Spectrogram spec={mel} rows="mel" height={200} highlightFrame={f0} valueUnit="log" label="The log-mel features of the word." />
       </Figure>
-      <Figure label={`Zoom in · bands ${b0 + 1} to ${b0 + 8}, frames ${f0 + 1} to ${f0 + 12}`} caption="Every cell is one number. Where the hiss turns into the vowel, the numbers jump. This grid is the input to a speech model.">
-        <Matrix data={patch} rowLabels={Array.from({ length: 8 }, (_, r) => `band ${b0 + 8 - r}`)} colLabels={Array.from({ length: 12 }, (_, c) => String(f0 + c + 1))} showValues format={v => v.toFixed(0)} cellSize={40} label="A table of log-mel values: 8 bands by 12 frames, across the change from hiss to vowel." />
+      <Figure label={`Zoom in · bands ${b0 + 1} to ${b0 + 8}, frames ${f0 + 1} to ${f0 + 12}`} caption="Every cell is one number. Where the hiss turns into the vowel, the numbers jump.">
+        <Matrix data={patch} rowLabels={Array.from({ length: 8 }, (_, r) => `band ${b0 + 8 - r}`)} colLabels={Array.from({ length: 12 }, (_, c) => String(f0 + c + 1))} showValues format={v => v.toFixed(0)} cellSize={22} label="A table of log-mel values: 8 bands by 12 frames, across the change from hiss to vowel." />
       </Figure>
     </div>
   )
 }
 
-function YoursScene({ own, setOwn, norm, setNorm }: { own: { samples: Float32Array; id: string; label: string }; setOwn: (o: { samples: Float32Array; id: string; label: string }) => void; norm: boolean; setNorm: (v: boolean) => void }) {
-  const mel = useMemo(() => logMel(own.samples, SR), [own])
+function YoursScene({ own, sources, setOwn, norm, setNorm }: { own: { samples: Float32Array; id: string; label: string }; sources: AudioSample[]; setOwn: (o: { samples: Float32Array; id: string; label: string }) => void; norm: boolean; setNorm: (v: boolean) => void }) {
+  const mel = useMemo(() => logMel(own.samples, SR), [own.samples])
   const shown = useMemo(() => (norm ? normalizePerBand(mel) : mel), [mel, norm])
   return (
     <div className="snd-scene">
-      <AudioSource samples={SAMPLES} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
+      <AudioSource samples={sources} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
       <Figure label={`${own.label} · ${mel.nFrames} frames × 80 bands`} caption={norm ? 'Each band now has an average of 0 and a spread of 1. Loud and quiet recordings look alike.' : 'Raw log-mel values. A louder recording shifts every cell up.'}>
-        <Spectrogram spec={shown} rows="mel" height={260} valueUnit={norm ? '' : 'log'} label={`Log-mel features of ${own.label}.`} />
+        <Spectrogram spec={shown} rows="mel" height={240} valueUnit={norm ? '' : 'log'} label={`Log-mel features of ${own.label}.`} />
       </Figure>
       <Controls>
         <PlayButton samples={own.samples} sampleRate={SR} />

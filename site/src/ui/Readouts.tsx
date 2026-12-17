@@ -14,11 +14,11 @@ export function formatNumber(v: number, digits = 0) {
 }
 
 /** A row of labelled live numbers. The unit is shown only next to numbers, so a placeholder such as '—' stands alone. The engine shows the lesson's readouts above the stage with this. */
-export function Readouts({ items }: { items: ReadoutItem[] }) {
+export function Readouts({ items, highlight = [] }: { items: ReadoutItem[]; highlight?: string[] }) {
   return (
     <dl className="kit-readouts">
       {items.map(r => (
-        <div key={r.id ?? r.label} className="kit-readout">
+        <div key={r.id ?? r.label} className={`kit-readout${r.id && highlight.includes(r.id) ? ' is-changed' : ''}`}>
           <dt>{r.label}</dt>
           <dd>
             {typeof r.value === 'number' ? formatNumber(r.value, Number.isInteger(r.value) ? 0 : 1) : r.value}

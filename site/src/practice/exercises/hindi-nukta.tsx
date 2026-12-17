@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const TWO_SPELLINGS = see('text/normalization', 6, 'One letter, two spellings')
-const HINDI_RULES = see('text/normalization', 5, 'Hindi needs its own rules')
-const TOO_MUCH = see('text/normalization', 7, 'Normalising too much')
-const CER_STEP = see('text/wer', 7, 'Count characters instead')
+const TWO_SPELLINGS = see('text/normalization', 8, 'One letter, two spellings')
+const HINDI_RULES = see('text/normalization', 7, 'Hindi needs its own rules')
+const TOO_MUCH = see('text/normalization', 9, 'Too many rules merge different words')
+const CER_STEP = see('text/wer', 11, 'Count characters instead')
 
 /** Letter + nukta (two code points) to the single precomposed code point, the way some keyboards type it. */
 const PRECOMPOSED: Record<string, string> = { क: 'क़', ख: 'ख़', ग: 'ग़', ज: 'ज़', ड: 'ड़', ढ: 'ढ़', फ: 'फ़', य: 'य़' }

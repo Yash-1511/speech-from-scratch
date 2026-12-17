@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const SILENCE = see('alignment/encoder-decoder', 7, 'Writing over silence')
+const SILENCE = see('alignment/encoder-decoder', 5, 'Writing over silence')
 const BAD = see('data/filtering', 1, 'What bad labels look like')
 const MACHINE = see('data/pseudo-labelling', 3, 'The pseudo-labelling machine')
-const BEAM = see('alignment/ctc-decoding', 7, 'What a wider beam costs')
+const BEAM = see('alignment/ctc-decoding', 12, 'Double the width, double the work')
 
 interface Segment {
   start: number

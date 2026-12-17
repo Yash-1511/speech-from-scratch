@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { TransducerStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 4.4.
 const lesson: Lesson = {
   id: 'm04-l04',
   title: 'RNN-Transducer',
   summary: 'A small decoder remembers what it already wrote. At each frame the model writes the next token or moves on, so text comes out while audio streams in.',
+  mystery: 'CTC forgets what it already wrote. Can a model remember its words and still write while you are talking?',
+  cliffhanger: 'Walking the grid, only 3 of 11 moves wrote anything. The rest were blanks. Could the model skip the empty ones?',
   minutes: 20,
   level: 'intermediate',
   notebook: 'notebooks/m04-l04-transducer.ipynb',
@@ -26,62 +30,106 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'CTC forgets what it wrote',
+      short: 'Forgets',
       kind: 'problem',
       body: (
         <>
-          <p>CTC picks each frame's letter without looking at the letters it picked on other frames. The encoder heard the whole clip, but the choices never see each other. When it reaches the end of "the cat sa", it does not know it just wrote "sa". That is why "sad" needed an outside language model.</p>
-          <p>The numbers here are made up to show the idea. A model that remembers the text so far can rule out the unlikely letter itself.</p>
-        </>
-      ),
-      keyIdea: 'CTC\'s choices on different frames do not depend on each other. A transducer lets each choice depend on the text written so far.',
-    },
-    {
-      title: 'Three networks',
-      kind: 'concept',
-      body: (
-        <>
+          <p>Back to "the cat sat" from the last lesson. At the last letter, the frame alone says d 50%, t 40%, so CTC writes "sad". It never looks at the letters it wrote.</p>
           <p>
-            A <b>transducer</b> has three parts. The <b>encoder</b> turns audio into frames, as before. The <b>prediction network</b> reads the tokens written so far, like a small language model.
-          </p>
-          <p>
-            The <b>joint network</b> takes one frame and that memory, and gives a chance for every token plus the blank. The first version used a recurrent network for prediction, hence RNN-T.
+            Turn on the text so far: it makes t 70% and d 5%. Together, t wins at 92%. A <b>transducer</b> builds that memory in. These numbers are made up to show the idea.
           </p>
         </>
       ),
-      keyIdea: 'Encoder for sound, prediction network for text so far, joint network to decide.',
+      changed: [
+        { op: '+', text: 'Table: frame alone' },
+        { op: '+', text: 'Toggle: also use the text so far' },
+      ],
     },
     {
-      title: 'A grid of frames and tokens',
-      kind: 'concept',
+      title: 'A second network remembers the text',
+      short: 'Predictor',
+      kind: 'idea',
       body: (
         <>
-          <p>Decoding walks a grid. Frames run left to right. Rows count the tokens written so far, from nothing at the bottom to the whole text at the top.</p>
-          <p>At each point there are two moves. <b>Write</b> the next token: go up, stay on the same frame. Or <b>blank</b>: go right to the next frame. A frame can hold several tokens, unlike CTC.</p>
+          <p>
+            The encoder turns audio into frames, as before. The <b>prediction network</b> reads the tokens written so far, like a small language model.
+          </p>
+          <p>The joint network, in blue, takes one frame and that memory and gives a chance for every token plus the blank. The first version used a recurrent network for prediction, hence RNN-T.</p>
         </>
       ),
-      keyIdea: 'Up writes a token. Right moves to the next frame. A path goes from bottom left to top right.',
+      changed: [{ op: '+', text: 'Encoder → Joint ← Prediction' }],
     },
     {
-      title: 'Walk it yourself',
+      title: 'Up writes a token, right moves a frame',
+      short: 'Grid',
+      kind: 'idea',
+      body: (
+        <>
+          <p>
+            Decoding walks a <b>grid</b>: 8 frames left to right, tokens written so far from bottom to top.
+          </p>
+          <p>Each move goes up, writing the next token on the same frame, or right, a blank that moves to the next frame. Unlike CTC, one frame can hold several tokens.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Grid · 8 frames × "cat"' },
+        { op: '+', text: 'Blue path from bottom left to top right' },
+      ],
+    },
+    {
+      title: 'Walk the grid yourself',
+      short: 'Walk it',
       kind: 'try',
       body: (
         <>
-          <p>Press the buttons to walk from the start to the end. The bars show what the joint network says at your spot.</p>
-          <p>Follow the bigger bar and your path is likely. Write too early or too late and its chance drops. Every finished path spells "cat". They differ in when each letter is written.</p>
+          <p>Press Write or Blank to walk from start to end. The bars show what the joint network says at your spot; the blue bar is the likelier move.</p>
+          <p>Follow it and your path is likely. Write too early or too late and P(path) drops. Every finished path spells "cat"; they differ in when each letter is written.</p>
         </>
       ),
-      keyIdea: 'A path is one alignment. Its chance is the product of the joint network\'s numbers along it.',
+      changed: [
+        { op: '+', text: 'Buttons · Write, Blank, Undo' },
+        { op: '+', text: 'Joint network bars at your spot' },
+      ],
     },
     {
-      title: 'Greedy decoding',
-      kind: 'concept',
+      title: 'Check: up and right on the grid',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'grid-moves',
+        question: 'A transducer decodes by walking a grid of frames and tokens. What do a move up and a move right mean?',
+        choices: ['Up writes the next token, right is a blank that moves to the next frame', 'Up moves to the next frame, right writes the next token', 'Up is a blank, right writes two tokens'],
+        answer: 0,
+        explain: 'Up writes a token and stays on the frame, so one frame can hold several tokens. Right writes nothing and moves on.',
+      },
+    },
+    {
+      title: 'Guess how many moves greedy needs',
+      short: 'Predict',
+      kind: 'predict',
       body: (
         <>
-          <p>To transcribe, take the more likely move at every point. After each written token, the prediction network updates its memory.</p>
-          <p>Count the steps. Each frame needs a blank to leave it, and each token needs a write. That is frames plus tokens.</p>
+          <p>To transcribe, greedy decoding takes the likelier move at every point until it reaches the top right.</p>
+          <p>The grid has 8 frames and 3 tokens. How many moves does it take?</p>
         </>
       ),
-      keyIdea: 'Greedy transducer decoding takes one step per frame plus one per token.',
+      choices: ['8', '11', '24'],
+      changed: [{ op: '-', text: 'Your path' }],
+    },
+    {
+      title: 'Greedy takes frames plus tokens moves',
+      short: 'Greedy',
+      kind: 'idea',
+      body: (
+        <>
+          <p>Eleven. Each frame needs one blank to leave it, and each token needs one write: 8 + 3.</p>
+          <p>After each written token, the prediction network updates its memory, so the next choice knows the text so far.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Greedy path, one move at a time' },
+        { op: '~', text: 'Decoder steps — → 11' },
+      ],
       code: {
         language: 'text',
         source: `t, text = 0, []
@@ -95,60 +143,90 @@ while t < frames:
       },
     },
     {
-      title: 'Training adds every path',
-      kind: 'concept',
+      title: 'A model that remembers must wait, right?',
+      short: 'Myth',
+      kind: 'myth',
       body: (
         <>
-          <p>Training does not know the alignment either. As with CTC, it adds up the chance of every path that writes the true text.</p>
-          <p>
-            Each point on the grid is reached from the left by a blank or from below by a token. Fill the grid in that order and the top right holds P(text). The <b>transducer loss</b> is minus its logarithm.
-          </p>
+          <p>A common belief: a model that uses the text it wrote must hear the whole sentence first, the way you read a page before you sum it up. So it could never caption your hello while you say it.</p>
+          <p>The next step lets the frames of "cat" arrive one at a time and tests the belief.</p>
         </>
       ),
-      keyIdea: 'The same idea as the CTC lattice, on a grid of frames by tokens.',
+      changed: [{ op: '+', text: 'Greedy path on the grid' }],
     },
     {
       title: 'Text while you talk',
-      kind: 'concept',
+      short: 'Live',
+      kind: 'try',
       body: (
         <>
-          <p>The walk only looks at frames up to the current one. So the model can write each token as soon as its sound arrives.</p>
+          <p>The walk only looks at frames up to the current one. Watch the frames arrive, or drag Frames heard: each token turns blue as soon as its frame is heard.</p>
           <p>
             This is <b>streaming</b>: captions while someone is still speaking. It works when the encoder also looks only backward, or a short way ahead.
           </p>
         </>
       ),
-      keyIdea: 'A transducer emits tokens as audio streams in. It does not wait for the end.',
+      changed: [
+        { op: '+', text: 'Frames arriving one by one' },
+        { op: '+', text: 'Text so far, growing · Frames heard slider' },
+      ],
     },
     {
-      title: 'Transducers in practice',
+      title: 'Check: can it write while you talk?',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'transducer-streams',
+        question: 'A transducer remembers the text it already wrote. Can it still write words while you are talking?',
+        choices: ['Yes, each token comes out as soon as its frame arrives', 'No, it must hear the whole sentence first', 'Only if it forgets the text it wrote'],
+        answer: 0,
+        explain: 'The walk only uses frames up to the current one and the tokens already written. The memory looks back, never ahead.',
+      },
+    },
+    {
+      title: 'Training adds every path on the grid',
+      short: 'Training',
+      kind: 'idea',
+      body: (
+        <>
+          <p>Training does not know the alignment either. As with CTC, it adds up the chance of every path that writes the true text.</p>
+          <p>
+            Each point is reached from the left by a blank or from below by a token. Fill the grid in that order and the top right holds P(text). The <b>transducer loss</b> is minus its logarithm.
+          </p>
+        </>
+      ),
+      changed: [
+        { op: '-', text: 'Single path' },
+        { op: '+', text: 'Every cell shaded by its forward sum' },
+      ],
+    },
+    {
+      title: 'Parakeet and Nemotron use transducers',
+      short: 'Real use',
       kind: 'case',
       body: (
         <>
           <p>NVIDIA's Parakeet family includes RNN-T versions at 0.6 and 1.1 billion parameters.</p>
           <p>
-            Its streaming model, nemotron-3.5-asr-streaming-0.6b, pairs a streaming FastConformer encoder with an RNN-T decoder (<code>docs/research/models.md</code>).
+            Its streaming model, nemotron-3.5-asr-streaming-0.6b, pairs a streaming FastConformer encoder with an RNN-T decoder <Cite to={['models:N1']} />.
           </p>
         </>
       ),
-      keyIdea: 'Transducers are a common choice when text must appear while audio arrives.',
+      changed: [{ op: '+', text: 'Cards · Parakeet RNN-T · Nemotron streaming' }],
     },
     {
-      title: 'Recap',
+      title: 'Remember the text, walk the grid',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A prediction network remembers the tokens written so far.</li>
-            <li>The joint network combines one frame with that memory.</li>
-            <li>Decoding walks a grid: write goes up, blank goes right.</li>
-            <li>Training adds the chance of every path, like CTC.</li>
-            <li>Tokens can come out while audio is still arriving.</li>
-          </ul>
-          <p>Next, walk the grid in code in the notebook. Then make the walk faster with durations.</p>
-        </>
+        <ul>
+          <li>Knowing "the cat sa" turned d 50% into t 92%.</li>
+          <li>The blue joint network combined one frame with the prediction network's memory.</li>
+          <li>On the grid, up wrote a token and right moved a frame. Greedy took 8 + 3 = 11 moves.</li>
+          <li>Training shaded every cell with the sum of all paths reaching it.</li>
+          <li>The waiting myth broke: tokens turned blue as soon as their frames arrived.</li>
+        </ul>
       ),
-      keyIdea: 'A small decoder remembers what it already wrote. The model emits tokens as audio streams in.',
     },
   ],
 }

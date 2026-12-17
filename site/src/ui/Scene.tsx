@@ -6,7 +6,7 @@ export function Scene({ children, className }: { children: ReactNode; className?
   return <div className={`kit-scene${className ? ` ${className}` : ''}`}>{children}</div>
 }
 
-/** The research file a figure's numbers come from. */
+/** Where a figure's numbers come from: a <Cite> to the original, or a note on how they were made. */
 export function Source({ children }: { children: ReactNode }) {
   return <p className="kit-source-note">Source: {children}</p>
 }

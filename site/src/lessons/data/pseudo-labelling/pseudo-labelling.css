@@ -1,3 +1,17 @@
+.pl-split {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.pl-tight .kit-bars {
+  gap: 2px;
+}
+
+.pl-tight .kit-bar-row {
+  padding: 1px 4px;
+}
+
 .pl-pairs {
   display: flex;
   flex-direction: column;

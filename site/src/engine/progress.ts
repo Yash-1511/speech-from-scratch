@@ -38,18 +38,59 @@ function write(next: ProgressMap) {
   listeners.forEach(l => l())
 }
 
-function subscribe(cb: () => void) {
-  listeners.add(cb)
-  const onStorage = (e: StorageEvent) => {
-    if (e.key === KEY) {
-      state = read()
-      cb()
+const sameLesson = (a: LessonProgress, b: LessonProgress) =>
+  a.furthest === b.furthest && a.total === b.total && a.completed === b.completed && a.visited.join() === b.visited.join()
+
+/**
+ * Folds progress another tab wrote into this tab's, so neither loses steps the
+ * other has not seen yet. An empty map is a reset and replaces everything; a
+ * value that is not a JSON object is ignored. Returns `current` when nothing changes.
+ */
+export function mergeProgress(current: ProgressMap, raw: string | null): ProgressMap {
+  let incoming: unknown
+  try {
+    incoming = JSON.parse(raw ?? '')
+  } catch {
+    return current
+  }
+  if (!incoming || typeof incoming !== 'object' || Array.isArray(incoming)) return current
+  const theirs = incoming as ProgressMap
+  if (Object.keys(theirs).length === 0) return Object.keys(current).length === 0 ? current : {}
+  let changed = false
+  const next = { ...current }
+  for (const [id, b] of Object.entries(theirs)) {
+    const a = current[id]
+    if (!a) {
+      next[id] = b
+      changed = true
+      continue
+    }
+    const visited = [...new Set([...a.visited, ...b.visited])].filter(i => i < b.total).sort((x, y) => x - y)
+    const merged = { visited, furthest: Math.max(a.furthest, b.furthest), total: b.total, completed: visited.length >= b.total }
+    if (!sameLesson(a, merged)) {
+      next[id] = merged
+      changed = true
     }
   }
-  window.addEventListener('storage', onStorage)
+  return changed ? next : current
+}
+
+// Only this app's key in localStorage: other apps on the same origin, and clear(), leave progress alone.
+function onStorage(e: StorageEvent) {
+  if (e.key !== KEY || e.storageArea !== localStorage) return
+  const next = mergeProgress(state, e.newValue)
+  if (next !== state) {
+    state = next
+    listeners.forEach(l => l())
+  }
+}
+
+function subscribe(cb: () => void) {
+  listeners.add(cb)
+  if (listeners.size === 1) window.addEventListener('storage', onStorage)
   return () => {
     listeners.delete(cb)
-    window.removeEventListener('storage', onStorage)
+    if (listeners.size === 0) window.removeEventListener('storage', onStorage)
   }
 }
 

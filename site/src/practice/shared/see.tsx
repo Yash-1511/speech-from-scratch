@@ -1,4 +1,6 @@
+import { ArrowRight } from 'lucide-react'
 import { findLesson, lessonHref } from '../../engine/course'
+import { Icon } from '../../ui/Icon'
 
 /**
  * A link back to the lesson step that shows an idea in motion. Practice,
@@ -36,7 +38,7 @@ export function SeeLink({ r, short = false }: { r: StepRef; short?: boolean }) {
       <span className="sx-see-step">
         Step {r.step}: {r.title}
       </span>
-      <span aria-hidden="true"> →</span>
+      <Icon icon={ArrowRight} size={14} />
     </a>
   )
 }

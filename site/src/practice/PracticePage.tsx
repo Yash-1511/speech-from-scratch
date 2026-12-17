@@ -1,6 +1,8 @@
+import { ArrowRight, CircleCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { findModule, modules } from '../engine/course'
 import { NotFound } from '../engine/NotFound'
+import { Icon } from '../ui/Icon'
 import { KIND_LABEL, findPractice, practice, type PracticeMeta } from './catalog'
 import { shuffled } from './order'
 import { recordPick, resetPractice, usePracticeProgress, type PracticeResult } from './progress'
@@ -100,7 +102,10 @@ function PracticeCard({ p, result }: { p: PracticeMeta; result: PracticeResult |
         </span>
         <span className="sx-card-title">{p.title}</span>
         <span className="sx-card-text">{p.teaser}</span>
-        <span className={`pr-status ${s.cls}`}>{s.text}</span>
+        <span className={`pr-status ${s.cls}`}>
+          {s.cls === 'is-solved' && <Icon icon={CircleCheck} size={14} />}
+          {s.text}
+        </span>
       </a>
     </li>
   )
@@ -218,7 +223,7 @@ export function PracticeItem({ id }: { id: string }) {
               </a>
               {next && (
                 <a className={`btn btn-small${solved ? ' btn-primary' : ''}`} href={`#/practice/${next.id}`}>
-                  Next: {next.title} <span aria-hidden="true">→</span>
+                  Next: {next.title} <Icon icon={ArrowRight} />
                 </a>
               )}
             </div>

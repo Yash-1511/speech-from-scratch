@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Controls, Figure, Segmented, Slider } from '../../ui'
+import { Cite, Controls, Figure, Segmented, Slider } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const STREAM = see('alignment/transducer', 7, 'Text while you talk')
+const STREAM = see('alignment/transducer', 9, 'Text while you talk')
 const FORGETS = see('alignment/transducer', 1, 'CTC forgets what it wrote')
-const THIRTY = see('alignment/encoder-decoder', 8, 'Thirty seconds at a time')
-const COMPARED = see('alignment/encoder-decoder', 9, 'Four ways compared')
+const THIRTY = see('alignment/encoder-decoder', 11, 'Thirty seconds at a time')
+const COMPARED = see('alignment/encoder-decoder', 12, 'Four ways compared')
 
 /** A made-up sentence: each word and the second it ends. */
 const WORDS: [string, number][] = [
@@ -71,7 +71,7 @@ function Fig({ choice }: FigureProps) {
               : 'Drag the time. Watch when each decoder shows a word.'}
       </Result>
       <p className="sx-src">
-        Larger chunks wait longer but see more: nemotron-3.5-asr-streaming-0.6b goes from 8.13 to 6.81 WER on FLEURS Hindi as chunks grow from 80 ms to 1.12 s (docs/research/leaderboard.md). Other timings are illustrative.
+        Larger chunks wait longer but see more: nemotron-3.5-asr-streaming-0.6b goes from 8.13 to 6.81 WER on FLEURS Hindi as chunks grow from 80 ms to 1.12 s <Cite to={['leaderboard:N1']} />. Other timings are illustrative.
       </p>
     </>
   )

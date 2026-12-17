@@ -1,13 +1,19 @@
+import { Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
+import { clearHello, saveHello, useHello } from '../../../engine/hello'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioSource, Controls, Figure, PlayButton, Slider, Waveform, fade, sine, usePlayhead, useReducedMotion, vowel, LinePlot, curve, PipelineRecap } from '../../../ui'
+import { AudioSource, Controls, Figure, Icon, PlayButton, Slider, Waveform, fade, sine, usePlayhead, useReducedMotion, vowel, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR, WORD_PARTS, hiss, madeUpWord } from '../_shared/audio'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['hear', 'air', 'mic', 'zoom', 'numbers', 'loud-high', 'yours', 'model', 'recap'] as const
+export const SCENES = ['hear', 'myth', 'air', 'mic', 'predict', 'zoom', 'check', 'numbers', 'loud-high', 'yours', 'model', 'check-loud', 'recap'] as const
 type Scene = (typeof SCENES)[number]
+
+/** The predict step holds the zoom at 57 ms on the vowel; the zoom step starts there too. */
+const PREDICT_ZOOM = 45
+const PREDICT_CENTER = 0.45
 
 const SAMPLES = [
   { id: 'word', label: 'Made-up word', make: madeUpWord },
@@ -22,20 +28,43 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
   const setReadouts = useReadouts()
   const word = useMemo(madeUpWord, [])
   const [playPos, setPlayPos] = useState<number | null>(null)
-  const [zoom, setZoom] = useState(0)
-  const [center, setCenter] = useState(0.45)
+  const [zoom, setZoom] = useState(PREDICT_ZOOM)
+  const [center, setCenter] = useState(PREDICT_CENTER)
   const [amp, setAmp] = useState(0.6)
   const [freq, setFreq] = useState(220)
-  const [own, setOwn] = useState<{ samples: Float32Array; id: string; label: string }>(() => ({ samples: word, id: 'word', label: 'Made-up word' }))
+  const hello = useHello()
+  const [picked, setPicked] = useState<{ samples: Float32Array; id: string; label: string } | null>(null)
+  // Until the learner picks something, a hello saved on an earlier visit wins over the made-up word.
+  const own = useMemo(
+    () => (picked?.id === 'hello' || (!picked && hello.isOwn) ? { samples: hello.samples, id: 'hello', label: hello.label } : (picked ?? { samples: word, id: 'word', label: 'Made-up word' })),
+    [picked, hello, word],
+  )
+  const sources = [{ id: 'hello', label: hello.label, make: () => hello.samples }, ...SAMPLES]
+  const pick = (samples: Float32Array, s: { id: string; label: string }) => {
+    // A recording or a file becomes "your hello", kept for the later lessons.
+    if (s.id === 'mic' || s.id === 'file') void saveHello(samples)
+    setPicked(s.id === 'mic' || s.id === 'file' ? { samples, id: 'hello', label: 'Your hello' } : { samples, ...s })
+  }
+  const forget = () => {
+    void clearHello()
+    setPicked(null)
+  }
+  const source = <AudioSource samples={sources} selected={own.id} onChange={pick} sampleRate={SR} recordLabel={hello.isOwn ? 'Record again' : 'Record'} />
+  const backToSample = hello.isOwn && (
+    <button type="button" className="kit-btn" onClick={forget}>
+      <Icon icon={Undo2} /> Use the sample instead
+    </button>
+  )
 
   useEffect(() => setPlayPos(null), [scene])
 
-  const span = zoomSpan(zoom)
-  const view = clampView(center - span / 2, span, word.length / SR)
+  const fixed = scene === 'predict'
+  const span = zoomSpan(fixed ? PREDICT_ZOOM : zoom)
+  const view = clampView((fixed ? PREDICT_CENTER : center) - span / 2, span, word.length / SR)
 
   useEffect(() => {
-    const shownDuration = scene === 'zoom' ? span : scene === 'yours' ? own.samples.length / SR : scene === 'numbers' ? 24 / SR : word.length / SR
-    const none = scene === 'air' || scene === 'mic' || scene === 'loud-high' || scene === 'recap'
+    const shownDuration = scene === 'zoom' || scene === 'predict' ? span : scene === 'yours' || scene === 'hear' || scene === 'myth' ? own.samples.length / SR : scene === 'numbers' ? 24 / SR : word.length / SR
+    const none = scene === 'air' || scene === 'mic' || scene === 'check' || scene === 'loud-high' || scene === 'check-loud' || scene === 'recap'
     setReadouts({
       sr: scene === 'air' ? '—' : 16000,
       duration: none ? '—' : formatSeconds(shownDuration),
@@ -43,16 +72,23 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
     })
   }, [scene, span, own, word, setReadouts])
 
-  if (scene === 'hear') {
+  if (scene === 'hear' || scene === 'myth') {
+    const isWord = own.id === 'word'
+    const name = isWord ? 'a made-up word, "sah-ee"' : own.label
     return (
       <div className="snd-scene">
-        <Figure label={`Waveform · ${(word.length / SR).toFixed(2)} s · a made-up word, "sah-ee"`} caption="Up is air pushed together. Down is air pulled apart. Left to right is time.">
-          <PartLabels duration={word.length / SR} />
-          <Waveform samples={word} sampleRate={SR} height={230} playhead={playPos ?? undefined} label="Waveform of a short made-up word: a fuzzy hiss, then two smooth vowels." />
+        {scene === 'hear' && source}
+        <Figure
+          label={`Waveform · ${(own.samples.length / SR).toFixed(2)} s · ${name}`}
+          caption={scene === 'myth' ? 'Is there a copy of your words somewhere in this line? Keep your answer in mind.' : 'Up is air pushed together. Down is air pulled apart. Left to right is time.'}
+        >
+          {isWord && <PartLabels duration={word.length / SR} />}
+          <Waveform key={own.id + own.samples.length} samples={own.samples} sampleRate={SR} height={230} playhead={playPos ?? undefined} label={isWord ? 'Waveform of a short made-up word: a fuzzy hiss, then two smooth vowels.' : `Waveform of ${own.label}.`} />
         </Figure>
         <Controls>
-          <PlayButton samples={word} sampleRate={SR} label="Play the word" onPosition={setPlayPos} />
-          <p className="kit-hint">Watch the line move as you listen. The hiss looks like fuzz. The vowels look smooth and regular.</p>
+          <PlayButton samples={own.samples} sampleRate={SR} label={isWord ? 'Play the word' : 'Play it'} onPosition={setPlayPos} />
+          {scene === 'hear' && backToSample}
+          {scene === 'hear' && <p className="kit-hint">Watch the line move as you listen. Loud parts swing far, quiet parts stay near the middle.</p>}
         </Controls>
       </div>
     )
@@ -61,26 +97,29 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
   if (scene === 'air') return <AirScene stepIndex={stepIndex} playing={playing} withMic={false} />
   if (scene === 'mic') return <AirScene stepIndex={stepIndex} playing={playing} withMic />
 
-  if (scene === 'zoom') {
+  if (scene === 'zoom' || scene === 'predict') {
     const n = Math.round(span * SR)
     return (
       <div className="snd-scene">
-        <Figure label="The whole word · drag the box to choose where to zoom">
-          <Waveform samples={word} sampleRate={SR} height={100} window={{ start: view[0], length: span, label: formatSeconds(span) }} onWindowChange={s => setCenter(s + span / 2)} label="The whole word, with a box showing the part that is zoomed in below. Drag the box or use the arrow keys." />
+        <Figure label={fixed ? 'The whole word · the box marks the zoomed part' : 'The whole word · drag the box to choose where to zoom'}>
+          <Waveform samples={word} sampleRate={SR} height={100} window={{ start: view[0], length: span, label: formatSeconds(span) }} onWindowChange={fixed ? undefined : s => setCenter(s + span / 2)} label="The whole word, with a box showing the part that is zoomed in below. Drag the box or use the arrow keys." />
         </Figure>
-        <Figure label={`Zoomed in · ${formatSeconds(span)} · ${n.toLocaleString('en-US')} samples`} caption={zoomCaption(span, center)}>
+        <Figure label={`Zoomed in · ${formatSeconds(span)} · ${n.toLocaleString('en-US')} samples`} caption={zoomCaption(span, fixed ? PREDICT_CENTER : center)}>
           <Waveform samples={word} sampleRate={SR} height={210} view={view} tone="accent" label={`The word zoomed in to ${formatSeconds(span)}.`} />
         </Figure>
-        <Controls>
-          <Slider label="Zoom" min={0} max={100} value={zoom} onChange={setZoom} format={() => formatSeconds(span)} hint="Slide right to zoom in, all the way down to single samples." />
-        </Controls>
+        {!fixed && (
+          <Controls>
+            <Slider label="Zoom" min={0} max={100} value={zoom} onChange={setZoom} format={() => formatSeconds(span)} hint="Slide right to zoom in, all the way down to single samples." />
+          </Controls>
+        )}
       </div>
     )
   }
 
-  if (scene === 'numbers') return <NumbersScene word={word} stepIndex={stepIndex} playing={playing} />
+  // The check covers the figure until it is answered, then shows the dots it asks about.
+  if (scene === 'numbers' || scene === 'check') return <NumbersScene word={word} stepIndex={stepIndex} playing={playing} />
 
-  if (scene === 'loud-high') {
+  if (scene === 'loud-high' || scene === 'check-loud') {
     const tone = fade(sine({ freq, duration: 1, sampleRate: SR, amp }), SR, 0.02)
     const period = 1000 / freq
     return (
@@ -110,12 +149,13 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
   if (scene === 'yours') {
     return (
       <div className="snd-scene">
-        <AudioSource samples={SAMPLES} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
-        <Figure label={`${own.label} · ${(own.samples.length / SR).toFixed(2)} s · ${own.samples.length.toLocaleString('en-US')} samples`} caption="Zoom in with the + button, or with Ctrl and the mouse wheel. Drag to move along.">
+        {source}
+        <Figure label={`${own.label} · ${(own.samples.length / SR).toFixed(2)} s · ${own.samples.length.toLocaleString('en-US')} samples`} caption="Zoom in with the magnifier button, or with Ctrl and the mouse wheel. Drag to move along.">
           <Waveform key={own.id + own.samples.length} samples={own.samples} sampleRate={SR} height={240} zoomable playhead={playPos ?? undefined} label={`Waveform of ${own.label}. It can be zoomed down to single samples.`} />
         </Figure>
         <Controls>
           <PlayButton samples={own.samples} sampleRate={SR} onPosition={setPlayPos} />
+          {backToSample}
         </Controls>
       </div>
     )

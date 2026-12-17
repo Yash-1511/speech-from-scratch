@@ -18,12 +18,9 @@
 }
 
 .bd-table th {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--text-tiny);
   font-weight: 600;
-  color: var(--ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 }
 
 .bd-table .is-num {

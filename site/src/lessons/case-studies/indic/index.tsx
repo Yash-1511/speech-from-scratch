@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { IndicStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, guess, cliffhanger) come from docs/STORY.md, chapter 8.3.
 const lesson: Lesson = {
   id: 'm08-l03',
   title: 'Sarvam and Indian-language ASR',
   summary: 'Many scripts, code-switching and scarce data: which models handle Indian languages today, and the datasets that made them possible.',
+  mystery: 'One sentence can mix Hindi and English, in two scripts. Which models can write it down, and what data taught them?',
+  cliffhanger: 'Some of the strongest models are closed: you can call them but not read them. What can you learn about a model you cannot open?',
   minutes: 16,
   level: 'intermediate',
   notebook: 'notebooks/m08-l03-indic.ipynb',
@@ -23,45 +27,57 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Many scripts, mixed in one sentence',
+      short: 'Scripts',
       kind: 'problem',
       body: (
         <>
-          <p>The twelve Indian languages in Granary v2 use ten different writing systems. A model that writes all of them needs letters from every one in its vocabulary.</p>
+          <p>How many writing systems does a model need for twelve Indian languages? The grid shows ten, each with its letter “ka”. A model that writes all of them needs letters from every one.</p>
           <p>
-            Speakers also mix languages inside one sentence. This is <b>code-switching</b>. Type a sentence and see each word tagged with its script.
+            Speakers also mix languages inside one sentence: <b>code-switching</b>. Type your hello the way you would say it in Hindi and English. Devanagari words turn blue, Latin words violet.
           </p>
         </>
       ),
-      keyIdea: 'One Indian-language model must write many scripts, often inside the same sentence.',
+      changed: [
+        { op: '+', text: 'Ten scripts · letter ka in each' },
+        { op: '+', text: 'Sentence box · words coloured by script' },
+      ],
     },
     {
       title: 'Parakeet v3 has a gap',
-      kind: 'problem',
-      body: (
-        <>
-          <p>
-            Parakeet v3 covers 25 European languages and <b>no Indian language</b> (<code>docs/research/models.md</code>). The leaderboard has no Hindi score for it, because it does not support Hindi.
-          </p>
-          <p>Whisper does try Hindi. On the leaderboard, large-v3 scores 29.86 WER: about three words wrong in every ten.</p>
-        </>
-      ),
-      keyIdea: 'The two best-known open models either skip Indian languages or handle them poorly.',
-    },
-    {
-      title: 'The data that made Indic ASR possible',
+      short: 'The gap',
       kind: 'case',
       body: (
         <>
-          <p>Common Voice has 15.7 validated hours of Hindi. Granary v2's public release has 12.3.</p>
+          <p>The violet chips are Parakeet v3's 25 European languages. The amber chips are twelve Indian languages it does not cover, so the leaderboard has no Hindi score for it.</p>
+          <p>Whisper does try Hindi. The blue bar, large-v3, scores 29.86 WER: about three words wrong in every ten.</p>
+        </>
+      ),
+      aside: { label: 'Good to know', body: <>Coverage is from the model cards <Cite to={['models:P1', 'models:A1']} />; the scores from the <Cite bare to={['leaderboard:L1']} />, version v1.18.2.</> },
+      changed: [
+        { op: '-', text: 'Scripts' },
+        { op: '+', text: 'Language chips · Hindi WER bars' },
+      ],
+    },
+    {
+      title: 'The data that made Indic ASR possible',
+      short: 'Data',
+      kind: 'case',
+      body: (
+        <>
+          <p>The grey bars are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
           <p>
-            AI4Bharat, a research lab in India, released far more: IndicVoices, Shrutilipi and Kathbath add up to about 19.3K labelled hours across many languages.
+            The violet bars are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
           </p>
         </>
       ),
-      keyIdea: 'Indian-language ASR became possible when AI4Bharat built thousands of hours of labelled data.',
+      changed: [
+        { op: '-', text: 'Chips' },
+        { op: '+', text: 'Labelled hours, log axis · five sets' },
+      ],
     },
     {
       title: 'IndicConformer and Indic-Transcribe-core',
+      short: 'Models',
       kind: 'case',
       body: (
         <>
@@ -71,23 +87,61 @@ const lesson: Lesson = {
           <p>Bodhan AI's Indic-Transcribe-core, built with AI4Bharat, is larger. Granary v2 uses it to label Indian languages.</p>
         </>
       ),
-      keyIdea: 'The strongest open Indian-language models come from groups that built Indian data first.',
+      aside: { label: 'Watch out', body: 'The bar chart is Bodhan AI’s own benchmark, which its own model leads. No independent replication was found.' },
+      changed: [
+        { op: '-', text: 'Hours bars' },
+        { op: '+', text: 'Two model cards · Voice of India bars' },
+      ],
     },
     {
-      title: 'NVIDIA adds Hindi',
-      kind: 'try',
+      title: 'Check: where the data lives',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'indian-data-source',
+        question: 'Where do most of the open, labelled hours of Indian-language speech come from?',
+        choices: ['Common Voice volunteers', 'AI4Bharat’s datasets', 'Granary’s public release'],
+        answer: 1,
+        explain: 'IndicVoices, Shrutilipi and Kathbath hold about 19.3K labelled hours. Common Voice and Granary v2 hold under 16 hours of Hindi each.',
+      },
+    },
+    {
+      title: 'Guess nemotron’s best setting',
+      short: 'Predict',
+      kind: 'predict',
       body: (
         <>
           <p>
-            NVIDIA's nemotron-3.5-asr-streaming-0.6b (June 2026) is its first open model that transcribes Hindi. It is a <b>streaming</b> model: it writes text while audio is still arriving, in chunks.
+            NVIDIA's nemotron-3.5-asr-streaming-0.6b is its first open model that transcribes Hindi. It is a <b>streaming</b> model: it writes text while audio is still arriving, one chunk at a time.
           </p>
-          <p>Change the chunk length and whether the model is told the language. Watch the WER NVIDIA reports on FLEURS Hindi.</p>
+          <p>Chunks can be 80 ms or 1.12 s, and the model is either told the language or detects it. Which setting makes the fewest errors?</p>
         </>
       ),
-      keyIdea: 'Waiting longer per chunk, or being told the language, lowers the error rate.',
+      choices: ['80 ms, told Hindi', '1.12 s, told Hindi', '1.12 s, detects it', '80 ms, detects it'],
+      changed: [
+        { op: '-', text: 'Model cards' },
+        { op: '+', text: 'Four settings, scores hidden' },
+      ],
+    },
+    {
+      title: 'NVIDIA adds Hindi',
+      short: 'Nemotron',
+      kind: 'try',
+      body: (
+        <>
+          <p>Told it is Hindi, with 1.12 s chunks, it scores 6.81 WER on FLEURS Hindi. Detecting the language with 80 ms chunks, 11.47.</p>
+          <p>Pick a setting; the blue bar and the readouts follow. Waiting longer per chunk, or being told the language, lowers the error.</p>
+        </>
+      ),
+      aside: { label: 'Watch out', body: 'These are NVIDIA’s own numbers on FLEURS, not the leaderboard’s Voice Arena sets.' },
+      changed: [
+        { op: '+', text: 'Language and chunk switches' },
+        { op: '~', text: 'Hindi WER — → 8.13 · Chunk — → 80 ms' },
+      ],
     },
     {
       title: 'Sarvam: strong numbers, closed weights',
+      short: 'Sarvam',
       kind: 'case',
       body: (
         <>
@@ -97,22 +151,44 @@ const lesson: Lesson = {
           <p>Saaras v4 covers 22 Indian languages plus English. Its weights are not public, and Sarvam is not on the Open ASR Leaderboard.</p>
         </>
       ),
-      keyIdea: 'Sarvam publishes results on its own test choices. Without weights or a shared leaderboard, you cannot check them side by side.',
+      aside: { label: 'So', body: 'Without weights or a shared leaderboard, you cannot check Sarvam’s numbers side by side with anyone else’s.' },
+      changed: [
+        { op: '-', text: 'Nemotron bars' },
+        { op: '+', text: 'Saaras v3 and v4 cards · what is not public' },
+      ],
+    },
+    {
+      title: 'Check: nemotron’s best setting',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'nemotron-best-setting',
+        question: 'NVIDIA’s streaming nemotron model can use 80 ms or 1.12 s chunks, and be told the language or detect it. Which setting made the fewest Hindi errors?',
+        choices: ['80 ms, told Hindi', '1.12 s, told Hindi', '1.12 s, detects it', '80 ms, detects it'],
+        answer: 1,
+        explain: 'Told it is Hindi, with 1.12 s chunks, it scored 6.81 WER on FLEURS Hindi. Detecting the language at 80 ms, 11.47.',
+      },
     },
     {
       title: 'The Hindi leaderboard',
+      short: 'Ranking',
       kind: 'try',
       body: (
         <>
-          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2. Every model is scored on the same two test sets with the same rules.</p>
-          <p>Toggle to open-weights models only. Numbers that each company publishes for itself use different test sets and text rules. Do not compare them with these.</p>
+          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2: every model on the same two test sets with the same rules. Violet bars are open weights, grey are API only, blue is IndicConformer.</p>
+          <p>Toggle to open weights only. Numbers a company publishes for itself do not belong next to these.</p>
         </>
       ),
-      keyIdea: 'Only compare WER measured on the same test sets with the same normalisation.',
+      changed: [
+        { op: '-', text: 'Sarvam cards' },
+        { op: '+', text: 'Hindi leaderboard · 14 models' },
+        { op: '+', text: 'Open-weights switch' },
+      ],
     },
     {
       title: 'What sfs-indic will do',
-      kind: 'concept',
+      short: 'sfs-indic',
+      kind: 'idea',
       body: (
         <>
           <p>
@@ -121,24 +197,24 @@ const lesson: Lesson = {
           <p>It will report its WER on the same tests as IndicConformer and Nemotron, and say so plainly if it loses.</p>
         </>
       ),
-      keyIdea: 'Teach a strong model new languages, then compare honestly with the models that already speak them.',
+      changed: [
+        { op: '-', text: 'Leaderboard' },
+        { op: '+', text: 'Plan · start, tokenizer, data, evaluate, compare' },
+      ],
     },
     {
-      title: 'Recap',
+      title: 'Indian data, shared tests',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Indian languages use many scripts and are often mixed in one sentence.</li>
-            <li>Parakeet v3 covers no Indian language. Whisper large-v3 scores 29.86 WER on Hindi.</li>
-            <li>AI4Bharat's data and IndicConformer (8.78 WER) lead the open side.</li>
-            <li>NVIDIA's Nemotron models now handle Hindi. Sarvam's models are strong but closed.</li>
-            <li>Compare WER only on shared test sets.</li>
-          </ul>
-          <p>Next, fetch a few FLEURS Hindi clips in the notebook. Then look at what closed models do and do not tell you.</p>
-        </>
+        <ul>
+          <li>Scripts: ten writing systems, and blue and violet words mixed in one sentence.</li>
+          <li>Gap: Parakeet v3's amber chips, no Indian language; Whisper large-v3 scored 29.86.</li>
+          <li>Data: AI4Bharat's violet bars dwarfed the few hours of Hindi elsewhere.</li>
+          <li>Nemotron: told the language with 1.12 s chunks, 6.81; detecting it at 80 ms, 11.47.</li>
+          <li>Leaderboard: IndicConformer led the open models at 8.78.</li>
+        </ul>
       ),
-      keyIdea: 'Indian-language ASR is built on Indian data, and judged on shared tests.',
     },
   ],
 }

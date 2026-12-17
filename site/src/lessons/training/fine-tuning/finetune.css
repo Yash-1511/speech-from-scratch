@@ -60,6 +60,7 @@
 .ft-dot.tone-accent { fill: var(--accent); }
 .ft-dot.tone-data { fill: var(--data-2); }
 .ft-dot.tone-mute { fill: var(--ink-mute); }
+.ft-scatters.is-plain .ft-dot { fill: var(--ink-soft); }
 
 .ft-wrong line {
   stroke: var(--ink);

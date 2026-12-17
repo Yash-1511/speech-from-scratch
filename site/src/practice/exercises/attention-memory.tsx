@@ -1,13 +1,13 @@
 import { useState } from 'react'
-import { Controls, Figure, Slider } from '../../ui'
+import { Cite, Controls, Figure, Slider } from '../../ui'
 import { Result, num } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const COST = see('learning/attention', 8, 'The cost of long audio')
-const SHARES = see('learning/attention', 3, 'Scores become shares')
-const HEADS = see('learning/attention', 7, 'Many heads at once')
-const THIRTY = see('alignment/encoder-decoder', 8, 'Thirty seconds at a time')
+const COST = see('learning/attention', 12, 'The cost of long audio')
+const SHARES = see('learning/attention', 5, 'Scores become shares')
+const HEADS = see('learning/attention', 10, 'Many heads at once')
+const THIRTY = see('alignment/encoder-decoder', 11, 'Thirty seconds at a time')
 
 const FRAMES_PER_S = 100
 /** Each frame attends to this many frames on each side. Illustrative: the real window is a model setting. */
@@ -82,7 +82,7 @@ function Fig({ choice }: FigureProps) {
                 ? `Two heads means two grids: ${num(Math.round(ratio))}× the 10 s clip. Worse.`
                 : `${num(Math.round(ratio))}× the scores of a 10 s clip. Ten times the length costs a hundred times the scores.`}
       </Result>
-      <p className="sx-src">Frames: 10 ms hop (docs/research/models.md). The window of {CONTEXT} frames each side is illustrative.</p>
+      <p className="sx-src">Frames: 10 ms hop <Cite to={['models:W1']} />. The window of {CONTEXT} frames each side is illustrative.</p>
     </>
   )
 }
@@ -103,7 +103,7 @@ const exercise: Exercise = {
       why: (
         <p>
           Full attention keeps one score per pair of frames, so cost grows with the square of the length. Limiting each frame to a window of neighbours makes cost grow in a straight line. This is
-          FastConformer: 8× downsampling and limited-context attention. Parakeet v3 handles up to 24 minutes with full attention on an A100 80GB, and up to 3 hours with local attention (docs/research/models.md).
+          FastConformer: 8× downsampling and limited-context attention. Parakeet v3 handles up to 24 minutes with full attention on an A100 80GB, and up to 3 hours with local attention <Cite to={['models:P6', 'models:P1']} />.
         </p>
       ),
       see: [COST],

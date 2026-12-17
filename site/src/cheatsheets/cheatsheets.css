@@ -18,7 +18,7 @@
 
 .cs-head h1 {
   margin: 4px 0 6px;
-  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-size: var(--text-title);
   letter-spacing: -0.02em;
 }
 
@@ -129,11 +129,8 @@
 }
 
 .cs-pick thead th {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--text-tiny);
+  font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -150,10 +147,8 @@
 }
 
 .cs-fail dt {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--text-tiny);
+  font-weight: 600;
   color: var(--ink-soft);
   padding-top: 3px;
 }
@@ -250,8 +245,10 @@
     --ink: #111;
     --ink-soft: #444;
     --rule-soft: rgba(0, 0, 0, 0.22);
-    --accent: #a33d16;
-    --data-2: #24605c;
+    --accent: #1749b5;
+    --accent-solid: #1749b5;
+    --data-1: #1749b5;
+    --data-2: #5b30a8;
   }
 
   html,

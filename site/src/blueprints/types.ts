@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react'
 import type { StepRef } from '../practice/shared/see'
+import type { SourceKey } from '../ui'
 
 /**
- * sourced: the number is in docs/research/ (named in `src`).
+ * sourced: the number is in docs/research/, from the sources in `src`.
  * estimate: arithmetic on sourced numbers plus a stated assumption, as in compute.md.
  * illustrative: a made-up number that shows the shape, not a fact.
  */
@@ -13,7 +14,7 @@ export interface Row {
   dim: string
   value: ReactNode
   basis?: Basis
-  src?: string
+  src?: SourceKey[]
 }
 
 export interface Stage {

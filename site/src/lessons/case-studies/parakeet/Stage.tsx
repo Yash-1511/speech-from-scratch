@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Segmented, usePlayhead, useReducedMotion } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, Segmented, usePlayhead, useReducedMotion } from '../../../ui'
 import { Bars, Chips, Scene, Source, Stat, StatRow, Timeline, fmt } from '../_shared/case'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['speed', 'fastconformer', 'tdt', 'data', 'training', 'tokenizer', 'results', 'recap'] as const
+export const SCENES = ['speed', 'myth', 'errors', 'predict', 'fastconformer', 'tdt', 'check-twist', 'data', 'training', 'check-design', 'tokenizer', 'results', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const V3_LANGS = ['bg', 'hr', 'cs', 'da', 'nl', 'en', 'et', 'fi', 'fr', 'de', 'el', 'hu', 'it', 'lv', 'lt', 'mt', 'pl', 'pt', 'ro', 'sk', 'sl', 'es', 'sv', 'ru', 'uk']
@@ -42,8 +42,11 @@ function decoderSteps(kind: 'rnnt' | 'tdt') {
 }
 
 export function ParakeetStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'speed'
+  const named: Scene = SCENES[stepIndex] ?? 'speed'
+  // The myth sees the speed bars that make it believable. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'speed' : named === 'check-twist' ? 'errors' : named === 'check-design' ? 'fastconformer' : named
   const setReadouts = useReadouts()
+  const [metric, setMetric] = useState<'rtfx' | 'wer'>('wer')
   const [sub, setSub] = useState<'4' | '8'>('8')
   const [dec, setDec] = useState<'rnnt' | 'tdt'>('tdt')
   const [era, setEra] = useState<'card' | 'board'>('board')
@@ -51,53 +54,75 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
   const t = usePlayhead({ key: `${stepIndex}-${dec}`, playing, duration: 6000, loop: true })
 
   useEffect(() => {
-    if (scene === 'fastconformer') {
-      const frames = 1000 / Number(sub)
-      setReadouts({ rate: Math.round((100 / Number(sub)) * 10) / 10, frames, pairs: frames * frames })
+    if (scene === 'fastconformer' || scene === 'predict') {
+      const factor = scene === 'predict' ? 4 : Number(sub)
+      const frames = 1000 / factor
+      setReadouts({ rate: Math.round((100 / factor) * 10) / 10, frames, pairs: frames * frames })
     } else setReadouts({ rate: '—', frames: '—', pairs: '—' })
   }, [scene, sub, setReadouts])
 
-  if (scene === 'speed') {
+  if (scene === 'speed' || scene === 'errors') {
+    const wer = scene === 'errors' && metric === 'wer'
+    const models = [
+      { label: 'Parakeet TDT 0.6B v3', rtfx: 6322, wer: 7.04, tone: 'accent' as const },
+      { label: 'Parakeet TDT 0.6B v2', note: 'English only', rtfx: 6148, wer: 6.93, tone: 'accent' as const },
+      { label: 'Canary 1B v2', rtfx: 1854, wer: 8.43, tone: 'data' as const },
+      { label: 'Whisper large-v3-turbo', rtfx: 809, wer: 8.75, tone: 'mute' as const },
+      { label: 'Whisper large-v3', rtfx: 471, wer: 8.24, tone: 'mute' as const },
+    ]
     return (
       <Scene>
-        <Figure label="RTFx · seconds of audio transcribed per second of compute · higher is faster" caption="Parakeet v3 runs about 13 times faster than Whisper large-v3 on the leaderboard's hardware, at a lower English WER.">
-          <Bars
-            labelWidth={210}
-            max={6400}
-            items={[
-              { label: 'Parakeet TDT 0.6B v3', note: 'English WER 7.04', value: 6322, tone: 'accent' },
-              { label: 'Parakeet TDT 0.6B v2', note: 'English only · WER 6.93', value: 6148, tone: 'accent' },
-              { label: 'Canary 1B v2', note: 'WER 8.43', value: 1854, tone: 'data' },
-              { label: 'Whisper large-v3-turbo', note: 'WER 8.75', value: 809, tone: 'mute' },
-              { label: 'Whisper large-v3', note: 'WER 8.24', value: 471, tone: 'mute' },
-            ]}
-            label="RTFx: Parakeet v3 6322, v2 6148, Canary 1854, Whisper turbo 809, Whisper large-v3 471."
-          />
-        </Figure>
-        <Source>docs/research/leaderboard.md, English tab, v1.18.2. The GPU behind these RTFx numbers is not recorded.</Source>
+        {scene === 'errors' && (
+          <Controls>
+            <Segmented label="Bars show" value={metric} onChange={setMetric} options={[{ value: 'rtfx', label: 'Speed (RTFx)' }, { value: 'wer', label: 'English WER' }]} />
+          </Controls>
+        )}
+        {wer ? (
+          <Figure label="English average WER · lower is better" caption="Parakeet v3 is faster than Whisper large-v3 and makes fewer English errors.">
+            <Bars
+              labelWidth={210}
+              max={10}
+              format={v => v.toFixed(2)}
+              items={models.map(m => ({ label: m.label, note: m.note, value: m.wer, tone: m.tone }))}
+              label="English WER: Parakeet v3 7.04, v2 6.93, Canary 8.43, Whisper turbo 8.75, Whisper large-v3 8.24."
+            />
+          </Figure>
+        ) : (
+          <Figure label="RTFx · seconds of audio transcribed per second of compute · higher is faster" caption="Parakeet v3 runs about 13 times faster than Whisper large-v3 on the leaderboard's hardware.">
+            <Bars
+              labelWidth={210}
+              max={6400}
+              items={models.map(m => ({ label: m.label, note: m.note, value: m.rtfx, tone: m.tone }))}
+              label="RTFx: Parakeet v3 6322, v2 6148, Canary 1854, Whisper turbo 809, Whisper large-v3 471."
+            />
+          </Figure>
+        )}
+        <Source><Cite bare to={['leaderboard:L1']} />, English tab, v1.18.2. The GPU behind these RTFx numbers is not recorded.</Source>
       </Scene>
     )
   }
 
-  if (scene === 'fastconformer') {
-    const factor = Number(sub)
+  if (scene === 'fastconformer' || scene === 'predict') {
+    const factor = scene === 'predict' ? 4 : Number(sub)
     const out = 200 / factor
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Downsampling at the input" value={sub} onChange={setSub} options={[{ value: '4', label: '4× Conformer' }, { value: '8', label: '8× FastConformer' }]} />
-        </Controls>
+        {scene === 'fastconformer' && (
+          <Controls>
+            <Segmented label="Downsampling at the input" value={sub} onChange={setSub} options={[{ value: '4', label: '4× Conformer' }, { value: '8', label: '8× FastConformer' }]} />
+          </Controls>
+        )}
         <Figure label="2 seconds of log-mel features · 200 frames of 10 ms">
           <FrameStrip frames={Array.from({ length: 200 }, (_, i) => ({ value: 0.25 + 0.2 * Math.sin(i / 7) }))} cellWidth={3} label="200 input frames." />
         </Figure>
-        <Figure label={`What the encoder sees · ${out} frames of ${10 * factor} ms`} caption="Attention compares every frame with every other frame. Half the frames means a quarter of the comparisons.">
+        <Figure label={`What the encoder sees · ${out} frames of ${10 * factor} ms`} caption={scene === 'predict' ? 'Attention compares every frame with every other frame.' : 'Attention compares every frame with every other frame. Half the frames means a quarter of the comparisons.'}>
           <FrameStrip frames={Array.from({ length: out }, (_, i) => ({ label: String(i + 1), value: 0.55 }))} cellWidth={factor === 8 ? 24 : 12} label={`${out} encoder frames.`} />
         </Figure>
         <StatRow>
           <Stat value="2.8×" label="faster than Conformer, as reported in the FastConformer paper" tone="accent" />
           <Stat value="2.9×" label="fewer multiply-adds in the encoder" tone="data" />
         </StatRow>
-        <Source>docs/research/models.md, "Building blocks" [P6]</Source>
+        <Source><Cite bare to={['models:P6']} /></Source>
       </Scene>
     )
   }
@@ -133,7 +158,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
           <Stat value={steps.length} label={`decoder steps for ${UTT.length} tokens in this toy`} tone={dec === 'tdt' ? 'accent' : 'ink'} />
           <Stat value="2.82×" label="faster inference than a standard transducer, at best, in the TDT paper" tone="data" />
         </StatRow>
-        <Source>docs/research/models.md, "Building blocks" [P5]. The toy utterance is made up.</Source>
+        <Source><Cite bare to={['models:P5']} />. The toy utterance is made up.</Source>
       </Scene>
     )
   }
@@ -157,7 +182,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
           LibriSpeech 960 h, Fisher, NSC Part 1, VCTK, Europarl-ASR, MLS, Mozilla Common Voice v7, AMI.
         </p>
         <p className="kit-hint">The companion paper describes 227k h of NeMo ASR Set inside a larger 1.7M h mixture for all tasks. The two numbers cover different scopes.</p>
-        <Source>docs/research/models.md, "parakeet-tdt-0.6b-v3 in detail" [P1][P7] · module 6 lessons 4 and 5 show how Granary was made</Source>
+        <Source><Cite bare to={['models:P1', 'models:P7']} /> · module 6 lessons 4 and 5 show how Granary was made</Source>
       </Scene>
     )
   }
@@ -185,7 +210,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
           <span className="label">Not published</span>
           Wall-clock training time and GPU-hours, for any Parakeet model.
         </p>
-        <Source>docs/research/models.md [P1][P2][P7]</Source>
+        <Source><Cite bare to={['models:P1', 'models:P2', 'models:P7']} /></Source>
       </Scene>
     )
   }
@@ -200,7 +225,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
           <Chips items={INDIAN.map(l => ({ text: l, tone: 'error' }))} label="Indian languages, all missing from Parakeet v3." />
         </Figure>
         <p className="kit-hint">Not verified: whether the 8 192 tokens contain any Devanagari or other Indian-script pieces. The language list suggests they do not.</p>
-        <Source>docs/research/models.md, "parakeet-tdt-0.6b-v3 in detail" [P1][P7]</Source>
+        <Source><Cite bare to={['models:P1', 'models:P7']} /></Source>
       </Scene>
     )
   }
@@ -212,7 +237,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Segmented label="English average WER from" value={era} onChange={setEra} options={[{ value: 'card', label: 'Model card (older test sets)' }, { value: 'board', label: 'Leaderboard v1.18.2' }]} />
         </Controls>
-        <Figure label={`English average WER · ${card ? 'as printed on each model card' : 'today, 9 test sets'}`} caption="Same models, different test sets. Always name the leaderboard version next to a number.">
+        <Figure label={`English average WER · ${card ? 'as printed on each model card' : 'today, 9 test sets'}`}>
           <Bars
             max={8}
             labelWidth={200}
@@ -224,7 +249,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
             label="English WER of Parakeet v3 and v2."
           />
         </Figure>
-        <Figure label="Leaderboard v1.18.2 · multilingual tab · Parakeet v3 WER">
+        <Figure label="Leaderboard v1.18.2 · multilingual tab · Parakeet v3 WER" caption={<><Cite bare to={['leaderboard:L1']} />. The model card reports FLEURS 11.97 over 25 languages <Cite to={['models:P1']} />.</>}>
           <Bars
             max={10}
             labelWidth={120}
@@ -234,14 +259,12 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
               { label: 'German', value: 4.12, tone: 'data' },
               { label: 'Italian', value: 4.73, tone: 'data' },
               { label: 'French', value: 5.4, tone: 'data' },
-              { label: 'Portuguese', value: 6.08, tone: 'data' },
               { label: 'Dutch', value: 7.53, tone: 'data' },
               { label: 'Hindi', value: null, text: 'not evaluated' },
             ]}
             label="Parakeet v3 WER per language. Hindi is not evaluated."
           />
         </Figure>
-        <Source>docs/research/leaderboard.md · docs/research/models.md (card: FLEURS 11.97 over 25 languages)</Source>
       </Scene>
     )
   }
@@ -258,7 +281,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
         <span className="label">Long audio</span>
         Up to 24 minutes in one pass with full attention on an A100 80GB, and up to 3 hours with local attention.
       </p>
-      <Source>docs/research/models.md, docs/research/leaderboard.md</Source>
+      <Source><Cite bare to={['models:P1', 'leaderboard:L1']} /></Source>
     </Scene>
   )
 }

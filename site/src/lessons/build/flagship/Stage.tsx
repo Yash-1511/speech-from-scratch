@@ -1,23 +1,32 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Callout, Controls, Figure, PipelineRecap, Segmented, Slider, StackBar, Toggle, Verdicts } from '../../../ui'
+import { Callout, Cite, Controls, Figure, PipelineRecap, Segmented, Slider, StackBar, Toggle, Verdicts } from '../../../ui'
 import { Estimate, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { num, usd } from '../_shared/prices'
 import { A100, BUDGET, MILESTONES, MIX, PARAMS, TIERS, type Group } from './plan'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['why', 'mix', 'balance', 'leftout', 'model', 'compute', 'budget', 'milestones', 'sponsor', 'ledger', 'licences', 'recap'] as const
+export const SCENES = ['why', 'mix', 'balance', 'myth', 'predict', 'model', 'check-pieces', 'leftout', 'compute', 'budget', 'milestones', 'sponsor', 'check-sponsor', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const GROUP_TONE: Record<Group, 'accent' | 'data' | 'ink' | 'mute'> = { English: 'ink', European: 'data', Indian: 'accent', All: 'mute' }
 const HOURS_STEPS = [5000, 10000, 25000, 50000, 100000, 200000, 400000]
+const LEDGER = [
+  { when: 'M0', item: 'Network volume, 2 to 5 TB', est: '$100 to $250 a month', measured: '—' },
+  { when: 'M1', item: 'Rehearsal, 8 × A100', est: '$20 to $110', measured: '—' },
+  { when: 'M3 to M4', item: 'Main run', est: '$1 986 to $10 950', measured: '—' },
+  { when: 'M5', item: 'Evaluation', est: '$50 to $200', measured: '—' },
+]
 
 export function FlagshipStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'why'
+  const named: Scene = SCENES[stepIndex] ?? 'why'
+  // The myth sees the tokenizer doubling, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-pieces' ? 'model' : named === 'check-sponsor' ? 'sponsor' : named
   const setReadouts = useReadouts()
   const [planA, setPlanA] = useState(false)
   const [by, setBy] = useState<'source' | 'group' | 'licence'>('group')
+  const [show, setShow] = useState<Group>('English')
   const [hoursIx, setHoursIx] = useState(4)
   const [epochs, setEpochs] = useState(10)
   const [speed, setSpeed] = useState(700)
@@ -87,9 +96,17 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Figure label={`${planA ? 'Plan A' : 'Plan B'} · ${num(total)} hours`}>
           <StackBar parts={parts} capacity={total} capacityLabel={`${num(total)} h`} format={v => `${num(v)} h`} label={`Training hours by ${by}: ${parts.map(p => `${p.label} ${num(p.value)} h`).join(', ')}.`} />
         </Figure>
+        <Controls>
+          <Segmented
+            label="Table rows"
+            value={show}
+            onChange={setShow}
+            options={(['English', 'European', 'Indian', 'All'] as Group[]).map(g => ({ value: g, label: g === 'All' ? 'All 36' : g }))}
+          />
+        </Controls>
         <Table
-          label="The data mix, one row per source"
-          rows={rows}
+          label={`data_mix.csv, one row per source · ${show === 'All' ? 'all 36 languages' : show}`}
+          rows={rows.filter(r => r.group === show)}
           rowKey={r => String(r.row)}
           columns={[
             { key: 's', label: 'Source', cell: r => r.source },
@@ -99,7 +116,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             { key: 'li', label: 'Licence', cell: r => r.licence },
           ]}
         />
-        <Source>recipes/multilingual/data_mix.csv · docs/research/datasets.md · granary.md</Source>
       </Scene>
     )
   }
@@ -129,7 +145,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           <Stat value="0.5" label="sampling temperature over languages, as Parakeet v3" />
         </StatRow>
         <p className="kit-hint">The IndicVoices row is an upper bound: hours per language were not collected. Milestone 0 measures them.</p>
-        <Source>recipes/multilingual/README.md, section 2 · docs/research/models.md</Source>
+        <Source>recipes/multilingual/README.md, section 2 · <Cite bare to={['models:P1', 'models:P7']} /></Source>
       </Scene>
     )
   }
@@ -138,13 +154,12 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Table
-          label="Sources left out, and why"
+          label="Sources left out, and why · README section 2"
           rows={[
             { s: 'YODAS', why: 'CC BY 3.0, 34.9 TB: storage alone would rival the GPU bill. Back in plan A.' },
             { s: 'YouTube-Commons', why: 'Transcripts only. The audio would have to come from YouTube.' },
             { s: 'People’s Speech (Granary v2)', why: 'CC BY-SA 4.0. Share-alike could bind the model’s licence.' },
             { s: 'GigaSpeech', why: 'The terms behind its access form were not verified.' },
-            { s: 'Granary v2 Indian manifests', why: 'Only FLEURS and Common Voice audio, 6 to 45 h per language. Already covered.' },
           ]}
           rowKey={r => r.s}
           columns={[
@@ -166,7 +181,21 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             { key: 'r', label: 'Rule', cell: r => r.rule },
           ]}
         />
-        <Source>recipes/multilingual/README.md, section 2</Source>
+      </Scene>
+    )
+  }
+
+  if (scene === 'predict') {
+    return (
+      <Scene>
+        <Figure label="Same architecture, a bigger tokenizer">
+          <StatRow>
+            <Stat value="8 192 → 16 384" label="tokenizer pieces" tone="accent" />
+            <Stat value={num(PARAMS.parakeet)} label="Parakeet v3 parameters" />
+            <Stat value="?" label="sfs-multilingual parameters" />
+          </StatRow>
+        </Figure>
+        <Source>recipes/multilingual/README.md, section 3</Source>
       </Scene>
     )
   }
@@ -250,7 +279,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             { label: 'Plan B, as written', text: '100 000 h × 10 epochs: $2.0k to $7.0k Community, $3.1k to $11.0k Secure' },
           ]}
         />
-        <Source>docs/research/compute.md, budget (b) · throughput is an assumption until milestone 1 measures it</Source>
+        <Source>prices: <Cite bare to={['compute:R1']} /> · throughput is the course’s assumption until milestone 1 measures it</Source>
       </Scene>
     )
   }
@@ -261,24 +290,12 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const tones = ['accent', 'data', 'ink', 'mute', 'heat'] as const
     return (
       <Scene>
-        <Figure label={`Low end · ${usd(lo)}`}>
+        <Figure label={`Low end · ${usd(lo)}`} caption="recipes/multilingual/README.md, section 4. All estimates.">
           <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.low, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`Low-end budget, ${usd(lo)}, drawn against the high end.`} />
         </Figure>
         <Figure label={`High end · ${usd(hi)}`}>
           <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.high, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`High-end budget, ${usd(hi)}.`} />
         </Figure>
-        <Table
-          label="The plan B budget"
-          rows={BUDGET}
-          rowKey={b => b.item}
-          columns={[
-            { key: 'i', label: 'Item', cell: b => b.item },
-            { key: 'b', label: 'Basis', cell: b => b.basis },
-            { key: 'l', label: 'Low', align: 'right', cell: b => usd(b.low) },
-            { key: 'h', label: 'High', align: 'right', cell: b => usd(b.high) },
-          ]}
-        />
-        <Source>recipes/multilingual/README.md, section 4 (all estimates)</Source>
       </Scene>
     )
   }
@@ -287,11 +304,8 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const m = MILESTONES[milestone]
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Milestone" value={m.id} onChange={id => setMilestone(MILESTONES.findIndex(x => x.id === id))} options={MILESTONES.map(x => ({ value: x.id, label: x.id }))} />
-        </Controls>
         <Table
-          label="Milestones: each ends with a written check"
+          label="Milestones: each ends with a written check · README section 5"
           rows={MILESTONES}
           rowKey={x => x.id}
           active={milestone}
@@ -303,7 +317,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           ]}
         />
         <Verdicts items={[{ label: `${m.id} is done when`, text: m.done }]} />
-        <Source>recipes/multilingual/README.md, section 5</Source>
       </Scene>
     )
   }
@@ -316,38 +329,12 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Slider label="Sponsorship" min={0} max={40000} step={250} value={amount} onChange={setAmount} format={v => `$${num(v)}`} />
         </Controls>
-        <Figure label={tier ? `$${num(tier.amount)} tier` : 'Below the first tier'}>
-          <p className="bd-big">{tier ? `$${num(tier.amount)}` : '—'}</p>
+        <Figure label={`${tier ? `$${num(tier.amount)} tier` : 'Below the first tier'} · ${next ? `next tier $${num(next.amount - amount)} more` : 'the largest tier'}`} caption="Estimates at RunPod's December 2026 prices. recipes/multilingual/README.md, sections 5 and 7.">
           <p>{tier ? tier.buys : 'Every dollar still goes into the ledger and rolls into the next release.'}</p>
         </Figure>
         <Table
-          label="Sponsor tiers (estimates at RunPod's December 2026 prices)"
-          rows={TIERS}
-          rowKey={t => String(t.amount)}
-          active={tier ? TIERS.indexOf(tier) : undefined}
-          columns={[
-            { key: 'a', label: 'Tier', align: 'right', cell: t => `$${num(t.amount)}` },
-            { key: 'b', label: 'What it pays for', cell: t => t.buys },
-          ]}
-        />
-        <Verdicts items={[{ label: 'Next tier', text: next ? `$${num(next.amount - amount)} more` : 'This is the largest tier.' }]} />
-        <Source>recipes/multilingual/README.md, section 7</Source>
-      </Scene>
-    )
-  }
-
-  if (scene === 'ledger') {
-    const ledger = [
-      { when: 'M0', item: 'Network volume, 2 to 5 TB', est: '$100 to $250 a month', measured: '—' },
-      { when: 'M1', item: 'Rehearsal, 8 × A100', est: '$20 to $110', measured: '—' },
-      { when: 'M3 to M4', item: 'Main run', est: '$1 986 to $10 950', measured: '—' },
-      { when: 'M5', item: 'Evaluation', est: '$50 to $200', measured: '—' },
-    ]
-    return (
-      <Scene>
-        <Table
-          label="The cost ledger for sfs-multilingual, as planned"
-          rows={ledger}
+          label="The cost ledger, as planned: $0 spent so far"
+          rows={LEDGER}
           rowKey={r => r.when}
           columns={[
             { key: 'w', label: 'Milestone', cell: r => r.when },
@@ -356,38 +343,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             { key: 'm', label: 'Measured', align: 'right', cell: r => r.measured },
           ]}
         />
-        <StatRow>
-          <Stat value="$0" label="spent so far" tone="accent" />
-          <Stat value="M2" label="re-plan with measured speed before the big spend" />
-          <Stat value="rolls over" label="money not spent funds the next release" />
-        </StatRow>
-        <p className="kit-hint">Each row starts as an estimate. The measured cost replaces it when the bill arrives, next to the GPU-hours from metrics.</p>
-        <Source>recipes/multilingual/README.md, sections 5 and 7 · models/sfs-multilingual.md</Source>
-      </Scene>
-    )
-  }
-
-  if (scene === 'licences') {
-    return (
-      <Scene>
-        <Table
-          label="What each licence in the mix asks"
-          rows={[
-            { l: 'CC0', rows: 'VoxPopuli, Common Voice', asks: 'Nothing', does: 'Credit them anyway' },
-            { l: 'CC BY 4.0', rows: 'LibriSpeech, MLS, FLEURS, IndicVoices, Shrutilipi, Kathbath', asks: 'Attribution', does: 'Model card lists every dataset' },
-            { l: 'OpenMDW-1.1', rows: 'Granary v2 labels', asks: 'Keep the licence text if you redistribute', does: 'Include it with any republished manifests' },
-            { l: 'Access forms', rows: 'IndicVoices, Shrutilipi, Kathbath', asks: 'Whatever the form says', does: 'Read and record the terms before M0' },
-          ]}
-          rowKey={r => r.l}
-          columns={[
-            { key: 'l', label: 'Licence', cell: r => <b>{r.l}</b> },
-            { key: 'r', label: 'Rows', cell: r => r.rows },
-            { key: 'a', label: 'Asks', cell: r => r.asks },
-            { key: 'd', label: 'The plan', cell: r => r.does },
-          ]}
-        />
-        <Verdicts items={[{ label: 'Release licence', text: 'CC BY 4.0 for the weights, the strictest licence left in the mix. It changes before release if the IndicVoices terms are stricter.' }]} />
-        <Source>recipes/multilingual/README.md, section 6. Not legal advice.</Source>
       </Scene>
     )
   }

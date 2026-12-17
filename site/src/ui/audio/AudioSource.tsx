@@ -1,4 +1,6 @@
+import { Mic, Square, Upload } from 'lucide-react'
 import { useRef, useState } from 'react'
+import { Icon } from '../Icon'
 import { loadAudioFile, recordMic, type Recording } from './io'
 
 export interface AudioSample {
@@ -16,13 +18,15 @@ export interface AudioSourceProps {
   sampleRate?: number
   /** Longest recording in seconds. */
   maxSeconds?: number
+  /** Text of the record button when idle, such as "Record again". */
+  recordLabel?: string
 }
 
 /**
  * Lets the learner choose what to analyse: a built-in sample, a recording
  * from their microphone, or a file from their computer. Audio never leaves the browser.
  */
-export function AudioSource({ samples, selected, onChange, sampleRate = 16000, maxSeconds = 4 }: AudioSourceProps) {
+export function AudioSource({ samples, selected, onChange, sampleRate = 16000, maxSeconds = 4, recordLabel = 'Record' }: AudioSourceProps) {
   const [status, setStatus] = useState<'idle' | 'recording' | 'decoding'>('idle')
   const [error, setError] = useState<string | null>(null)
   const rec = useRef<Recording | null>(null)
@@ -74,12 +78,13 @@ export function AudioSource({ samples, selected, onChange, sampleRate = 16000, m
       </div>
       <div className="kit-source-own">
         <button type="button" className={`kit-btn${status === 'recording' ? ' is-recording' : ''}`} onClick={startRecording} aria-pressed={selected === 'mic'} disabled={status === 'decoding'}>
-          <span aria-hidden="true">●</span> {status === 'recording' ? `Stop (max ${maxSeconds} s)` : 'Record'}
+          <Icon icon={status === 'recording' ? Square : Mic} /> {status === 'recording' ? `Stop (max ${maxSeconds} s)` : recordLabel}
         </button>
         <button type="button" className="kit-btn" onClick={() => fileRef.current?.click()} aria-pressed={selected === 'file'} disabled={status !== 'idle'}>
-          {status === 'decoding' ? 'Reading…' : 'Choose file'}
+          <Icon icon={Upload} /> {status === 'decoding' ? 'Reading…' : 'Choose file'}
         </button>
         <input ref={fileRef} type="file" accept="audio/*" hidden onChange={e => onFile(e.target.files?.[0])} />
+        <span className="kit-source-private">Your audio never leaves this browser.</span>
       </div>
       {error && (
         <p className="kit-hint kit-error" role="alert">

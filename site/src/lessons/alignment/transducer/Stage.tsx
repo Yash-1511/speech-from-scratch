@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, TokenRow, usePlayhead, useReducedMotion, Lattice, type GridPoint } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, Lattice, type GridPoint } from '../../../ui'
 import { greedyPath, jointAt, transducerAlpha, type ToyTransducer } from '../_shared/transducer'
 import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'parts', 'grid', 'tryWalk', 'greedy', 'sum', 'stream', 'case', 'recap'] as const
+export const SCENES = ['problem', 'parts', 'grid', 'tryWalk', 'check-moves', 'predict', 'greedy', 'myth', 'stream', 'check-stream', 'sum', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const MODEL: ToyTransducer = { T: 8, tokens: ['c', 'a', 't'], due: [1, 3, 5] }
@@ -20,12 +20,13 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     if (scene === 'problem' || scene === 'parts') setReadouts({ frame: '—', written: '—', steps: '—', prob: '—' })
-    if (scene === 'grid' || scene === 'case' || scene === 'recap') setReadouts({ frame: MODEL.T, written: '"cat"', steps: greedy.steps, prob: pctText(Math.exp(greedy.logp)) })
+    if (scene === 'predict') setReadouts({ frame: MODEL.T, written: '—', steps: '—', prob: '—' })
+    if (scene === 'grid' || scene === 'check-moves' || scene === 'myth' || scene === 'case' || scene === 'recap') setReadouts({ frame: MODEL.T, written: '"cat"', steps: greedy.steps, prob: pctText(Math.exp(greedy.logp)) })
   }, [scene, greedy, setReadouts])
 
   if (scene === 'problem') return <Problem />
   if (scene === 'parts') return <Parts />
-  if (scene === 'grid') {
+  if (scene === 'grid' || scene === 'check-moves' || scene === 'myth') {
     return (
       <div className="ln-scene">
         <Figure label={`The grid · ${MODEL.T} frames × "cat"`} caption="Start at the bottom left. An arrow up writes the next token and stays on the frame. An arrow right is a blank: write nothing, go to the next frame.">
@@ -40,16 +41,25 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
     )
   }
   if (scene === 'tryWalk') return <Walk />
+  if (scene === 'predict') {
+    return (
+      <div className="ln-scene">
+        <Figure label={`${MODEL.T} frames × ${MODEL.tokens.length} tokens`} caption="Greedy decoding starts at the bottom left and takes one move at a time until it reaches the top right.">
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} path={[{ t: 0, u: 0 }]} current={{ t: 0, u: 0 }} label="The empty transducer grid, with the start point marked." />
+        </Figure>
+      </div>
+    )
+  }
   if (scene === 'greedy') return <Greedy stepIndex={stepIndex} playing={playing} />
   if (scene === 'sum') return <Sum />
-  if (scene === 'stream') return <Stream stepIndex={stepIndex} playing={playing} />
+  if (scene === 'stream' || scene === 'check-stream') return <Stream stepIndex={stepIndex} playing={playing} />
   if (scene === 'case') {
     return (
       <div className="ln-scene">
         <ul className="ln-cards">
           <li><span className="label">Parakeet RNN-T</span>NVIDIA offers transducer versions of Parakeet at 0.6B and 1.1B parameters, for English.</li>
           <li><span className="label">Nemotron streaming</span>nemotron-3.5-asr-streaming-0.6b pairs a streaming FastConformer encoder with an RNN-T decoder: 600M parameters.</li>
-          <li><span className="label">Source</span><code>docs/research/models.md</code></li>
+          <li><span className="label">Sources</span><Cite bare to={['models:P4', 'models:N1']} /></li>
         </ul>
         <Figure label="Every transducer decodes on this grid">
           <Lattice T={MODEL.T} tokens={MODEL.tokens} path={greedy.path} label="The greedy path on the transducer grid." />
@@ -65,11 +75,12 @@ function Problem() {
   const memory = { t: 0.7, d: 0.05, other: 0.25 }
   const joint = { t: acoustic.t * memory.t, d: acoustic.d * memory.d }
   const z = joint.t + joint.d
+  const [memoryOn, setMemoryOn] = useState(false)
   const rows = [
     { name: 'CTC: this frame alone', t: acoustic.t, d: acoustic.d },
     { name: 'Text so far: "the cat sa"', t: memory.t, d: memory.d },
     { name: 'Both together', t: joint.t / z, d: joint.d / z },
-  ]
+  ].slice(0, memoryOn ? 3 : 1)
   return (
     <div className="ln-scene">
       <Figure label='The last letter of "the cat sat"' caption="CTC scores each frame on its own. A transducer also asks: given what I wrote so far, what comes next?">
@@ -95,6 +106,9 @@ function Problem() {
           </tbody>
         </table>
       </Figure>
+      <Controls>
+        <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
+      </Controls>
       <p className="ln-verdict">In the last lesson an outside language model fixed "sad". A transducer has that memory built in.</p>
     </div>
   )
@@ -237,7 +251,8 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   const reduced = useReducedMotion()
   const full = useMemo(() => greedyPath(MODEL), [])
   const t = Math.max(0, usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true }))
-  const arrived = reduced ? MODEL.T : Math.min(MODEL.T, 1 + Math.floor(t * (MODEL.T + 1)))
+  const [heard, setHeard] = useState<number | null>(null)
+  const arrived = heard ?? (reduced ? MODEL.T : Math.min(MODEL.T, 1 + Math.floor(t * (MODEL.T + 1))))
   const path = full.path.filter(p => p.t < arrived || (p.t === arrived && arrived === MODEL.T))
   const written = path.length ? path[path.length - 1].u : 0
   return (
@@ -245,10 +260,11 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
       <Figure label={`${arrived} of ${MODEL.T} frames heard so far`} caption="Each token comes out as soon as its frame arrives. The decoder never needs the rest of the audio.">
         <FrameStrip frames={Array.from({ length: MODEL.T }, (_, i) => ({ label: i < arrived ? String(i + 1) : '', value: i < arrived ? 0.35 : 0 }))} active={arrived - 1} cellWidth={44} label="Audio frames arriving one by one." />
         <TokenRow tokens={MODEL.tokens.map((c, i) => ({ text: c, tone: i < written ? 'accent' : 'muted' }))} label={`Text so far: ${MODEL.tokens.slice(0, written).join('')}.`} />
-      </Figure>
-      <Figure label="The path so far">
         <Lattice T={MODEL.T} tokens={MODEL.tokens} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
       </Figure>
+      <Controls>
+        <Slider label="Frames heard" min={1} max={MODEL.T} value={arrived} onChange={setHeard} />
+      </Controls>
     </div>
   )
 }

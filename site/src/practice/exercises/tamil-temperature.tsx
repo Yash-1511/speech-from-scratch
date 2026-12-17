@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
-import { Bars, Controls, Figure, Slider } from '../../ui'
+import { Bars, Cite, Controls, Figure, Slider } from '../../ui'
 import { Result, num } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const SKEW = see('data/multilingual-balance', 1, 'One language fills every batch')
-const UNIFORM = see('data/multilingual-balance', 3, 'Equal sampling')
-const TEMP = see('data/multilingual-balance', 4, 'Temperature sampling')
-const CHOOSE = see('data/multilingual-balance', 5, 'Choose α')
-const PARAKEET = see('data/multilingual-balance', 7, 'Parakeet v3 in numbers')
+const UNIFORM = see('data/multilingual-balance', 5, 'Equal sampling')
+const TEMP = see('data/multilingual-balance', 7, 'Temperature sampling')
+const CHOOSE = see('data/multilingual-balance', 8, 'Choose α')
+const PARAKEET = see('data/multilingual-balance', 10, 'Parakeet v3 in numbers')
 
 /** An illustrative training mix of 10 000 hours. Tamil is 2% of it. */
 const MIX = [
@@ -64,7 +64,7 @@ function Fig({ choice }: FigureProps) {
         <Slider label="Temperature α" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={v => v.toFixed(2)} hint="Share ∝ hours^α. 1 keeps the natural mix, 0 gives every language the same share." />
       </Controls>
       <Result good={verdict.good}>{verdict.text}</Result>
-      <p className="sx-src">The hours in this mix are illustrative. Parakeet v3 sampled with α = 0.5 (docs/research/models.md).</p>
+      <p className="sx-src">The hours in this mix are illustrative. Parakeet v3 sampled with α = 0.5 <Cite to={['models:P7']} />.</p>
     </>
   )
 }

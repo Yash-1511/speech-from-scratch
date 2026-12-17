@@ -1,14 +1,14 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, Slider, Spectrogram, TokenRow, Waveform, logMel, normalizeText } from '../../../ui'
+import { Controls, Figure, PlayButton, Segmented, Slider, Spectrogram, TokenRow, Waveform, logMel, normalizeText } from '../../../ui'
 import { Scene, fmt } from '../_shared/charts'
 import { SR, babble } from '../_shared/sounds'
 import { charVocab, encode } from '../_shared/text'
 import './manifests.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['folder', 'line', 'build', 'jsonl', 'load', 'filter', 'offset', 'recap'] as const
+export const SCENES = ['folder', 'line', 'build', 'jsonl', 'load', 'check-fields', 'myth', 'guess', 'filter', 'check-filter', 'offset', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const FILES = [
@@ -71,7 +71,7 @@ export function ManifestsStage({ stepIndex }: StageProps) {
   const [maxDur, setMaxDur] = useState(20)
 
   const entries = scene === 'build' ? clips.slice(0, built).map(c => c.entry) : clips.map(c => c.entry)
-  const kept = scene === 'filter' ? entries.filter(e => e.duration >= minDur && e.duration <= maxDur) : entries
+  const kept = scene === 'filter' || scene === 'check-filter' ? entries.filter(e => e.duration >= minDur && e.duration <= maxDur) : entries
 
   useEffect(() => {
     if (scene === 'folder' || scene === 'line' || scene === 'offset') {
@@ -83,7 +83,7 @@ export function ManifestsStage({ stepIndex }: StageProps) {
   }, [scene, kept, setReadouts])
 
   if (scene === 'folder') return <Folder clips={clips} />
-  if (scene === 'line') return <Anatomy e={clips[0].entry} />
+  if (scene === 'line' || scene === 'check-fields') return <Anatomy e={clips[0].entry} />
   if (scene === 'build') {
     const last = built > 0 ? clips[built - 1] : null
     return (
@@ -131,7 +131,7 @@ export function ManifestsStage({ stepIndex }: StageProps) {
   if (scene === 'jsonl') {
     return (
       <Scene>
-        <Figure label="train.jsonl · the whole file" caption="One line, one utterance. You can append a line, count lines, or read the file one line at a time.">
+        <Figure label="train.jsonl · the whole file · one line, one utterance">
           <ol className="dm-listing" aria-label="The finished manifest.">
             {entries.map(e => (
               <li key={e.audio_filepath}>
@@ -151,23 +151,26 @@ export function ManifestsStage({ stepIndex }: StageProps) {
             <span className="mf-prompt">$</span> grep '"lang": "en"' train.jsonl | wc -l
           </p>
           <p className="mf-out">{entries.filter(e => e.lang === 'en').length}</p>
-          <p>
-            <span className="mf-prompt">$</span> head -n 1 train.jsonl
-          </p>
-          <p className="mf-out">{JSON.stringify(entries[0]).replace(/,"/g, ', "').replace(/":/g, '": ')}</p>
         </div>
       </Scene>
     )
   }
   if (scene === 'load') return <Load clips={clips} selected={selected} setSelected={setSelected} />
-  if (scene === 'filter') {
+  // The myth and the guess show the full manifest with no sliders yet; the check shows the filter it asks about.
+  if (scene === 'filter' || scene === 'guess' || scene === 'myth' || scene === 'check-filter') {
+    const guess = scene === 'guess' || scene === 'myth'
     return (
       <Scene>
-        <Controls>
-          <Slider label="min_duration" min={0} max={5} step={0.1} value={minDur} onChange={v => setMinDur(Math.min(v, maxDur))} format={v => `${v.toFixed(1)} s`} />
-          <Slider label="max_duration" min={1} max={20} step={0.1} value={maxDur} onChange={v => setMaxDur(Math.max(v, minDur))} format={v => `${v.toFixed(1)} s`} />
-        </Controls>
-        <Figure label={`read_manifest(..., min_duration=${minDur.toFixed(1)}, max_duration=${maxDur.toFixed(1)})`} caption={`${kept.length} of ${entries.length} lines kept. Struck-out lines are skipped, and the files stay on disk.`}>
+        {!guess && (
+          <Controls>
+            <Slider label="min_duration" min={0} max={5} step={0.1} value={minDur} onChange={v => setMinDur(Math.min(v, maxDur))} format={v => `${v.toFixed(1)} s`} />
+            <Slider label="max_duration" min={1} max={20} step={0.1} value={maxDur} onChange={v => setMaxDur(Math.max(v, minDur))} format={v => `${v.toFixed(1)} s`} />
+          </Controls>
+        )}
+        <Figure
+          label={`read_manifest(..., min_duration=${minDur.toFixed(1)}, max_duration=${maxDur.toFixed(1)})`}
+          caption={scene === 'myth' ? 'Seven clips, each with its own length.' : guess ? 'Every line has a duration. How many audio files must the loader open to skip the short ones?' : `${kept.length} of ${entries.length} lines kept. Struck-out lines are skipped, and the files stay on disk.`}
+        >
           <ol className="dm-listing" aria-label="The manifest with lines outside the duration range struck out.">
             {entries.map(e => {
               const drop = e.duration < minDur || e.duration > maxDur
@@ -272,15 +275,17 @@ function Load({ clips, selected, setSelected }: { clips: ReturnType<typeof useCl
   const [pos, setPos] = useState<number | null>(null)
   return (
     <Scene>
-      <Figure label="train.jsonl · click a line to load it">
-        <ol className="dm-listing mf-pick" aria-label="Manifest lines. Choose one to load.">
-          {clips.map((c, i) => (
-            <li key={c.name} className={i === selected ? 'is-active' : undefined}>
-              <button type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}>
-                <JsonLine e={c.entry} />
-              </button>
-            </li>
-          ))}
+      <Controls>
+        <Segmented label="Line of train.jsonl" value={String(selected)} onChange={v => setSelected(Number(v))} options={clips.map((_, i) => ({ value: String(i), label: String(i + 1) }))} />
+        <PlayButton samples={clip.samples} sampleRate={SR} onPosition={setPos} />
+      </Controls>
+      <Figure label={`train.jsonl · line ${selected + 1}`}>
+        <ol className="dm-listing" aria-label="The chosen manifest line.">
+          <li className="is-active">
+            <span>
+              <JsonLine e={clip.entry} />
+            </span>
+          </li>
         </ol>
       </Figure>
       <div className="mf-pipe">
@@ -291,13 +296,10 @@ function Load({ clips, selected, setSelected }: { clips: ReturnType<typeof useCl
           <Spectrogram spec={mel} rows="mel" height={110} valueUnit="log" label="Log-mel features of the chosen clip." />
         </Figure>
       </div>
-      <Figure label={`3 · tokens · ${ids.length} ids`} caption="Each character becomes its id in the vocabulary. Id 0 is kept for the CTC blank.">
+      <Figure label={`3 · tokens · ${ids.length} ids · id 0 is kept for the CTC blank`}>
         <TokenRow tokens={ids.slice(0, 26).map(String)} label="Token ids of the transcript" />
         <TokenRow tokens={[...clip.entry.text].slice(0, 26)} label="The characters those ids stand for" />
       </Figure>
-      <Controls>
-        <PlayButton samples={clip.samples} sampleRate={SR} onPosition={setPos} />
-      </Controls>
     </Scene>
   )
 }

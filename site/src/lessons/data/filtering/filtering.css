@@ -58,22 +58,39 @@
 }
 
 .fl-bad {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.fl-bad > .label {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   margin: 0;
-  text-transform: none;
-  letter-spacing: 0;
-  font-family: var(--font-sans);
-  font-size: 0.84rem;
-  color: var(--ink);
+  padding: 0;
+  list-style: none;
 }
 
-.fl-one {
-  grid-template-columns: 1fr;
+.fl-bad .dm-card {
+  gap: 2px;
+  padding: 6px 10px;
+}
+
+.fl-bad .dm-diff {
+  line-height: 1.45;
+}
+
+/* The trade-off plot with its filters beside it, not above. */
+.fl-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.fl-agree {
+  table-layout: fixed;
+}
+
+.fl-agree td.dm-card-text {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .fl-input {

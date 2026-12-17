@@ -42,8 +42,8 @@
 }
 
 .dm-chip.tone-error {
-  color: var(--accent);
-  border-color: var(--accent);
+  color: var(--data-warn);
+  border-color: var(--data-warn);
   border-style: dashed;
   text-decoration: line-through;
 }
@@ -76,7 +76,7 @@
 }
 
 .dm-card.is-bad {
-  border-color: var(--accent);
+  border-color: var(--data-warn);
   border-style: dashed;
 }
 
@@ -120,11 +120,8 @@
 }
 
 .dm-table thead th {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-size: var(--text-tiny);
+  font-weight: 600;
   color: var(--ink-soft);
   background: var(--bg-surface);
   white-space: nowrap;

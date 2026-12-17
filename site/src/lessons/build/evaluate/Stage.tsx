@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AlignView, Callout, Controls, Figure, PipelineRecap, Segmented, Toggle, Verdicts, align, counts, corpusWer, normalizeText, words } from '../../../ui'
+import { AlignView, Callout, Cite, Controls, Figure, PipelineRecap, Segmented, Toggle, Verdicts, align, counts, corpusWer, normalizeText, words } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { CLIPS, MODELS, type ModelId } from './clips'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'normalise', 'corpus', 'languages', 'ranking', 'fair', 'small', 'recap'] as const
+export const SCENES = ['problem', 'normalise', 'corpus', 'languages', 'check-corpus', 'myth', 'predict', 'ranking', 'check-normaliser', 'small', 'fair', 'check-clips', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 type Norm = 'none' | 'lower' | 'punct' | 'full'
@@ -33,15 +33,18 @@ const COVER: { model: string; langs: (l: string) => boolean }[] = [
 ]
 
 export function EvaluateStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const named: Scene = SCENES[stepIndex] ?? 'problem'
+  // The myth sees the raw ranking, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-corpus' ? 'corpus' : named === 'check-normaliser' ? 'ranking' : named === 'check-clips' ? 'small' : named
   const setReadouts = useReadouts()
-  const [norm, setNorm] = useState<Norm>('none')
+  const [norm, setNorm] = useState<Norm>('full')
   const [clipNorm, setClipNorm] = useState(false)
   const [model, setModel] = useState<ModelId>('parakeet')
   const [mean, setMean] = useState(false)
 
   useEffect(() => {
     if (scene === 'ranking') setReadouts({ normaliser: NORMS.find(n => n.value === norm)!.label, best: scores(norm)[0].label })
+    else if (scene === 'predict') setReadouts({ normaliser: 'None', best: scores('none')[0].label })
     else if (scene === 'normalise') setReadouts({ normaliser: clipNorm ? 'normalize_text' : 'None', best: '—' })
     else setReadouts({ normaliser: '—', best: '—' })
   }, [scene, norm, clipNorm, setReadouts])
@@ -62,7 +65,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
           />
         </Figure>
         <Callout tone="note">A WER is a property of a model, a test set, a normaliser and a formula together. Change one and the number changes.</Callout>
-        <Source>docs/research/leaderboard.md, “The English test sets changed”</Source>
+        <Source><Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>
     )
   }
@@ -77,17 +80,17 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Toggle label="Normalise both sides" checked={clipNorm} onChange={setClipNorm} />
         </Controls>
-        <Figure label="FLEURS English test clip 0 · Parakeet v3" caption="Reference on top, model below. Errors are marked in the accent colour.">
+        <Figure label="FLEURS English test clip 0 · Parakeet v3" caption="Reference on top, model below, errors in amber. From the laptop check in the recipe.">
           <AlignView ops={ops} label="The reference and Parakeet's transcript, word by word." />
         </Figure>
         <Verdicts
           items={[
-            { label: 'Errors', text: `${k.errors} of ${k.refLength} words` },
-            { label: 'WER', text: pct2(k.rate) },
-            { label: 'What is left', text: clipNorm ? '“to” dropped and “year” → “years”. Real word differences.' : 'Commas, a full stop and “25-30” count as wrong words.' },
+            {
+              label: `${k.errors} of ${k.refLength} words wrong · WER ${pct2(k.rate)}`,
+              text: clipNorm ? '“to” dropped and “year” → “years”. Real word differences.' : 'Commas, a full stop and “25-30” count as wrong words.',
+            },
           ]}
         />
-        <Source>runs/sfs-indic-cpu/eval/predictions.jsonl, from the laptop check in recipes/parakeet-indic/README.md</Source>
       </Scene>
     )
   }
@@ -172,13 +175,15 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'ranking') {
-    const ranked = scores(norm)
+  if (scene === 'ranking' || scene === 'predict') {
+    const ranked = scores(scene === 'predict' ? 'none' : norm)
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Normaliser on both sides" value={norm} onChange={setNorm} options={NORMS} />
-        </Controls>
+        {scene === 'ranking' && (
+          <Controls>
+            <Segmented label="Normaliser on both sides" value={norm} onChange={setNorm} options={NORMS} />
+          </Controls>
+        )}
         <Figure label="Corpus WER on 3 FLEURS English clips · lower is better">
           <Bars
             items={ranked.map((m, i) => ({ key: m.id, label: `${i + 1}. ${m.label}`, note: m.note, value: m.wer * 100, tone: i === 0 ? 'accent' : m.real ? 'ink' : 'data' }))}
@@ -217,7 +222,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
           ]}
         />
         <Callout tone="key">Run every model yourself on the same clips with the same normaliser. Print published numbers underneath, labelled as context.</Callout>
-        <Source>docs/research/leaderboard.md · recipes/parakeet-indic/README.md, section 4</Source>
+        <Source><Cite bare to={['leaderboard:L1']} /> · recipes/parakeet-indic/README.md, section 4</Source>
       </Scene>
     )
   }

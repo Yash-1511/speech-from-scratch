@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { ConformerStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 5.3.
 const lesson: Lesson = {
   id: 'm05-l03',
   title: 'The Conformer',
   summary: 'Add a convolution module to every block so each frame sees its neighbourhood as well as the whole utterance.',
+  mystery: 'Attention has no sense of near. A sound in your hello lasts a few frames. How does an encoder see that local detail too?',
+  cliffhanger: 'Your hello is a few seconds long. A podcast is an hour. What happens when you feed an hour to this encoder?',
   minutes: 16,
   level: 'intermediate',
   notebook: 'notebooks/m05-l03-conformer.ipynb',
@@ -24,29 +28,38 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Attention has no sense of near',
+      short: 'Near',
       kind: 'problem',
       body: (
         <>
-          <p>A click like "t" lasts one or two frames. To read it, a frame needs the frames right next to it.</p>
-          <p>Attention scores frames by content, not distance. From the click, it spreads its weight over look-alike frames all over the clip. A <b>convolution</b> reads a fixed window of neighbours and nothing else.</p>
+          <p>Every sound in your hello lasts a few frames, a click like "t" only one or two. Reading it needs the frames beside it. Where does attention look from the outlined click?</p>
+          <p>
+            All over the clip: it scores frames by content, not distance, and puts only 18% of its weight on its 5 nearest neighbours. A <b>convolution</b>, the tinted window, reads a fixed set of neighbours and nothing else.
+          </p>
         </>
       ),
-      keyIdea: 'Attention is good at the whole utterance. Convolution is good at the neighbourhood. Speech needs both.',
+      aside: { label: 'Watch out', body: 'Seeing every frame is not the same as favouring the near ones. Attention has to learn locality. A convolution has it built in.' },
+      changed: [
+        { op: '+', text: '30 frames with the click outlined' },
+        { op: '+', text: 'Attention weights from the click · convolution window' },
+      ],
     },
     {
-      title: 'A kernel slides along time',
-      kind: 'concept',
+      title: 'A 31-frame kernel sees 1.24 seconds',
+      short: 'Kernel',
+      kind: 'try',
       body: (
         <>
+          <p>The Conformer's convolution slides a 31-frame kernel along time, the tinted frames. At 40 ms a frame, that is 1.24 seconds of context. Drag the slider to change the window.</p>
           <p>
-            The Conformer's convolution slides a 31-frame <b>kernel</b> along time. At 40 ms a frame, that is 1.24 seconds of context around each frame.
-          </p>
-          <p>
-            It is <b>depthwise</b>: each of the d_model numbers in a frame, called a <b>channel</b>, has its own 31 weights. Drag the slider to change the window.
+            It is <b>depthwise</b>: each channel, one of the d_model numbers in a frame, has its own 31 weights.
           </p>
         </>
       ),
-      keyIdea: 'A depthwise convolution gives each channel its own small window over time.',
+      changed: [
+        { op: '+', text: 'Kernel slider · 3 to 31 frames' },
+        { op: '+', text: 'Tinted window around the current frame' },
+      ],
       code: {
         language: 'python',
         source: `from torch import nn
@@ -58,17 +71,18 @@ print(sum(p.numel() for p in depthwise.parameters()))   # 4 608`,
       },
     },
     {
-      title: 'Inside the conv module',
-      kind: 'concept',
+      title: 'Only the depthwise step looks across time',
+      short: 'Conv',
+      kind: 'idea',
       body: (
         <>
-          <p>The depthwise layer sits inside a small pipeline. Two <b>pointwise</b> convolutions mix the numbers within each frame. <b>GLU</b> lets the layer switch features on or off.</p>
           <p>
-            <b>Batch norm</b> keeps each channel in range. <b>Swish</b> is a smooth bend. Watch the packet go through.
+            The depthwise layer, in blue, sits inside a small pipeline. Two <b>pointwise</b> convolutions mix the numbers within each frame, before and after it.
           </p>
+          <p>GLU lets the layer switch features on or off, batch norm keeps each channel in range, and Swish is a smooth bend. Watch the packet go through.</p>
         </>
       ),
-      keyIdea: 'Only the depthwise step looks across time. The others shape what it sees and what it passes on.',
+      changed: [{ op: '+', text: 'Stations · Norm, Point, GLU, Depth, Batch, Swish, Point' }],
       code: {
         language: 'python',
         source: `def forward(self, x, mask=None):
@@ -82,17 +96,30 @@ print(sum(p.numel() for p in depthwise.parameters()))   # 4 608`,
       },
     },
     {
+      title: 'Check: what a 31-frame kernel sees',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'kernel-31-time',
+        question: 'A Conformer’s depthwise convolution has a 31-frame kernel, and each frame is 40 ms. How much audio does one kernel see?',
+        choices: ['1.24 seconds', '31 milliseconds', '0.31 seconds', '12.4 seconds'],
+        answer: 0,
+        explain: '31 frames × 40 ms = 1 240 ms. That is the tinted window around each frame.',
+      },
+    },
+    {
       title: 'The macaron sandwich',
-      kind: 'concept',
+      short: 'Macaron',
+      kind: 'idea',
       body: (
         <>
           <p>
-            A Conformer block splits the feed-forward layer into two halves, one at each end. Each half adds ½ of its output. People call this shape a <b>macaron</b>, after the biscuit.
+            A Conformer block splits the feed-forward layer into two halves, one at each end, each adding ½ of its output. People call this shape a <b>macaron</b>, after the biscuit.
           </p>
           <p>Attention and convolution sit in the middle. Every module adds its output back to its input, and one layer norm closes the block.</p>
         </>
       ),
-      keyIdea: 'Feed-forward ½, attention, convolution, feed-forward ½, norm.',
+      changed: [{ op: '+', text: 'Stations · FF ½, Attend, Conv, FF ½, Norm' }],
       code: {
         language: 'python',
         source: `def forward(self, x, mask=None):
@@ -106,15 +133,42 @@ print(sum(p.numel() for p in depthwise.parameters()))   # 4 608`,
       },
     },
     {
-      title: 'Step through a block',
+      title: 'Attention holds most of the weights, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: attention is the clever part, the one that lets every frame of your hello look at every other, so it must hold most of the weights.</p>
+          <p>It sits right in the middle of the block. The next two steps count the parameters of each part and test the belief.</p>
+        </>
+      ),
+    },
+    {
+      title: 'Guess where the weights are',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>The convolution module is what makes a Conformer different, and attention is what made Transformers famous.</p>
+          <p>In one sfs tiny block of 506 736 parameters, which part holds the most?</p>
+        </>
+      ),
+      choices: ['Attention', 'The convolution module', 'The two feed-forward halves'],
+    },
+    {
+      title: 'The feed-forward halves hold two thirds',
+      short: 'Explore',
       kind: 'try',
       body: (
         <>
-          <p>Move the packet one station at a time. The panel shows what each station does, its shape and its parameter count.</p>
-          <p>Switch sizes and change the number of blocks. Which station holds the most parameters?</p>
+          <p>Move the packet one station at a time. The panel shows each station's shape and parameter count. The two feed-forward halves hold about two thirds of the block.</p>
+          <p>The convolution module is the smallest of the four. Switch sizes and change the number of blocks to watch the totals.</p>
         </>
       ),
-      keyIdea: 'The two feed-forward halves hold about two thirds of a Conformer block. The conv module is the smallest of the four modules.',
+      changed: [
+        { op: '+', text: 'Station picker · size · blocks' },
+        { op: '~', text: 'Encoder params follow your choice' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.models import ConformerEncoder, count_parameters, model_config
@@ -127,58 +181,73 @@ print("total", count_parameters(enc))    # 4 656 960`,
       },
     },
     {
-      title: 'Next to a Transformer',
-      kind: 'concept',
-      body: (
-        <>
-          <p>At the same width and depth, a Conformer has 1.8 to 1.9 times the parameters of a Transformer. Most of the extra is the second feed-forward layer.</p>
-          <p>Change the size and depth to compare. Every number is computed from the layer sizes in <code>sfs.models</code>.</p>
-        </>
-      ),
-      keyIdea: 'A Conformer block costs more than a Transformer block of the same width, mostly in feed-forward weights.',
+      title: 'Check: where a Conformer keeps its weights',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'conformer-weights-in-ff',
+        question: 'Which part of a Conformer block holds the most parameters?',
+        choices: ['The two feed-forward halves', 'Attention', 'The convolution module'],
+        answer: 0,
+        explain: 'Together the two halves held about two thirds of a 506 736-parameter sfs tiny block. The convolution module was the smallest.',
+      },
     },
     {
       title: 'Positions by distance',
-      kind: 'concept',
+      short: 'Relative',
+      kind: 'idea',
       body: (
         <>
           <p>
-            The Transformer from lesson 2 adds absolute positions once. The Conformer uses <b>relative positions</b> instead: inside every attention layer, each score gets a term for the distance between the two frames.
+            Lesson 2's Transformer adds absolute positions once. The Conformer uses <b>relative positions</b>: inside every attention layer, each score gets a term for the distance between the two frames, one diagonal of this grid.
           </p>
-          <p>"Two frames back" then means the same at the start of a clip and at the end. That can also help on clips longer than any it trained on.</p>
+          <p>"Two frames back", the outlined diagonal, then means the same at the start and the end of a clip.</p>
         </>
       ),
-      keyIdea: 'Relative positions score distance, not place, so the same pattern works anywhere in the clip.',
+      aside: { label: 'So', body: 'That can also help on clips longer than any the model trained on.' },
+      changed: [{ op: '+', text: 'Distance grid · 9 × 9 · distance 2 outlined' }],
     },
     {
-      title: 'Who uses it',
+      title: 'A Conformer costs 1.8 to 1.9 Transformers',
+      short: 'Compare',
+      kind: 'try',
+      body: (
+        <>
+          <p>At the same width and depth, a Conformer has 1.8 to 1.9 times the parameters of a Transformer. Most of the extra is the second blue feed-forward layer.</p>
+          <p>Change the size and depth to compare the two bars. Every number is computed from the layer sizes in <code>sfs.models</code>.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Bars · Transformer vs Conformer, split by part' },
+        { op: '+', text: 'Size and blocks controls' },
+      ],
+    },
+    {
+      title: 'Parakeet, Canary and IndicConformer use it',
+      short: 'Users',
       kind: 'case',
       body: (
         <>
           <p>NVIDIA's Parakeet and Canary models use FastConformer, a Conformer that subsamples 8×. It is the subject of the next lesson.</p>
           <p>
-            AI4Bharat's IndicConformer is a 600M-parameter Conformer for Indian languages. These facts come from <code>docs/research/models.md</code>.
+            AI4Bharat's IndicConformer is a 600M-parameter Conformer for Indian languages <Cite to={['models:A1']} />.
           </p>
         </>
       ),
-      keyIdea: 'Parakeet, Canary and IndicConformer all use encoders built from Conformer blocks.',
     },
     {
-      title: 'Recap',
+      title: 'Global plus local, in every block',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Attention sees the whole utterance but has no built-in sense of near.</li>
-            <li>A depthwise convolution gives each frame its neighbourhood.</li>
-            <li>The conv module wraps it with pointwise layers, GLU, batch norm and Swish.</li>
-            <li>The block is a macaron: FF ½, attention, convolution, FF ½, norm.</li>
-            <li>Relative positions score distance between frames.</li>
-          </ul>
-          <p>Next, build a Conformer block in the notebook and count its parameters yourself.</p>
-        </>
+        <ul>
+          <li>From the click, attention spread its weight across the clip. The convolution window stayed beside it.</li>
+          <li>A 31-frame depthwise kernel gave each frame 1.24 s of neighbours.</li>
+          <li>The macaron put two feed-forward halves around attention and convolution.</li>
+          <li>Not attention: the two halves held about two thirds of a block, the conv module the least.</li>
+          <li>On the distance grid, one diagonal meant "two frames back" everywhere.</li>
+        </ul>
       ),
-      keyIdea: 'Global plus local, in every block.',
     },
   ],
 }

@@ -18,7 +18,7 @@ const W = 440
 
 /**
  * Circles are neurons, lines are weights. A thicker line is a bigger weight.
- * Orange lines push the next neuron up, teal lines push it down.
+ * Blue lines push the next neuron up, violet lines push it down.
  */
 export function NetDiagram({ net, acts, edges, activeLayer, inputLabels, outputLabel, height = 260, label }: NetDiagramProps) {
   const layers = net.sizes

@@ -10,13 +10,15 @@ import { useTrainer } from '../_shared/useTrainer'
 import '../_shared/learning.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'loss', 'slope', 'step', 'tryValley', 'backprop', 'tryTrain', 'schedule', 'recap'] as const
+export const SCENES = ['problem', 'loss', 'slope', 'step', 'check-loop', 'myth', 'predict', 'tryValley', 'check-rate', 'backprop', 'tryTrain', 'schedule', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const SIZES = [2, 12, 12, 1]
 const DATA = rings()
 const RATES = [0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10, 30]
 const VALLEY_RATES = [0.02, 0.05, 0.1, 0.2, 0.35, 0.5, 0.7, 0.8, 0.9]
+/** Every valley run starts here. */
+const START_W = -0.5
 
 /** The one-weight problem: fit y = w·x through points made with w = 2. */
 const LINE = (() => {
@@ -46,14 +48,17 @@ export function TrainingLoopStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     if (scene === 'slope') setReadouts({ w: w.toFixed(2), loss: valleyLoss(w).toFixed(2), slope: valleySlope(w).toFixed(2) })
+    if (scene === 'predict') setReadouts({ w: START_W.toFixed(2), loss: valleyLoss(START_W).toFixed(2), slope: valleySlope(START_W).toFixed(2), lr: VALLEY_RATES[VALLEY_RATES.length - 1] })
   }, [scene, w, setReadouts])
 
-  if (scene === 'problem' || scene === 'loss') return <RandomGuess showLoss={scene === 'loss'} />
+  if (scene === 'problem' || scene === 'loss' || scene === 'check-loop') return <RandomGuess showLoss={scene === 'loss'} />
   if (scene === 'slope') return <Valley path={[w]} w={w} onW={setW} tangent />
-  if (scene === 'step') return <AutoDescent stepIndex={stepIndex} playing={playing} />
-  if (scene === 'tryValley') {
+  // The myth step replays the calm descent at 0.2, where bigger steps look like they would only help.
+  if (scene === 'step' || scene === 'myth') return <AutoDescent stepIndex={stepIndex} playing={playing} />
+  if (scene === 'predict') return <Valley path={[START_W]} w={START_W} />
+  if (scene === 'tryValley' || scene === 'check-rate') {
     const lr = VALLEY_RATES[rateIdx]
-    const path = descend(-0.5, lr, 12)
+    const path = descend(START_W, lr, 12)
     const end = path[path.length - 1]
     const verdict = Math.abs(end - path[0]) > 20 || !Number.isFinite(end) || valleyLoss(end) > valleyLoss(path[0]) ? 'Too big. Each step jumps past the bottom and ends higher up. The loss grows.' : Math.abs(valleySlope(end)) > 1 ? 'Too small, or bouncing. After 12 steps it is still far from the bottom.' : 'Good. It reaches the bottom in a few steps.'
     return (
@@ -138,7 +143,7 @@ const VH = 220
 const WMIN = -1
 const WMAX = 5
 
-function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean }) {
+function Valley({ path, w, onW, tangent = false, captions = true }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean; captions?: boolean }) {
   const ws = Array.from({ length: 121 }, (_, i) => WMIN + (i / 120) * (WMAX - WMIN))
   const top = valleyLoss(WMIN)
   const px = (v: number) => 30 + ((v - WMIN) / (WMAX - WMIN)) * (VW - 40)
@@ -148,7 +153,7 @@ function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; 
   const visible = path.filter(Number.isFinite)
   return (
     <div className="ln-row">
-      <Figure label={`The data · line y = ${Number.isFinite(w) ? w.toFixed(2) : '∞'} × x`} caption="One weight, w, sets the slope of the line. The points were made with w near 2.">
+      <Figure label={`The data · line y = ${Number.isFinite(w) ? w.toFixed(2) : '∞'} × x`} caption={captions ? 'One weight, w, sets the slope of the line. The points were made with w near 2.' : undefined}>
         <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="Points rising to the right, and the line the current weight draws.">
           <line x1={30} x2={VW - 10} y1={VH - 24} y2={VH - 24} className="ln-axis" />
           <line x1={30} x2={30} y1={10} y2={VH - 24} className="ln-axis" />
@@ -158,7 +163,7 @@ function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; 
           {Number.isFinite(w) && <line x1={30} y1={VH - 24} x2={30 + (2.1 / 2.1) * (VW - 40)} y2={VH - 24 - ((clip(w) * 2.1) / 5) * (VH - 40)} stroke="var(--accent)" strokeWidth={2.5} />}
         </svg>
       </Figure>
-      <Figure label={`The loss for every w · now ${Number.isFinite(w) ? valleyLoss(w).toFixed(2) : 'huge'}`} caption={tangent ? `The slope here is ${s.toFixed(2)}. ${s > 0 ? 'Uphill is to the right, so step left.' : 'Uphill is to the left, so step right.'}` : 'Each dot is one step. The loss is lowest at the bottom of the valley.'}>
+      <Figure label={`The loss for every w · now ${Number.isFinite(w) ? valleyLoss(w).toFixed(2) : 'huge'}`} caption={!captions ? undefined : tangent ? `The slope here is ${s.toFixed(2)}. ${s > 0 ? 'Uphill is to the right, so step left.' : 'Uphill is to the left, so step right.'}` : 'Each dot is one step. The loss is lowest at the bottom of the valley.'}>
         <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="A valley-shaped curve of loss against the weight, with the steps taken marked as dots.">
           <line x1={30} x2={VW - 10} y1={VH - 24} y2={VH - 24} className="ln-axis" />
           <polyline fill="none" stroke="var(--ink-soft)" strokeWidth={2} points={ws.map(v => `${px(v)},${py(valleyLoss(v))}`).join(' ')} />
@@ -210,8 +215,8 @@ function Backprop() {
   const [show, setShow] = useState<'weights' | 'slopes'>('slopes')
   return (
     <div className="ln-scene">
-      <Figure label={show === 'slopes' ? 'The slope of the loss for each of the 180 weights' : 'The 180 weights themselves'} caption={show === 'slopes' ? 'Thick lines are weights where a nudge changes the loss most. Orange means: make this weight smaller. Teal means: make it bigger.' : 'Random numbers to start with.'}>
-        <NetDiagram net={net} edges={show === 'slopes' ? grads.W : undefined} inputLabels={['x', 'y']} outputLabel="orange?" height={250} label="The network with each line drawn by the size of its slope." />
+      <Figure label={show === 'slopes' ? 'The slope of the loss for each of the 180 weights' : 'The 180 weights themselves'} caption={show === 'slopes' ? 'Thick lines are weights where a nudge changes the loss most. Blue means: make this weight smaller. Violet means: make it bigger.' : 'Random numbers to start with.'}>
+        <NetDiagram net={net} edges={show === 'slopes' ? grads.W : undefined} inputLabels={['x', 'y']} outputLabel="blue?" height={215} label="The network with each line drawn by the size of its slope." />
       </Figure>
       <Controls>
         <Segmented
@@ -317,7 +322,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const active = reduced ? -1 : Math.floor(t * LOOP.length)
   return (
     <div className="ln-scene">
-      <Figure label="The training loop, repeated" caption="The same four moves, again and again, until the loss stops falling.">
+      <Figure label="The training loop, repeated until the loss stops falling">
         <ol className="ln-cards">
           {LOOP.map(([title, text], i) => (
             <li key={title} className={i === active ? 'is-active' : ''}>
@@ -327,7 +332,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
           ))}
         </ol>
       </Figure>
-      <Valley path={descend(-0.5, 0.2, 10)} w={descend(-0.5, 0.2, 10)[10]} />
+      <Valley path={descend(-0.5, 0.2, 10)} w={descend(-0.5, 0.2, 10)[10]} captions={false} />
     </div>
   )
 }

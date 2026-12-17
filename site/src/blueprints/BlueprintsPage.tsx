@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { NotFound } from '../engine/NotFound'
 import { SeeLinks } from '../practice/shared/see'
-import { Slider } from '../ui'
+import { Cite, Slider } from '../ui'
 import { blueprints, findBlueprint } from './catalog'
 import { Machine } from './Machine'
 import type { Basis, Blueprint } from './types'
@@ -101,7 +101,7 @@ export function BlueprintView({ bp }: { bp: Blueprint }) {
                     {(r.basis || r.src) && (
                       <span className="bp-basis">
                         {r.basis && <span className={`sx-badge is-${r.basis}`}>{BASIS_TEXT[r.basis]}</span>}
-                        {r.src && <span className="sx-src">{r.src}</span>}
+                        {r.src && <Cite bare to={r.src} />}
                       </span>
                     )}
                   </td>
@@ -116,7 +116,7 @@ export function BlueprintView({ bp }: { bp: Blueprint }) {
           <div className="bp-legend">
             <span className="label">How to read the numbers</span>
             <p>
-              <span className="sx-badge is-sourced">sourced</span> from a file in <code>docs/research/</code>.
+              <span className="sx-badge is-sourced">sourced</span> from a published source, linked beside it.
             </p>
             <p>
               <span className="sx-badge is-estimate">estimate</span> arithmetic on sourced numbers plus a stated assumption.

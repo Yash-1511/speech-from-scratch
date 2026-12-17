@@ -1,4 +1,6 @@
+import { Search as SearchIcon } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from 'react'
+import { Icon } from '../ui/Icon'
 import { allLessons, availableLessons, lessonHref, loadLesson } from './course'
 import { plain } from './inline'
 import { navigate } from './router'
@@ -136,7 +138,7 @@ export function Search({ open, onClose }: { open: boolean; onClose: () => void }
     <div className="overlay" onMouseDown={e => e.target === e.currentTarget && onClose()}>
       <div className="search" role="dialog" aria-modal="true" aria-label="Search the course" onKeyDown={onKey}>
         <div className="search-input-row">
-          <span aria-hidden="true">⌕</span>
+          <Icon icon={SearchIcon} />
           <input
             ref={inputRef}
             type="search"

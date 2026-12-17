@@ -1,0 +1,44 @@
+/* One bar per line: the note sits beside the name, so long lists fit the stage. */
+.ds-tight .kit-bars {
+  gap: 2px;
+}
+
+.ds-tight .kit-bar-row {
+  padding: 1px 4px;
+}
+
+.ds-tight .kit-bar-label {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ds-pager {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Licences as rows: name, rule, datasets. */
+.ds-licences {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-licences .dm-card {
+  display: grid;
+  grid-template-columns: 90px minmax(0, 1fr);
+  gap: 2px 10px;
+  padding: 6px 10px;
+}
+
+.ds-licences .dm-card .label {
+  grid-row: span 2;
+}

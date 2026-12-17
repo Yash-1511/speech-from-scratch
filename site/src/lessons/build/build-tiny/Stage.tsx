@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
+  Cite,
   Controls,
   DiffText,
   Figure,
@@ -31,7 +32,7 @@ import { num } from '../_shared/prices'
 import { RUN } from './run'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'manifest', 'features', 'model', 'ctc', 'checkpoint', 'overfit', 'watch', 'real', 'recap'] as const
+export const SCENES = ['problem', 'data', 'model', 'ctc', 'myth', 'overfit', 'check-overfit', 'predict', 'watch', 'check-params', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const STATIONS = [
@@ -41,7 +42,6 @@ const STATIONS = [
   { label: 'CTC', sub: 'loss' },
   { label: 'Checkpoint', sub: 'best.pt' },
 ]
-const STATION_OF: Partial<Record<Scene, number>> = { manifest: 0, features: 1, model: 2, ctc: 3, checkpoint: 4 }
 
 const { overfit, model } = RUN
 const BLANK = '∅'
@@ -59,6 +59,8 @@ function collapse(frames: string[]) {
 
 /** The steps where the run evaluated, plus step 0 before any training. */
 const CHECKS = [{ step: 0, loss: overfit.train[0].loss, wer: 1, cer: 1, seconds: 0, examples: [] as { ref: string; hyp: string }[] }, ...overfit.val]
+/** The predict step asks about step 100; the watch step's slider starts there too. */
+const PREDICT_CHECK = 1
 
 /** A stand-in voice for the features figure: four vowels, so the bands have something to show. */
 function voice() {
@@ -69,10 +71,14 @@ function voice() {
 const MB = (bytes: number) => bytes / 1e6
 
 export function BuildTinyStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'problem'
+  const named: Scene = SCENES[stepIndex] ?? 'problem'
+  // A check shows the figure it asks about once it is answered.
+  const scene = named === 'check-overfit' ? 'overfit' : named === 'check-params' ? 'model' : named
+  const [data, setData] = useState<'manifest' | 'features'>('manifest')
+  const [part, setPart] = useState<'params' | 'file'>('params')
   const reduced = useReducedMotion()
   const setReadouts = useReadouts()
-  const [check, setCheck] = useState(0)
+  const [check, setCheck] = useState(PREDICT_CHECK)
   const [weights, setWeights] = useState<'trained' | 'untrained'>('trained')
   const [frame, setFrame] = useState<number | null>(null)
   const t = usePlayhead({ key: stepIndex, playing, duration: scene === 'ctc' ? 7000 : 5000, loop: true })
@@ -81,15 +87,15 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   const mel = useMemo(() => logMel(sound, 16000), [sound])
 
   useEffect(() => {
-    if (scene === 'watch') {
-      const c = CHECKS[check]
+    if (scene === 'watch' || scene === 'predict') {
+      const c = CHECKS[scene === 'predict' ? PREDICT_CHECK : check]
       const train = overfit.train.find(r => r.step === Math.max(c.step, 1))
       setReadouts({ step: c.step, loss: c.step === 0 ? train!.loss.toFixed(2) : train!.loss.toPrecision(2), cer: c.step === 0 ? '—' : pct(c.cer) })
     } else if (scene === 'overfit') setReadouts({ step: 600, loss: '0.0001', cer: '0.0%' })
     else setReadouts({ step: '—', loss: '—', cer: '—' })
   }, [scene, check, setReadouts])
 
-  const station = STATION_OF[scene]
+  const station = scene === 'data' ? (data === 'manifest' ? 0 : 1) : scene === 'model' ? (part === 'params' ? 2 : 4) : scene === 'ctc' ? 3 : undefined
   const pipeline = (
     <IsoPipeline
       stations={STATIONS}
@@ -97,7 +103,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
       gap={3.2}
       size={2.4}
       unit={22}
-      height={170}
+      height={150}
       origin={[62, 62]}
       active={station ?? (reduced ? -1 : Math.floor(t * STATIONS.length))}
       packet={station === undefined && !reduced ? t * (STATIONS.length - 1) : undefined}
@@ -121,10 +127,35 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'manifest') {
+  if (scene === 'data') {
+    const pick = (
+      <Controls>
+        <Segmented
+          label="Station"
+          value={data}
+          onChange={setData}
+          options={[
+            { value: 'manifest', label: '1 · Manifest' },
+            { value: 'features', label: '2 · Features' },
+          ]}
+        />
+      </Controls>
+    )
+    if (data === 'features') {
+      return (
+        <Scene>
+          <Figure label="Station 2 · features">{pipeline}</Figure>
+          {pick}
+          <Figure label={`Log-mel features · ${mel.nFrames} frames × 80 bands`} caption="25 ms windows every 10 ms, 80 mel bands, log of the energy. Four synthetic vowels stand in for speech, so the bands have something clear to show.">
+            <Spectrogram spec={mel} rows="mel" valueUnit="log" height={140} label="Log-mel features of four vowels: 80 bands from low to high, one column every 10 ms." />
+          </Figure>
+        </Scene>
+      )
+    }
     return (
       <Scene>
         <Figure label="Station 1 · the manifest">{pipeline}</Figure>
+        {pick}
         <Mono
           title="data/processed/librispeech/dev-clean.jsonl · line 1"
           label="One manifest line: the path of an audio file, its duration in seconds, its transcript and its language."
@@ -140,22 +171,52 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'features') {
-    return (
-      <Scene>
-        <Figure label="Station 2 · features">{pipeline}</Figure>
-        <Figure label={`Log-mel features · ${mel.nFrames} frames × 80 bands`} caption="25 ms windows every 10 ms, 80 mel bands, log of the energy. This sound is four synthetic vowels.">
-          <Spectrogram spec={mel} rows="mel" valueUnit="log" height={200} label="Log-mel features of four vowels: 80 bands from low to high, one column every 10 ms." />
-        </Figure>
-      </Scene>
-    )
-  }
-
   if (scene === 'model') {
     const p = model.parts
+    const pick = (
+      <Controls>
+        <Segmented
+          label="Count"
+          value={part}
+          onChange={setPart}
+          options={[
+            { value: 'params', label: '3 · Parameters' },
+            { value: 'file', label: '5 · File' },
+          ]}
+        />
+      </Controls>
+    )
+    if (part === 'file') {
+      const w = MB(model.total * 4)
+      return (
+        <Scene>
+          <Figure label="Station 5 · the checkpoint">{pipeline}</Figure>
+          {pick}
+          <Figure label="What best.pt holds · about 56 MB" caption="Each parameter is a 32-bit float, 4 bytes. AdamW keeps two more numbers per parameter, so the file is about three copies of the weights.">
+            <StackBar
+              parts={[
+                { id: 'w', label: 'Weights', value: w, tone: 'accent' },
+                { id: 'm', label: 'AdamW 1st moment', value: w, tone: 'data' },
+                { id: 'v', label: 'AdamW 2nd moment', value: w, tone: 'ink' },
+              ]}
+              capacity={56.24}
+              capacityLabel="file: 56.2 MB"
+              format={v => `${v.toFixed(1)} MB`}
+              label="Checkpoint size: weights 18.6 MB plus two optimiser buffers of the same size, against the 56.2 MB file."
+            />
+          </Figure>
+          <Mono
+            label="The keys stored in a checkpoint."
+            title="torch.load('best.pt').keys()"
+            lines={[{ text: "model  optimizer  scaler  step  epoch  config  tokenizer  best_wer" }]}
+          />
+        </Scene>
+      )
+    }
     return (
       <Scene>
         <Figure label="Station 3 · the model">{pipeline}</Figure>
+        {pick}
         <Figure label={`Where the ${num(model.total)} parameters are`} caption="Counted by sfs.models.count_parameters on this run's 29-symbol checkpoint. The eight Conformer blocks hold almost all of them.">
           <StackBar
             parts={[
@@ -169,11 +230,6 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             label={`Parameters: subsampling ${num(p.subsampling)}, Conformer blocks ${num(p.blocks)}, output layer ${num(p.head)}.`}
           />
         </Figure>
-        <StatRow>
-          <Stat value="144" label="numbers per frame inside the model (d_model)" />
-          <Stat value="4" label="attention heads" />
-          <Stat value="40 ms" label="per output frame after 4× subsampling" tone="accent" />
-        </StatRow>
       </Scene>
     )
   }
@@ -214,48 +270,20 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'checkpoint') {
-    const w = MB(model.total * 4)
-    return (
-      <Scene>
-        <Figure label="Station 5 · the checkpoint">{pipeline}</Figure>
-        <Figure label="What best.pt holds · about 56 MB" caption="Each parameter is a 32-bit float, 4 bytes. AdamW keeps two more numbers per parameter, so the file is about three copies of the weights.">
-          <StackBar
-            parts={[
-              { id: 'w', label: 'Weights', value: w, tone: 'accent' },
-              { id: 'm', label: 'AdamW 1st moment', value: w, tone: 'data' },
-              { id: 'v', label: 'AdamW 2nd moment', value: w, tone: 'ink' },
-            ]}
-            capacity={56.24}
-            capacityLabel="file: 56.2 MB"
-            format={v => `${v.toFixed(1)} MB`}
-            label="Checkpoint size: weights 18.6 MB plus two optimiser buffers of the same size, against the 56.2 MB file."
-          />
-        </Figure>
-        <Mono
-          label="The keys stored in a checkpoint."
-          title="torch.load('best.pt').keys()"
-          lines={[{ text: "model  optimizer  scaler  step  epoch  config  tokenizer  best_wer" }]}
-        />
-        <p className="kit-hint">The config and the tokenizer travel with the weights, so sfs-transcribe needs nothing else.</p>
-      </Scene>
-    )
-  }
-
-  if (scene === 'overfit' || scene === 'watch') {
-    const c = CHECKS[check]
+  if (scene === 'overfit' || scene === 'predict' || scene === 'watch') {
+    const c = CHECKS[scene === 'predict' ? PREDICT_CHECK : check]
     const lossSeries = overfit.train.map((r): [number, number] => [r.step, r.loss])
     const plot = (
       <LinePlot
         frame
         width={640}
-        height={scene === 'watch' ? 170 : 230}
+        height={scene === 'overfit' ? 230 : 150}
         x={[0, 600]}
         y={[0.00004, 5]}
         logY
         series={[{ id: 'loss', points: lossSeries, tone: 'accent', width: 2 }]}
         stems={scene === 'overfit' ? overfit.val.map(v => ({ x: v.step, y: Math.max(v.loss, 0.00005), tone: 'data' as const })) : undefined}
-        markers={scene === 'watch' ? [{ x: Math.max(c.step, 1), label: `step ${c.step}` }] : [{ x: 200, label: 'CER 1.1%' }, { x: 300, label: 'CER 0%' }]}
+        markers={scene === 'overfit' ? [{ x: 200, label: 'CER 1.1%' }, { x: 300, label: 'CER 0%' }] : [{ x: Math.max(c.step, 1), label: `step ${c.step}` }]}
         xTicks={[0, 100, 200, 300, 400, 500, 600].map(v => ({ value: v, label: String(v) }))}
         yTicks={[0.0001, 0.001, 0.01, 0.1, 1].map(v => ({ value: v, label: String(v) }))}
         xLabel="training step"
@@ -275,6 +303,30 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             <Stat value="340 s" label="whole run, start-up included" />
           </StatRow>
           <Source>recipes/tiny-ctc/README.md, overfit run results</Source>
+        </Scene>
+      )
+    }
+    if (scene === 'predict') {
+      return (
+        <Scene>
+          <Figure label={`After ${c.step} steps · ${Math.round(c.seconds)} s on the M4`}>
+            <dl className="bd-transcript">
+              {c.examples.map(e => [
+                <dt key={`r${e.ref}`}>reference</dt>,
+                <dd key={`rd${e.ref}`}>{e.ref}</dd>,
+                <dt key={`h${e.ref}`}>model</dt>,
+                <dd key={`hd${e.ref}`}>? ? ?</dd>,
+              ])}
+            </dl>
+          </Figure>
+          <Verdicts
+            items={[
+              { label: 'WER', text: pct(c.wer) },
+              { label: 'CER', text: pct(c.cer) },
+              { label: 'Verdict', text: 'Make your guess.' },
+            ]}
+          />
+          <Figure label="Train loss">{plot}</Figure>
         </Scene>
       )
     }
@@ -322,12 +374,11 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             { label: 'Verdict', text: c.step === 0 ? 'Noise.' : c.cer > 0.1 ? 'Sounds right, spelling wrong.' : c.cer > 0 ? 'One letter off.' : 'Every word right.' },
           ]}
         />
-        <Figure label="Train loss">{plot}</Figure>
       </Scene>
     )
   }
 
-  if (scene === 'real') {
+  if (scene === 'myth') {
     return (
       <Scene>
         <Figure label="The real run · config.yaml" caption="All 100 hours, 40 000 steps of 800 s of audio each. The GPU time and cost are estimates until someone runs it.">
@@ -348,7 +399,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
           <Stat value="$1.50 to $6" label="Community Cloud (estimate)" />
           <Stat value="TODO" label="WER on test-clean: not measured yet" />
         </StatRow>
-        <Source>recipes/tiny-ctc/README.md, Time and cost · docs/research/compute.md</Source>
+        <Source>recipes/tiny-ctc/README.md, Time and cost · prices: <Cite bare to={['compute:R1']} /></Source>
       </Scene>
     )
   }

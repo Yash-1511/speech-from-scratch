@@ -7,7 +7,7 @@ import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'greedy', 'beam', 'tryBeam', 'nearMiss', 'tryLM', 'cost', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predictGreedy', 'greedy', 'check-greedy', 'beam', 'tryBeam', 'check-width1', 'nearMiss', 'predictLM', 'tryLM', 'cost', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const pct = (v: number) => `${Math.round(v * 100)}`
@@ -71,9 +71,18 @@ export function CtcDecodingStage({ stepIndex, playing }: StageProps) {
   }, [scene, setReadouts])
 
   if (scene === 'problem') return <Tiny />
-  if (scene === 'greedy') return <Greedy stepIndex={stepIndex} playing={playing} />
-  if (scene === 'beam' || scene === 'tryBeam') return <BeamView interactive={scene === 'tryBeam'} stepIndex={stepIndex} playing={playing} />
-  if (scene === 'nearMiss') return <NearMiss />
+  if (scene === 'myth' || scene === 'predictGreedy') {
+    return (
+      <div className="ln-scene">
+        <Figure label="Six frames · chance of each symbol (%)" caption="Take the top symbol of each column, then collapse. What text comes out?">
+          <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={44} label="Six frames of probabilities for blank, c, a and t." />
+        </Figure>
+      </div>
+    )
+  }
+  if (scene === 'greedy' || scene === 'check-greedy') return <Greedy stepIndex={stepIndex} playing={playing} />
+  if (scene === 'beam' || scene === 'tryBeam' || scene === 'check-width1') return <BeamView interactive={scene !== 'beam'} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'nearMiss' || scene === 'predictLM') return <NearMiss />
   if (scene === 'tryLM') return <TryLm />
   if (scene === 'cost') return <Cost />
   return <Recap />
@@ -230,7 +239,6 @@ function NearMiss() {
         <span className="label">greedy</span>
         <TokenRow tokens={words.map((w, i) => ({ text: w, tone: w === truth[i] ? 'default' : 'error' }))} label={`Greedy output: ${g}.`} />
       </div>
-      <p className="ln-verdict">The sound alone slightly prefers "sad". Every English reader knows a cat sat. The model does not know any English.</p>
     </div>
   )
 }

@@ -8,7 +8,7 @@ const MACHINE = see('data/pseudo-labelling', 3, 'The pseudo-labelling machine')
 const TWO_PASS = see('data/pseudo-labelling', 4, 'Two passes: language first')
 const CHARS = see('data/filtering', 4, 'Allowed characters')
 const SCRIPTS = see('case-studies/indic', 1, 'Many scripts, mixed in one sentence')
-const PROMPT = see('alignment/encoder-decoder', 3, 'The prompt')
+const PROMPT = see('alignment/encoder-decoder', 7, 'The prompt')
 
 const STATIONS: SpotStation[] = [
   { id: 'sources', label: 'Sources', sub: 'Hindi channels' },

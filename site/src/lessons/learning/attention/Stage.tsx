@@ -8,13 +8,15 @@ import './attention.css'
 import { dot, encoderFrames, FRAME_LABELS, mixFeatures, scores, SR, softmax, unitFeatures, utterance, weightsOf, type Head } from './frames'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'qk', 'softmax', 'tryHover', 'borrow', 'position', 'heads', 'cost', 'recap'] as const
+export const SCENES = ['problem', 'qk', 'myth', 'predict', 'softmax', 'check-far', 'tryHover', 'borrow', 'position', 'heads', 'check-shares', 'cost', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const toSpec = (frames: number[][]): SpecData => ({ data: frames.map(f => Float32Array.from(f)), nFrames: frames.length, nBins: frames[0].length, sampleRate: SR, nFft: 512, winLength: 400, hop: 640 })
 const T = FRAME_LABELS.length
 const frameNames = FRAME_LABELS.map((l, i) => `${i + 1}${l}`)
 const pct = (v: number) => `${Math.round(v * 100)}%`
+/** The predict step asks about this frame, an "a"; the softmax step starts from it. */
+const PREDICT_QUERY = 3
 
 const HEAD_TEXT: Record<Head, string> = {
   sound: 'Same sound: each frame looks at frames that sound like it.',
@@ -28,7 +30,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
   const sound = useMemo(utterance, [])
   const raw = useMemo(() => encoderFrames(sound), [sound])
   const feats = useMemo(() => unitFeatures(raw), [raw])
-  const [query, setQuery] = useState(3)
+  const [query, setQuery] = useState(PREDICT_QUERY)
   const [key, setKey] = useState(16)
   const [sharp, setSharp] = useState(8)
   const [head, setHead] = useState<Head>('sound')
@@ -39,6 +41,10 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
   const q = hover ? hover[0] : query
 
   useEffect(() => {
+    if (scene === 'myth' || scene === 'predict') setQuery(PREDICT_QUERY)
+  }, [scene])
+
+  useEffect(() => {
     const weightsCount = scene === 'cost' ? '—' : T * T
     setReadouts({ frames: T, weights: weightsCount, query: scene === 'problem' || scene === 'cost' || scene === 'recap' ? '—' : `${q + 1} (${FRAME_LABELS[q]})` })
   }, [scene, q, setReadouts])
@@ -47,7 +53,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
     <Spectrogram spec={toSpec(raw)} rows="mel" height={150} valueUnit="log" highlightFrame={scene === 'problem' ? undefined : q} label="Log-mel features of a short made-up utterance, a i s a u, in 40 millisecond frames." />
   )
 
-  if (scene === 'problem') {
+  if (scene === 'problem' || scene === 'myth') {
     return (
       <div className="ln-scene">
         <Figure label={`"a i s a u" · ${T} frames of 40 ms`} caption="A vowel shows as stacked bands. The hiss of the s spreads up high.">
@@ -84,18 +90,30 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'softmax') return <SoftmaxRow feats={feats} query={query} setQuery={setQuery} sharp={sharp} setSharp={setSharp} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'predict') {
+    return (
+      <div className="ln-scene">
+        <Figure label={`Frame ${q + 1} (${FRAME_LABELS[q]}) is about to score every frame`} caption="The same sound comes back later: frames 15 to 19 are another a.">
+          {spectro}
+        </Figure>
+        <FrameStrip frames={FRAME_LABELS.map(l => ({ label: l }))} active={q} caption="The 24 frames · the asking frame is marked" label="One cell per frame, labelled with the sound it holds. The asking frame is marked." />
+      </div>
+    )
+  }
 
-  if (scene === 'tryHover' || scene === 'position' || scene === 'heads') {
+  if (scene === 'softmax' || scene === 'check-far') return <SoftmaxRow feats={feats} query={query} setQuery={setQuery} sharp={sharp} setSharp={setSharp} stepIndex={stepIndex} playing={playing} />
+
+  if (scene === 'tryHover' || scene === 'position' || scene === 'heads' || scene === 'check-shares') {
     const w = scene === 'tryHover' ? soundW : scene === 'position' ? weightsOf(scores('near', feats, sharp)) : headW
     const caption = scene === 'tryHover' ? 'Row = the frame asking. Column = the frame it borrows from. Stronger colour = a bigger share.' : scene === 'position' ? 'Every frame now looks mostly at its neighbours: a bright band along the diagonal.' : HEAD_TEXT[head]
     return (
       <div className="ln-scene">
         <div className="at-grid">
-          <Figure label={`Attention weights · ${T} × ${T} = ${T * T}`} caption={caption}>
-            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={13} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
+          <Figure label={`Attention weights · ${T} × ${T} = ${T * T}`}>
+            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={12} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
           </Figure>
           <div className="ln-scene">
+            <p className="kit-hint">{caption}</p>
             <ul className="ln-cards">
               {topK(w[q], 3).map(j => (
                 <li key={j}>
@@ -129,10 +147,10 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label="Before attention · each frame alone">
-          <Spectrogram spec={toSpec(raw)} rows="mel" height={120} valueUnit="log" highlightFrame={q} label="The original features." />
+          <Spectrogram spec={toSpec(raw)} rows="mel" height={100} valueUnit="log" highlightFrame={q} label="The original features." />
         </Figure>
         <Figure label="After attention · each frame is a weighted mix of all frames" caption="Frames of the same sound pull toward each other. The noisy edges inside each sound smooth out.">
-          <Spectrogram spec={toSpec(mixed)} rows="mel" height={120} valueUnit="log" highlightFrame={q} label="The features after attention. Each frame is a blend of similar frames." />
+          <Spectrogram spec={toSpec(mixed)} rows="mel" height={100} valueUnit="log" highlightFrame={q} label="The features after attention. Each frame is a blend of similar frames." />
         </Figure>
         <Controls>
           <Slider label="Sharpness" min={1} max={20} value={sharp} onChange={setSharp} hint="Low: every frame borrows from everyone, and all becomes one blur. High: each frame borrows only from close matches." />
@@ -142,7 +160,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
   }
 
   if (scene === 'cost') return <Cost />
-  return <Recap raw={raw} soundW={soundW} />
+  return <Recap soundW={soundW} />
 }
 
 function topK(row: number[], k: number) {
@@ -226,7 +244,7 @@ function Cost() {
   const fmt = (n: number) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')
   return (
     <div className="ln-scene">
-      <Figure label={`${seconds} s of audio · one attention grid per head, per layer`} caption="The grid has one weight for every pair of frames. Twice the frames means four times the weights.">
+      <Figure label={`${seconds} s of audio · one attention grid per head, per layer`} caption="One weight for every pair of frames: twice the frames, four times the weights.">
         <div className="at-cost">
           {rows.map(r => {
             const frames = seconds * r.fps
@@ -244,13 +262,13 @@ function Cost() {
         </div>
       </Figure>
       <Controls>
-        <Slider label="Audio length" min={1} max={60} value={seconds} onChange={setSeconds} unit="s" hint="Bar length grows with the square root, so the biggest grids still fit." />
+        <Slider label="Audio length" min={1} max={60} value={seconds} onChange={setSeconds} unit="s" hint="Bars grow with the square root, so the biggest still fit." />
       </Controls>
     </div>
   )
 }
 
-function Recap({ raw, soundW }: { raw: number[][]; soundW: number[][] }) {
+function Recap({ soundW }: { soundW: number[][] }) {
   return (
     <div className="ln-scene">
       <div className="at-grid">
@@ -265,9 +283,6 @@ function Recap({ raw, soundW }: { raw: number[][]; soundW: number[][] }) {
           <li><span className="label">Heads</span>Several grids at once, each looking for something else.</li>
         </ol>
       </div>
-      <Figure label="After one layer of attention">
-        <Spectrogram spec={toSpec(mixFeatures(soundW, raw))} rows="mel" height={90} valueUnit="log" label="Features after attention." />
-      </Figure>
     </div>
   )
 }

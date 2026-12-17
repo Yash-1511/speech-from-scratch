@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead, Verdicts } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead, Verdicts } from '../../../ui'
 import { SR, utterance } from '../../encoders/_shared/sounds'
 import { normalizedLogMel } from '../_shared/augment'
 import { guessFromContext, randomQuantizer, spanMask, stackFrames } from '../_shared/pretrain'
@@ -9,7 +9,7 @@ import '../../encoders/_shared/figures.css'
 import './pretraining.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'mask', 'targets', 'try', 'contrast', 'finetune', 'case', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'mask', 'targets', 'guess', 'try', 'check-predicts', 'contrast', 'finetune', 'case', 'check-finetune', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const CODES = 16
@@ -47,29 +47,39 @@ export function PretrainingStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     if (scene === 'try') setReadouts({ hidden: Math.round((hidden / mask.length) * 100), acc: hidden ? Math.round((right / hidden) * 100) : '—', codes: CODES })
-    else setReadouts({ hidden: scene === 'mask' ? Math.round((hidden / mask.length) * 100) : '—', acc: '—', codes: CODES })
+    else setReadouts({ hidden: scene === 'mask' || scene === 'guess' ? Math.round((hidden / mask.length) * 100) : '—', acc: '—', codes: CODES })
   }, [scene, hidden, right, mask.length, setReadouts])
 
-  if (scene === 'problem') return <Problem />
+  // The myth leans on the 400 grey squares that have no text.
+  if (scene === 'problem' || scene === 'myth') return <Problem />
   if (scene === 'mask') return <Mask data={data} stepIndex={stepIndex} playing={playing} />
   if (scene === 'targets') return <Targets data={data} />
-  if (scene === 'try')
+  if (scene === 'guess')
+    return (
+      <div className="fx-scene">
+        <Figure label={`Features with ${hidden} of ${mask.length} frames hidden · spans of ${span} frames`}>
+          <Spectrogram spec={maskedFeats(data.feats, mask)} rows="mel" range={RANGE} height={170} valueUnit="σ" label="Features with masked spans set to the average." />
+        </Figure>
+        <CodeRow codes={data.codes} mask={mask} />
+      </div>
+    )
+  if (scene === 'try' || scene === 'check-predicts')
     return (
       <div className="fx-scene">
         <Figure label={`Features with ${hidden} of ${mask.length} frames hidden`}>
-          <Spectrogram spec={maskedFeats(data.feats, mask)} rows="mel" range={RANGE} height={170} valueUnit="σ" label="Features with masked spans set to the average." />
+          <Spectrogram spec={maskedFeats(data.feats, mask)} rows="mel" range={RANGE} height={115} valueUnit="σ" label="Features with masked spans set to the average." />
         </Figure>
         <CodeRow codes={data.codes} mask={mask} guesses={guesses} />
         <Verdicts
           items={[
             { label: 'Guess from neighbours', text: <span className="fx-big is-accent">{hidden ? `${Math.round((right / hidden) * 100)}%` : '—'}</span> },
-            { label: `Always guess the commonest code (${common[0]})`, text: <span className="fx-big">{hidden ? `${Math.round((baseline / hidden) * 100)}%` : '—'}</span> },
+            { label: `Commonest code (${common[0]})`, text: <span className="fx-big">{hidden ? `${Math.round((baseline / hidden) * 100)}%` : '—'}</span> },
             { label: 'Random guess', text: <span className="fx-big">{Math.round(100 / CODES)}%</span> },
           ]}
         />
         <Controls>
           <Slider label="Mask start chance" min={1} max={30} value={prob} onChange={setProb} unit="%" />
-          <Slider label="Span length" min={1} max={12} value={span} onChange={setSpan} unit="frames" hint={`${span * 40} ms per span.`} />
+          <Slider label={`Span length · ${span * 40} ms`} min={1} max={12} value={span} onChange={setSpan} unit="frames" />
           <button type="button" className="kit-btn" onClick={() => setSeed(seed + 1)}>
             New mask
           </button>
@@ -77,7 +87,7 @@ export function PretrainingStage({ stepIndex, playing }: StageProps) {
       </div>
     )
   if (scene === 'contrast') return <Contrast data={data} />
-  if (scene === 'finetune') return <FineTune stepIndex={stepIndex} playing={playing} />
+  if (scene === 'finetune' || scene === 'check-finetune') return <FineTune stepIndex={stepIndex} playing={playing} />
   if (scene === 'case') return <Case />
   return <Recap data={data} stepIndex={stepIndex} playing={playing} />
 }
@@ -87,7 +97,7 @@ function Problem() {
   const unlabelled = 400
   return (
     <div className="fx-scene">
-      <Figure label="VoxPopuli · one square = 1 000 hours" caption="The same European Parliament recordings: a little has transcripts, most has none. Source: docs/research/datasets.md.">
+      <Figure label="VoxPopuli · one square = 1 000 hours" caption={<>The same European Parliament recordings: a little has transcripts, most has none. Source: <Cite bare to={['datasets:D5']} />.</>}>
         <div className="pt-hours">
           <div>
             <p className="label">With transcripts · 1.8K h</p>
@@ -107,7 +117,7 @@ function Problem() {
           </div>
         </div>
       </Figure>
-      <p className="kit-hint">Can a model learn anything from audio that has no text? Yes: by playing a game of fill-in-the-blank with the audio itself.</p>
+      <p className="kit-hint">Can a model learn anything from audio that has no text?</p>
     </div>
   )
 }
@@ -115,14 +125,20 @@ function Problem() {
 function Mask({ data, stepIndex, playing }: { data: ReturnType<typeof useData>; stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
-  const seed = reduced ? 3 : 1 + Math.floor(t * 3)
+  const [extra, setExtra] = useState(0)
+  const seed = (reduced ? 3 : 1 + Math.floor(t * 3)) + extra * 3
   const mask = useMemo(() => spanMask(data.codes.length, 0.08, 4, seed), [data, seed])
   return (
     <div className="fx-scene">
       <Figure label="Hide spans of frames · the model sees this" caption="Whole spans are hidden, not single frames. One frame could be copied from its neighbours. A span has to be understood.">
-        <Spectrogram spec={maskedFeats(data.feats, mask)} rows="mel" range={RANGE} height={200} valueUnit="σ" label="Features with spans of frames set to the average." />
+        <Spectrogram spec={maskedFeats(data.feats, mask)} rows="mel" range={RANGE} height={170} valueUnit="σ" label="Features with spans of frames set to the average." />
       </Figure>
       <FrameStrip frames={mask.map(m => ({ value: m ? 0.9 : 0.1 }))} caption="Frames, 40 ms each · dark = hidden" cellWidth={10} label="Which frames are hidden." />
+      <Controls>
+        <button type="button" className="kit-btn" onClick={() => setExtra(e => e + 1)}>
+          New mask
+        </button>
+      </Controls>
     </div>
   )
 }
@@ -147,7 +163,7 @@ function Targets({ data }: { data: ReturnType<typeof useData> }) {
   return (
     <div className="fx-scene">
       <Figure label="The features, 4 frames stacked into one every 40 ms">
-        <Spectrogram spec={data.feats} rows="mel" range={RANGE} height={160} valueUnit="σ" label="The features before masking." />
+        <Spectrogram spec={data.feats} rows="mel" range={RANGE} height={130} valueUnit="σ" label="The features before masking." />
       </Figure>
       <IsoStage width={680} height={150} unit={18} origin={[70, 80]} label="A frame goes through a frozen random projection and is matched to the nearest of 16 random codebook vectors.">
         <IsoArrow from={[2.6, 0.4, 0.5]} to={[3.7, -1.9, 0.5]} />
@@ -158,7 +174,6 @@ function Targets({ data }: { data: ReturnType<typeof useData> }) {
         <IsoLabel at={[12, -9.5, 1]}>never trained</IsoLabel>
       </IsoStage>
       <CodeRow codes={data.codes} />
-      <p className="kit-hint">Similar sounds get the same code. The codes mean nothing on their own, but predicting them forces the model to learn what the audio contains.</p>
     </div>
   )
 }
@@ -224,7 +239,7 @@ function Case() {
         <h3>VoxPopuli</h3>
         <p>400K hours of unlabelled parliament audio, released as CC0, so anyone can pretrain on it. The full set is 6.4 TB.</p>
       </div>
-      <p className="kit-hint">Source: docs/research/models.md and docs/research/datasets.md.</p>
+      <p className="kit-hint">Sources: <Cite bare to={['models:M3', 'datasets:D5']} />.</p>
     </div>
   )
 }

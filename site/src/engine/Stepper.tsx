@@ -1,4 +1,5 @@
-import { useEffect, useRef } from 'react'
+import { useLayoutEffect, useRef, useState } from 'react'
+import { KIND_LABEL } from './StepCard'
 import type { Step } from './types'
 
 interface StepperProps {
@@ -9,44 +10,76 @@ interface StepperProps {
 }
 
 /**
- * Numbered steps along the bottom of the stage. Centres the current one when
- * the list scrolls, but never past either end, so the first and last labels
- * stay whole.
+ * Numbered steps along the bottom of the stage, all on one line. When every
+ * short label fits its column the labels show; when one doesn't, the labels
+ * hide and a single caption names the current step, or the one under the
+ * pointer or focus, clamped so it never runs off either end.
  */
 export function Stepper({ steps, current, visited, onSelect }: StepperProps) {
   const listRef = useRef<HTMLOListElement>(null)
-  useEffect(() => {
-    const el = listRef.current?.children[current] as HTMLElement | undefined
+  const captionRef = useRef<HTMLSpanElement>(null)
+  const [compact, setCompact] = useState(false)
+  const [hovered, setHovered] = useState<number | null>(null)
+  const [width, setWidth] = useState(0)
+  const shown = hovered ?? current
+
+  // The labels keep their layout while hidden, so this measures the same thing in both modes.
+  // It runs again on a step change because the current label is semibold, so wider.
+  useLayoutEffect(() => {
     const list = listRef.current
-    if (!el || !list) return
-    // offsetLeft counts from the nearest positioned ancestor, not the list, so measure against the list itself.
-    const offset = el.getBoundingClientRect().left - list.getBoundingClientRect().left + list.scrollLeft
-    const max = list.scrollWidth - list.clientWidth
-    const left = Math.min(max, Math.max(0, offset - (list.clientWidth - el.offsetWidth) / 2))
-    list.scrollTo({ left, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
-  }, [current])
+    if (!list) return
+    const measure = () => {
+      const titles = [...list.querySelectorAll<HTMLElement>('.stepper-title')]
+      setCompact(titles.some(t => t.scrollWidth > t.clientWidth))
+      setWidth(list.clientWidth)
+    }
+    measure()
+    const observer = new ResizeObserver(measure)
+    observer.observe(list)
+    return () => observer.disconnect()
+  }, [steps, current])
+
+  useLayoutEffect(() => {
+    const list = listRef.current
+    const caption = captionRef.current
+    const node = list?.children[shown]?.querySelector<HTMLElement>('.stepper-num')
+    if (!list || !caption || !node) return
+    const centre = node.getBoundingClientRect().left + node.offsetWidth / 2 - list.getBoundingClientRect().left
+    const left = Math.min(list.clientWidth - caption.offsetWidth, Math.max(0, centre - caption.offsetWidth / 2))
+    caption.style.transform = `translateX(${left}px)`
+  }, [shown, compact, width])
 
   return (
-    <nav className="stepper" aria-label="Steps in this lesson">
-      <div className="stepper-head">
-        <span className="label">In this lesson</span>
-        <span className="label tabular">
-          Step {current + 1} of {steps.length}
-        </span>
-      </div>
-      <ol ref={listRef} className="stepper-list">
+    <nav className={`stepper${compact ? ' is-compact' : ''}`} aria-label="Steps in this lesson">
+      <ol ref={listRef} className="stepper-list" onMouseLeave={() => setHovered(null)}>
         {steps.map((s, i) => {
           const state = i === current ? 'current' : visited.includes(i) ? 'visited' : 'new'
+          const marked = s.kind === 'check' || s.kind === 'myth' || s.kind === 'predict'
+          const kind = marked && !s.title.startsWith(KIND_LABEL[s.kind]) ? `, ${KIND_LABEL[s.kind]}` : ''
           return (
-            <li key={i} className={`stepper-item state-${state}`}>
-              <button type="button" onClick={() => onSelect(i)} aria-current={i === current ? 'step' : undefined} aria-label={`Step ${i + 1}: ${s.title}${state === 'visited' ? ' (seen)' : ''}`}>
+            <li key={i} className={`stepper-item state-${state}${marked ? ` mark-${s.kind}` : ''}`}>
+              <button
+                type="button"
+                onClick={() => onSelect(i)}
+                onMouseEnter={() => setHovered(i)}
+                onFocus={e => e.currentTarget.matches(':focus-visible') && setHovered(i)}
+                onBlur={() => setHovered(null)}
+                title={compact ? undefined : s.title}
+                aria-current={i === current ? 'step' : undefined}
+                aria-label={`Step ${i + 1}${kind}: ${s.title}${state === 'visited' ? ' (seen)' : ''}`}
+              >
                 <span className="stepper-num tabular">{i + 1}</span>
-                <span className="stepper-title">{s.title}</span>
+                <span className="stepper-title">{s.short ?? s.title}</span>
               </button>
             </li>
           )
         })}
       </ol>
+      {compact && (
+        <span ref={captionRef} className={`stepper-caption${shown === current ? ' is-current' : ''}`} aria-hidden="true">
+          {steps[shown].title}
+        </span>
+      )}
     </nav>
   )
 }

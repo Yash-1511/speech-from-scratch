@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow, Timeline } from '../_shared/case'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['grid', 'scribe', 'perclip', 'openai', 'leaderboard', 'infer', 'deprecation', 'recap'] as const
+export const SCENES = ['grid', 'scribe', 'myth', 'predict', 'perclip', 'openai', 'check-averages', 'leaderboard', 'infer', 'deprecation', 'check-measure', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 type Mark = 'yes' | 'part' | 'no'
@@ -92,19 +92,21 @@ const CLIPS = [
 ]
 
 export function ClosedModelsStage({ stepIndex }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'grid'
+  const named: Scene = SCENES[stepIndex] ?? 'grid'
+  // The myth sees the five clips, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-averages' ? 'perclip' : named === 'check-measure' ? 'infer' : named
   const setReadouts = useReadouts()
   const [cell, setCell] = useState<[number, number]>([2, 1])
   const [shortWords, setShortWords] = useState(2)
   const [shortErrors, setShortErrors] = useState(1)
   const [who, setWho] = useState<'all' | 'open' | 'closed'>('all')
 
-  const clips = [...CLIPS, { words: shortWords, errors: Math.min(shortErrors, shortWords) }]
+  const clips = scene === 'predict' ? CLIPS : [...CLIPS, { words: shortWords, errors: Math.min(shortErrors, shortWords) }]
   const perClip = clips.reduce((s, c) => s + c.errors / c.words, 0) / clips.length
   const corpus = clips.reduce((s, c) => s + c.errors, 0) / clips.reduce((s, c) => s + c.words, 0)
 
   useEffect(() => {
-    if (scene === 'perclip') setReadouts({ perclip: Math.round(perClip * 1000) / 10, corpus: Math.round(corpus * 1000) / 10 })
+    if (scene === 'perclip' || scene === 'predict') setReadouts({ perclip: Math.round(perClip * 1000) / 10, corpus: Math.round(corpus * 1000) / 10 })
     else setReadouts({ perclip: '—', corpus: '—' })
   }, [scene, perClip, corpus, setReadouts])
 
@@ -144,7 +146,6 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
           </span>
           {GRID[r].cells[c][1]}
         </p>
-        <Source>docs/research/models.md · docs/research/leaderboard.md. Click any cell.</Source>
       </Scene>
     )
   }
@@ -160,26 +161,25 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             { when: '2026-11-10', title: 'Scribe v3, v3 Live', text: 'FLEURS, 102 languages: average WER 16.94 → 12.38, per ElevenLabs.' },
           ]}
         />
-        <ul className="dm-cards">
-          {['Architecture', 'Parameter count', 'Training data', 'Training compute'].map(x => (
-            <li key={x} className="dm-card is-bad">
-              <span className="label">{x}</span>
-              <p>Not disclosed.</p>
-            </li>
-          ))}
-        </ul>
-        <Source>docs/research/models.md, "ElevenLabs Scribe" [E1] to [E4]</Source>
+        <p className="dm-card is-bad">
+          <span className="label">Not disclosed</span>
+          Architecture, parameter count, training data and training compute.
+        </p>
+        <Source><Cite bare to={['models:E1', 'models:E2', 'models:E3', 'models:E4']} /></Source>
       </Scene>
     )
   }
 
-  if (scene === 'perclip') {
+  if (scene === 'perclip' || scene === 'predict') {
+    const withShort = scene === 'perclip'
     return (
       <Scene>
-        <Controls>
-          <Slider label="Words in the short clip" min={1} max={20} value={shortWords} onChange={v => setShortWords(v)} />
-          <Slider label="Errors in the short clip" min={0} max={shortWords} value={Math.min(shortErrors, shortWords)} onChange={setShortErrors} />
-        </Controls>
+        {withShort && (
+          <Controls>
+            <Slider label="Words in the short clip" min={1} max={20} value={shortWords} onChange={v => setShortWords(v)} />
+            <Slider label="Errors in the short clip" min={0} max={shortWords} value={Math.min(shortErrors, shortWords)} onChange={setShortErrors} />
+          </Controls>
+        )}
         <div className="dm-table-wrap">
           <table className="dm-table">
             <thead>
@@ -192,8 +192,8 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             </thead>
             <tbody>
               {clips.map((c, i) => (
-                <tr key={i} className={i === clips.length - 1 ? 'is-active' : undefined}>
-                  <td>{i === clips.length - 1 ? 'short clip' : `clip ${i + 1}`}</td>
+                <tr key={i} className={withShort && i === clips.length - 1 ? 'is-active' : undefined}>
+                  <td>{withShort && i === clips.length - 1 ? 'short clip' : `clip ${i + 1}`}</td>
                   <td className="num">{c.words}</td>
                   <td className="num">{c.errors}</td>
                   <td className="num">{((c.errors / c.words) * 100).toFixed(1)}%</td>
@@ -202,13 +202,13 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             </tbody>
           </table>
         </div>
-        <Figure label="Two ways to average the same six clips">
+        <Figure label={`Two ways to average the same ${clips.length === 6 ? 'six' : 'five'} clips`}>
           <Bars
             max={Math.max(perClip, corpus, 0.1) * 1.1}
             labelWidth={220}
             format={v => `${(v * 100).toFixed(1)}%`}
             items={[
-              { label: 'Per-clip average', note: 'mean of the six clip WERs', value: perClip, tone: 'accent' },
+              { label: 'Per-clip average', note: `mean of the ${clips.length === 6 ? 'six' : 'five'} clip WERs`, value: perClip, tone: 'accent' },
               { label: 'Corpus WER', note: 'all errors ÷ all words', value: corpus, tone: 'data' },
             ]}
             label="Per-clip average WER against corpus WER."
@@ -240,7 +240,7 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             <p>The December 2025 mini model has about 90% fewer hallucinations than Whisper v2, according to OpenAI.</p>
           </li>
         </ul>
-        <Source>docs/research/models.md, "OpenAI API transcription models" [O1][O2]</Source>
+        <Source><Cite bare to={['models:O1', 'models:O2']} /></Source>
       </Scene>
     )
   }
@@ -252,10 +252,11 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
         <Controls>
           <Segmented label="Show" value={who} onChange={setWho} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'Open weights' }, { value: 'closed', label: 'API only' }]} />
         </Controls>
-        <Figure label="Open ASR Leaderboard v1.18.2 · English average WER · rank out of 79" caption="Grey: API only. Teal: open weights. The top three are closed, the best open model is fourth.">
-          <Bars max={9} labelWidth={280} format={v => v.toFixed(2)} items={rows.map(r => ({ key: r.name, label: `${r.rank}. ${r.name}`, value: r.wer, tone: r.open ? 'data' : 'mute' }))} label="English WER of open and closed models on the leaderboard." />
+        <Figure label="Open ASR Leaderboard v1.18.2 · English average WER · rank out of 79" caption="Grey: API only. Violet: open weights. The top three are closed, the best open model is fourth.">
+          <div className="cs-compact">
+            <Bars max={9} labelWidth={310} format={v => v.toFixed(2)} items={rows.map(r => ({ key: r.name, label: `${r.rank}. ${r.name}`, value: r.wer, tone: r.open ? 'data' : 'mute' }))} label="English WER of open and closed models on the leaderboard." />
+          </div>
         </Figure>
-        <Source>docs/research/leaderboard.md, "English short-form"</Source>
       </Scene>
     )
   }
@@ -299,7 +300,7 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             <p>What it was trained on, how big it is, or whether your test set was in its training data.</p>
           </div>
         </div>
-        <Source>docs/research/models.md [E5]</Source>
+        <Source><Cite bare to={['models:E5']} /></Source>
       </Scene>
     )
   }
@@ -325,7 +326,7 @@ export function ClosedModelsStage({ stepIndex }: StageProps) {
             <p>Has published no speech-to-text model. Claude's API accepts no audio input.</p>
           </div>
         </div>
-        <Source>docs/research/models.md, "Deprecation" [O6][O7] and "Anthropic" [AN1][AN2]</Source>
+        <Source><Cite bare to={['models:O6', 'models:O7', 'models:AN1', 'models:AN2']} /></Source>
       </Scene>
     )
   }

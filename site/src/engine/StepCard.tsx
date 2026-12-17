@@ -1,44 +1,126 @@
-import { Callout } from '../ui/Callout'
-import type { Step } from './types'
+import { ArrowLeft, ArrowRight, Eye } from 'lucide-react'
+import { Icon } from '../ui/Icon'
+import { CheckQuestion, freshAttempt, type CheckAttempt } from './Check'
+import type { Step, StepKind } from './types'
 
-const KIND_LABEL = { concept: 'Concept', problem: 'Problem', try: 'Try it', case: 'Case', recap: 'Recap' }
+export const KIND_LABEL: Record<StepKind, string> = { problem: 'Problem', idea: 'Idea', predict: 'Predict', try: 'Try it', case: 'Case', myth: 'Myth', check: 'Check', recap: 'Recap' }
 
 interface StepCardProps {
-  step: Step
+  /** Every step of the lesson: the text area is as tall as the longest one, so Back and Next never move. */
+  steps: Step[]
   index: number
-  total: number
   onBack: () => void
   onNext: () => void
-  /** Label for the Next button on the last step, e.g. "Next lesson: Mel scale". */
+  /** Label for the Next button, e.g. "Next: Stack" or "Next lesson: Mel scale". */
   nextLabel: string
   nextDisabled?: boolean
+  /** The choice the learner tapped on this predict step. */
+  guess?: string
+  onGuess?: (choice: string) => void
+  /** On the step after a predict step: what the learner guessed there. */
+  previousGuess?: string
+  /** On a check step: this visit's attempt, and where to send changes to it. */
+  attempt?: CheckAttempt
+  onAttempt?: (next: CheckAttempt) => void
+  onFirstAnswer?: (right: boolean) => void
 }
 
-export function StepCard({ step, index, total, onBack, onNext, nextLabel, nextDisabled = false }: StepCardProps) {
+/** How a check step looks at its tallest: answered, with the explanation showing. */
+const answered = (step: Step): CheckAttempt => ({ selected: step.check?.answer ?? null, wrong: [], done: true, revealed: true })
+
+export function StepCard({ steps, index, onBack, onNext, nextLabel, nextDisabled = false, guess, onGuess, previousGuess, attempt, onAttempt, onFirstAnswer }: StepCardProps) {
+  const step = steps[index]
+  const predict = step.kind === 'predict'
+  const pickable = (predict && step.choices) || step.check
   return (
-    <section className="card step-card" aria-labelledby="step-title" aria-live="polite">
+    <section className={`card step-card is-${step.kind}`} aria-labelledby="step-title" aria-live="polite">
       <div className="step-meta">
+        <span className="kind-tag">{KIND_LABEL[step.kind]}</span>
         <span className="label tabular">
-          Step {index + 1} / {total}
+          Step {index + 1} / {steps.length}
         </span>
-        <span className={`kind-tag kind-${step.kind}`}>{KIND_LABEL[step.kind]}</span>
       </div>
-      <h2 id="step-title" className="step-title" key={index}>
-        {step.title}
-      </h2>
-      <div className="step-body">{step.body}</div>
-      {step.keyIdea && <Callout tone="key">{step.keyIdea}</Callout>}
+      {/* Every step, at its tallest, is laid out invisibly in the same grid cell as the current one, so the cell takes the longest step's height.
+          The recap skips this: it is the last step, and the cards under it need the room. */}
+      <div className="step-stack">
+        {step.kind !== 'recap' && steps.map((s, i) => (
+          <div key={i} className="step-ghost" aria-hidden="true" inert>
+            <StepContent step={s} echo={i > 0 && steps[i - 1].kind === 'predict' ? '…' : undefined} attempt={s.check ? answered(s) : undefined} />
+          </div>
+        ))}
+        <StepContent key={index} step={step} titleId="step-title" echo={previousGuess} guess={guess} onGuess={onGuess} attempt={attempt} onAttempt={onAttempt} onFirstAnswer={onFirstAnswer} />
+      </div>
       <div className="step-nav">
         <button type="button" className="btn" onClick={onBack} disabled={index === 0}>
-          <span aria-hidden="true">←</span> Back
+          <Icon icon={ArrowLeft} /> Back
         </button>
         <button type="button" className="btn btn-primary" onClick={onNext} disabled={nextDisabled}>
-          <span className="btn-text">{nextLabel}</span> <span aria-hidden="true">→</span>
+          <span className="btn-text">{nextLabel}</span> <Icon icon={predict ? Eye : ArrowRight} />
         </button>
       </div>
       <p className="key-hint">
-        <kbd>←</kbd> <kbd>→</kbd> step · <kbd>R</kbd> replay · <kbd>Space</kbd> pause
+        {pickable && (
+          <>
+            <kbd>1</kbd>–<kbd>{Math.min(9, (step.check?.choices ?? step.choices ?? []).length)}</kbd> choose · <kbd>Enter</kbd> {step.check && !attempt?.done ? 'check' : 'next'} ·{' '}
+          </>
+        )}
+        <kbd>←</kbd> <kbd>→</kbd> step{!pickable && <> · <kbd>R</kbd> replay · <kbd>Space</kbd> pause</>}
       </p>
     </section>
+  )
+}
+
+interface StepContentProps {
+  step: Step
+  titleId?: string
+  /** "You guessed: …" on the step after a predict step. */
+  echo?: string
+  guess?: string
+  onGuess?: (choice: string) => void
+  attempt?: CheckAttempt
+  onAttempt?: (next: CheckAttempt) => void
+  onFirstAnswer?: (right: boolean) => void
+}
+
+function StepContent({ step, titleId, echo, guess, onGuess, attempt, onAttempt, onFirstAnswer }: StepContentProps) {
+  return (
+    <div className={`step-content is-${step.kind}`}>
+      <h2 id={titleId} className="step-title">
+        {step.title}
+      </h2>
+      {echo && <p className="step-guess-echo">You guessed: {echo}</p>}
+      {step.body && <div className="step-body">{step.body}</div>}
+      {step.kind === 'predict' && step.choices && (
+        <div className="step-choices" role="group" aria-label="Your guess">
+          {step.choices.map((c, i) => (
+            <button key={c} type="button" className="btn btn-small" aria-pressed={guess === c} aria-keyshortcuts={i < 9 ? String(i + 1) : undefined} onClick={() => onGuess?.(c)}>
+              {c}
+            </button>
+          ))}
+        </div>
+      )}
+      {step.check && <CheckQuestion check={step.check} attempt={attempt ?? freshAttempt} onChange={a => onAttempt?.(a)} onFirstAnswer={r => onFirstAnswer?.(r)} />}
+      {step.aside && (
+        <aside className={`step-aside${step.aside.label === 'Watch out' ? ' is-warn' : ''}`}>
+          <p className="step-aside-label">{step.aside.label}</p>
+          <div className="step-aside-body">{step.aside.body}</div>
+        </aside>
+      )}
+      {step.changed && step.changed.length > 0 && (
+        <div className="step-changed">
+          <p className="step-aside-label">What changed</p>
+          <ul>
+            {step.changed.map((c, i) => (
+              <li key={i}>
+                <span className={`step-op op-${c.op === '+' ? 'add' : c.op === '~' ? 'change' : 'remove'}`} aria-label={c.op === '+' ? 'Added' : c.op === '~' ? 'Changed' : 'Removed'}>
+                  {c.op === '-' ? '−' : c.op}
+                </span>
+                <span>{c.text}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
   )
 }

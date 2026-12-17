@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Callout, Controls, Figure, IsoPipeline, PipelineRecap, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion, type PipelineStation } from '../../../ui'
+import { Cite, Controls, Figure, IsoPipeline, PipelineRecap, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion, type PipelineStation } from '../../../ui'
 import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
 import { Timeline } from '../_shared/Timeline'
 import { EXAMPLE, exampleSteps, measured, offlineSteps } from '../streaming/model'
@@ -9,7 +9,7 @@ import { GPUS, MODELS, type GpuId, type ModelId, type Tier, costPerAudioHour } f
 import { MEASURED } from './measured'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'batch', 'stream', 'compare', 'rtf', 'cost', 'demo', 'recap'] as const
+export const SCENES = ['problem', 'api', 'compare', 'rtf', 'predict', 'cost', 'check-api', 'demo', 'recap'] as const
 type SceneId = (typeof SCENES)[number]
 
 const STREAM = { chunk: 320, lookahead: 160, left: 1280 }
@@ -71,7 +71,10 @@ function streamLog(upTo: number) {
 }
 
 export function ServingStage({ stepIndex, playing }: StageProps) {
-  const scene: SceneId = SCENES[stepIndex] ?? 'problem'
+  const named: SceneId = SCENES[stepIndex] ?? 'problem'
+  // A check shows the figure it asks about once it is answered.
+  const scene = named === 'check-api' ? 'compare' : named
+  const [arrival, setArrival] = useState<'file' | 'live'>('file')
   const setReadouts = useReadouts()
   const reduced = useReducedMotion()
   const [mode, setMode] = useState<'batch' | 'stream'>('stream')
@@ -86,9 +89,10 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     if (scene === 'cost') setReadouts({ rtfx: fmt(m.rtfx), price: `$${g[tier].toFixed(2)}/h`, cost: `${money(cost)} (estimate)` })
-    else if (scene === 'rtf' || scene === 'batch') setReadouts({ rtfx: fmt(MEASURED.toneRtfx), price: '—', cost: '—' })
+    else if (scene === 'predict') setReadouts({ rtfx: fmt(MODELS[0].rtfx), price: `$${GPUS[0].community.toFixed(2)}/h`, cost: '—' })
+    else if (scene === 'rtf' || (scene === 'api' && arrival === 'file')) setReadouts({ rtfx: fmt(MEASURED.toneRtfx), price: '—', cost: '—' })
     else setReadouts({ rtfx: '—', price: '—', cost: '—' })
-  }, [scene, m.rtfx, g, tier, cost, setReadouts])
+  }, [scene, arrival, m.rtfx, g, tier, cost, setReadouts])
 
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const now = reduced ? EXAMPLE.seconds + 0.3 : t * (EXAMPLE.seconds + 0.3)
@@ -109,15 +113,21 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'batch') {
+  const arrivalSwitch = (
+    <Controls>
+      <Segmented label="The audio arrives" value={arrival} onChange={setArrival} options={[{ value: 'file', label: 'As a finished file' }, { value: 'live', label: 'Live, from the mic' }]} />
+    </Controls>
+  )
+
+  if (scene === 'api' && arrival === 'file') {
     const body = `{
-  "text": "badcebad",
-  "audio_seconds": ${MEASURED.meanAudioSeconds},
+  "text": "badcebad", "audio_seconds": ${MEASURED.meanAudioSeconds},
   "timings": {"transcribe_ms": ${MEASURED.meanTranscribeMs}, "total_ms": ${MEASURED.meanTotalMs}},
   "real_time_factor": ${(MEASURED.meanTranscribeMs / 1000 / MEASURED.meanAudioSeconds).toFixed(4)}
 }`
     return (
       <Scene>
+        {arrivalSwitch}
         <Figure label="Batch · POST /transcribe" caption="One request carries the whole file. One response carries the whole text.">
           <Pipeline stations={BATCH_STATIONS} stepIndex={stepIndex} playing={playing} label="A file goes by HTTP POST to the server, through the model, and comes back as JSON." />
         </Figure>
@@ -128,9 +138,10 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'stream') {
+  if (scene === 'api') {
     return (
       <Scene>
+        {arrivalSwitch}
         <Figure label="Streaming · WebSocket /stream" caption="One connection stays open. Audio flows in, text flows back, both at once.">
           <Pipeline stations={STREAM_STATIONS} stepIndex={stepIndex} playing={playing} label="Microphone audio goes over a WebSocket to the server and model, and text comes back as each chunk is decoded." />
         </Figure>
@@ -181,7 +192,25 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
             label="RTFx on a log scale for our two models on a laptop and three leaderboard models."
           />
         </Figure>
-        <Source>docs/research/leaderboard.md (RTFx column, v1.18.2) and site/src/lessons/ship/_shared/make_data.py</Source>
+        <Source><Cite bare to={['leaderboard:L1']} /> (RTFx column, v1.18.2); our two models measured by the course on a laptop</Source>
+      </Scene>
+    )
+  }
+
+  if (scene === 'predict') {
+    return (
+      <Scene>
+        <Figure label="What goes into the cost of one hour of audio">
+          <Verdicts
+            items={[
+              { label: 'GPU', text: `${GPUS[0].label}, RunPod Community: $${GPUS[0].community.toFixed(2)} per hour` },
+              { label: 'Model', text: `${MODELS[0].label}: RTFx ${fmt(MODELS[0].rtfx)}` },
+              { label: 'Busy time', text: '50% (an assumption)' },
+              { label: 'One hour of audio', text: '?' },
+            ]}
+          />
+        </Figure>
+        <Source>prices: <Cite bare to={['compute:R1']} /> · RTFx: <Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>
     )
   }
@@ -208,9 +237,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
             label={`Estimated cost: ${money(cost)} per hour of audio.`}
           />
         </Figure>
-        <Callout tone="warn">Switching the GPU changes only the price here. The RTFx stays the leaderboard's, measured on a GPU it does not name, but a 4090 and an H100 run at different speeds. Treat the comparison between GPUs as illustrative.</Callout>
-        <Callout tone="warn">Busy time is our assumption. A batch server can keep the GPU full. A streaming server must answer each stream as audio arrives, so it usually runs smaller batches and sits idle more.</Callout>
-        <Source>prices: docs/research/compute.md, section 1 · RTFx: docs/research/leaderboard.md</Source>
+        <Source>prices: <Cite bare to={['compute:R1']} /> · RTFx: <Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>
     )
   }

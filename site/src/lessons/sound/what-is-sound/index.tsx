@@ -1,16 +1,20 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { WhatIsSoundStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 1.1.
 const lesson: Lesson = {
   id: 'm01-l01',
   title: 'What sound is',
   summary: 'Sound is air pressure that rises and falls over time. A microphone measures it again and again and turns it into a list of numbers.',
+  mystery: 'You say “Hello, can you hear me?” and your phone writes it down. But a phone has no ears. What does it actually get from you?',
+  cliffhanger: 'Your phone measured your hello 16 000 times a second. Why that many, and what goes wrong if it measures less often?',
   minutes: 12,
   level: 'beginner',
   notebook: 'notebooks/m01-l01-what-is-sound.ipynb',
   youWillLearn: [
-    'What a waveform shows',
+    'What a phone actually gets when you speak',
     'Why sound is a pressure wave in the air',
     'How a microphone turns pressure into numbers',
     'What a sample and a sample rate are',
@@ -24,68 +28,118 @@ const lesson: Lesson = {
   Stage: WhatIsSoundStage,
   steps: [
     {
-      title: 'Hear a word',
+      title: 'Say hello and watch the line',
+      short: 'Hello',
       kind: 'problem',
       body: (
         <>
-          <p>Press play. You hear a short made-up word: a hiss, then two vowels.</p>
+          <p>Press Record and say “Hello, can you hear me?”, or keep the 1.00-second made-up word. Press play and watch the line move as you listen.</p>
           <p>
-            The picture is the word's <b>waveform</b>. It is a line that goes up and down over time. What is that line, and how did a computer get it?
+            This line is a <b>waveform</b>. The course follows your recording from here all the way to text. First stop: what does the line measure?
           </p>
         </>
       ),
-      keyIdea: 'A computer stores sound as a line that moves up and down over time.',
+      changed: [{ op: '+', text: 'Waveform of your recording, or of a made-up word · 1.00 s' }],
     },
     {
-      title: 'Sound is moving air',
-      kind: 'concept',
+      title: 'The phone hears your words, right?',
+      short: 'Myth',
+      kind: 'myth',
       body: (
         <>
-          <p>A speaker cone pushes the air in front of it, then pulls back. The air bunches up, then spreads out.</p>
-          <p>
-            The bunches travel across the room. Where the air is bunched up, its <b>pressure</b> is a little higher. Where it is spread out, the pressure is a little lower.
-          </p>
-          <p>Your ear feels these small changes in pressure. That is hearing.</p>
+          <p>Most people picture it like this: the phone listens like a tiny ear and catches your words. So somewhere in that line there must be a copy of “hello”.</p>
+          <p>Keep that picture in mind. The next steps follow the sound from your mouth to the phone, and then zoom into the line to test it.</p>
         </>
       ),
-      keyIdea: 'Sound is a wave of high and low air pressure that travels through the air.',
     },
     {
-      title: 'A microphone measures it',
-      kind: 'concept',
+      title: 'Sound is air bunching up and spreading out',
+      short: 'Air',
+      kind: 'idea',
       body: (
         <>
+          <p>Your voice reaches the phone through the air. Here a speaker cone on the left pushes the air, then pulls back. Watch the black dots: bands of crowded dots travel away from it.</p>
           <p>
-            A <b>microphone</b> has a thin plate that the pressure pushes back and forth. It turns that motion into an electric signal.
-          </p>
-          <p>
-            A chip then measures the signal at fixed moments and writes down each value. One measurement is a <b>sample</b>. How many samples it takes per second is the <b>sample rate</b>.
+            Where the dots crowd, the air's <b>pressure</b> is a little higher. Where they spread out, it is a little lower. The blue curve underneath draws that pressure.
           </p>
         </>
       ),
-      keyIdea: 'A microphone and a sampler turn a pressure wave into a list of numbers.',
+      changed: [
+        { op: '+', text: 'Air in front of a speaker' },
+        { op: '+', text: 'Blue pressure curve' },
+        { op: '-', text: 'Waveform' },
+      ],
     },
     {
-      title: 'Zoom into the word',
+      title: 'A microphone writes the pressure down',
+      short: 'Mic',
+      kind: 'idea',
+      body: (
+        <>
+          <p>The blue plate on the right is a microphone, like the one in your phone. The pressure pushes it back and forth, and it turns that motion into an electric signal.</p>
+          <p>
+            A chip measures the signal at fixed moments and writes each value down. One measurement is a <b>sample</b>: one blue dot in the lower plot.
+          </p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Microphone' },
+        { op: '+', text: 'Plot of what it measured, one dot per sample' },
+      ],
+    },
+    {
+      title: 'Guess what full zoom shows',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>The made-up word has clearly marked parts, so we zoom into it first. The lower view shows 57 ms of its vowel "a". The line looks smooth.</p>
+          <p>If you keep zooming until only a millisecond or two is left, what will the line turn into?</p>
+        </>
+      ),
+      choices: ['A smoother curve', 'Separate dots', 'A flat line'],
+      changed: [
+        { op: '+', text: 'Zoomed view of the vowel · 57 ms' },
+        { op: '+', text: 'Samples shown · 904' },
+      ],
+    },
+    {
+      title: 'Zoom in until the line breaks into dots',
+      short: 'Zoom',
       kind: 'try',
       body: (
         <>
-          <p>Drag the zoom slider to the right. Move the box on the top waveform to choose which part to zoom into.</p>
-          <p>Zoom into the hiss, then into a vowel. The hiss is random. The vowel repeats the same shape. Keep going until you see single dots.</p>
+          <p>Drag the zoom slider to the right, and move the blue box on the top waveform to pick a spot. The hiss is random. The vowel repeats one shape.</p>
+          <p>At 1.5 ms only 24 separate dots are left. No words, no voice, no copy of “hello”. The phone only ever had the dots.</p>
         </>
       ),
-      keyIdea: 'Zoom in far enough and the smooth line turns into separate dots, one per sample.',
+      changed: [{ op: '+', text: 'Zoom slider · 1.10 s down to 1.5 ms' }],
     },
     {
-      title: 'Sound is a list of numbers',
-      kind: 'concept',
+      title: 'Check: what the phone gets',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'what-a-mic-gives',
+        question: 'You say “hello” to your phone. What does its microphone hand the computer?',
+        choices: ['The word “hello”', 'A list of pressure measurements', 'A picture of your voice'],
+        answer: 1,
+        explain: 'It measures the air pressure at fixed moments. At full zoom the line broke into dots, and each dot is one measurement.',
+      },
+    },
+    {
+      title: 'Each dot is one number',
+      short: 'Numbers',
+      kind: 'idea',
       body: (
         <>
-          <p>Each dot is one number between -1 and 1. Positive means the pressure was above normal. Negative means below.</p>
-          <p>The computer keeps only these numbers and their order. At 16 000 samples a second, the dots are 1/16 000 of a second apart.</p>
+          <p>The list below holds the same 24 blue dots as numbers between -1 and 1. Positive means the pressure was above normal, negative means below.</p>
+          <p>
+            How many dots per second is the <b>sample rate</b>. Here it is 16 000 a second, so the dots are 1/16 000 of a second apart.
+          </p>
         </>
       ),
-      keyIdea: 'Digital sound is a list of numbers, measured at evenly spaced moments.',
+      changed: [{ op: '+', text: 'The 24 samples as a list of numbers' }],
       code: {
         language: 'python',
         source: `from sfs.audio import load_audio
@@ -98,43 +152,53 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
       },
     },
     {
-      title: 'Loud and high',
+      title: 'Louder is a bigger swing, not a higher note',
+      short: 'Louder',
       kind: 'try',
       body: (
         <>
-          <p>Drag the two sliders and play the tone each time.</p>
+          <p>Many people think a louder sound is also a higher one. Drag only the loudness slider: the blue wave swings further, but the violet "one wave" marker stays put.</p>
           <p>
-            A bigger swing pushes the air harder, so the sound is <b>louder</b>. More waves per second make the sound <b>higher</b>. Waves per second is the <b>frequency</b>, measured in hertz (Hz).
+            Now drag the pitch slider. More waves fit in the window and the note sounds higher. Waves per second is the <b>frequency</b>, measured in hertz (Hz).
           </p>
         </>
       ),
-      keyIdea: 'The height of the swing is loudness. How often it repeats is pitch.',
+      changed: [
+        { op: '+', text: 'A pure tone · 220 Hz · swing 0.60' },
+        { op: '+', text: 'Loudness and pitch sliders' },
+      ],
     },
     {
-      title: 'Your own voice',
+      title: 'Zoom into your own hello',
+      short: 'Yours',
       kind: 'try',
       body: (
         <>
-          <p>
-            Press <b>Record</b> and say a word, or pick a file. The sound stays in your browser.
-          </p>
-          <p>Zoom into a vowel and find the repeating shape. Then zoom into an "s" or "sh" and see the random fuzz.</p>
+          <p>Back to your recording. If you skipped it, press Record and say “Hello, can you hear me?”. The sound stays in your browser.</p>
+          <p>Zoom into the “e” of hello and find the shape that repeats. Then zoom into the breathy “h” at the start and look for random fuzz.</p>
         </>
       ),
-      keyIdea: 'Every recording is the same kind of thing: a long list of pressure values.',
+      changed: [{ op: '+', text: 'Your recording, a file or a sample' }],
     },
     {
-      title: 'What a model gets',
+      title: 'A model starts from 16 000 numbers a second',
+      short: 'Input',
       kind: 'case',
       body: (
         <>
-          <p>
-            The models in this course take audio at 16 000 samples a second. OpenAI's Whisper also converts every input to that rate first, and reads the sound in 30-second pieces (see <code>docs/research/models.md</code>).
-          </p>
-          <p>30 seconds at that rate is 480 000 numbers. That is a lot to read one by one, so the next lessons make it smaller.</p>
+          <p>The models in this course take audio at 16 000 samples a second. OpenAI's Whisper also converts every input to that rate and reads 30-second pieces.</p>
+          <p>30 seconds is 480 000 numbers, the longest blue bar. That is a lot to read one by one, so the next lessons make it smaller.</p>
         </>
       ),
-      keyIdea: 'A speech model starts from a very long list of numbers: 16 000 for every second.',
+      aside: {
+        label: 'Good to know',
+        body: (
+          <>
+            The Whisper numbers are from its paper: <Cite bare to={['models:W1']} />.
+          </>
+        ),
+      },
+      changed: [{ op: '+', text: 'Bars for 1 s, 4 s and 30 s of sound' }],
       code: {
         language: 'python',
         source: `from sfs.audio import load_audio, save_audio
@@ -146,21 +210,30 @@ save_audio("copy.wav", wave, sr)`,
       },
     },
     {
-      title: 'Recap',
+      title: 'Check: louder or higher',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'louder-not-higher',
+        question: 'You drag only the loudness slider up. What changes in the wave?',
+        choices: ['It swings further', 'More waves fit in the window', 'Both'],
+        answer: 0,
+        explain: 'Loudness is the size of the swing. The number of waves per second, the frequency, sets the pitch and stayed put.',
+      },
+    },
+    {
+      title: 'Pressure in, numbers out',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Sound is air pressure that rises and falls over time.</li>
-            <li>A microphone measures the pressure at evenly spaced moments. Each measurement is a sample.</li>
-            <li>A waveform draws the samples in order. Zoom in and you see the single dots.</li>
-            <li>A bigger swing is louder. More repeats per second is higher.</li>
-            <li>Speech models start from 16 000 samples a second.</li>
-          </ul>
-          <p>Next, build the same thing in the notebook. Then go on to sampling and bit depth.</p>
-        </>
+        <ul>
+          <li>The myth broke: at 1.5 ms the line was 24 dots, with no copy of your words.</li>
+          <li>Air: crowded black dots were high pressure, drawn as the blue curve.</li>
+          <li>Microphone: it measured the pressure at fixed moments.</li>
+          <li>Loud and high: the loudness slider changed the swing, the pitch slider the number of waves.</li>
+          <li>Your hello is now 16 000 numbers a second, what every model here starts from.</li>
+        </ul>
       ),
-      keyIdea: 'Sound is pressure over time. A computer keeps it as a list of numbers.',
     },
   ],
 }

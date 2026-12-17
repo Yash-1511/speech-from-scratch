@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, type PipelineStation, StackBar, Verdicts } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, type PipelineStation, StackBar, Verdicts } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
 import {
@@ -21,7 +21,7 @@ import {
 import '../_shared/figures.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'conv', 'module', 'macaron', 'explore', 'compare', 'relpos', 'case', 'recap'] as const
+export const SCENES = ['problem', 'conv', 'module', 'check-kernel', 'macaron', 'myth', 'predict', 'explore', 'check-weights', 'relpos', 'compare', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const shapeT = (c: { d: number }) => `[T/4, ${c.d}]`
@@ -74,9 +74,10 @@ export function ConformerStage({ stepIndex, playing }: StageProps) {
   useEffect(() => setReadouts({ width: c.d, block, total: encoder }), [c.d, block, encoder, setReadouts])
 
   if (scene === 'problem') return <Problem />
-  if (scene === 'conv') return <ConvWindow stepIndex={stepIndex} playing={playing} />
+  if (scene === 'conv' || scene === 'check-kernel') return <ConvWindow stepIndex={stepIndex} playing={playing} />
   if (scene === 'module') return <ConvModule stepIndex={stepIndex} playing={playing} />
   if (scene === 'macaron') return <Macaron stepIndex={stepIndex} playing={playing} />
+  if (scene === 'myth' || scene === 'predict' || scene === 'check-weights') return <Macaron stepIndex={stepIndex} playing={false} />
   if (scene === 'explore')
     return (
       <BlockExplorer
@@ -123,10 +124,10 @@ function Problem() {
       <Figure label={`Frame ${click + 1} is the click “t” · labels show which sound each frame is in`}>
         <FrameStrip frames={labels.map(l => ({ label: l }))} active={click} cellWidth={18} label="Thirty encoder frames labelled with their sounds." />
       </Figure>
-      <Figure label="Where attention looks from the click, before any training" caption="Attention has no built-in sense of near or far. It finds look-alike frames anywhere, and has to learn locality from positions.">
+      <Figure label="Where attention looks from the click, before training: look-alikes anywhere">
         <FrameStrip frames={row.map(w => ({ value: w / max }))} active={click} cellWidth={18} label="Attention weights from the click frame to every frame." />
       </Figure>
-      <Figure label="Where a convolution looks from the same frame" caption="A convolution only ever reads a fixed window of neighbours. Locality is built in.">
+      <Figure label="Where a convolution looks: a fixed window of neighbours, built in">
         <FrameStrip frames={labels.map(() => ({}))} active={click} range={[Math.max(0, click - 3), click + 3]} cellWidth={18} label="A short convolution window around the click frame." />
       </Figure>
       <Verdicts
@@ -170,19 +171,17 @@ function ConvModule({ stepIndex, playing }: { stepIndex: number; playing: boolea
   const t = usePlayhead({ key: stepIndex, playing, duration: 9000, loop: true })
   const p = reduced ? CONV_STATIONS.length - 1 : t * (CONV_STATIONS.length - 1)
   const active = reduced ? -1 : Math.round(p)
+  // One station's note at a time keeps the figure short; reduced motion shows the depthwise step.
+  const shown = active < 0 ? 3 : active
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
       <Figure label="Inside the convolution module" caption="Only the depthwise step looks across time. The rest work inside each frame.">
         <IsoPipeline stations={CONV_STATIONS.map((s, i) => ({ ...s, tone: i === 3 ? 'accent' : 'paper' }))} active={active} packet={p} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv." />
       </Figure>
-      <ol className="fx-steps">
-        {CONV_STATIONS.map((s, i) => (
-          <li key={s.id} className={i === active ? 'is-active' : ''}>
-            <span className="label">{s.label}</span> {CONV_TEXT[i]}
-          </li>
-        ))}
-      </ol>
+      <p className="kit-hint" aria-live="polite">
+        {CONV_STATIONS[shown].label}: {CONV_TEXT[shown]}
+      </p>
       <p className="kit-hint">Parameters in sfs tiny (d = {d}): {formatNumber(convModuleParams(d, 31))} for the whole module.</p>
     </div>
   )
@@ -244,7 +243,6 @@ function Compare({ size, setSize, layers, setLayers }: { size: SizeName; setSize
       <Verdicts
         items={[
           { label: 'Conformer ÷ Transformer', text: <span className="fx-big">{(conf / trans).toFixed(2)}×</span> },
-          { label: 'Why', text: 'Two feed-forward layers per block instead of one, plus the convolution module.' },
         ]}
       />
       <Controls>
@@ -261,7 +259,7 @@ function RelPos() {
   return (
     <div className="fx-scene">
       <Figure label="Distance i − j between the frame asking (row) and the frame read (column)" caption="Every cell on one diagonal has the same distance. The model learns one score per distance, so “two frames back” means the same thing everywhere.">
-        <Matrix data={data} rowLabels={data.map((_, i) => `i=${i}`)} colLabels={data.map((_, j) => `j=${j}`)} showValues format={v => String(v)} cellSize={34} highlight={{ cells: data.flatMap((_, i) => (i >= 2 ? [[i, i - 2] as [number, number]] : [])) }} label="A 9 by 9 grid of distances between frames. One diagonal, distance 2, is outlined." />
+        <Matrix data={data} rowLabels={data.map((_, i) => `i=${i}`)} colLabels={data.map((_, j) => `j=${j}`)} showValues format={v => String(v)} cellSize={28} highlight={{ cells: data.flatMap((_, i) => (i >= 2 ? [[i, i - 2] as [number, number]] : [])) }} label="A 9 by 9 grid of distances between frames. One diagonal, distance 2, is outlined." />
       </Figure>
       <p className="kit-hint">The outlined diagonal is distance 2. A Transformer adds absolute positions once. A Conformer adds a distance score inside every attention layer.</p>
     </div>
@@ -283,7 +281,7 @@ function Case() {
           <p>{m.text}</p>
         </div>
       ))}
-      <p className="kit-hint">Source: docs/research/models.md. sfs base, for scale, is {formatParams(conformerEncoderParams(MODEL_SIZES.base))} parameters.</p>
+      <p className="kit-hint">Sources: <Cite bare to={['models:P1', 'models:A1']} />. sfs base, for scale, is {formatParams(conformerEncoderParams(MODEL_SIZES.base))} parameters.</p>
     </div>
   )
 }
@@ -303,7 +301,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const active = reduced ? -1 : Math.min(RECAP.length - 1, Math.max(0, Math.round(p) - 1))
   return (
     <div className="fx-scene">
-      <Figure label="The Conformer block" caption="Global context from attention, local detail from convolution, wrapped in two half feed-forward steps.">
+      <Figure label="The Conformer block" caption="Attention for the whole clip, convolution for the neighbourhood.">
         <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Conformer block from input to output." />
       </Figure>
       <ol className="fx-steps">

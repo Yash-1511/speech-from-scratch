@@ -132,7 +132,7 @@
   padding: 0 4px;
 }
 
-.kit-stack-part.tone-accent { background: var(--accent); color: var(--accent-ink); }
+.kit-stack-part.tone-accent { background: var(--accent-solid); color: var(--accent-ink); }
 .kit-stack-part.tone-data { background: var(--data-2); color: var(--bg); }
 .kit-stack-part.tone-ink { background: var(--ink-soft); color: var(--bg); }
 .kit-stack-part.tone-mute { background: var(--ink-mute); color: var(--bg); }
@@ -266,14 +266,14 @@
 .kit-align li.op-sub,
 .kit-align li.op-del,
 .kit-align li.op-ins {
-  border-color: var(--accent);
+  border-color: var(--data-warn);
 }
 
 .kit-align li.op-sub .op,
 .kit-align li.op-del .op,
 .kit-align li.op-ins .op {
-  color: var(--accent-ink);
-  background: var(--accent);
+  color: var(--bg);
+  background: var(--data-warn);
 }
 
 .kit-align li.is-active {
@@ -356,8 +356,8 @@
 
 .kit-editgrid td.is-path {
   color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   font-weight: 700;
 }
 
@@ -436,6 +436,28 @@
   color: var(--ink-mute);
 }
 
+/* A citation sits back from the sentence: smaller, muted, and only the link text is underlined. */
+.kit-cite {
+  font-size: 0.85em;
+  color: var(--ink-mute);
+}
+
+.kit-cite a {
+  color: inherit;
+  text-decoration-color: var(--rule-mid);
+  text-underline-offset: 2px;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    text-decoration-color var(--motion-feedback) var(--ease-out);
+}
+
+@media (hover: hover) {
+  .kit-cite a:hover {
+    color: var(--accent-text);
+    text-decoration-color: currentColor;
+  }
+}
+
 /* Horizontal bars */
 .kit-bars {
   display: flex;
@@ -490,7 +512,7 @@ button.kit-bar-row:hover {
 .kit-bar-track {
   position: relative;
   height: 16px;
-  background: var(--paper-rule);
+  background: var(--rule-soft);
   border-radius: 2px;
 }
 
@@ -520,12 +542,12 @@ button.kit-bar-row:hover {
 }
 
 .kit-bar-fill.tone-mute {
-  background: var(--rule-soft);
+  background: var(--ink-mute);
 }
 
 .kit-bar-fill.tone-error {
-  background: repeating-linear-gradient(135deg, var(--accent) 0 4px, transparent 4px 8px);
-  border: 1px solid var(--accent);
+  background: repeating-linear-gradient(135deg, var(--data-warn) 0 4px, transparent 4px 8px);
+  border: 1px solid var(--data-warn);
 }
 
 .kit-bar-value {
@@ -593,12 +615,9 @@ button.kit-bar-row:hover {
 }
 
 .kit-table th {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--text-small);
   font-weight: 600;
-  color: var(--ink-mute);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--ink-soft);
 }
 
 .kit-table .is-num {
@@ -660,15 +679,12 @@ button.kit-bar-row:hover {
 .kit-est {
   display: inline-block;
   margin-left: 6px;
-  padding: 0 6px;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  padding: 0 7px;
+  font-size: 0.6875rem;
   font-weight: 600;
   line-height: 1.6;
-  color: var(--accent);
-  border: 1px dashed var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-tint);
   border-radius: 999px;
   vertical-align: middle;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
 }

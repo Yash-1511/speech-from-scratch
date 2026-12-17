@@ -1,3 +1,4 @@
+import { X } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { findLesson, findModule } from './engine/course'
 import { CourseTree } from './engine/CourseTree'
@@ -7,6 +8,7 @@ import { LessonPage } from './engine/LessonPage'
 import { NotFound } from './engine/NotFound'
 import { useRoute } from './engine/router'
 import { Search } from './engine/Search'
+import { Icon } from './ui/Icon'
 
 const sectionPages = {
   practice: lazy(() => import('./practice/PracticePage')),
@@ -60,7 +62,7 @@ export function App() {
           <div className="drawer-scrim" onClick={() => setTreeOpen(false)} />
           <div className="drawer-panel" role="dialog" aria-modal="true" aria-label="Course outline">
             <button type="button" className="icon-btn drawer-close" onClick={() => setTreeOpen(false)} aria-label="Close the course outline">
-              ✕
+              <Icon icon={X} />
             </button>
             <CourseTree currentModule={lessonRef.module.slug} currentLesson={lessonRef.lesson.slug} onNavigate={() => setTreeOpen(false)} />
           </div>

@@ -5,12 +5,12 @@ import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const SIZE = see('ship/quantization', 1, 'Every weight is 32 bits')
-const LEVELS = see('ship/quantization', 3, 'Round to 256 levels')
-const BITS = see('ship/quantization', 4, 'How few bits?')
-const DYNAMIC = see('ship/quantization', 5, 'int8 in PyTorch')
-const ONNX = see('ship/quantization', 6, 'ONNX: the graph on its own')
-const MEASURE = see('ship/quantization', 7, 'Measured on a laptop')
-const ACCURACY = see('ship/quantization', 8, 'Did accuracy change?')
+const LEVELS = see('ship/quantization', 4, 'Round to 256 levels')
+const BITS = see('ship/quantization', 5, 'How few bits?')
+const DYNAMIC = see('ship/quantization', 6, 'int8 in PyTorch')
+const ONNX = see('ship/quantization', 11, 'ONNX: the graph on its own')
+const MEASURE = see('ship/quantization', 9, 'Measured on a laptop')
+const ACCURACY = see('ship/quantization', 12, 'Did accuracy change?')
 
 const ROWS = MEASURED.tiny
 const NAMES: Record<string, string> = { 'pytorch float32': 'PyTorch float32', 'pytorch int8': 'PyTorch int8', 'onnx float32': 'ONNX float32', 'onnx int8': 'ONNX int8' }

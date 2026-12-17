@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Controls, Figure, Slider } from '../../ui'
+import { Cite, Controls, Figure, Slider } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const MANY = see('alignment/alignment-problem', 1, 'Many frames, few letters')
-const DOUBLE = see('alignment/alignment-problem', 6, 'Silence and double letters')
-const ONE_PER_FRAME = see('alignment/ctc', 1, 'One symbol per frame')
+const MANY = see('alignment/alignment-problem', 1, '400 frames, 12 letters, no map')
+const DOUBLE = see('alignment/alignment-problem', 9, 'Silence and double letters need a blank')
+const ONE_PER_FRAME = see('alignment/ctc', 1, 'Write one symbol for every frame')
 const CHARS_PER_S = see('data/filtering', 2, 'Characters per second')
-const TOKENS = see('text/tokenizers', 4, 'Compare all three')
+const TOKENS = see('text/tokenizers', 7, 'Compare all three')
 
 /** Illustrative: how many characters one subword piece covers on average. It depends on the tokenizer. */
 const CHARS_PER_PIECE = 3
@@ -51,7 +51,7 @@ function Fig({ choice }: FigureProps) {
         <Bar label="Frames the text needs" value={n.needed} max={70} tone={ok ? 'data' : 'accent'} />
       </Figure>
       <Controls>
-        <Slider label="Speaking rate" min={4} max={30} value={rate} onChange={setRate} unit="characters / s" hint="Granary keeps clips between 4 and 30 characters a second (docs/research/granary.md)." />
+        <Slider label="Speaking rate" min={4} max={30} value={rate} onChange={setRate} unit="characters / s" hint={<>Granary keeps clips between 4 and 30 characters a second <Cite to={['granary:G1']} />.</>} />
       </Controls>
       <Result good={dropped ? undefined : zeroed ? undefined : ok}>
         {dropped

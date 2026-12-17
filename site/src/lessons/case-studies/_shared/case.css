@@ -114,6 +114,26 @@
   align-items: center;
 }
 
+.cs-grid th,
+.cs-tight th,
+.cs-tight td,
+.cs-grid td {
+  padding-block: 2px;
+}
+
+/* Long leaderboards: tighter rows so every model fits on one screen. */
+.cs-compact .kit-bars {
+  gap: 0;
+}
+
+.cs-compact .kit-bar-row {
+  padding-block: 1px;
+}
+
+.cs-compact .kit-bar-track {
+  height: 12px;
+}
+
 .cs-grid td button {
   all: unset;
   cursor: pointer;

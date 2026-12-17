@@ -1,4 +1,6 @@
+import { ArrowRight } from 'lucide-react'
 import { useEffect } from 'react'
+import { Icon } from '../ui/Icon'
 
 export function NotFound({ path }: { path: string }) {
   useEffect(() => {
@@ -13,7 +15,7 @@ export function NotFound({ path }: { path: string }) {
           There is no lesson at <code>#/{path}</code>. It can be a typo, or a lesson that moved.
         </p>
         <a className="btn btn-primary" href="#/">
-          Go to the course home <span aria-hidden="true">→</span>
+          Go to the course home <Icon icon={ArrowRight} />
         </a>
       </div>
     </main>

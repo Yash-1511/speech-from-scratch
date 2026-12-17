@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
+import { useHello } from '../../../engine/hello'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
@@ -28,7 +29,7 @@ import { MELODY_PARTS, SAMPLES, SR, melody, melodyWithTaps } from './sounds'
 import './spectrograms.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'window', 'fft', 'stack', 'read', 'tradeoff', 'yours', 'model', 'recap'] as const
+export const SCENES = ['problem', 'window', 'fft', 'stack', 'check-samples', 'read', 'myth', 'predict', 'tradeoff', 'check-taps', 'yours', 'model', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const WIN = 400
@@ -36,9 +37,13 @@ const HOP = 160
 const NFFT = 512
 const WIN_S = WIN / SR
 const WINDOW_CHOICES = [4, 8, 16, 32, 64, 128]
+/** The predict step shows the taps at 32 ms with the slider held back; the try step starts there too. */
+const PREDICT_WIN_INDEX = 3
 
 const readoutsFor = (scene: Scene, winMs: number) => {
   if (scene === 'problem') return { sr: 16000, window: '—', hop: '—', fps: '—', bins: '—' }
+  if (scene === 'predict') return readoutsFor('tradeoff', WINDOW_CHOICES[PREDICT_WIN_INDEX])
+  if (scene === 'check-taps') return readoutsFor('tradeoff', WINDOW_CHOICES[0])
   if (scene === 'tradeoff') return { sr: 16000, window: winMs, hop: 10, fps: 100, bins: nextPow2(Math.round((winMs / 1000) * SR)) / 2 + 1 }
   if (scene === 'model' || scene === 'recap') return { sr: 16000, window: 25, hop: 10, fps: 100, bins: 80 }
   return { sr: 16000, window: 25, hop: 10, fps: 100, bins: 257 }
@@ -54,8 +59,11 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
   const spec = useMemo(() => toDb(stft(sound, SR, { nFft: NFFT, winLength: WIN, hop: HOP }), { topDb: 70 }), [sound])
 
   const [manualStart, setManualStart] = useState<number | null>(null)
-  const [winIndex, setWinIndex] = useState(1)
-  const [own, setOwn] = useState<{ samples: Float32Array; id: string; label: string }>(() => ({ samples: sound, id: 'melody', label: 'Notes' }))
+  const [winIndex, setWinIndex] = useState(PREDICT_WIN_INDEX)
+  const hello = useHello()
+  const [own, setOwn] = useState<{ samples: Float32Array; id: string; label: string }>(() => ({ samples: sound, id: 'hello', label: 'Your hello' }))
+  // Read the hello from the hook: it arrives from storage a moment after mount.
+  const picked = own.id === 'hello' ? { samples: hello.samples, id: 'hello', label: hello.label } : own
   const [ownAxis, setOwnAxis] = useState<'linear' | 'mel'>('linear')
   const [playPos, setPlayPos] = useState<number | null>(null)
   const winMs = WINDOW_CHOICES[winIndex]
@@ -86,13 +94,14 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
         </Figure>
         <Controls>
           <PlayButton samples={sound} sampleRate={SR} label="Play the tune" onPosition={setPlayPos} />
-          <p className="kit-hint">Zoom in with the + button. The wiggles get finer, but they never name a note.</p>
+          <p className="kit-hint">Zoom in with the magnifier button. The wiggles get finer, but they never name a note.</p>
         </Controls>
       </div>
     )
   }
 
-  if (scene === 'window') {
+  // The samples check shows the window figure once answered: 25 ms, 400 samples.
+  if (scene === 'window' || scene === 'check-samples') {
     return (
       <div className="sg-scene">
         <Figure label="The whole sound · drag the window" caption="The window is 25 ms long: 400 samples.">
@@ -135,7 +144,8 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'read') {
+  // The myth step leans on the crisp flat lines at 25 ms; the predict and try steps then test it.
+  if (scene === 'read' || scene === 'myth') {
     return (
       <div className="sg-scene">
         <Figure label="Spectrogram · hover to read any cell" caption="Each note is a line at its pitch, with fainter overtones above it. The chord is two lines at once.">
@@ -152,18 +162,22 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  if (scene === 'predict') return <Tradeoff winIndex={PREDICT_WIN_INDEX} />
+
   if (scene === 'tradeoff') return <Tradeoff winIndex={winIndex} setWinIndex={setWinIndex} />
+
+  if (scene === 'check-taps') return <Tradeoff winIndex={0} />
 
   if (scene === 'yours') {
     return (
       <div className="sg-scene">
-        <AudioSource samples={SAMPLES} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
-        <Figure label={`${own.label} · ${(own.samples.length / SR).toFixed(2)} s`}>
-          <Waveform samples={own.samples} sampleRate={SR} height={100} playhead={playPos ?? undefined} label={`Waveform of ${own.label}.`} />
+        <AudioSource samples={[{ id: 'hello', label: hello.label, make: () => hello.samples }, ...SAMPLES]} selected={own.id} onChange={(samples, s) => setOwn({ samples, ...s })} sampleRate={SR} />
+        <Figure label={`${picked.label} · ${(picked.samples.length / SR).toFixed(2)} s`}>
+          <Waveform samples={picked.samples} sampleRate={SR} height={100} playhead={playPos ?? undefined} label={`Waveform of ${picked.label}.`} />
         </Figure>
-        <OwnSpectrogram samples={own.samples} axis={ownAxis} />
+        <OwnSpectrogram samples={picked.samples} axis={ownAxis} />
         <Controls>
-          <PlayButton samples={own.samples} sampleRate={SR} onPosition={setPlayPos} />
+          <PlayButton samples={picked.samples} sampleRate={SR} onPosition={setPlayPos} />
           <Segmented
             label="Frequency axis"
             value={ownAxis}
@@ -178,12 +192,13 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'model') return <ModelView samples={own.samples} label={own.label} />
+  if (scene === 'model') return <ModelView samples={picked.samples} label={picked.label} />
 
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
-function Tradeoff({ winIndex, setWinIndex }: { winIndex: number; setWinIndex: (i: number) => void }) {
+/** Without `setWinIndex` the slider and the verdict stay hidden, so the predict step does not give the answer away. */
+function Tradeoff({ winIndex, setWinIndex }: { winIndex: number; setWinIndex?: (i: number) => void }) {
   const sound = useMemo(melodyWithTaps, [])
   const winMs = WINDOW_CHOICES[winIndex]
   const winLength = Math.round((winMs / 1000) * SR)
@@ -195,17 +210,21 @@ function Tradeoff({ winIndex, setWinIndex }: { winIndex: number; setWinIndex: (i
       <Figure label={`Window ${winMs} ms · rows ${binHz.toFixed(binHz < 100 ? 1 : 0)} Hz apart`} caption="The tune now has three short taps on top. Watch the taps (thin vertical lines) and the notes (flat lines).">
         <Spectrogram spec={spec} fMax={2500} height={300} valueUnit="dB" label={`Spectrogram with a ${winMs} millisecond window.`} />
       </Figure>
-      <Controls>
-        <Slider label="Window length" min={0} max={WINDOW_CHOICES.length - 1} value={winIndex} onChange={setWinIndex} format={i => `${WINDOW_CHOICES[i]} ms`} />
-      </Controls>
-      <div className="sg-verdict" aria-live="polite">
-        <p>
-          <span className="label">Time</span> {winMs <= 8 ? 'Sharp. Each tap is a thin line.' : winMs <= 32 ? 'Good. The taps are still clear.' : 'Blurred. The taps smear sideways.'}
-        </p>
-        <p>
-          <span className="label">Frequency</span> {winMs <= 8 ? 'Blurred. The notes melt into thick bands.' : winMs <= 32 ? 'Good. Each note is its own line.' : 'Sharp. Notes and overtones are thin lines.'}
-        </p>
-      </div>
+      {setWinIndex && (
+        <>
+          <Controls>
+            <Slider label="Window length" min={0} max={WINDOW_CHOICES.length - 1} value={winIndex} onChange={setWinIndex} format={i => `${WINDOW_CHOICES[i]} ms`} />
+          </Controls>
+          <div className="sg-verdict" aria-live="polite">
+            <p>
+              <span className="label">Time</span> {winMs <= 8 ? 'Sharp. Each tap is a thin line.' : winMs <= 32 ? 'Good. The taps are still clear.' : 'Blurred. The taps smear sideways.'}
+            </p>
+            <p>
+              <span className="label">Frequency</span> {winMs <= 8 ? 'Blurred. The notes melt into thick bands.' : winMs <= 32 ? 'Good. Each note is its own line.' : 'Sharp. Notes and overtones are thin lines.'}
+            </p>
+          </div>
+        </>
+      )}
     </div>
   )
 }

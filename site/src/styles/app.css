@@ -12,13 +12,10 @@ html {
 body {
   margin: 0;
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: var(--text-body);
+  line-height: 1.55;
   color: var(--ink);
-  background-color: var(--bg);
-  background-image: radial-gradient(var(--paper-rule) 1px, transparent 1px);
-  background-size: 18px 18px;
-  background-attachment: fixed;
+  background: var(--bg);
   -webkit-font-smoothing: antialiased;
 }
 
@@ -27,13 +24,13 @@ h2,
 h3 {
   margin: 0;
   font-weight: 600;
-  line-height: 1.15;
+  line-height: 1.2;
   letter-spacing: -0.015em;
   color: var(--ink);
 }
 
 h1 {
-  font-size: clamp(1.6rem, 2.6vw, 2.2rem);
+  font-size: var(--text-title);
 }
 
 p {
@@ -67,13 +64,12 @@ kbd {
   text-align: center;
   color: var(--ink-soft);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
-  border-bottom-width: 2px;
+  border: 1px solid var(--rule-mid);
   border-radius: 4px;
 }
 
 :focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -114,11 +110,8 @@ button {
 }
 
 .label {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: var(--text-small);
   font-weight: 500;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
   color: var(--ink-soft);
 }
 
@@ -126,37 +119,37 @@ button {
   font-variant-numeric: tabular-nums;
 }
 
+/* Panels stand off the page by tone alone. */
 .card {
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
   border-radius: var(--radius-lg);
-  padding: 18px;
+  padding: 16px;
 }
 
-/* Buttons */
+/* Buttons: one filled primary, one quiet secondary. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  min-height: 40px;
+  min-height: 38px;
   padding: 0 14px;
-  font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: var(--text-side);
   font-weight: 500;
   color: var(--ink);
   text-decoration: none;
-  background: var(--bg-surface);
-  border: 1px solid var(--rule);
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-mid);
   border-radius: var(--radius);
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-surface-hover);
+  background: var(--bg-surface);
 }
 
 .btn:active:not(:disabled) {
@@ -172,13 +165,14 @@ button {
 
 .btn-primary {
   color: var(--accent-ink);
-  background: var(--accent);
-  border-color: var(--rule);
-  box-shadow: var(--shadow-hard);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
+  box-shadow: var(--shadow-sm);
 }
 
 .btn-primary:hover:not(:disabled) {
-  background: var(--accent-hover);
+  background: var(--accent-solid-hover);
+  border-color: var(--accent-solid-hover);
 }
 
 .btn-primary:disabled {
@@ -186,29 +180,46 @@ button {
 }
 
 .btn-small {
-  min-height: 34px;
+  min-height: 32px;
   padding: 0 10px;
-  font-size: 0.75rem;
+  font-size: var(--text-small);
 }
 
 .btn[aria-pressed='true'] {
+  color: var(--accent-text);
   background: var(--accent-tint-strong);
+  border-color: transparent;
+}
+
+.lucide {
+  flex-shrink: 0;
+  vertical-align: -0.125em;
+}
+
+.card-heading {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
-  font-size: 1.1rem;
+  width: 36px;
+  height: 36px;
+  font-size: 1rem;
+  color: var(--ink-soft);
   background: transparent;
-  border: 1px solid var(--rule-soft);
+  border: 1px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
-  transition: background-color var(--motion-feedback) var(--ease-out);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .icon-btn:hover {
+  color: var(--ink);
   background: var(--bg-surface);
 }
 
@@ -220,7 +231,7 @@ button {
   display: flex;
   align-items: center;
   gap: 10px;
-  height: var(--header-h);
+  min-height: var(--header-h);
   padding: 0 16px;
   background: var(--header-bg);
   backdrop-filter: blur(10px);
@@ -232,7 +243,7 @@ button {
   align-items: center;
   gap: 10px;
   font-weight: 600;
-  font-size: 1.02rem;
+  font-size: 0.95rem;
   letter-spacing: -0.01em;
   color: var(--ink);
   text-decoration: none;
@@ -261,21 +272,26 @@ button {
 .search-btn {
   display: flex;
   align-items: center;
-  gap: 10px;
-  height: 40px;
-  min-width: 240px;
-  padding: 0 8px 0 12px;
+  gap: 8px;
+  height: 36px;
+  min-width: 220px;
+  padding: 0 6px 0 10px;
   color: var(--ink-soft);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
+  border: 0;
   border-radius: var(--radius);
   cursor: pointer;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.search-btn:hover {
+  color: var(--ink);
 }
 
 .search-btn-text {
   flex: 1;
   text-align: left;
-  font-size: 0.88rem;
+  font-size: var(--text-small);
 }
 
 .tree-toggle {
@@ -283,49 +299,124 @@ button {
 }
 
 /* Lesson layout: tree | stage | side */
+/*
+ * Columns size to their content: the tree and the step panel are as tall as
+ * what they hold and stick under the header. Only the stage panel fills the
+ * window, because the figure grows into it.
+ */
 .lesson-layout {
+  --pane-top: calc(var(--header-h) + 12px);
+  --pane-max: calc(100dvh - var(--header-h) - 24px);
   display: grid;
-  grid-template-columns: 272px minmax(0, 1fr) 372px;
-  gap: 14px;
-  padding: 14px;
+  grid-template-columns: 256px minmax(0, 1fr) 352px;
+  gap: 12px;
+  padding: 12px;
   align-items: start;
 }
 
-.pane-tree {
+.pane-tree,
+.pane-stage {
+  background: var(--bg-raised);
+  border-radius: var(--radius-lg);
+}
+
+.pane-tree,
+.pane-side {
   position: sticky;
-  top: calc(var(--header-h) + 14px);
-  max-height: calc(100vh - var(--header-h) - 28px);
+  top: var(--pane-top);
+  max-height: var(--pane-max);
   overflow: auto;
+  scrollbar-width: thin;
+}
+
+.pane-tree {
+  padding: 8px;
 }
 
 .pane-side {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  position: sticky;
-  top: calc(var(--header-h) + 14px);
-  max-height: calc(100vh - var(--header-h) - 28px);
-  overflow: auto;
-  padding-bottom: 4px;
+  gap: 12px;
+  font-size: var(--text-side);
+  line-height: 1.6;
 }
 
 .pane-side > * {
   flex-shrink: 0;
 }
 
+/* The code panel gives way first when the window is short: it scrolls inside itself, under a step card that never moves. */
+.pane-side > .code-slot {
+  flex-shrink: 1;
+  min-height: 132px;
+  overflow: auto;
+  scrollbar-width: thin;
+  border-radius: var(--radius-lg);
+}
+
 .pane-stage {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 12px;
   min-width: 0;
+  padding: 14px 16px 10px;
+}
+
+/*
+ * Desktop with room to spare: the stage panel is exactly the window under the
+ * header. The figure takes what the lesson header, readouts and step rail
+ * leave, and is centred in it; a figure taller than that scrolls inside the
+ * panel rather than the page.
+ */
+@media (min-width: 861px) and (min-height: 640px) {
+  .pane-stage {
+    position: sticky;
+    top: var(--pane-top);
+    height: var(--pane-max);
+    overflow: auto;
+    scrollbar-width: thin;
+  }
+
+  .pane-stage > .stage-card {
+    flex: 1 0 auto;
+  }
+
+  .stage-card .stage {
+    flex: 1 0 auto;
+    min-height: 0;
+  }
+
+  /* LessonPage narrows the figure (max-width) when it is too tall, so a figure that keeps its aspect ratio shrinks to fit. */
+  .stage-card .stage-figure {
+    width: 100%;
+    margin-inline: auto;
+    justify-content: center;
+  }
 }
 
 .lesson-head {
-  padding: 6px 4px 0;
+  position: relative;
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.lesson-head > * {
+  margin: 0;
+}
+
+.lesson-crumb-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2px 12px;
 }
 
 .crumb {
-  margin-bottom: 6px;
+  margin: 0;
+  font-size: var(--text-tiny);
 }
 
 .crumb a {
@@ -341,44 +432,112 @@ button {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  gap: 6px 14px;
 }
 
 .chips {
   display: flex;
-  gap: 6px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* Facts about the lesson: plain text with an icon, no filled pill on the filled panel. */
 .chip {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  text-transform: capitalize;
-  padding: 3px 9px;
-  border: 1px solid var(--rule-soft);
-  border-radius: 999px;
-  background: var(--bg-raised);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
+}
+
+.lesson-tools {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+
+/* Small outlined buttons in the title row that open a popover on demand. */
+.tool-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 9px;
+  font-size: var(--text-tiny);
+  font-weight: 500;
   color: var(--ink-soft);
+  border: 1px solid var(--rule-mid);
+  border-radius: 999px;
+  cursor: pointer;
+  list-style: none;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
+}
+
+.tool-chip::-webkit-details-marker {
+  display: none;
+}
+
+@media (hover: hover) {
+  .tool-chip:hover {
+    color: var(--ink);
+  }
+}
+
+.tool-chip-count {
+  color: var(--ink-mute);
+}
+
+.learn-disclosure[open] > .tool-chip,
+.qr-open[aria-expanded='true'] {
+  color: var(--accent-text);
+}
+
+.learn-disclosure[open] > .tool-chip {
+  border-color: var(--accent);
+}
+
+/* Opens under its button, over the stage, so nothing on the page moves. */
+.popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 10;
+  width: min(380px, 80vw);
+  padding: 12px;
+  font-size: var(--text-small);
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-mid);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  transform-origin: top right;
+  animation: popover-in var(--motion-enter) var(--ease-out);
 }
 
 .lesson-summary {
-  margin: 6px 0 0;
+  max-width: 72ch;
+  font-size: var(--text-side);
   color: var(--ink-soft);
 }
 
+/* Inside the stage panel the card is flat: the panel already gives it a surface. */
 .stage-card {
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  padding: 14px;
+  gap: 10px;
+  padding: 0;
+  background: none;
+  border-radius: 0;
 }
 
 .stage-top {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
   gap: 12px;
 }
@@ -390,9 +549,45 @@ button {
 }
 
 .stage {
-  min-height: 420px;
+  position: relative;
+  min-height: 320px;
   display: flex;
   flex-direction: column;
+}
+
+.stage-figure {
+  flex: 1 0 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+/* On a check step the figure keeps its place (so nothing jumps) but is hidden until the learner answers. */
+.stage.is-covered .stage-figure {
+  opacity: 0;
+  visibility: hidden;
+}
+
+.stage-cover {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 24px;
+  text-align: center;
+  color: var(--ink-mute);
+  border: 1px dashed var(--rule-mid);
+  border-radius: var(--radius-lg);
+}
+
+.stage-cover p {
+  max-width: 32ch;
+  margin: 0;
+  font-size: var(--text-small);
 }
 
 .loading {
@@ -401,47 +596,54 @@ button {
 
 /* Stepper */
 .stepper {
+  position: relative;
+  flex-shrink: 0;
   border-top: 1px solid var(--rule-soft);
-  padding-top: 10px;
-}
-
-.stepper-head {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 6px;
+  padding-top: 6px;
 }
 
 .stepper-list {
   display: flex;
   margin: 0;
-  padding: 4px 0 2px;
+  padding: 0;
   list-style: none;
-  overflow-x: auto;
-  scrollbar-width: thin;
 }
 
+/* Equal columns that shrink to fit, so every node stays on screen; labels hide when a column gets too narrow for one. */
 .stepper-item {
   position: relative;
-  flex: 1 0 78px;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
-.stepper-item::before {
+/* The connector to the previous node: a grey track, with an accent fill that grows in as the learner advances. */
+.stepper-item::before,
+.stepper-item::after {
   content: '';
   position: absolute;
-  top: 19px;
-  left: -50%;
-  right: 50%;
+  top: 14px;
+  left: calc(-50% + 12px);
+  right: calc(50% + 12px);
   height: 2px;
-  background: var(--rule-soft);
+  border-radius: 1px;
+  background: var(--rule-mid);
 }
 
-.stepper-item:first-child::before {
+.stepper-item::after {
+  background: var(--accent-solid);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform var(--motion-drawer) var(--ease-out);
+}
+
+.stepper-item:first-child::before,
+.stepper-item:first-child::after {
   display: none;
 }
 
-.stepper-item.state-visited::before,
-.stepper-item.state-current::before {
-  background: var(--accent);
+.stepper-item.state-visited::after,
+.stepper-item.state-current::after {
+  transform: scaleX(1);
 }
 
 .stepper-item button {
@@ -452,58 +654,120 @@ button {
   align-items: center;
   gap: 4px;
   width: 100%;
-  min-height: 60px;
-  padding: 4px 2px;
+  padding: 3px 2px;
   background: none;
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
 }
 
+.stepper-item button:active .stepper-num {
+  transform: scale(0.94);
+}
+
+@media (hover: hover) {
+  .stepper-item button:hover .stepper-num {
+    border-color: var(--ink-mute);
+  }
+
+  .stepper-item button:hover .stepper-title {
+    color: var(--ink);
+  }
+}
+
 .stepper-num {
   position: relative;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+  width: 24px;
+  height: 24px;
+  font-size: var(--text-tiny);
   font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
   background: var(--bg-raised);
-  border: 1.5px solid var(--rule-soft);
+  border: 1px solid var(--rule-mid);
   border-radius: 50%;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out);
+    border-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .state-visited .stepper-num {
-  border-color: var(--accent);
-  color: var(--accent);
+  color: var(--accent-text);
+  background: var(--accent-tint);
+  border-color: transparent;
 }
 
 .state-current .stepper-num {
-  background: var(--accent);
-  border-color: var(--rule);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: var(--accent-ink);
-  box-shadow: var(--shadow-hard);
 }
 
 .stepper-title {
+  display: block;
   max-width: 100%;
-  font-size: 0.74rem;
+  font-size: var(--text-tiny);
   line-height: 1.25;
   color: var(--ink-soft);
   text-align: center;
+  white-space: nowrap;
   overflow: hidden;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
+  text-overflow: ellipsis;
+  transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .state-current .stepper-title {
   color: var(--ink);
   font-weight: 600;
+}
+
+.stepper.is-compact .stepper-title {
+  visibility: hidden;
+}
+
+/* One label for the whole rail when the columns are too narrow: the current step, or the one under the pointer or focus. */
+.stepper-caption {
+  position: absolute;
+  bottom: 3px;
+  left: 0;
+  max-width: 100%;
+  font-size: var(--text-tiny);
+  line-height: 1.25;
+  color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  pointer-events: none;
+}
+
+.stepper-caption.is-current {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* Checks, myths and predictions carry a small dot, so the rail shows where the questions are. */
+.stepper-item[class*='mark-'] .stepper-num::after {
+  content: '';
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ink-mute);
+  box-shadow: 0 0 0 2px var(--bg-raised);
+}
+
+.stepper-item.mark-check .stepper-num::after {
+  background: var(--accent-solid);
+}
+
+.stepper-item.mark-myth .stepper-num::after {
+  background: var(--warn);
 }
 
 /* Step card */
@@ -520,35 +784,319 @@ button {
 }
 
 .kind-tag {
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  /* The one small all-caps tag style on the site. Every kind looks the same: the accent belongs to the current step. */
+  font-size: var(--text-micro);
   font-weight: 600;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
-  padding: 2px 8px;
-  border: 1px solid var(--rule);
-  border-radius: 4px;
+  color: var(--ink-soft);
+}
+
+.step-guess-echo {
+  margin: 0;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.step-content.is-predict .step-body {
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.step-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.step-choices .btn[aria-pressed='true'] {
+  color: var(--accent-text);
+  background: var(--accent-tint-strong);
+  border-color: var(--accent);
+}
+
+/* Myth: the wrong idea reads as a quote someone holds, not as the course's own claim. */
+.step-content.is-myth .step-body {
+  padding-left: 12px;
+  border-left: 2px solid var(--rule-mid);
+  color: var(--ink-soft);
+}
+
+/* Check: a question answered from memory. Quiet states only: amber for "not quite", green for right. */
+.check {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.check-question {
+  font-size: var(--text-body);
+  font-weight: 500;
+}
+
+.check-question p:last-child {
+  margin: 0;
+}
+
+.check-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.check-choice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 8px 12px 8px 8px;
+  text-align: left;
+  font-size: var(--text-side);
   color: var(--ink);
+  background: var(--bg-raised);
+  border: 1px solid var(--rule-mid);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.check-choice:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.check-key {
+  flex: 0 0 22px;
+  height: 22px;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  color: var(--ink-soft);
+  background: var(--bg-surface);
+  border-radius: 6px;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
+}
+
+.check-choice-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.check-choice-note {
+  font-size: var(--text-tiny);
+  font-weight: 500;
+  color: var(--data-warn);
+}
+
+.check-choice.is-selected {
+  border-color: var(--accent);
+  background: var(--accent-tint);
+}
+
+.check-choice.is-selected .check-key {
+  color: var(--accent-ink);
+  background: var(--accent-solid);
+}
+
+.check-choice.is-wrong {
+  cursor: default;
+  color: var(--ink-soft);
+  border-color: transparent;
+  background: var(--data-warn-tint);
+}
+
+.check-choice.is-wrong .check-key {
+  color: var(--data-warn);
+  background: transparent;
+}
+
+.check-choice.is-right {
+  cursor: default;
+  border-color: transparent;
+  background: var(--success-tint);
+}
+
+.check-choice.is-right .check-key {
+  color: var(--success);
+  background: transparent;
+}
+
+.check-choice:disabled:not(.is-right):not(.is-wrong) {
+  cursor: default;
+  color: var(--ink-mute);
+  border-color: var(--rule-soft);
+}
+
+.check-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+}
+
+.check-hint {
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.check-reveal {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0;
+  font-size: var(--text-small);
+  color: var(--ink-mute);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.check-reveal:hover {
+  color: var(--ink);
+}
+
+.check-explain {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--success-tint);
+  font-size: var(--text-side);
+  animation: reveal var(--motion-feedback) var(--ease-out);
+}
+
+.check-explain p:last-child {
+  margin: 0;
+}
+
+.check-verdict {
+  margin: 0 0 2px;
+  font-weight: 600;
+  color: var(--success);
+}
+
+.check-explain.is-revealed {
   background: var(--bg-surface);
 }
 
-.kind-problem {
-  border-style: dashed;
+.check-explain.is-revealed .check-verdict {
+  color: var(--ink);
 }
 
-.kind-try {
-  color: var(--accent-ink);
-  background: var(--accent);
+@media (hover: hover) and (pointer: fine) {
+  .check-choice.is-idle:hover {
+    background: var(--bg-surface);
+  }
 }
 
-.kind-recap {
-  background: var(--ink);
-  color: var(--bg);
+.step-aside {
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--accent-tint);
+}
+
+.step-aside.is-warn {
+  background: var(--warn-tint);
+}
+
+.step-aside-label {
+  margin: 0 0 2px;
+  font-size: 0.6875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+}
+
+.step-aside-body p:last-child {
+  margin: 0;
+}
+
+.step-changed ul {
+  margin: 4px 0 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.step-changed li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: var(--text-small);
+}
+
+.step-op {
+  flex: 0 0 16px;
+  height: 16px;
+  display: inline-grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink-soft);
+}
+
+.step-op.op-add {
+  color: var(--success);
+}
+
+.step-op.op-change {
+  color: var(--warn);
+}
+
+.code-slot pre {
+  /* Lines × line height + the pre's padding, so the panel matches the lesson's longest snippet. */
+  min-height: calc(var(--code-lines) * 1.6em + 16px);
+}
+
+/* Replays on every step (the element is keyed by step), so the new text slides in instead of swapping. */
+.step-content {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: reveal var(--motion-enter) var(--ease-out);
+}
+
+/*
+ * The current step and an invisible copy of every other step share one grid
+ * cell, so the cell is as tall as the lesson's longest step and Back/Next sit
+ * at the same offset on every step.
+ */
+.step-stack {
+  display: grid;
+}
+
+.step-stack > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.step-ghost {
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.step-ghost .step-content {
+  animation: none;
 }
 
 .step-title {
-  font-size: 1.3rem;
-  animation: reveal var(--motion-enter) var(--ease-out);
+  font-size: var(--text-step);
+  line-height: 1.3;
 }
 
 .step-body {
@@ -563,7 +1111,7 @@ button {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 4px;
 }
 
 .step-nav .btn-primary {
@@ -580,13 +1128,12 @@ button {
 
 .key-hint {
   margin: 0;
-  font-size: 0.72rem;
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
 }
 
-.learn-card h2 {
-  margin-bottom: 10px;
+.learn-popover {
+  width: min(320px, 80vw);
 }
 
 .checklist {
@@ -601,18 +1148,17 @@ button {
 .checklist li {
   display: flex;
   gap: 10px;
-  font-size: 0.92rem;
   color: var(--ink-soft);
 }
 
 .checklist .check {
-  flex: 0 0 18px;
-  height: 18px;
+  flex: 0 0 16px;
+  height: 16px;
   margin-top: 3px;
   display: grid;
   place-items: center;
-  font-size: 0.72rem;
-  border: 1.5px solid var(--rule-soft);
+  font-size: 0.68rem;
+  border: 1px solid var(--rule-mid);
   border-radius: 4px;
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
@@ -622,14 +1168,138 @@ button {
 }
 
 .checklist li.is-done .check {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--accent-solid);
+  border-color: var(--accent-solid);
   color: var(--accent-ink);
 }
 
 .build-card p:last-child {
   margin: 0;
-  font-size: 0.92rem;
+}
+
+.check-summary {
+  font-size: var(--text-side);
+}
+
+.check-summary > p {
+  margin: 0 0 6px;
+}
+
+.check-summary .card-heading {
+  margin-bottom: 8px;
+}
+
+.check-summary > .check-summary-sub {
+  margin-top: 10px;
+  font-size: var(--text-small);
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.check-summary-links,
+.qr-links {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: var(--text-small);
+}
+
+/* Quick review: a small button in the title row until the learner opens it; the questions open in a popover. */
+.qr-wrap {
+  position: relative;
+}
+
+.qr-chip {
+  gap: 0;
+  padding: 0 2px 0 0;
+  cursor: default;
+}
+
+.qr-open {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 100%;
+  padding: 0 4px 0 9px;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.qr-chip .qr-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+
+.quick-review {
+  width: min(420px, 80vw);
+  font-size: var(--text-side);
+}
+
+.qr-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--ink-soft);
+}
+
+.qr-head p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: var(--ink);
+}
+
+.qr-sub {
+  color: var(--ink-soft);
+}
+
+.qr-close {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ink-mute);
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
+}
+
+.qr-close:hover {
+  color: var(--ink);
+  background: var(--bg-surface);
+}
+
+.qr-close:active {
+  transform: scale(0.94);
+}
+
+.qr-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.qr-body .check {
+  align-self: stretch;
+}
+
+.qr-links {
+  margin-top: 6px;
+  padding-left: 22px;
 }
 
 .soon-card {
@@ -641,7 +1311,7 @@ button {
 }
 
 .soon-idea {
-  font-size: 1.25rem;
+  font-size: var(--text-heading);
   font-weight: 500;
   max-width: 40ch;
 }
@@ -651,10 +1321,8 @@ button {
   display: flex;
   flex-direction: column;
   gap: 6px;
-  background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius-lg);
-  padding: 12px 8px;
+  padding: 6px 0;
+  font-size: var(--text-side);
 }
 
 .tree-head,
@@ -673,8 +1341,8 @@ button {
 
 .tree-bar {
   flex: 1;
-  height: 6px;
-  border-radius: 3px;
+  height: 4px;
+  border-radius: 2px;
   background: var(--bg-surface);
   overflow: hidden;
 }
@@ -682,7 +1350,7 @@ button {
 .tree-bar span {
   display: block;
   height: 100%;
-  background: var(--accent);
+  background: var(--accent-solid);
   transition: width var(--motion-enter) var(--ease-out);
 }
 
@@ -698,49 +1366,48 @@ button {
   align-items: center;
   gap: 8px;
   width: 100%;
-  min-height: 38px;
+  min-height: 34px;
   padding: 0 8px;
   text-align: left;
   background: none;
   border: 0;
   border-radius: var(--radius);
   cursor: pointer;
+  transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
 .tree-module:hover {
   background: var(--bg-surface);
 }
 
-.tree-chevron {
-  width: 10px;
-  font-size: 0.7rem;
+.tree-chevron,
+.tree-folder {
   color: var(--ink-soft);
 }
 
 .tree-num {
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  color: var(--ink-soft);
+  font-size: var(--text-tiny);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-mute);
 }
 
 .tree-title {
   flex: 1;
   font-weight: 500;
-  font-size: 0.92rem;
 }
 
 .tree-module.is-current .tree-title {
-  color: var(--accent);
+  font-weight: 600;
 }
 
 .tree-count {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-soft);
+  font-size: var(--text-tiny);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-mute);
 }
 
 .tree-lessons {
-  margin: 2px 0 6px 22px;
+  margin: 2px 0 6px 20px;
   border-left: 1px solid var(--rule-soft);
   padding-left: 6px;
 }
@@ -749,22 +1416,26 @@ button {
   display: flex;
   align-items: center;
   gap: 8px;
-  min-height: 34px;
+  min-height: 32px;
   padding: 4px 8px;
-  font-size: 0.86rem;
-  color: var(--ink);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
   text-decoration: none;
   border-radius: var(--radius);
+  transition:
+    background-color var(--motion-feedback) var(--ease-out),
+    color var(--motion-feedback) var(--ease-out);
 }
 
 .tree-lesson:hover {
+  color: var(--ink);
   background: var(--bg-surface);
 }
 
 .tree-lesson.is-current {
-  background: var(--accent-tint-strong);
+  color: var(--ink);
+  background: var(--accent-tint);
   font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .tree-lesson.is-soon {
@@ -775,36 +1446,21 @@ button {
   flex: 1;
 }
 
-.tree-dot {
-  flex: 0 0 14px;
-  height: 14px;
-  display: grid;
-  place-items: center;
-  font-size: 0.6rem;
-  border: 1.5px solid var(--rule-soft);
-  border-radius: 50%;
+.tree-icon {
+  color: var(--ink-mute);
 }
 
-.tree-dot.state-started {
-  border-color: var(--accent);
-  background: linear-gradient(90deg, var(--accent) 50%, transparent 50%);
-}
-
-.tree-dot.state-complete {
-  border-color: var(--accent);
-  background: var(--accent);
-  color: var(--accent-ink);
+.tree-icon.state-started,
+.tree-icon.state-complete,
+.tree-lesson.is-current .tree-icon {
+  color: var(--accent);
 }
 
 .tree-soon {
-  font-family: var(--font-mono);
-  font-size: 0.62rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  border: 1px dashed var(--rule-soft);
-  border-radius: 3px;
-  padding: 0 4px;
+  font-size: var(--text-micro);
+  color: var(--ink-mute);
+  border-radius: 999px;
+  padding: 0 6px;
 }
 
 /* Drawer (course tree on narrow screens) */
@@ -840,7 +1496,8 @@ button {
   overflow: auto;
   padding: 56px 10px 10px;
   background: var(--bg);
-  border-right: 1px solid var(--rule);
+  border-right: 1px solid var(--rule-soft);
+  box-shadow: var(--shadow-lg);
   transform: translateX(-100%);
   transition: transform var(--motion-drawer) var(--ease-drawer);
 }
@@ -870,9 +1527,9 @@ button {
 .search {
   width: min(640px, 100%);
   background: var(--bg-raised);
-  border: 1px solid var(--rule);
+  border: 1px solid var(--rule-soft);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-hard-lg);
+  box-shadow: var(--shadow-lg);
   overflow: hidden;
   animation: modal-in var(--motion-drawer) var(--ease-drawer);
 }
@@ -889,7 +1546,7 @@ button {
   flex: 1;
   height: 54px;
   font: inherit;
-  font-size: 1.05rem;
+  font-size: var(--text-lead);
   color: var(--ink);
   background: none;
   border: 0;
@@ -923,11 +1580,8 @@ button {
 .search-kind {
   grid-row: span 2;
   align-self: center;
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
 }
 
 .search-title {
@@ -944,173 +1598,6 @@ button {
 
 .search-empty {
   padding: 18px;
-  color: var(--ink-soft);
-}
-
-/* Home */
-.home {
-  max-width: 1180px;
-  margin: 0 auto;
-  padding: 28px 20px 40px;
-}
-
-.hero {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: center;
-  padding: 24px 0 40px;
-}
-
-.hero h1 {
-  font-size: clamp(2rem, 4.4vw, 3.3rem);
-  letter-spacing: -0.03em;
-  margin: 10px 0 16px;
-}
-
-.hero h1 em {
-  font-style: normal;
-  color: var(--accent);
-}
-
-.hero-lede {
-  font-size: 1.08rem;
-  color: var(--ink-soft);
-  max-width: 54ch;
-}
-
-.hero-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 20px;
-}
-
-.hero-figure {
-  margin: 0;
-  box-shadow: var(--shadow-hard-lg);
-  border-color: var(--rule);
-}
-
-.releases h2,
-.modules h2 {
-  font-size: 1.4rem;
-  margin-bottom: 14px;
-}
-
-.release-grid,
-.module-grid {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.release-grid {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 44px;
-}
-
-.release {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.release-num {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
-  color: var(--accent);
-}
-
-.release-name {
-  align-self: flex-start;
-  font-size: 1.1rem;
-  font-weight: 600;
-  background: none;
-  padding: 0;
-}
-
-.release p {
-  margin: 0;
-}
-
-.release p:not(.label) {
-  flex: 1;
-  color: var(--ink-soft);
-  font-size: 0.94rem;
-}
-
-.module-grid {
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
-}
-
-.module-card.is-target {
-  border-color: var(--accent);
-  box-shadow: var(--shadow-hard);
-}
-
-.module-head {
-  display: flex;
-  align-items: baseline;
-  gap: 10px;
-  padding-bottom: 10px;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--rule-soft);
-}
-
-.module-head h3 {
-  flex: 1;
-  font-size: 1.1rem;
-}
-
-.module-num {
-  font-family: var(--font-mono);
-  font-weight: 600;
-  color: var(--accent);
-}
-
-.module-lessons {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.module-lessons a {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  font-weight: 500;
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.module-lessons a:hover .module-lesson-title {
-  color: var(--accent);
-  text-decoration: underline;
-}
-
-.module-lessons a.is-soon {
-  color: var(--ink-soft);
-}
-
-.module-idea {
-  margin: 0;
-  font-size: 0.82rem;
-  line-height: 1.45;
-  color: var(--ink-soft);
-}
-
-.site-foot {
-  margin-top: 40px;
-  padding-top: 16px;
-  border-top: 1px solid var(--rule-soft);
-  font-size: 0.85rem;
   color: var(--ink-soft);
 }
 
@@ -1133,6 +1620,13 @@ button {
   from {
     opacity: 0;
     transform: translateY(8px);
+  }
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
   }
 }
 
@@ -1175,16 +1669,6 @@ button {
     min-height: 0;
   }
 
-  .hero {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 20px;
-    padding-top: 8px;
-  }
-
-  .release-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
   .search-btn {
     min-width: 0;
   }
@@ -1201,7 +1685,7 @@ button {
     align-items: stretch;
   }
 
-  .stage-card {
+  .pane-stage {
     padding: 10px;
   }
 
@@ -1211,13 +1695,14 @@ button {
 }
 
 @media (max-width: 480px) {
+  .site-header {
+    gap: 4px;
+    padding-left: 10px;
+    padding-right: 10px;
+  }
 
   .logo > span {
     font-size: 0.92rem;
-  }
-
-  .module-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
 
   .key-hint {

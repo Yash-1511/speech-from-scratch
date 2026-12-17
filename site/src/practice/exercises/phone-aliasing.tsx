@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const ALIASING = see('sound/sampling', 4, 'Hear aliasing')
-const NYQUIST = see('sound/sampling', 3, 'The Nyquist frequency')
-const BITS = see('sound/sampling', 5, 'Bit depth')
-const MODELS = see('sound/sampling', 7, 'What speech models use')
+const ALIASING = see('sound/sampling', 7, 'A filter stops the whistle from folding')
+const NYQUIST = see('sound/sampling', 5, 'Half the sample rate is the limit')
+const BITS = see('sound/sampling', 8, 'Each sample is rounded to a level')
+const MODELS = see('sound/sampling', 10, 'Speech models sample at 16 000 Hz')
 
 /** A windowed-sinc low-pass filter, the step a good resampler does first. */
 function lowPass(x: Float32Array, cutoff: number, fs: number, taps = 101) {

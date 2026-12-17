@@ -1,4 +1,4 @@
-import { Figure, Stat, StatRow, TokenRow } from '../../ui'
+import { Cite, Figure, Stat, StatRow, TokenRow } from '../../ui'
 import { PIECES, type Piece } from '../../lessons/build/finetune-parakeet/pieces'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
@@ -8,8 +8,8 @@ const LATIN = see('build/finetune-parakeet', 1, 'It hears Hindi, it cannot write
 const NO_PIECES = see('build/finetune-parakeet', 2, 'No Indian-script pieces')
 const WAYS = see('build/finetune-parakeet', 3, 'Three ways to add tokens')
 const GROW = see('build/finetune-parakeet', 4, 'Grow the tokenizer')
-const COPY = see('build/finetune-parakeet', 5, 'Copy the weights across')
-const VOCAB = see('text/tokenizers', 7, 'One vocabulary, two scripts')
+const COPY = see('build/finetune-parakeet', 8, 'Copy the weights across')
+const VOCAB = see('text/tokenizers', 10, 'One vocabulary, two scripts')
 
 const BASE = 8192
 const MERGED = 8440
@@ -44,7 +44,7 @@ function Fig({ choice }: FigureProps) {
       </Figure>
       <Result good={merged ? true : swapped ? undefined : false}>{text}</Result>
       <p className="sx-src">
-        Pieces from the sfs-indic laptop run, recipes/parakeet-indic{swapped ? '. A Hindi-only tokenizer would split the sentence its own way' : ''}. Tokenizer facts: docs/research/models.md.
+        Pieces from the sfs-indic laptop run, recipes/parakeet-indic{swapped ? '. A Hindi-only tokenizer would split the sentence its own way' : ''}. Tokenizer facts: <Cite bare to={['models:P1']} />.
       </p>
     </>
   )

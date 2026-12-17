@@ -20,12 +20,12 @@ export interface DecisionMapProps {
   label: string
 }
 
-const VARS = ['--accent', '--data-2', '--bg', '--ink'] as const
+const VARS = ['--data-1', '--data-2', '--bg', '--ink'] as const
 const GRID = 72
 
 /**
  * A square map of a two-input classifier. Each pixel is coloured by the
- * model's answer there: stronger orange for "inside" (class 1), stronger teal
+ * model's answer there: stronger blue for "inside" (class 1), stronger violet
  * for "outside" (class 0). The dots are the training points.
  */
 export function DecisionMap({ fn, X, Y, extent = 1.15, focus, boundary = true, version = 0, size = 300, label }: DecisionMapProps) {
@@ -39,9 +39,9 @@ export function DecisionMap({ fn, X, Y, extent = 1.15, focus, boundary = true, v
     const el = canvas.current
     if (!el || side <= 0) return
     const ctx = prepareCanvas(el, side, side)
-    const one = parseColor(vars['--accent'] || '#b4441a')
-    const zero = parseColor(vars['--data-2'] || '#2a6b67')
-    const bg = parseColor(vars['--bg'] || '#f5f0e6')
+    const one = parseColor(vars['--data-1'] || '#1d5ee8')
+    const zero = parseColor(vars['--data-2'] || '#6d3fc0')
+    const bg = parseColor(vars['--bg'] || '#fafafa')
     const toPx = (v: number) => ((v + extent) / (2 * extent)) * side
     if (fn) {
       const cell = side / GRID
@@ -75,7 +75,7 @@ export function DecisionMap({ fn, X, Y, extent = 1.15, focus, boundary = true, v
     X.forEach((pt, i) => {
       ctx.beginPath()
       ctx.arc(toPx(pt[0]), side - toPx(pt[1]), i === focus ? 6 : 3.6, 0, 2 * Math.PI)
-      ctx.fillStyle = Y[i] > 0.5 ? vars['--accent'] : vars['--data-2']
+      ctx.fillStyle = Y[i] > 0.5 ? vars['--data-1'] : vars['--data-2']
       ctx.fill()
       ctx.lineWidth = i === focus ? 2.5 : 1
       ctx.strokeStyle = i === focus ? vars['--ink'] : vars['--bg']

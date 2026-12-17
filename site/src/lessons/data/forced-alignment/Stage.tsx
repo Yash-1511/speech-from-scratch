@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Matrix, PlayButton, Segmented, Slider, Waveform, usePlayhead } from '../../../ui'
+import { Cite, Controls, Figure, Matrix, PlayButton, Segmented, Slider, Waveform, usePlayhead } from '../../../ui'
 import { Bars, Scene, Source } from '../_shared/charts'
 import { EmissionMap } from './EmissionMap'
 import { FRAME_S, SR, VOCAB, WORDS, cutSegments, emissions, encodeLetters, segmentScore, speak, viterbiAlignment, wordTimes, type Segment } from './align'
 import './forced-alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['long', 'emissions', 'path', 'words', 'listen', 'cut', 'length', 'wrong', 'real', 'recap'] as const
+export const SCENES = ['long', 'emissions', 'path', 'words', 'listen', 'cut', 'check-gaps', 'length', 'myth', 'guess', 'wrong', 'check-wrong', 'real', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 type Variant = 'correct' | 'missing' | 'extra'
@@ -33,14 +33,15 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
   const [threshold, setThreshold] = useState(70)
   const [pos, setPos] = useState<number | null>(null)
 
-  const words = scene === 'wrong' ? VARIANT_WORDS[variant] : WORDS
+  const wrong = scene === 'wrong' || scene === 'check-wrong'
+  const words = wrong ? VARIANT_WORDS[variant] : WORDS
   const aligned = useMemo(() => viterbiAlignment(logProbs, encodeLetters(words)), [logProbs, words])
   const times = useMemo(() => wordTimes(words, aligned.symbols), [words, aligned])
-  const segs = useMemo(() => cutSegments(times, scene === 'wrong' ? 10 : maxLen, total), [times, maxLen, total, scene])
+  const segs = useMemo(() => cutSegments(times, wrong ? 10 : maxLen, total), [times, maxLen, total, wrong])
 
   useEffect(() => setPos(null), [scene])
   useEffect(() => {
-    const hasSegs = ['cut', 'length', 'wrong', 'recap'].includes(scene)
+    const hasSegs = ['cut', 'check-gaps', 'length', 'myth', 'guess', 'wrong', 'check-wrong', 'recap'].includes(scene)
     setReadouts({
       frames: scene === 'long' ? '—' : logProbs.length,
       words: scene === 'long' || scene === 'emissions' ? '—' : times.length,
@@ -112,7 +113,8 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'cut' || scene === 'length' || scene === 'recap') {
+  // The myth leans on these clean pieces from the correct transcript.
+  if (scene === 'cut' || scene === 'check-gaps' || scene === 'length' || scene === 'myth' || scene === 'guess' || scene === 'recap') {
     return (
       <Scene>
         <Figure label={`${segs.length} training pieces · at most ${maxLen} s each`} caption="Each shaded box is one piece. Every cut sits in a quiet gap, so no word is split.">
@@ -136,7 +138,7 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'wrong') {
+  if (wrong) {
     return (
       <Scene>
         <Controls>
@@ -191,7 +193,7 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
           <p>Converted to 16 kHz mono and capped at 40 s per segment.</p>
         </li>
       </ul>
-      <Source>docs/research/granary.md, "Pipeline, step by step"</Source>
+      <Source><Cite bare to={['granary:G1', 'granary:G3']} /></Source>
     </Scene>
   )
 }

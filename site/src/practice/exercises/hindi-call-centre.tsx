@@ -1,15 +1,15 @@
-import { Bars, Figure } from '../../ui'
+import { Bars, Cite, Figure } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const BOARD = see('case-studies/indic', 7, 'The Hindi leaderboard')
+const BOARD = see('case-studies/indic', 10, 'The Hindi leaderboard')
 const GAP = see('case-studies/indic', 2, 'Parakeet v3 has a gap')
-const SARVAM = see('case-studies/indic', 6, 'Sarvam: strong numbers, closed weights')
-const NVIDIA = see('case-studies/indic', 5, 'NVIDIA adds Hindi')
+const SARVAM = see('case-studies/indic', 8, 'Sarvam: strong numbers, closed weights')
+const NVIDIA = see('case-studies/indic', 7, 'NVIDIA adds Hindi')
 const INDIC = see('case-studies/indic', 4, 'IndicConformer and Indic-Transcribe-core')
-const WHISPER = see('case-studies/whisper', 8, 'Results on today’s leaderboard')
-const API = see('case-studies/closed-models', 7, 'APIs can disappear')
+const WHISPER = see('case-studies/whisper', 10, 'Results on today’s leaderboard')
+const API = see('case-studies/closed-models', 10, 'APIs can disappear')
 
 interface Row {
   id: string
@@ -57,7 +57,7 @@ function Fig({ choice }: FigureProps) {
             : `${picked.name}: ${picked.wer.toFixed(2)} WER, ${picked.weights === 'open' ? `open weights under ${picked.licence}` : 'no public weights'}.`
           : 'Requirements: runs on your own servers, allowed for commercial use, the best Hindi you can get.'}
       </Result>
-      <p className="sx-src">Source: docs/research/leaderboard.md (Hindi tab), docs/research/models.md (licences, languages).</p>
+      <p className="sx-src">Sources: <Cite bare to={['leaderboard:L1']} /> (Hindi tab); licences and languages from the model cards, <Cite bare to={['models:A1', 'models:W3', 'models:N1']} />.</p>
     </>
   )
 }

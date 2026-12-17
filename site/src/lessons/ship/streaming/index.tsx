@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { StreamingStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 10.1.
 const lesson: Lesson = {
   id: 'm10-l01',
   title: 'Streaming recognition',
   summary: 'Feed the model audio in chunks as it arrives, remember what came before, and write text a fixed delay behind the speaker.',
+  mystery: 'Your phone writes your words while you are still saying them. A model waiting for the end cannot. How do you write half a sentence?',
+  cliffhanger: 'It streams. But every weight is a 32-bit number, too big for a phone. Can you shrink it without breaking it?',
   minutes: 15,
   level: 'intermediate',
   notebook: 'notebooks/m10-l01-streaming.ipynb',
@@ -26,31 +30,51 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Waiting for the end',
+      short: 'Offline',
       kind: 'problem',
       body: (
         <>
           <p>
-            Every model so far is <b>offline</b>: it reads the whole recording, then writes the text. That is fine for a file. It is no good for live captions.
+            A word of tones, “badcebad”, is easier to time than your hello: each tone is one letter. The first is over after 0.15 s. When does it appear? Watch the blue line, which is now: nothing is written until about 1.3 s.
           </p>
           <p>
-            Watch our tone model hear the word “badcebad”. The first letter is over after 0.15 s. You see it written only after about 1.3 s, when the speaker stops.
+            Every model so far is <b>offline</b>: it reads the whole recording, then writes. Fine for a file, no good for live captions.
           </p>
         </>
       ),
-      keyIdea: 'An offline model makes you wait for the whole utterance before it writes a single letter.',
+      changed: [
+        { op: '+', text: 'Timeline · audio and text rows' },
+        { op: '~', text: 'Average delay — → about 1.3 s' },
+      ],
+    },
+    {
+      title: 'It needs the whole recording, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: a model has to hear the whole sentence before it can write any of it. Speech only makes sense once it is finished, so live captions must wait.</p>
+          <p>The next steps cut the sound into pieces and test it.</p>
+        </>
+      ),
     },
     {
       title: 'Cut the audio into chunks',
-      kind: 'concept',
+      short: 'Chunks',
+      kind: 'try',
       body: (
         <>
           <p>
-            A <b>streaming</b> recogniser writes text while the audio is still arriving. The simplest plan: cut the audio into <b>chunks</b> of a fixed length, here 160 ms. Decode each one as soon as it is complete.
+            A streaming recogniser writes while the audio is still arriving. The simplest plan: cut it into <b>chunks</b> of a fixed length, here 160 ms, and decode each as soon as it is complete. Switch between the two.
           </p>
-          <p>Each chunk on its own is a sliver of sound. A tone split by a chunk edge sounds like two half tones. On this word the model loses the last letter. Over 40 test clips, about 30% of letters come out wrong.</p>
+          <p>Letters now appear early. But a tone split by a chunk edge sounds like two half tones: about 30% of letters come out wrong over 40 test clips.</p>
         </>
       ),
-      keyIdea: 'A chunk on its own is too little sound. The model needs to hear around it.',
+      changed: [
+        { op: '+', text: 'Switch · offline / 160 ms chunks' },
+        { op: '+', text: 'Window row · the blue chunk' },
+        { op: '~', text: 'Chunk — → 160 ms · Left context — → 0 ms' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.streaming import StreamingConfig, simulate_stream
@@ -62,17 +86,34 @@ print(report.text)                            # "badceba": the last letter is lo
       },
     },
     {
-      title: 'Remember what you heard',
-      kind: 'concept',
+      title: 'Guess what the past is worth',
+      short: 'Predict',
+      kind: 'predict',
       body: (
         <>
           <p>
-            Give each step some <b>left context</b>: audio from before the chunk. The encoder reads the context and the chunk together, then keeps only the chunk’s output.
+            Each chunk is decoded on its own and 29.7% of letters come out wrong. Now give each step <b>left context</b>: 1.28 s of audio from before the chunk, read together with it. Only the chunk's output is kept.
           </p>
-          <p>The grey bar is the context, the orange bar is the chunk. With 1.28 s of context, errors on our 40 test clips fall from about 30% to under 2%.</p>
+          <p>What happens to the error rate?</p>
         </>
       ),
-      keyIdea: 'The past is free to use. Feed it in with every chunk, then keep only the new part.',
+      choices: ['Still about 30%', 'About 15%', 'Under 2%'],
+      changed: [{ op: '~', text: 'Same chunks · character errors 29.7%' }],
+    },
+    {
+      title: 'Remember what you heard',
+      short: 'Memory',
+      kind: 'idea',
+      body: (
+        <>
+          <p>Errors fall from 29.7% to 1.6% on our 40 test clips. The grey bar is the left context, the blue bar the chunk. The model now hears the end of a chunk together with what came before it.</p>
+          <p>The past has already arrived, so using it costs no waiting.</p>
+        </>
+      ),
+      changed: [
+        { op: '+', text: 'Grey left-context bar' },
+        { op: '~', text: 'Left context 0 → 1 280 ms · errors 29.7% → 1.6%' },
+      ],
       code: {
         language: 'python',
         source: `cfg = StreamingConfig(chunk_ms=160, left_ms=1280, lookahead_ms=0)
@@ -85,31 +126,50 @@ for piece in microphone():          # any size, as it arrives
     },
     {
       title: 'Peek a little ahead',
-      kind: 'concept',
+      short: 'Peek',
+      kind: 'idea',
       body: (
         <>
           <p>
-            A letter that ends just after a chunk edge is still cut. So let each chunk wait for a short <b>lookahead</b>: a little future audio, read but not yet decoded.
+            A letter that ends just after a chunk edge is still cut. So each chunk waits for a short <b>lookahead</b>, the violet dashed bar: a little future audio, read but not yet decoded.
           </p>
-          <p>The dashed bar is the lookahead. The same frames are decoded properly in the next step, when they are the chunk.</p>
+          <p>The same frames are decoded properly in the next step, when they are the chunk.</p>
         </>
       ),
-      keyIdea: 'Lookahead gives the end of each chunk the context it lacked. It costs waiting time.',
+      aside: { label: 'So', body: 'Lookahead gives the end of each chunk the context it lacked, and costs waiting time.' },
+      changed: [
+        { op: '+', text: 'Violet dashed lookahead bar' },
+        { op: '~', text: 'Lookahead 0 → 160 ms' },
+      ],
+    },
+    {
+      title: 'Check: what the past is worth',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'left-context-worth',
+        question: 'A streaming model decodes 160 ms chunks. Each step also reads 1.28 s of audio from before the chunk. What happens?',
+        choices: ['Errors fall a lot, with no extra waiting', 'Errors fall a little, with 1.28 s more waiting', 'Nothing changes'],
+        answer: 0,
+        explain: 'Errors fell from 29.7% to 1.6% on 40 clips. The past has already arrived, so using it costs no waiting.',
+      },
     },
     {
       title: 'A fixed delay',
-      kind: 'concept',
+      short: 'Delay',
+      kind: 'idea',
       body: (
         <>
+          <p>A chunk's text appears only once its lookahead has arrived, so every blue delay line on the text row has the same length: lookahead plus compute.</p>
           <p>
-            A chunk’s text can only appear once its lookahead has arrived. So every chunk’s text is late by the same amount: the lookahead plus the time to compute it.
-          </p>
-          <p>
-            A sound at the start of a chunk also waits for the rest of the chunk. On average that is half a chunk. The <b>latency</b>, the time from a sound to its text, is about half a chunk plus the lookahead plus compute.
+            A sound at the start of a chunk also waits for the rest of it. The <b>latency</b>, from a sound to its text, is on average half a chunk plus the lookahead plus compute.
           </p>
         </>
       ),
-      keyIdea: 'Streaming text runs a fixed delay behind the speaker: half a chunk plus lookahead plus compute, on average.',
+      changed: [
+        { op: '~', text: 'Chunk 160 → 320 ms' },
+        { op: '+', text: 'Best, average and worst delay' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.streaming import expected_latency_ms
@@ -122,59 +182,78 @@ expected_latency_ms(cfg, compute_ms=3)
     },
     {
       title: 'Trade delay for errors',
+      short: 'Trade-off',
       kind: 'try',
       body: (
         <>
-          <p>Drag the chunk and the lookahead. Switch the left context. Every number comes from running <code>sfs.streaming</code> on 40 test clips.</p>
+          <p>Drag the chunk and the lookahead, and switch the left context. Every number comes from running <code>sfs.streaming</code> on 40 test clips; the plot draws errors against delay.</p>
           <p>Find the smallest delay that still writes “badcebad”. Then turn the left context off and try again.</p>
         </>
       ),
-      keyIdea: 'Short chunks answer fast and make more mistakes. Context, behind or ahead, buys the accuracy back.',
+      aside: { label: 'So', body: 'Short chunks answer fast and make more mistakes. Context, behind or ahead, buys the accuracy back.' },
+      changed: [
+        { op: '+', text: 'Chunk and lookahead sliders · left-context switch' },
+        { op: '+', text: 'Errors-against-delay plot, one line per lookahead' },
+      ],
     },
     {
       title: 'Recompute or cache',
-      kind: 'concept',
+      short: 'Cost',
+      kind: 'idea',
       body: (
         <>
+          <p>Our recogniser recomputes: every step runs the encoder over the whole left context again, the blue bar. That works with any model, but the same frames are processed many times.</p>
           <p>
-            Our recogniser <b>recomputes</b>: every step runs the encoder over the whole left context again. That works with any model, but the same frames are processed many times.
-          </p>
-          <p>
-            A <b>cache</b> keeps each layer’s results for the past, so a step only computes the new frames. It only gives the right answer if the model was trained never to look further ahead than its lookahead.
+            A <b>cache</b>, the violet bar, keeps each layer's results for the past and computes only new frames. It is right only if the model was trained never to look past its lookahead.
           </p>
         </>
       ),
-      keyIdea: 'Recompute is simple and works with any model. A cache is cheaper but needs a model trained for streaming.',
+      changed: [
+        { op: '-', text: 'Timeline' },
+        { op: '+', text: 'Frames per second of audio · offline, recompute, cache' },
+      ],
     },
     {
       title: 'A real streaming model',
+      short: 'Nemotron',
       kind: 'case',
       body: (
         <>
-          <p>
-            NVIDIA’s nemotron-3.5-asr-streaming-0.6b uses a cache-aware streaming encoder: a FastConformer trained to work chunk by chunk.
-          </p>
-          <p>On FLEURS Hindi, with the language given, its word error rate is 8.13 with 80 ms chunks and 6.81 with 1.12 s chunks. That is the same trade you just explored (see <code>docs/research/models.md</code>).</p>
+          <p>NVIDIA's nemotron-3.5-asr-streaming-0.6b uses a cache-aware streaming encoder: a FastConformer trained to work chunk by chunk.</p>
+          <p>On FLEURS Hindi, with the language given, its word error rate is 8.13 with 80 ms chunks and 6.81 with 1.12 s chunks: the same trade you just explored.</p>
         </>
       ),
-      keyIdea: 'Production streaming models make the same choice: a longer wait for fewer errors.',
+      aside: { label: 'Good to know', body: <>Both numbers are NVIDIA's, from its model card: <Cite bare to={['models:N1']} />.</> },
+      changed: [
+        { op: '-', text: 'Frame bars' },
+        { op: '+', text: 'Hindi WER · 80 ms and 1.12 s chunks' },
+      ],
     },
     {
-      title: 'Recap',
+      title: 'Check: the price of a short delay',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'shorter-delay-trade',
+        question: 'You shrink a streaming model’s chunks so text appears sooner. What do you trade for the shorter delay?',
+        choices: ['More errors', 'Nothing', 'More words written per second'],
+        answer: 0,
+        explain: 'Short chunks answer fast and make more mistakes. nemotron scored 8.13 WER on FLEURS Hindi with 80 ms chunks and 6.81 with 1.12 s.',
+      },
+    },
+    {
+      title: 'Hear around each chunk',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Offline models write nothing until the speaker stops.</li>
-            <li>Streaming feeds the encoder a window: left context, the chunk, and a lookahead. Only the chunk is decoded.</li>
-            <li>Text appears a fixed delay late: about half a chunk plus the lookahead plus compute.</li>
-            <li>Longer chunks and more context mean fewer errors and a longer wait.</li>
-            <li>Recomputing the context works with any model. Caching it is cheaper but needs a model trained to stream.</li>
-          </ul>
-          <p>In the notebook, stream the tone model yourself and measure the time each chunk takes.</p>
-        </>
+        <ul>
+          <li>The myth broke: with chunks, letters appeared before the speaker stopped, not at 1.3 s.</li>
+          <li>Chunks alone got 29.7% of letters wrong; grey left context cut that to 1.6%.</li>
+          <li>The violet lookahead fixed letters cut at a chunk's edge, at the cost of waiting.</li>
+          <li>Every blue delay line had the same length: a fixed delay.</li>
+          <li>Recompute redid the past each step; a cache needs a model trained to stream.</li>
+        </ul>
       ),
-      keyIdea: 'Hear around each chunk, then write its text a fixed delay late.',
     },
   ],
 }

@@ -2,10 +2,13 @@ import type { Lesson } from '../../../engine/types'
 import { QuantizationStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 10.2.
 const lesson: Lesson = {
   id: 'm10-l02',
   title: 'Smaller and faster',
   summary: 'Store each weight in 8 bits instead of 32, export the model to ONNX, and measure what that does to size, speed and accuracy.',
+  mystery: 'Every weight is 32 bits. Store each in 8 and the model is a quarter of the size. Does it also run four times faster?',
+  cliffhanger: 'Small and fast. Now your phone has to reach it. What does it cost to transcribe an hour of audio?',
   minutes: 15,
   level: 'intermediate',
   notebook: 'notebooks/m10-l02-quantization.ipynb',
@@ -25,40 +28,65 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'Every weight is 32 bits',
+      short: '32 bits',
       kind: 'problem',
       body: (
         <>
           <p>
-            The tiny model from module 9 has 4.66 million <b>weights</b>, the numbers it learned in training. Each is stored as a 32-bit <b>float</b>: 4 bytes. That is 18.6 MB of weights, and 18.8 MB as a file on disk.
+            How big is a model of 4.66 million weights? Each is stored as a 32-bit <b>float</b>, 4 bytes: the figure spells out the 32 bits of one real weight. That is 18.6 MB of weights, 18.8 MB on disk.
           </p>
-          <p>That is a lot to download to a phone, and every byte has to pass through the processor for every chunk of audio.</p>
+          <p>A lot to download to a phone, and every byte passes through the processor for every chunk of your hello.</p>
         </>
       ),
-      keyIdea: 'A model’s size is its number of weights times the bytes per weight.',
+      changed: [
+        { op: '+', text: 'Weight count, bytes, file size' },
+        { op: '+', text: 'One weight as float32 bits and as int8 bits' },
+      ],
     },
     {
-      title: 'What the weights look like',
-      kind: 'concept',
+      title: 'All the weights sit near zero',
+      short: 'Spread',
+      kind: 'idea',
       body: (
         <>
-          <p>This is every weight of one real matrix from our trained tone model: the attention “query” weights of its first layer.</p>
-          <p>They all sit in a narrow band around zero. A float32 can hold numbers up to about 10^38, so most of its range is wasted here.</p>
+          <p>The grey hill is every weight of one real matrix from our trained tone model: the attention “query” weights of its first layer, 4 096 of them.</p>
+          <p>They all sit in a narrow band around zero, within about ±0.19. A float32 can hold numbers up to about 10^38, so almost all of its range is wasted here.</p>
         </>
       ),
-      keyIdea: 'Weights live in a small range. 32 bits of precision is far more than they need.',
+      changed: [
+        { op: '-', text: 'Bit patterns' },
+        { op: '+', text: 'Histogram of 4 096 weights' },
+      ],
+    },
+    {
+      title: 'Check: how big in float32',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'float32-model-size',
+        question: 'A model has 4.66 million weights, each stored as a 32-bit float. About how much space do the weights take?',
+        choices: ['4.7 MB', '18.6 MB', '149 MB'],
+        answer: 1,
+        explain: '32 bits is 4 bytes, so 4.66 million × 4 is about 18.6 MB. At 8 bits a weight it would be 4.7 MB.',
+      },
     },
     {
       title: 'Round to 256 levels',
-      kind: 'concept',
+      short: 'Levels',
+      kind: 'idea',
       body: (
         <>
           <p>
-            <b>int8 quantization</b> stores each weight as a whole number from −128 to 127. One extra float, the <b>scale</b>, says how far apart the levels are.
+            <b>int8 quantization</b> stores each weight as a whole number from −128 to 127, plus one shared float, the scale, that says how far apart the levels are.
           </p>
-          <p>Divide every weight by the scale, round to the nearest whole number, and store that. To read a weight back, multiply by the scale.</p>
+          <p>Watch the right-hand corner: every weight is divided by the scale, then rounded to the nearest whole number. To read a weight back, multiply by the scale.</p>
         </>
       ),
-      keyIdea: 'int8 stores weight ≈ scale × integer: one byte per weight instead of four.',
+      changed: [
+        { op: '-', text: 'Histogram' },
+        { op: '+', text: '6 × 6 corner · float32, then ÷ scale, then rounded' },
+        { op: '~', text: 'Bits 32 → 8 · Levels about 4 billion → 256 · Tiny model 18.6 → 4.7 MB' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.export import quantize_weights
@@ -71,27 +99,36 @@ error = (q * scale - w).abs().mean()     # small: under half a level`,
     },
     {
       title: 'How few bits?',
+      short: 'Bits',
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider from 8 bits down to 2. The orange stems are the levels the weights are rounded to.</p>
+          <p>Drag the slider from 8 bits down to 2. The blue stems are the levels the weights are rounded to, over the grey hill of real weights.</p>
           <p>Each bit you remove halves the number of levels and doubles the gap between them. Watch the rounding error grow as the model shrinks.</p>
         </>
       ),
-      keyIdea: 'Fewer bits means a smaller model and a bigger rounding error. 8 bits is a common safe point.',
+      aside: { label: 'Good to know', body: 'Fewer bits means a smaller model and a bigger rounding error. 8 bits is a common safe point.' },
+      changed: [
+        { op: '+', text: 'Bits slider · 2 to 8' },
+        { op: '+', text: 'Blue level stems over the histogram' },
+      ],
     },
     {
       title: 'int8 in PyTorch',
-      kind: 'concept',
+      short: 'PyTorch',
+      kind: 'idea',
       body: (
         <>
           <p>
-            PyTorch’s <b>dynamic quantization</b> converts the weights of every Linear layer to int8 once. As the model runs, it also turns each input into int8 on the fly, so no extra data is needed.
+            PyTorch's <b>dynamic quantization</b> converts the weights of every Linear layer to int8 once, and turns each input into int8 on the fly as the model runs. No calibration data is needed.
           </p>
-          <p>Convolutions and normalisation stay float32. That is why the measured file shrinks by less than 4 times.</p>
+          <p>Convolutions and normalisation stay float32. That is why the blue bar, the measured file, shrinks 2.6 times rather than 4.</p>
         </>
       ),
-      keyIdea: 'Dynamic quantization needs no calibration data, but only converts the layers it knows.',
+      changed: [
+        { op: '-', text: 'Histogram and slider' },
+        { op: '+', text: 'File size · float32, int8 Linear layers, all int8' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.export import quantize_int8, state_dict_bytes
@@ -103,17 +140,71 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
       },
     },
     {
+      title: 'Smaller means faster, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>Here are four versions of the tiny model on disk: float32 and int8, each run by PyTorch or by ONNX, a second way to run a model, explained later. int8 makes the PyTorch file 2.6 times smaller: 18.8 MB down to 7.1 MB.</p>
+          <p>A common belief: fewer bytes to move means less work, so the smaller file must run faster. The next two steps test it.</p>
+        </>
+      ),
+      changed: [
+        { op: '-', text: 'Size bars' },
+        { op: '+', text: 'File size · four versions' },
+      ],
+    },
+    {
+      title: 'Guess whether int8 runs faster',
+      short: 'Predict',
+      kind: 'predict',
+      body: <p>On this laptop, how fast is int8 PyTorch compared with float32 PyTorch, for one 4-second window?</p>,
+      choices: ['About 2.6 times faster', 'About the same, or slower', 'About 4 times faster'],
+    },
+    {
+      title: 'Measured on a laptop',
+      short: 'Laptop',
+      kind: 'case',
+      body: (
+        <>
+          <p>int8 PyTorch ran a little slower: 29.6 ms against 25.3 ms. Whether int8 runs faster depends on the processor's integer instructions. Smaller is not always faster.</p>
+          <p>The violet ONNX bars are the surprise: 7.6 ms with the same float32 weights, 3.3 times faster. Switch back to file size to compare.</p>
+        </>
+      ),
+      aside: { label: 'Watch out', body: 'Measure on the machine you will run on. These times are for this laptop only.' },
+      changed: [
+        { op: '+', text: 'Switch · file size / time' },
+        { op: '~', text: 'View size → time for 4 s of audio' },
+      ],
+    },
+    {
+      title: 'Check: what int8 changes',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'int8-size-vs-speed',
+        question: 'You quantize a model’s Linear layers to int8 and its file shrinks 2.6 times. What do you know about its speed?',
+        choices: ['It runs about 2.6 times faster', 'Nothing until you measure it on your machine', 'It runs 4 times faster'],
+        answer: 1,
+        explain: 'On this laptop int8 PyTorch was a little slower: 29.6 ms against 25.3 ms. Speed depends on the processor.',
+      },
+    },
+    {
       title: 'ONNX: the graph on its own',
-      kind: 'concept',
+      short: 'ONNX',
+      kind: 'idea',
       body: (
         <>
           <p>
-            <b>ONNX</b> is a file format for a model’s computation graph: every operation and every weight. Export writes it once. A runtime such as <b>onnxruntime</b> then runs it without PyTorch or our Python model code.
+            Why was ONNX so fast? <b>ONNX</b> is a file format for a model's computation graph: every operation and every weight, the blue box in the pipeline. A runtime such as onnxruntime runs it without PyTorch or our Python model code.
           </p>
           <p>The runtime can fuse operations and plan memory for the whole graph ahead of time.</p>
         </>
       ),
-      keyIdea: 'ONNX separates the model from the code that trained it, so a faster engine can run it.',
+      changed: [
+        { op: '-', text: 'Time bars' },
+        { op: '+', text: 'Pipeline · PyTorch to model.onnx to onnxruntime' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.export import OnnxCTC, export_onnx
@@ -125,30 +216,20 @@ log_probs, lengths = run(feats, lengths)  # same call as the model`,
       },
     },
     {
-      title: 'Measured on a laptop',
-      kind: 'case',
-      body: (
-        <>
-          <p>We timed the tiny model four ways on one 4-second window: PyTorch or ONNX, float32 or int8. Switch between size and speed.</p>
-          <p>
-            int8 made the file much smaller. It did not make it faster here: whether int8 runs faster depends on the processor’s integer instructions. ONNX made it several times faster with the same float32 weights.
-          </p>
-        </>
-      ),
-      keyIdea: 'Measure on the machine you will run on. Smaller is not always faster.',
-    },
-    {
       title: 'Did accuracy change?',
-      kind: 'concept',
+      short: 'Accuracy',
+      kind: 'idea',
       body: (
         <>
-          <p>Rounding the weights changes every output a little. The question is whether it changes the text.</p>
-          <p>
-            On the tone alphabet all four versions write the same text on all 40 test clips. A harder task has less room for error, so always run your own test set through each version before you release one.
-          </p>
+          <p>Rounding the weights changes every output a little. Does it change the text? On the tone alphabet all four versions write the same text on all 40 test clips: every bar is 0% WER.</p>
+          <p>A harder task has less room for error, so run your own test set through each version before you release one.</p>
         </>
       ),
-      keyIdea: 'Report the WER change next to the size and speed gain. Release the smallest model whose WER you accept.',
+      aside: { label: 'So', body: 'Report the WER change next to the size and speed gain, and release the smallest model whose WER you accept.' },
+      changed: [
+        { op: '-', text: 'Pipeline' },
+        { op: '+', text: 'Tone model WER · four versions' },
+      ],
       code: {
         language: 'python',
         source: `from sfs.export import compare_variants
@@ -159,21 +240,30 @@ for row in compare_variants(loaded, "test/manifest.jsonl", "export/"):
       },
     },
     {
-      title: 'Recap',
+      title: 'Check: the same weights in ONNX',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'onnx-speed',
+        question: 'The tiny model’s float32 weights are exported to ONNX and run with onnxruntime. On the laptop, how did one 4-second window compare with PyTorch?',
+        choices: ['About the same speed', 'About 3.3 times faster', 'Slower than int8 PyTorch'],
+        answer: 1,
+        explain: '7.6 ms against 25.3 ms, with the same float32 weights: the runtime plans the whole graph ahead of time.',
+      },
+    },
+    {
+      title: 'Trade exactness, measure the price',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>A float32 weight takes 4 bytes. Weights only use a small part of that range.</li>
-            <li>int8 stores each weight as a whole number and one shared scale.</li>
-            <li>Fewer bits means fewer, wider levels: a smaller model and more rounding error.</li>
-            <li>ONNX saves the graph so a faster runtime can run it without Python.</li>
-            <li>Size, speed and WER all have to be measured, on your hardware and your test set.</li>
-          </ul>
-          <p>In the notebook, quantize and export the tone model and fill in the same table yourself.</p>
-        </>
+        <ul>
+          <li>Weights: the grey hill sat within ±0.19, a sliver of float32's range.</li>
+          <li>int8: 256 levels and one scale; at 2 bits the blue stems were far apart.</li>
+          <li>Size: the int8 file was 2.6 times smaller, not 4.</li>
+          <li>The myth broke: int8 was not faster here; ONNX was 3.3 times faster.</li>
+          <li>Accuracy: all four versions scored 0% WER on the tone clips.</li>
+        </ul>
       ),
-      keyIdea: 'Trade a little exactness for size and speed, and measure the price.',
     },
   ],
 }

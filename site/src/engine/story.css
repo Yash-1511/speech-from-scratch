@@ -1,0 +1,186 @@
+/* Storytelling layer: journey indicator, the lesson's question, the next chapter. See docs/STORY.md. */
+
+/* One quiet line: five dots, the current stage named, and what is happening to the recording. */
+.journey {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 10px;
+  font-size: var(--text-tiny);
+}
+
+.journey li:not(.is-here) .journey-label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
+.journey ol {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.journey li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--ink-mute);
+}
+
+/* A short rule joins each stage to the one before it. */
+.journey li + li::before {
+  content: '';
+  width: 10px;
+  height: 1px;
+  margin: 0 4px;
+  background: var(--rule-mid);
+}
+
+.journey li.is-past + li::before,
+.journey li.is-here::before {
+  background: var(--accent);
+}
+
+.journey-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  border: 1.5px solid var(--rule-mid);
+}
+
+.journey li.is-past .journey-dot {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.journey li.is-here {
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+.journey li.is-here .journey-dot {
+  width: 9px;
+  height: 9px;
+  border-color: var(--accent);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-tint-strong);
+}
+
+.journey-note {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.mystery {
+  max-width: 72ch;
+  font-size: var(--text-side);
+  line-height: 1.5;
+  color: var(--ink-soft);
+  text-wrap: pretty;
+}
+
+/* After the first step the question has been read: one line, the full text on hover. */
+.mystery.is-quiet,
+.lesson-summary.is-quiet {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mystery-label {
+  margin-right: 4px;
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  color: var(--accent-text);
+}
+
+.mystery.is-open {
+  padding: 8px 12px;
+  border-left: 2px solid var(--accent);
+  background: var(--accent-tint);
+  border-radius: 0 var(--radius) var(--radius) 0;
+  font-size: var(--text-lead);
+  line-height: 1.45;
+  animation: reveal var(--motion-enter) var(--ease-out);
+}
+
+.mystery.is-open .mystery-text {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.next-chapter {
+  animation: reveal var(--motion-enter) var(--ease-out);
+}
+
+.next-chapter .card-heading {
+  margin: 0 0 4px;
+  color: var(--accent-text);
+}
+
+.next-chapter .card-heading a {
+  color: inherit;
+}
+
+.next-chapter-question {
+  margin: 0;
+  font-weight: 500;
+  color: var(--ink);
+  text-wrap: pretty;
+}
+
+/* The recap list is the longest body in a lesson; tighter bullets leave room for the cards under it. */
+.step-content.is-recap .step-body ul {
+  margin: 0;
+  padding-left: 1.1em;
+  line-height: 1.5;
+}
+
+.step-content.is-recap .step-body li + li {
+  margin-top: 4px;
+}
+
+.step-card.is-recap .key-hint {
+  display: none;
+}
+
+.pane-side > .check-summary .card-heading {
+  margin-bottom: 4px;
+}
+
+.pane-side:has(> .step-card.is-recap) {
+  gap: 8px;
+}
+
+/* The cards under the recap (next chapter, checks, build it) are notes, not steps: tighter than the step card. */
+.pane-side > .next-chapter,
+.pane-side > .check-summary,
+.pane-side > .build-card {
+  padding: 10px 14px;
+}
+
+.build-card svg {
+  vertical-align: -2px;
+  color: var(--ink-soft);
+}
+
+@media (max-width: 560px) {
+  .journey li + li::before {
+    width: 8px;
+    margin: 0 4px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mystery.is-open,
+  .next-chapter {
+    animation: none;
+  }
+}

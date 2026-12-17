@@ -6,7 +6,7 @@ import { SR } from '../_shared/audio'
 import '../_shared/sound.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'sine', 'add', 'build', 'probe', 'fft', 'vowel', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'sine', 'add', 'check-sum', 'build', 'predict', 'probe', 'fft', 'check-fft', 'vowel', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const START: SinePart[] = [
@@ -17,6 +17,8 @@ const START: SinePart[] = [
 const VIEW = 0.02
 const N_SHOW = 4096
 const F_MAX = 2000
+/** The predict step holds the test sine here, between the starting sines; the probe step starts here too. */
+const PREDICT_PROBE = 300
 
 const built = (parts: SinePart[]) => sumOfSines(parts.filter(p => p.amp > 0), 1, SR)
 
@@ -47,25 +49,27 @@ export function FrequenciesStage({ stepIndex, playing }: StageProps) {
   const scene: Scene = SCENES[stepIndex] ?? 'problem'
   const setReadouts = useReadouts()
   const [parts, setParts] = useState<SinePart[]>(START)
-  const [probe, setProbe] = useState(300)
+  const [probe, setProbe] = useState(PREDICT_PROBE)
   const [voice, setVoice] = useState<'a' | 'i' | 'u'>('a')
   const sound = useMemo(() => built(parts), [parts])
 
   useEffect(() => {
-    const sines = scene === 'problem' || scene === 'vowel' ? '—' : scene === 'sine' ? 1 : parts.filter(p => p.amp > 0).length
+    const sines = scene === 'problem' || scene === 'myth' || scene === 'vowel' ? '—' : scene === 'sine' ? 1 : parts.filter(p => p.amp > 0).length
+    const fft = scene === 'fft' || scene === 'check-fft'
     setReadouts({
       sines,
-      nfft: scene === 'fft' ? N_SHOW : scene === 'vowel' ? 2048 : '—',
-      bin: scene === 'fft' ? Number((SR / N_SHOW).toFixed(2)) : scene === 'vowel' ? Number((SR / 2048).toFixed(2)) : '—',
+      nfft: fft ? N_SHOW : scene === 'vowel' ? 2048 : '—',
+      bin: fft ? Number((SR / N_SHOW).toFixed(2)) : scene === 'vowel' ? Number((SR / 2048).toFixed(2)) : '—',
     })
   }, [scene, parts, setReadouts])
 
-  if (scene === 'problem') return <ProblemScene />
+  if (scene === 'problem' || scene === 'myth') return <ProblemScene />
   if (scene === 'sine') return <SineScene stepIndex={stepIndex} playing={playing} />
-  if (scene === 'add') return <AddScene parts={START} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'add' || scene === 'check-sum') return <AddScene parts={START} stepIndex={stepIndex} playing={playing} />
   if (scene === 'build') return <BuildScene parts={parts} setParts={setParts} sound={sound} />
+  if (scene === 'predict') return <ProbeScene parts={parts} probe={PREDICT_PROBE} />
   if (scene === 'probe') return <ProbeScene parts={parts} probe={probe} setProbe={setProbe} />
-  if (scene === 'fft') return <FftScene parts={parts} sound={sound} stepIndex={stepIndex} playing={playing} />
+  if (scene === 'fft' || scene === 'check-fft') return <FftScene parts={parts} sound={sound} stepIndex={stepIndex} playing={playing} />
   if (scene === 'vowel') return <VowelScene voice={voice} setVoice={setVoice} />
 
   return (
@@ -163,7 +167,7 @@ function AddScene({ parts, stepIndex, playing }: { parts: SinePart[]; stepIndex:
         </Figure>
       ))}
       <Figure label={`Their sum, sample by sample · ${shown} of ${parts.length} added`} caption="At every moment, add the three heights. The result looks nothing like a sine, yet it is only three sines.">
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={150} series={[{ points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2 }]} xTicks={msTicks} label="The sum of the sine waves added so far." />
+        <LinePlot x={[0, VIEW]} y={[-total, total]} height={140} series={[{ points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2 }]} xTicks={msTicks} label="The sum of the sine waves added so far." />
       </Figure>
     </div>
   )
@@ -202,7 +206,8 @@ function BuildScene({ parts, setParts, sound }: { parts: SinePart[]; setParts: (
  * test frequency lines up with it and the average stays large. Every other
  * sine drifts in and out of step and averages to about zero.
  */
-function ProbeScene({ parts, probe, setProbe }: { parts: SinePart[]; probe: number; setProbe: (v: number) => void }) {
+/** Without `setProbe` the product, its average and the slider stay hidden, so the predict step does not give the answer away. */
+function ProbeScene({ parts, probe, setProbe }: { parts: SinePart[]; probe: number; setProbe?: (v: number) => void }) {
   const total = Math.max(0.2, parts.reduce((s, p) => s + p.amp, 0))
   const signal = (t: number) => parts.reduce((s, p) => s + p.amp * Math.sin(2 * Math.PI * p.freq * t), 0)
   const test = (t: number) => Math.sin(2 * Math.PI * probe * t)
@@ -223,20 +228,24 @@ function ProbeScene({ parts, probe, setProbe }: { parts: SinePart[]; probe: numb
   return (
     <div className="snd-scene">
       <Figure label={`Your sound and a ${probe} Hz test sine · 20 ms`}>
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={120} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} label="Your sound, and a dashed test sine." />
+        <LinePlot x={[0, VIEW]} y={[-total, total]} height={80} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} label="Your sound, and a dashed test sine." />
       </Figure>
-      <Figure label="Sound × test sine" caption={match ? 'The test sine matches one of your sines. The product stays mostly above zero, so its average is large.' : 'No match. The product swings above and below zero equally, so its average is close to zero.'}>
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={120} series={[{ points: curve(t => signal(t) * test(t), 0, VIEW, 600), tone: 'accent', width: 1.6, fill: true }]} hlines={[{ y: 0, tone: 'soft' }]} yTicks={[{ value: 0, label: '0' }]} xTicks={msTicks} label="The product of the sound and the test sine, shaded." />
-      </Figure>
-      <div className="snd-cards">
-        <div className={match ? 'is-on' : ''}>
-          <span className="label">Average of the product · how much {probe} Hz is in the sound</span>
-          <span className="snd-big">{score.toFixed(2)}</span>
-        </div>
-      </div>
-      <Controls>
-        <Slider label="Test frequency" min={50} max={2000} step={10} value={probe} onChange={setProbe} unit="Hz" hint={`Your sines are at ${parts.filter(p => p.amp > 0).map(p => `${p.freq} Hz`).join(', ')}. Try those, and the gaps between them.`} />
-      </Controls>
+      {setProbe && (
+        <>
+          <Figure label="Sound × test sine" caption={match ? 'The test sine matches one of your sines. The product stays mostly above zero, so its average is large.' : 'No match. The product swings above and below zero equally, so its average is close to zero.'}>
+            <LinePlot x={[0, VIEW]} y={[-total, total]} height={80} series={[{ points: curve(t => signal(t) * test(t), 0, VIEW, 600), tone: 'accent', width: 1.6, fill: true }]} hlines={[{ y: 0, tone: 'soft' }]} yTicks={[{ value: 0, label: '0' }]} xTicks={msTicks} label="The product of the sound and the test sine, shaded." />
+          </Figure>
+          <div className="snd-cards">
+            <div className={match ? 'is-on' : ''}>
+              <span className="label">Average of the product · how much {probe} Hz is in the sound</span>
+              <span className="snd-big">{score.toFixed(2)}</span>
+            </div>
+          </div>
+          <Controls>
+            <Slider label="Test frequency" min={50} max={2000} step={10} value={probe} onChange={setProbe} unit="Hz" hint={`Your sines: ${parts.filter(p => p.amp > 0).map(p => `${p.freq} Hz`).join(', ')}. Try them and the gaps.`} />
+          </Controls>
+        </>
+      )}
     </div>
   )
 }

@@ -1,11 +1,15 @@
 import type { Lesson } from '../../../engine/types'
+import { Cite } from '../../../ui'
 import { BalanceStage } from './Stage'
 
 // The order of these steps must match SCENES in Stage.tsx.
+// The story beats (mystery, myth, cliffhanger) come from docs/STORY.md, chapter 6.6.
 const lesson: Lesson = {
   id: 'm06-l06',
   title: 'Balancing many languages',
   summary: 'Sample small languages up and big ones down with one number, the temperature, so no language is drowned out or memorised.',
+  mystery: 'One language fills almost every batch. The small ones barely appear. How do you share the batches fairly?',
+  cliffhanger: 'The mix is ready. But the model sees each clip again every epoch. Will it just learn them by heart?',
   minutes: 12,
   level: 'intermediate',
   notebook: 'notebooks/m06-l06-multilingual-balance.ipynb',
@@ -25,57 +29,111 @@ const lesson: Lesson = {
   steps: [
     {
       title: 'One language fills every batch',
+      short: 'Skew',
       kind: 'problem',
       body: (
         <>
           <p>
-            Take the validated hours of Common Voice 27.0 for English and ten Indian languages (<code>docs/research/datasets.md</code>). English is 2 826.8 hours. Telugu is 0.9.
+            Say your hello in Telugu and English. Which would a model learn better? Here are 100 clips drawn at random from Common Voice's English and ten Indian languages. English has 2 826.8 validated hours, Telugu 0.9.
           </p>
           <p>
-            Training reads data in <b>batches</b>, small random handfuls of clips. Draw 100 clips at random from everything. Almost all of them are English.
+            Training reads data in <b>batches</b> like this one: small random handfuls of clips. Press Draw another batch a few times and count the grey English cells.
           </p>
         </>
       ),
-      keyIdea: 'Mixed at natural size, the biggest language takes almost every turn.',
+      changed: [
+        { op: '+', text: 'Hours per language · English 2 826.8 h, Telugu 0.9 h' },
+        { op: '+', text: 'A batch of 100 cells · Draw another batch' },
+      ],
     },
     {
       title: 'Natural sampling',
-      kind: 'concept',
+      short: 'Natural',
+      kind: 'idea',
       body: (
         <>
           <p>
-            Sampling each language in proportion to its hours is <b>natural sampling</b>. Each hour of audio is seen about equally often.
+            Sampling each language in proportion to its hours is <b>natural sampling</b>. The left chart is each language's share of a batch: English 87%, Telugu 0.03%.
           </p>
-          <p>The model hears English 87% of the time and Telugu 0.03% of the time. It learns English well and the small languages hardly at all.</p>
+          <p>The right chart counts how often each hour is seen in 1 000 hours of training. Every language sits at the same 0.3×: fair to hours, unfair to languages.</p>
         </>
       ),
-      keyIdea: 'Natural sampling is fair to hours and unfair to languages.',
+      changed: [
+        { op: '+', text: 'Share chart · alpha = 1' },
+        { op: '+', text: 'Repeats chart · 1 000 h of training' },
+        { op: '-', text: 'Batch of 100' },
+      ],
+    },
+    {
+      title: 'Equal sampling is fairest, right?',
+      short: 'Myth',
+      kind: 'myth',
+      body: (
+        <>
+          <p>A common belief: the fair fix is to give every language the same share of each batch, one eleventh each. The left chart now shows those equal shares.</p>
+          <p>Every language gets the same turns. What could go wrong? The next two steps look at the right chart.</p>
+        </>
+      ),
+      changed: [
+        { op: '~', text: 'Alpha 1 → 0' },
+        { op: '~', text: 'English share 87% → 9.1%' },
+        { op: '+', text: 'Repeats chart · hidden' },
+      ],
+    },
+    {
+      title: 'Guess how often Telugu repeats',
+      short: 'Predict',
+      kind: 'predict',
+      body: (
+        <>
+          <p>Telugu has 0.9 hours, and it now gets as many turns as English.</p>
+          <p>Over 1 000 hours of training, how many times is each Telugu clip seen?</p>
+        </>
+      ),
+      choices: ['About once', 'About 10 times', 'About 100 times'],
     },
     {
       title: 'Equal sampling',
-      kind: 'concept',
+      short: 'Equal',
+      kind: 'idea',
       body: (
         <>
-          <p>Now give every language the same share of each batch: one eleventh each.</p>
+          <p>About 100 times. Telugu's 0.9 hours must fill a share as large as English's, so its bar on the right climbs past 100×.</p>
           <p>
-            Telugu's 0.9 hours must then fill a share as large as English's. Over 1 000 hours of training, each Telugu clip is seen about 100 times. The model memorises those clips, which is <b>overfitting</b> (module 3).
+            The model memorises those few clips instead of learning Telugu. That is <b>overfitting</b> (module 3): equal shares are fair to languages but wear out the small ones.
           </p>
         </>
       ),
-      keyIdea: 'Equal shares are fair to languages but repeat small ones until the model memorises them.',
+      changed: [{ op: '~', text: 'Telugu repeats ? → about 100×' }],
+    },
+    {
+      title: 'Check: what equal sampling breaks',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'equal-sampling-breaks',
+        question: 'Every language gets the same share of each batch, though one has 0.9 hours and another 2 826.8. What goes wrong?',
+        choices: ['The big language is never seen', 'The small language repeats until the model memorises it', 'Nothing, it is fair'],
+        answer: 1,
+        explain: 'Telugu’s 0.9 hours had to fill a share as large as English’s, so each clip was seen about 100 times.',
+      },
     },
     {
       title: 'Temperature sampling',
-      kind: 'concept',
+      short: 'Temp',
+      kind: 'idea',
       body: (
         <>
           <p>
-            Raise each language's hours to a power α between 0 and 1, then turn the results into shares. This is <b>temperature sampling</b>.
+            Natural drowns Telugu, equal wears it out. Raise each language's hours to a power α between 0 and 1, then turn the results into shares. This is <b>temperature sampling</b>.
           </p>
-          <p>α = 1 is natural sampling. α = 0 is equal sampling. α = 0.5 uses the square root of the hours, which shrinks the gap between large and small.</p>
+          <p>α = 1 is natural, α = 0 is equal. The table uses α = 0.5, the square root: Hindi's highlighted row climbs from 0.48% of the mix.</p>
         </>
       ),
-      keyIdea: 'One number, α, slides between natural and equal sampling.',
+      changed: [
+        { op: '+', text: 'Table · hours, n^0.5, shares' },
+        { op: '~', text: 'Alpha 0 → 0.5' },
+      ],
       code: {
         language: 'python',
         source: `import numpy as np
@@ -89,54 +147,71 @@ p = p / p.sum()                       # sampling share per language`,
     },
     {
       title: 'Choose α',
+      short: 'Choose α',
       kind: 'try',
       body: (
         <>
-          <p>Drag α. The left chart shows each language's share of a batch. The right chart shows how many times each language's audio is repeated.</p>
-          <p>Change the training budget too. More training means more repeats for the same share.</p>
+          <p>Drag α. The left chart is each language's share, the right chart counts repeats. Bars turn striped amber once a language repeats more than 50 times.</p>
+          <p>Change the training budget too. More training means more repeats for the same share. Find the lowest α with no amber bars.</p>
         </>
       ),
-      keyIdea: 'Lower α helps small languages until their few hours start repeating too often.',
+      changed: [
+        { op: '+', text: 'Alpha slider · 0 to 1' },
+        { op: '+', text: 'Budget switch · 100, 1 000, 10 000 h' },
+        { op: '+', text: 'Striped amber · over 50 repeats' },
+      ],
     },
     {
       title: 'Two levels: corpus, then language',
-      kind: 'concept',
+      short: 'Levels',
+      kind: 'idea',
       body: (
         <>
-          <p>Real mixes also combine corpora of very different sizes and quality. So sampling happens twice: first pick a corpus, then a language inside it.</p>
-          <p>
-            Parakeet v3's model card lists about 660 000 hours of Granary pseudo-labels and about 10 000 hours of human transcripts. Its paper samples corpora and then languages with α = β = 0.5, over a larger mix of corpora (<code>docs/research/models.md</code>). β is the temperature for corpora.
-          </p>
+          <p>Real mixes combine corpora of very different sizes and quality, so sampling happens twice: first a corpus, then a language inside it.</p>
+          <p>Parakeet v3 mixed about 660 000 hours of Granary pseudo-labels with about 10 000 human-transcribed hours. With β = 0.5, the corpus temperature, the blue bar lifts the small set to about 11%.</p>
         </>
       ),
-      keyIdea: 'Balance corpora with one temperature and languages with another.',
+      aside: { label: 'Good to know', body: <>Its paper samples corpora and then languages with α = β = 0.5, over a larger mix of corpora <Cite to={['models:P7']} />.</> },
+      changed: [
+        { op: '+', text: 'Corpus bars · natural grey, β = 0.5 blue' },
+        { op: '-', text: 'Language table' },
+      ],
     },
     {
       title: 'Parakeet v3 in numbers',
+      short: 'Parakeet',
       kind: 'case',
       body: (
         <>
           <p>In Parakeet v3's mix, English is about 285 000 hours, about 40% of the speech data. Ukrainian, the smallest, is about 790 hours.</p>
-          <p>At natural size English would be sampled 361 times as often as Ukrainian. With α = 0.5 that falls to about 19 times.</p>
+          <p>The grey bar: at natural size English would be sampled 361 times as often as Ukrainian. The blue bar: with α = 0.5, about 19 times.</p>
         </>
       ),
-      keyIdea: 'Temperature 0.5 shrank a 361 to 1 imbalance to about 19 to 1.',
+      changed: [{ op: '+', text: 'English vs Ukrainian · 361× → 19×' }],
     },
     {
-      title: 'Recap',
+      title: 'Check: what alpha does',
+      short: 'Check',
+      kind: 'check',
+      check: {
+        id: 'alpha-half',
+        question: 'You lower the sampling temperature α from 1 to 0.5. What happens to a small language’s share of each batch?',
+        choices: ['It grows', 'It shrinks', 'It stays the same'],
+        answer: 0,
+        explain: 'The square root shrinks big hour counts more than small ones, so Hindi climbed from 0.48% of the mix and English fell from 87%.',
+      },
+    },
+    {
+      title: 'One number balances the mix',
+      short: 'Recap',
       kind: 'recap',
       body: (
-        <>
-          <ul>
-            <li>Mixed at natural size, the largest language fills almost every batch.</li>
-            <li>Equal shares repeat small languages until the model memorises them.</li>
-            <li>Temperature sampling uses hours to the power α. NVIDIA used 0.5 for Parakeet v3.</li>
-            <li>Large mixes balance corpora first, then languages.</li>
-          </ul>
-          <p>Next, sample a mixed batch in the notebook. Module 7 then trains on it at scale.</p>
-        </>
+        <ul>
+          <li>Grey English cells filled the batch.</li>
+          <li>The myth broke: Telugu repeated 100×.</li>
+          <li>Parakeet v3: α = 0.5 gave 19 to 1.</li>
+        </ul>
       ),
-      keyIdea: 'Small languages need more turns than their hours give them, but not so many that they repeat.',
     },
   ],
 }

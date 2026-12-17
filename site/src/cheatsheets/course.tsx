@@ -84,7 +84,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('sound/mel-features', 8, 'What the model eats'),
+      see: see('sound/mel-features', 12, 'A model reads 80 numbers every 10 ms'),
     },
     {
       title: 'Encoders and decoders',
@@ -98,7 +98,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('case-studies/parakeet', 2, 'FastConformer: fewer frames'),
+      see: see('case-studies/parakeet', 5, 'FastConformer: fewer frames'),
     },
     {
       title: 'Model sizes',
@@ -128,7 +128,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('data/pseudo-labelling', 6, 'Granary kept 60.7%'),
+      see: see('data/pseudo-labelling', 9, 'Granary kept 60.7%'),
     },
     {
       title: 'Open datasets',
@@ -143,7 +143,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('data/datasets', 6, 'Indian languages are small'),
+      see: see('data/datasets', 9, 'Indian languages are small in Common Voice'),
     },
     {
       title: 'Compute and cost',
@@ -158,7 +158,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('case-studies/parakeet', 5, 'Training in two stages'),
+      see: see('case-studies/parakeet', 9, 'Training in two stages'),
     },
     {
       title: 'Filters',
@@ -172,7 +172,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('data/filtering', 6, 'All the filters together'),
+      see: see('data/filtering', 7, 'All the filters together'),
     },
     {
       title: 'Leaderboard, v1.18.2',
@@ -187,7 +187,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('case-studies/indic', 7, 'The Hindi leaderboard'),
+      see: see('case-studies/indic', 10, 'The Hindi leaderboard'),
     },
     {
       title: 'Training and fine-tuning',
@@ -201,7 +201,7 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('training/memory', 4, 'Optimiser state'),
+      see: see('training/memory', 5, 'Optimiser state'),
       practice: 'oom-batch',
     },
     {
@@ -215,11 +215,11 @@ export const numbersSheet: Sheet = {
           ]}
         />
       ),
-      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      see: see('ship/quantization', 9, 'Measured on a laptop'),
       practice: 'int8-not-faster',
     },
   ],
-  sources: 'All files are in docs/research/, checked 2026-12-10. Re-check prices and the leaderboard version before quoting them.',
+  sources: 'The module sheets link each source, checked 2026-12-10. Re-check prices and the leaderboard version before quoting them.',
 }
 
 export const pickSheet: Sheet = {
@@ -241,7 +241,7 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('alignment/encoder-decoder', 9, 'Four ways compared'),
+      see: see('alignment/encoder-decoder', 12, 'Four ways compared'),
       practice: 'live-captions',
     },
     {
@@ -251,7 +251,7 @@ export const pickSheet: Sheet = {
           Start greedy. Use the smallest beam that gives the same answers as a big one. Add a language model when errors are ones any reader would spot, and tune its weight: too much overrules the sound.
         </>
       ),
-      see: see('alignment/ctc-decoding', 6, 'Add a language model'),
+      see: see('alignment/ctc-decoding', 11, 'A light weight fixes "sad"; a heavy one breaks "cat"'),
     },
     {
       title: 'Characters or subword pieces',
@@ -264,7 +264,7 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('text/tokenizers', 4, 'Compare all three'),
+      see: see('text/tokenizers', 7, 'Compare all three'),
       practice: 'too-few-frames',
     },
     {
@@ -279,29 +279,29 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('case-studies/indic', 8, 'What sfs-indic will do'),
+      see: see('case-studies/indic', 11, 'What sfs-indic will do'),
     },
     {
       title: 'Base model for a language',
       body: <>First the hard rules: open weights, a licence that allows your use, the language in its data and tokenizer. Only then compare WER, on the same leaderboard version, then on your own audio.</>,
-      see: see('case-studies/parakeet', 6, '25 languages, one tokenizer'),
+      see: see('case-studies/parakeet', 11, '25 languages, one tokenizer'),
       practice: 'hindi-call-centre',
     },
     {
       title: 'Which data',
       body: <>Licence first, then hours, then labels: human, model or captions. A filtered smaller set often beats a larger noisy one.</>,
-      see: see('data/datasets', 3, 'Licences decide what you can do'),
+      see: see('data/datasets', 5, 'Licences decide what you can do'),
     },
     {
       title: 'Filter strictness',
       body: <>Every check throws away audio. Agreement between two models keeps the cleanest labels and drops the most. Pick the point your training budget can afford.</>,
-      see: see('data/filtering', 6, 'All the filters together'),
+      see: see('data/filtering', 7, 'All the filters together'),
       practice: 'pseudo-repeats',
     },
     {
       title: 'Language sampling α',
       body: <>1 keeps the natural mix. 0 gives every language the same share. Around 0.5 lifts small languages without replaying them to death.</>,
-      see: see('data/multilingual-balance', 5, 'Choose α'),
+      see: see('data/multilingual-balance', 8, 'Choose α'),
       practice: 'tamil-temperature',
     },
     {
@@ -316,13 +316,13 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('encoders/subsampling', 8, 'What real models use'),
+      see: see('encoders/subsampling', 12, 'What real models use'),
       practice: 'short-words',
     },
     {
       title: 'Full or limited attention',
       body: <>Full attention for clips of minutes. Limited context for recordings of an hour or more: on an A100 80GB it takes Parakeet v3 from 24 minutes to 3 hours.</>,
-      see: see('encoders/fastconformer', 7, 'What NVIDIA reports'),
+      see: see('encoders/fastconformer', 12, 'What NVIDIA reports'),
       practice: 'hour-full-attention',
     },
     {
@@ -337,7 +337,7 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('training/bucketing', 4, 'Why not just sort?'),
+      see: see('training/bucketing', 6, 'Why not just sort?'),
       practice: 'padding-half',
     },
     {
@@ -352,7 +352,7 @@ export const pickSheet: Sheet = {
           ]}
         />
       ),
-      see: see('training/fine-tuning', 8, 'Mix the fixes'),
+      see: see('training/fine-tuning', 11, 'Mix the fixes'),
       practice: 'forgot-spanish',
     },
     {
@@ -373,13 +373,13 @@ export const pickSheet: Sheet = {
     {
       title: 'Chunk size',
       body: <>Short chunks answer fast and make more mistakes. Keep the left context, add a little lookahead, and take the smallest delay whose errors you accept.</>,
-      see: see('ship/streaming', 6, 'Trade delay for errors'),
+      see: see('ship/streaming', 9, 'Trade delay for errors'),
       practice: 'caption-lag',
     },
     {
       title: 'int8 or ONNX',
       body: <>int8 for a smaller download. ONNX for speed. Whether int8 is also faster depends on the processor, so time every version where it will run.</>,
-      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      see: see('ship/quantization', 9, 'Measured on a laptop'),
       practice: 'int8-not-faster',
     },
   ],
@@ -394,73 +394,73 @@ export const failuresSheet: Sheet = {
     {
       title: 'Whistles after downsampling',
       body: <Fail cause="High frequencies folded below the new Nyquist frequency." fix="Low-pass filter first, then drop samples. Use a resampler." />,
-      see: see('sound/sampling', 4, 'Hear aliasing'),
+      see: see('sound/sampling', 7, 'A filter stops the whistle from folding'),
       practice: 'phone-aliasing',
     },
     {
       title: 'Quick sounds blur together',
       body: <Fail cause="Feature windows are too long." fix="25 ms windows every 10 ms." />,
-      see: see('sound/spectrograms', 6, 'Short or long windows'),
+      see: see('sound/spectrograms', 9, 'Short windows sharpen time and blur pitch'),
       practice: 'window-length',
     },
     {
       title: 'A pretrained model writes nonsense',
       body: <Fail cause="Your features differ from its training features: rate, window, or mel bins." fix="Match them exactly, or use the model’s own processor." />,
-      see: see('sound/mel-features', 8, 'What the model eats'),
+      see: see('sound/mel-features', 12, 'A model reads 80 numbers every 10 ms'),
       practice: 'mel-mismatch',
     },
     {
       title: 'WER jumps after a data refresh',
       body: <Fail cause="Same letters stored as different Unicode sequences." fix="NFC on references and outputs, then language rules." />,
-      see: see('text/normalization', 6, 'One letter, two spellings'),
+      see: see('text/normalization', 8, 'One letter, two spellings'),
       practice: 'hindi-nukta',
     },
     {
       title: 'Your WER is far from a published one',
       body: <Fail cause="Different normaliser, test set or averaging." fix="Same normaliser on both sides, corpus WER, same test set and version." />,
-      see: see('text/normalization', 8, 'Compare like with like'),
+      see: see('text/normalization', 11, 'Compare like with like'),
       practice: 'wer-mismatch',
     },
     {
       title: 'Loss rises, then NaN',
       body: <Fail cause="Learning rate too big for the surface." fix="Lower it, add warmup, keep gradient clipping as a net." />,
-      see: see('learning/training-loop', 5, 'Pick the learning rate'),
+      see: see('learning/training-loop', 8, 'Pick the learning rate'),
       practice: 'loss-nan',
     },
     {
       title: 'Validation gets worse while training improves',
       body: <Fail cause="Overfitting: the model memorises training clips." fix="Keep the best validation checkpoint. More, more varied data." />,
-      see: see('learning/overfitting', 5, 'Stop at the right time'),
+      see: see('learning/overfitting', 8, 'Stop at the right time'),
       practice: 'overfit',
     },
     {
       title: 'Long audio runs out of memory',
       body: <Fail cause="Full attention grows with the square of the frames." fix="Shrink frames 8× and limit each frame’s context." />,
-      see: see('learning/attention', 8, 'The cost of long audio'),
+      see: see('learning/attention', 12, 'The cost of long audio'),
       practice: 'attention-memory',
     },
     {
       title: 'Double letters vanish',
       body: <Fail cause="Blanks removed before repeats were merged." fix="Merge repeats, then drop blanks." />,
-      see: see('alignment/ctc', 2, 'The collapse rule'),
+      see: see('alignment/ctc', 4, 'Merge repeats, then drop blanks'),
       practice: 'ctc-helo',
     },
     {
       title: 'Infinite CTC loss',
       body: <Fail cause="More symbols than frames: no path fits." fix="Subword pieces, or less frame shrinking." />,
-      see: see('alignment/alignment-problem', 6, 'Silence and double letters'),
+      see: see('alignment/alignment-problem', 9, 'Silence and double letters need a blank'),
       practice: 'too-few-frames',
     },
     {
       title: 'Text over silence',
       body: <Fail cause="An encoder-decoder hallucinates when there is nothing to hear." fix="Voice activity detection before decoding. Phrase filters as backup." />,
-      see: see('alignment/encoder-decoder', 7, 'Writing over silence'),
+      see: see('alignment/encoder-decoder', 5, 'Writing over silence'),
       practice: 'whisper-silence',
     },
     {
       title: 'Short words vanish',
       body: <Fail cause="Time shrunk so far that symbols outnumber frames." fix="8× at most, with subword pieces." />,
-      see: see('encoders/subsampling', 7, 'How far can you shrink?'),
+      see: see('encoders/subsampling', 11, 'How far can you shrink?'),
       practice: 'short-words',
     },
     {
@@ -484,7 +484,7 @@ export const failuresSheet: Sheet = {
     {
       title: 'Out of memory at the first step',
       body: <Fail cause="Activations of a big batch of long clips." fix="Cap each batch by seconds. Turn on bf16." />,
-      see: see('training/memory', 5, 'Activations'),
+      see: see('training/memory', 6, 'Activations'),
       practice: 'oom-batch',
     },
     {
@@ -496,31 +496,31 @@ export const failuresSheet: Sheet = {
     {
       title: 'An old language got worse',
       body: <Fail cause="Fine-tuning on the new language alone moved the shared encoder." fix="Replay old data in every batch. Smaller steps." />,
-      see: see('training/fine-tuning', 4, 'Why it forgets'),
+      see: see('training/fine-tuning', 6, 'Why it forgets'),
       practice: 'forgot-spanish',
     },
     {
       title: 'Great test WER, unhappy users',
       body: <Fail cause="Test clips leaked into training, or the test set is nothing like real use." fix="Trace every training source. Test on held-out sets that match your audio." />,
-      see: see('learning/overfitting', 2, 'Hold some data out'),
+      see: see('learning/overfitting', 3, 'Hold some data out'),
       practice: 'eval-weak-point',
     },
     {
       title: 'Card and leaderboard disagree',
       body: <Fail cause="The leaderboard changed its test sets." fix="Compare only within one leaderboard version." />,
-      see: see('case-studies/parakeet', 7, 'Read the results carefully'),
+      see: see('case-studies/parakeet', 12, 'Read the results carefully'),
       practice: 'card-vs-leaderboard',
     },
     {
       title: 'The GPU bill doubled',
       body: <Fail cause="A pod kept running after training ended." fix="--max-hours on every pod. Check the Pods page before you leave." />,
-      see: see('build/runpod', 10, 'Stop paying'),
+      see: see('build/runpod', 12, 'Stop paying'),
       practice: 'runpod-bill',
     },
     {
       title: 'You beat the leaderboard',
       body: <Fail cause="Different test sets, normaliser or formula." fix="Run the baselines yourself on your clips." />,
-      see: see('build/evaluate', 6, 'Compare fairly'),
+      see: see('build/evaluate', 11, 'Compare fairly'),
       practice: 'beat-leaderboard',
     },
     {
@@ -532,13 +532,13 @@ export const failuresSheet: Sheet = {
     {
       title: 'Captions lag seconds behind',
       body: <Fail cause="Long chunks and lookahead: the delay is half a chunk plus the lookahead." fix="Shorter chunks. Keep the left context." />,
-      see: see('ship/streaming', 5, 'A fixed delay'),
+      see: see('ship/streaming', 8, 'A fixed delay'),
       practice: 'caption-lag',
     },
     {
       title: 'int8 is no faster',
       body: <Fail cause="Speed depends on the processor’s integer instructions." fix="Try ONNX. Time every version on the target machine." />,
-      see: see('ship/quantization', 7, 'Measured on a laptop'),
+      see: see('ship/quantization', 9, 'Measured on a laptop'),
       practice: 'int8-not-faster',
     },
   ],

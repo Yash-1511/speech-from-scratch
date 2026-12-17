@@ -26,17 +26,55 @@ A lesson is a folder `site/src/lessons/<module-slug>/<lesson-slug>/` holding at 
 
 A `Lesson` has:
 - `id` (`m01-l04`), `title`, `summary` (one sentence), `minutes`, `level`
-- `youWillLearn`: 3–5 short bullets
-- `steps`: 6–12 steps, each with `title`, `kind` (`concept` | `problem` | `try` | `case` | `recap`), `body` (short prose, React nodes allowed), optional `keyIdea`, optional `code` (pseudocode or Python shown in a panel)
+- optional `mystery` and `cliffhanger`, copied from the lesson's entry in `docs/STORY.md`. `mystery` is the opening question (at most 30 words, ending in "?"): it replaces the summary on the lesson page, large on step 1 and as a quieter line after. `cliffhanger` is the question the next lesson answers (at most 25 words, ending in "?"): it shows on the recap in a small "Next chapter" card naming the next lesson, under the step card whose Next button reads "Next chapter: …". The summary stays for search and the home page.
+- Every lesson page shows where the learner's recording is on its way from air to text (Air, Numbers, Picture, Model, Text). The stage comes from the module, set in one place, `site/src/engine/journey.ts`, so a lesson never sets it.
+- The recording itself ("your hello") is made in lesson 1 and kept in IndexedDB (`sfs-hello`, at most 4 s of 16 kHz mono), never uploaded. Lessons read it with `useHello()` from `site/src/engine/hello.ts` and get a built-in sample hello until the learner records one; only lesson 1 saves it.
+- `youWillLearn`: 3–5 short bullets. A small "You will learn 2/5" button in the lesson's title row opens them as a list over the stage, so nothing below moves; they tick off as the learner moves through the steps.
+- `steps`: 6–12 steps (fields below), or up to 14 when the lesson has `check` or `myth` steps, since those are short
 - `Stage`: a React component that receives `{ step, stepIndex, playing }` and draws the interactive figure for that step. All motion derives from the step index plus local state; no timers that drift out of sync with the text.
-- optional `readouts`: live numbers above the stage (like "Sample rate: 16 000 Hz")
-- `notebook`: the path of the matching notebook
+- optional `readouts`: live numbers in one compact row at the top left of the stage card, beside Replay and Pause (like "Sample rate 16 000 Hz"). A readout is hidden while its value is `'—'` or empty, and one whose value differs from the previous step is highlighted, so keep to the 3–4 numbers that change in this lesson.
+- `notebook`: the path of the matching notebook. The "Build it" card linking it shows only on the recap step.
+
+Each step has:
+- `title`: an action or finding ("Slide the window and stack the bars"), not a topic noun ("Stacking").
+- `short`: 1–3 words for the step rail ("Stack"). Falls back to `title`.
+- `kind`, the step's role in the story:
+  - `problem`: a concrete question, or what goes wrong without the idea. Step 1 is always `problem`.
+  - `idea`: one new idea, introduced by pointing at the figure.
+  - `predict`: asks the learner to guess; the next step reveals the answer. Next reads "Reveal the answer".
+  - `try`: the learner drags, toggles or types and the stage reacts.
+  - `case`: a real system or dataset.
+  - `myth`: states a believable wrong idea a beginner holds, in the believer's voice ("A common belief: …"). The next step (`idea`, `predict`, `try` or `case`) refutes it with the figure. Next reads "See if it holds".
+  - `check`: a question the learner answers from memory (fields below). The figure is covered until they answer.
+  - `recap`: the last step, always.
+- `body`: the prose (React nodes allowed). Limits below. Optional on `check` steps only.
+- optional `aside: { label, body }`, one quiet note under the body. `label` is `'Needs'` (a precondition), `'So'` (a consequence), `'Good to know'` (a real-world number, from `docs/research/`) or `'Watch out'` (a common mistake). It must add something the body does not say; leave it out when there is nothing to add.
+- optional `changed: { op, text }[]`, the "What changed" list at the bottom of the step card: what this step did to the figure. `op` is `'+'` added, `'~'` changed (write before → after: "Window 25 ms → 32 ms") or `'-'` removed.
+- optional `choices: string[]`, only on a `predict` step: answers the learner taps to commit to a guess before revealing. No scoring. The question itself goes in `body`. The next step shows "You guessed: …".
+- optional `code`: pseudocode or Python shown in a panel under the step card. The panel keeps the height of the lesson's longest snippet, so Back and Next don't move between code steps.
+- `check: { id, question, choices, answer, explain, figure? }`, only on a `check` step. `id` is a stable kebab-case name, unique in the lesson: answer history is stored under it, so keep it when the step moves. `question` is at most 30 words and must make sense on its own, because Quick review asks it again in later lessons. `choices` has 2–4 short answers; `answer` is the 0-based index of the right one; `explain` is one line on why, shown once the learner gets it. The figure and the readouts are hidden until the learner answers; set `figure: true` only when the question is about the figure.
+
+Checks, misconceptions and review (why: retrieval practice and spacing have the strongest evidence in `reports/Engaging learning and explainer video tools.md`; refutation of a named misconception has moderate evidence; points, badges and streaks lower intrinsic motivation, so there are none):
+- A check gives immediate feedback: a wrong answer turns amber with "Not quite" and stays disabled, the learner retries or taps "Show the answer", and a right answer shows `explain`. Number keys 1–4 pick, Enter confirms, Enter again moves on. The same keys pick `predict` choices.
+- The first answer of each visit is stored per check in localStorage (`sfs-checks-v1`, next to progress, merged across tabs like progress). Nothing leaves the browser.
+- The recap shows "You answered N of M checks on the first try" with links to the missed and unanswered ones.
+- The recap step card is as tall as its own text (other steps keep the tallest step's height so Back and Next stay put), so the recap, the Next chapter card, the checks and "Build it" fit the side panel at 1280×800 without scrolling. Keep recap bullets short: five bullets of about 15 words fit.
+- Quick review: when there is something to review, a small "Quick review 2" button sits in the lesson's title row, with an × to dismiss it for this visit. It opens 1–2 checks from lessons the learner completed in a popover over the stage, so the lesson never moves: misses first (after an hour), then never-answered checks, then right answers older than a day, oldest first. Recently answered checks are left alone.
+- Place one check after every 3–4 steps, never as step 1 or the recap. Ask for something taught a few steps back rather than the sentence just read, and only facts the lesson or `docs/research/` states. Wrong choices are the mistakes a beginner makes, not jokes.
+- Use at most one `myth` per lesson, for a misconception the lesson's own figure disproves.
 
 Writing rules for lesson text:
 - Plain English for a curious beginner. One idea per step. Short sentences.
-- Define every term the first time it appears.
+- Step bodies aim for 60 words, 70 at most, in at most 2 short paragraphs (a list counts as a paragraph). Move a third paragraph to the next step or cut it.
+- At most one new term per step, in bold, introduced by pointing at the figure rather than by definition first. Define every term the first time it appears.
+- Open the lesson on a concrete question in step 1's first sentences, with a number the reader can check in the figure.
+- Put a `predict` step before a `try` step: ask what will happen, then let the learner do it and see.
+- When the text points at part of the figure, name its colour or shape ("the blue window", "the tallest bar") so text and picture point at each other.
+- The recap has 3–5 bullets, each pointing at a state of the figure the learner has seen ("At 4 ms the taps were sharp and the notes blurred").
 - Numbers and facts about real models and datasets come from `docs/research/` with the source linked. If a fact isn't there, don't state it.
 - At least one step per lesson must be interactive: the learner drags, toggles or types something and the stage reacts.
+
+`site/src/engine/lessonLint.test.ts` checks these rules. They run on every lesson: valid kinds, `choices` only on predict steps, `check` only on check steps with a kebab-case unique `id`, 2–4 distinct choices, a valid `answer`, an `explain` and a question of at most 30 words, a body on every other step, code highlights inside the snippet, 6–12 steps (14 with checks or myths), a myth followed by an idea/predict/try/case step, step 1 `problem`, last step `recap`, at least one `predict`, ≤70 words, ≤2 paragraphs, ≤1 bold term, `short` present, ≤3 words and short enough to fit its rail column, and when present a `mystery` of ≤30 words and a `cliffhanger` of ≤25 words, each ending in "?". Check spacing (no more than 4 steps in a row without a check, once a lesson has one) is a soft rule for now: it prints a warning. `STRICT_CHECKS` in the lint file turns it into a failure, and requires checks in every lesson, after the content phase. After writing or rewriting a lesson, run `pnpm -C site exec vitest run src/engine/lessonLint.test.ts`; each failure names the lesson, the step and the rule. `site/src/lessons/sound/spectrograms/` is the worked example. Practice exercises and cheatsheets link to steps by number and exact title with `see(...)`: when a rewrite renames or moves a step, update those links too (`pnpm -C site test` lists the stale ones).
 
 ## Python package `sfs`
 

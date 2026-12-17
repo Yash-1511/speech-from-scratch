@@ -8,7 +8,7 @@ import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'even', 'tryDraw', 'path', 'count', 'gaps', 'families', 'forced', 'recap'] as const
+export const SCENES = ['problem', 'myth', 'predict', 'even', 'check-even', 'tryDraw', 'path', 'count', 'gaps', 'check-blank', 'families', 'forced', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const CELL = 19
@@ -44,7 +44,7 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
 
   useEffect(() => {
     const base = { frames: N_FRAMES, letters: WORD.length }
-    if (scene === 'even') setReadouts({ ...base, right: Math.round(score(EVEN_IDX) * 100) })
+    if (scene === 'even' || scene === 'check-even') setReadouts({ ...base, right: Math.round(score(EVEN_IDX) * 100) })
     else if (scene === 'tryDraw' || scene === 'path') setReadouts({ ...base, right: Math.round(score(painted) * 100) })
     else if (scene === 'problem') setReadouts({ frames: 400, letters: 12, right: '—' })
     else if (scene !== 'count') setReadouts({ ...base, right: '—' })
@@ -54,21 +54,26 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'problem') return <Problem stepIndex={stepIndex} playing={playing} sound={sound} />
 
-  if (scene === 'even') {
+  if (scene === 'myth' || scene === 'predict' || scene === 'even' || scene === 'check-even') {
+    const reveal = scene === 'even' || scene === 'check-even'
     return (
       <div className="ln-scene">
         <Figure label={`"oasis" · ${N_FRAMES} frames of 40 ms · 5 letters`} caption="Top: the sound, one column per frame. Below: split the frames evenly, then compare with where each sound really is.">
           <div className="al-scroll">
             {columns()}
-            <FrameStrip frames={EVEN_IDX.map((k, t) => ({ label: symOf(k), value: k === TRUE_IDX[t] ? 0.15 : 0.7 }))} cellWidth={CELL} caption="Even split · dark cells are wrong" label="An even split of the frames among the five letters. Dark cells disagree with the real sounds." />
-            {showTruth && <FrameStrip frames={TRUE_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="Where the sounds really are" label="The real letter in each frame, with silence at both ends." />}
+            {reveal ? (
+              <FrameStrip frames={EVEN_IDX.map((k, t) => ({ label: symOf(k), value: k === TRUE_IDX[t] ? 0.15 : 0.7 }))} cellWidth={CELL} caption="Even split · strong blue cells are wrong" label="An even split of the frames among the five letters. Strongly shaded cells disagree with the real sounds." />
+            ) : (
+              <FrameStrip frames={EVEN_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="Even split · 6 or 7 frames per letter" label="An even split of the frames among the five letters." />
+            )}
+            {reveal && showTruth && <FrameStrip frames={TRUE_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="Where the sounds really are" label="The real letter in each frame, with silence at both ends." />}
           </div>
         </Figure>
         <Controls>
-          <Toggle label="Show where the sounds really are" checked={showTruth} onChange={setShowTruth} />
+          {reveal && <Toggle label="Show where the sounds really are" checked={showTruth} onChange={setShowTruth} />}
           <PlayButton samples={sound} sampleRate={SR} label="Play oasis" />
         </Controls>
-        <p className="ln-verdict">An even split gets {Math.round(score(EVEN_IDX) * 100)}% of frames right. Letters do not last the same time, and the silence at each end belongs to no letter.</p>
+        {reveal && <p className="ln-verdict">An even split gets {Math.round(score(EVEN_IDX) * 100)}% of frames right. Letters do not last the same time, and the silence at each end belongs to no letter.</p>}
       </div>
     )
   }
@@ -84,7 +89,7 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
     const check = rules(idx)
     return (
       <div className="ln-scene">
-        <Figure label={own ? 'Your alignment as a path' : 'The real alignment as a path (paint one in step 3 to see yours)'} caption="Rows are letters, columns are frames. A filled cell says: this frame is this letter. Outlined cells are the real answer.">
+        <Figure label={own ? 'Your alignment as a path' : 'The real alignment as a path (paint one in step 6 to see yours)'} caption="Rows are letters, columns are frames. A filled cell says: this frame is this letter. Outlined cells are the real answer.">
           <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} highlight={{ cells: truthCells }} cellSize={17} format={v => (v ? 'yes' : 'no')} label="The alignment drawn as a path through a grid of letters by frames." />
         </Figure>
         <ul className="ln-cards">
@@ -104,7 +109,7 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'count') return <Count />
 
-  if (scene === 'gaps') return <Gaps />
+  if (scene === 'gaps' || scene === 'check-blank') return <Gaps />
 
   if (scene === 'families') {
     return (
@@ -347,15 +352,19 @@ function Forced({ feats }: { feats: number[][] }) {
   const probs = useMemo(() => fakeProbs(TRUTH, vocab, { peak: 0.55, seed: 7 }), [])
   const best = useMemo(() => viterbi(probs, vocab, WORD), [probs])
   const agree = best.path.filter((s, t) => s === TRUTH[t]).length
+  const [showTruth, setShowTruth] = useState(false)
   return (
     <div className="ln-scene">
       <Figure label="Forced alignment: the text is known, find the best path" caption={`A model guessed each frame. Given the text "oasis", the best path agrees with the true sounds on ${agree} of ${N_FRAMES} frames.`}>
         <div className="al-scroll">
           <FeatureColumns frames={feats} cellWidth={CELL} label="Log-mel features of oasis." />
           <FrameStrip frames={best.path.map((s, t) => ({ label: s, value: probs[t][vocab.indexOf(s)] }))} cellWidth={CELL} caption="Best path · shade = the model's confidence" label="The most likely path that spells oasis, one symbol per frame." />
-          <FrameStrip frames={TRUTH.map(s => ({ label: s }))} cellWidth={CELL} caption="The true sounds" label="The true symbol in each frame." />
+          {showTruth && <FrameStrip frames={TRUTH.map(s => ({ label: s }))} cellWidth={CELL} caption="The true sounds" label="The true symbol in each frame." />}
         </div>
       </Figure>
+      <Controls>
+        <Toggle label="Compare with the true sounds" checked={showTruth} onChange={setShowTruth} />
+      </Controls>
     </div>
   )
 }

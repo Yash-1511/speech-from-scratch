@@ -8,7 +8,7 @@ import { MEASURED } from './measured'
 import { MAX_ABS, WEIGHTS, float32Bits, histogram, intBits, levelCounts, meanAbsError, quantize, variant } from './model'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'histogram', 'levels', 'bits', 'int8', 'onnx', 'measured', 'accuracy', 'recap'] as const
+export const SCENES = ['problem', 'histogram', 'check-bytes', 'levels', 'bits', 'int8', 'myth', 'predict', 'measured', 'check-int8', 'onnx', 'accuracy', 'check-onnx', 'recap'] as const
 type SceneId = (typeof SCENES)[number]
 
 const LIM = 0.2
@@ -38,7 +38,7 @@ function WeightHistogram({ bits, label }: { bits: number | null; label: string }
     <LinePlot
       frame
       width={640}
-      height={240}
+      height={210}
       x={[-LIM, LIM]}
       y={[0, top * 1.1]}
       xLabel="weight value"
@@ -53,10 +53,12 @@ function WeightHistogram({ bits, label }: { bits: number | null; label: string }
 }
 
 export function QuantizationStage({ stepIndex, playing }: StageProps) {
-  const scene: SceneId = SCENES[stepIndex] ?? 'problem'
+  const named: SceneId = SCENES[stepIndex] ?? 'problem'
+  // The myth sees the file sizes, as the predict step does. A check shows the figure it asks about once it is answered.
+  const scene = named === 'myth' ? 'predict' : named === 'check-bytes' ? 'problem' : named === 'check-int8' || named === 'check-onnx' ? 'measured' : named
   const setReadouts = useReadouts()
   const [bits, setBits] = useState(8)
-  const [view, setView] = useState<'size' | 'speed'>('size')
+  const [shownView, setView] = useState<'size' | 'speed'>('speed')
 
   const shownBits = scene === 'bits' ? bits : scene === 'problem' || scene === 'histogram' ? 32 : 8
   useEffect(() => {
@@ -108,7 +110,7 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Slider label="Bits per weight" min={2} max={8} value={bits} onChange={setBits} format={b => `${b} bits`} />
         </Controls>
-        <Figure label={`${bits} bits · ${2 ** bits} levels, ${scale.toFixed(4)} apart`} caption={bits <= 4 ? 'Orange stems are the levels the weights are rounded to (heights shown at a quarter). Few levels, far apart: most weights move a long way.' : 'Orange stems are the levels the weights are rounded to. With many levels each weight moves only a little.'}>
+        <Figure label={`${bits} bits · ${2 ** bits} levels, ${scale.toFixed(4)} apart`} caption={bits <= 4 ? 'Blue stems are the levels the weights are rounded to (heights shown at a quarter). Few levels, far apart: most weights move a long way.' : 'Blue stems are the levels the weights are rounded to. With many levels each weight moves only a little.'}>
           <WeightHistogram bits={bits} label={`The weight histogram with the ${2 ** bits} quantization levels drawn as stems.`} />
           <Legend items={[{ label: 'float32 weights', tone: 'soft' }, { label: `${bits}-bit levels`, tone: 'accent' }]} />
         </Figure>
@@ -154,15 +156,18 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     return <OnnxScene stepIndex={stepIndex} playing={playing} />
   }
 
-  if (scene === 'measured') {
+  if (scene === 'measured' || scene === 'predict') {
     const rows = MEASURED.tiny
     const base = variant(rows, 'pytorch float32')
     const q8 = variant(rows, 'pytorch int8')
+    const view = scene === 'predict' ? 'size' : shownView
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'size', label: 'File size' }, { value: 'speed', label: 'Time for 4 s of audio' }]} />
-        </Controls>
+        {scene === 'measured' && (
+          <Controls>
+            <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'size', label: 'File size' }, { value: 'speed', label: 'Time for 4 s of audio' }]} />
+          </Controls>
+        )}
         <Figure label={`Tiny model, four ways · ${view === 'size' ? 'megabytes on disk' : 'milliseconds per 4 s window'}`} caption={`Measured with sfs.export.measure_variants on ${MEASURED.machine}. Times are for this laptop only.`}>
           <Bars
             items={rows.map(r => ({
@@ -176,12 +181,14 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
             label={`Tiny model ${view === 'size' ? 'file size' : 'speed'} in PyTorch and ONNX, float32 and int8.`}
           />
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'int8', text: `${(base.mb / q8.mb).toFixed(1)} times smaller. On this laptop it ran ${q8.ms <= base.ms ? 'faster' : 'a little slower, not faster'}.` },
-            { label: 'ONNX', text: `${(base.ms / variant(rows, 'onnx float32').ms).toFixed(1)} times faster than PyTorch, same float32 weights.` },
-          ]}
-        />
+        {scene === 'measured' && (
+          <Verdicts
+            items={[
+              { label: 'int8', text: `${(base.mb / q8.mb).toFixed(1)} times smaller. On this laptop it ran ${q8.ms <= base.ms ? 'faster' : 'a little slower, not faster'}.` },
+              { label: 'ONNX', text: `${(base.ms / variant(rows, 'onnx float32').ms).toFixed(1)} times faster than PyTorch, same float32 weights.` },
+            ]}
+          />
+        )}
       </Scene>
     )
   }

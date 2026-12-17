@@ -5,13 +5,13 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const FORGET = see('training/fine-tuning', 3, 'Fine-tune on D alone')
-const WHY = see('training/fine-tuning', 4, 'Why it forgets')
-const REPLAY = see('training/fine-tuning', 5, 'Fix 1: mix in old data')
-const SMALLER = see('training/fine-tuning', 6, 'Fix 2: smaller steps')
-const FREEZE = see('training/fine-tuning', 7, 'Fix 3: freeze the encoder')
-const RECIPE = see('build/finetune-parakeet', 7, 'Mix in the old languages')
-const UNFREEZE = see('build/finetune-parakeet', 6, 'Freeze, then unfreeze')
+const FORGET = see('training/fine-tuning', 5, 'Fine-tune on D alone')
+const WHY = see('training/fine-tuning', 6, 'Why it forgets')
+const REPLAY = see('training/fine-tuning', 8, 'Fix 1: mix in old data')
+const SMALLER = see('training/fine-tuning', 9, 'Fix 2: smaller steps')
+const FREEZE = see('training/fine-tuning', 10, 'Fix 3: freeze the encoder')
+const RECIPE = see('build/finetune-parakeet', 11, 'Mix in the old languages')
+const UNFREEZE = see('build/finetune-parakeet', 10, 'Freeze, then unfreeze')
 
 /** The fine-tuning lesson's toy and settings. Its languages A, B and C stand in for English, Spanish and French, and D for Hindi. */
 const NAMES = ['English', 'Spanish', 'French', 'Hindi']

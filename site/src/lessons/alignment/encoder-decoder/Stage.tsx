@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
 import { decode, FRAME_S, frameEnergy, languageGuess, N_FRAMES, prompt, type AudioKind, type DecodeStep, type PromptOptions } from './decoder'
 import '../../learning/_shared/learning.css'
 import '../_shared/alignment.css'
 import './encoder-decoder.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['problem', 'parts', 'prompt', 'tryDecode', 'cross', 'timestamps', 'hallucinate', 'window', 'compare', 'recap'] as const
+export const SCENES = ['problem', 'parts', 'myth', 'predict', 'hallucinate', 'check-silence', 'prompt', 'tryDecode', 'cross', 'timestamps', 'window', 'compare', 'check-ways', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const CELL = 22
@@ -29,26 +29,37 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
   const [opts, setOpts] = useState<PromptOptions>(DEFAULTS)
   const [kind, setKind] = useState<AudioKind>('speech')
   const [k, setK] = useState(0)
-  const audio: AudioKind = scene === 'hallucinate' ? kind : 'speech'
+  const silenceScene = scene === 'hallucinate' || scene === 'check-silence'
+  const audio: AudioKind = silenceScene ? kind : 'speech'
   const steps = useMemo(() => decode(audio, opts), [audio, opts])
   useEffect(() => setK(0), [audio, opts])
 
   useEffect(() => {
-    if (scene === 'tryDecode' || scene === 'hallucinate') setReadouts({ step: k, out: `"${text(steps.slice(0, k))}"`, frames: N_FRAMES })
+    if (scene === 'myth' || scene === 'tryDecode' || silenceScene) setReadouts({ step: k, out: `"${text(steps.slice(0, k))}"`, frames: N_FRAMES })
     else setReadouts({ step: '—', out: '—', frames: N_FRAMES })
   }, [scene, k, steps, setReadouts])
 
   if (scene === 'problem') return <Problem />
   if (scene === 'parts') return <Parts />
   if (scene === 'prompt') return <Prompt opts={opts} setOpts={setOpts} />
-  if (scene === 'tryDecode' || scene === 'hallucinate') {
+  if (scene === 'predict') {
+    return (
+      <div className="ln-scene">
+        <Figure label={`${N_FRAMES} encoder frames of silence`} caption="No one speaks in this clip. The decoder starts the same way as before.">
+          <Frames kind="silence" label={`${N_FRAMES} encoder frames · shade = loudness`} />
+        </Figure>
+        <TokenRow tokens={toTokens(prompt(DEFAULTS))} label={`The prompt: ${prompt(DEFAULTS).join(' ')}.`} />
+      </div>
+    )
+  }
+  if (scene === 'myth' || scene === 'tryDecode' || silenceScene) {
     const p = prompt(opts)
     const written = steps.slice(0, k).map(s => s.token)
     const cur = steps[Math.min(k, steps.length - 1)]
     const finished = k >= steps.length
     return (
       <div className="ln-scene">
-        {scene === 'hallucinate' && (
+        {silenceScene && (
           <Controls>
             <Segmented
               label="Audio"
@@ -96,7 +107,7 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
           </button>
           {scene === 'tryDecode' && <Toggle label="Timestamps" checked={opts.timestamps} onChange={v => setOpts({ ...opts, timestamps: v })} />}
         </div>
-        {scene === 'hallucinate' && audio === 'silence' && finished && (
+        {silenceScene && audio === 'silence' && finished && (
           <p className="ln-verdict" aria-live="polite">
             {opts.noSpeechCheck ? 'The decoder said "no speech" and stopped.' : 'There is no speech, yet the decoder wrote a fluent sentence. Its attention was spread evenly over empty frames: it wrote what a language model finds likely.'}
           </p>
@@ -107,7 +118,7 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
   if (scene === 'cross') return <Cross />
   if (scene === 'timestamps') return <Timestamps />
   if (scene === 'window') return <Windows />
-  if (scene === 'compare') return <Compare />
+  if (scene === 'compare' || scene === 'check-ways') return <Compare />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
@@ -153,7 +164,7 @@ function Prompt({ opts, setOpts }: { opts: PromptOptions; setOpts: (o: PromptOpt
   useEffect(() => setReadouts({ step: '—', out: '—', frames: N_FRAMES }), [setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label="The prompt: special tokens before any text" caption="Teal tokens are special. They are not words. They tell the decoder what job to do.">
+      <Figure label="The prompt: violet special tokens, not words, before any text">
         <TokenRow tokens={toTokens(p)} showIndex label={`The prompt: ${p.join(' ')}.`} />
       </Figure>
       <div className="ln-row">
@@ -170,9 +181,9 @@ function Prompt({ opts, setOpts }: { opts: PromptOptions; setOpts: (o: PromptOpt
         </Figure>
         <ul className="ln-cards">
           <li><span className="label">{'<start>'}</span>A new piece of audio begins.</li>
-          <li><span className="label">{'<en>'}</span>The language. The model predicts it, or you set it.</li>
-          <li><span className="label">{`<${opts.task}>`}</span>{opts.task === 'transcribe' ? 'Write what was said, in its own language.' : 'Write it in English, whatever the language.'}</li>
-          <li><span className="label">{opts.timestamps ? 'timestamps on' : '<no-timestamps>'}</span>{opts.timestamps ? 'Time tokens mark where each piece starts and ends.' : 'Plain text only.'}</li>
+          <li><span className="label">{'<en>'}</span>The language, predicted or set by you.</li>
+          <li><span className="label">{`<${opts.task}>`}</span>{opts.task === 'transcribe' ? 'Write what was said, as said.' : 'Write it in English.'}</li>
+          <li><span className="label">{opts.timestamps ? 'timestamps on' : '<no-timestamps>'}</span>{opts.timestamps ? 'Time tokens mark each piece.' : 'Plain text only.'}</li>
         </ul>
       </div>
       <Controls>
@@ -261,7 +272,7 @@ const COMPARE = [
 function Compare() {
   return (
     <div className="ln-scene">
-      <Figure label="Module 04 in one table" caption="Example models from docs/research/models.md.">
+      <Figure label="Module 04 in one table" caption={<>Example models: <Cite bare to={['models:P4', 'models:P1', 'models:W1', 'models:C1']} />.</>}>
         <table className="al-table">
           <thead>
             <tr>

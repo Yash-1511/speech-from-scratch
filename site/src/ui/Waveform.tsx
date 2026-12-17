@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type WheelEvent } from 'react'
+import { Maximize2, ZoomIn, ZoomOut } from 'lucide-react'
+import { useFitHeight } from './fit'
 import { prepareCanvas, useCssVars, useElementSize } from './hooks'
+import { Icon } from './Icon'
 
 export interface WaveWindow {
   /** Start of the window in seconds. */
@@ -36,17 +39,20 @@ export interface WaveformProps {
 }
 
 const AXIS_H = 18
-const VARS = ['--ink', '--ink-soft', '--accent', '--accent-tint', '--accent-tint-strong', '--data-2', '--rule-soft', '--bg-raised'] as const
+const VARS = ['--ink-soft', '--accent', '--accent-tint', '--accent-tint-strong', '--data-1', '--data-2', '--rule-soft', '--bg-raised'] as const
 
 /**
- * A waveform drawn on canvas. Far out it draws the min/max envelope per pixel.
- * Zoomed in until samples are a few pixels apart, it draws each sample as a dot
- * on a stem, so learners see that sound is a list of numbers.
+ * A waveform drawn on canvas, the way audio editors draw one. Far out each
+ * device pixel shows the peak range of its samples as a faint band, with the
+ * RMS (the typical size) as a stronger band inside it, so pure tones don't
+ * fill into a solid slab. With 4 samples or fewer per pixel it draws the line
+ * through the samples, and from 5px apart each sample is a dot on a stem, so
+ * learners see that sound is a list of numbers.
  */
 export function Waveform({
   samples,
   sampleRate,
-  height = 160,
+  height: fullHeight = 160,
   view: viewProp,
   onViewChange,
   zoomable = false,
@@ -58,6 +64,7 @@ export function Waveform({
   axis = true,
   label,
 }: WaveformProps) {
+  const height = useFitHeight(fullHeight)
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { width } = useElementSize(wrapRef)
@@ -88,14 +95,8 @@ export function Waveform({
     const ctx = prepareCanvas(canvas, width, height)
     const mid = plotH / 2
     const amp = plotH / 2 - 6
-    const lineColor = tone === 'accent' ? colors['--accent'] : tone === 'data' ? colors['--data-2'] : colors['--ink']
-
-    ctx.strokeStyle = colors['--rule-soft']
-    ctx.lineWidth = 1
-    ctx.beginPath()
-    ctx.moveTo(0, mid + 0.5)
-    ctx.lineTo(width, mid + 0.5)
-    ctx.stroke()
+    const lineColor = tone === 'accent' ? colors['--accent'] : tone === 'data' ? colors['--data-2'] : colors['--data-1']
+    const dpr = window.devicePixelRatio || 1
 
     const drawWindow = (w: WaveWindow, ghost: boolean) => {
       const x0 = xOf(w.start)
@@ -117,25 +118,50 @@ export function Waveform({
     ctx.strokeStyle = lineColor
     ctx.fillStyle = lineColor
 
-    if (pxPerSample < 1.5) {
-      // Envelope: min and max of the samples under each pixel column.
-      ctx.lineWidth = 1
-      ctx.beginPath()
-      for (let x = 0; x < width; x++) {
-        const a = Math.max(first, Math.floor(tOf(x) * sampleRate))
-        const b = Math.min(last, Math.max(a, Math.floor(tOf(x + 1) * sampleRate)))
+    if (pxPerSample < 1 / 4) {
+      // One column per device pixel: the peak range and the RMS of its samples.
+      // Far out each column also takes in a CSS pixel either side, which keeps tones from shimmering.
+      const pad = pxPerSample < 1 / 8 ? 1 : 0
+      const cols = Math.round(width * dpr)
+      const xs = new Float32Array(cols)
+      const his = new Float32Array(cols)
+      const los = new Float32Array(cols)
+      const rmss = new Float32Array(cols)
+      let n = 0
+      for (let c = 0; c < cols; c++) {
+        const a = Math.max(first, Math.floor(tOf(c / dpr - pad) * sampleRate))
+        const b = Math.min(last, Math.max(a, Math.floor(tOf((c + 1) / dpr + pad) * sampleRate)))
+        if (a > b) continue
         let lo = Infinity
         let hi = -Infinity
+        let sq = 0
         for (let i = a; i <= b; i++) {
           const v = samples[i]
           if (v < lo) lo = v
           if (v > hi) hi = v
+          sq += v * v
         }
-        if (lo === Infinity) continue
-        ctx.moveTo(x + 0.5, mid - hi * amp)
-        ctx.lineTo(x + 0.5, mid - lo * amp + 1)
+        xs[n] = (c + 0.5) / dpr
+        his[n] = hi
+        los[n] = lo
+        rmss[n] = Math.sqrt(sq / (b - a + 1))
+        n++
       }
-      ctx.stroke()
+      const band = (top: (k: number) => number, bottom: (k: number) => number) => {
+        ctx.beginPath()
+        for (let k = 0; k < n; k++) ctx[k === 0 ? 'moveTo' : 'lineTo'](xs[k], mid - top(k) * amp)
+        for (let k = n - 1; k >= 0; k--) ctx.lineTo(xs[k], mid - bottom(k) * amp)
+        ctx.closePath()
+        ctx.fill()
+      }
+      ctx.globalAlpha = 0.25
+      band(k => his[k], k => los[k])
+      ctx.globalAlpha = 0.6
+      band(
+        k => Math.min(his[k], rmss[k]),
+        k => Math.max(los[k], -rmss[k]),
+      )
+      ctx.globalAlpha = 1
     } else {
       ctx.lineWidth = 1.5
       ctx.beginPath()
@@ -166,8 +192,17 @@ export function Waveform({
       }
     }
 
+    ctx.strokeStyle = lineColor
+    ctx.globalAlpha = 0.6
+    ctx.lineWidth = 1 / dpr
+    ctx.beginPath()
+    ctx.moveTo(0, Math.round(mid * dpr) / dpr + 0.5 / dpr)
+    ctx.lineTo(width, Math.round(mid * dpr) / dpr + 0.5 / dpr)
+    ctx.stroke()
+    ctx.globalAlpha = 1
+
     if (win?.label) {
-      ctx.font = '500 11px "IBM Plex Mono", monospace'
+      ctx.font = '500 11px "Google Sans Code", monospace'
       ctx.fillStyle = colors['--accent']
       ctx.textAlign = 'center'
       const cx = Math.max(24, Math.min(width - 24, xOf(win.start + win.length / 2)))
@@ -191,7 +226,7 @@ export function Waveform({
     if (axis) {
       ctx.fillStyle = colors['--ink-soft']
       ctx.strokeStyle = colors['--rule-soft']
-      ctx.font = '10px "IBM Plex Mono", monospace'
+      ctx.font = '10px "Google Sans Code", monospace'
       ctx.textAlign = 'center'
       const step = niceStep(span / Math.max(2, width / 90))
       for (let t = Math.ceil(view[0] / step) * step; t <= view[1] + 1e-9; t += step) {
@@ -262,7 +297,7 @@ export function Waveform({
   const interactiveWindow = Boolean(onWindowChange && win)
 
   return (
-    <div className="kit-wave" ref={wrapRef}>
+    <div className="kit-wave" ref={wrapRef} data-fit>
       <canvas
         ref={canvasRef}
         style={{ width: '100%', height, cursor: interactiveWindow ? 'ew-resize' : zoomable ? 'grab' : 'default', touchAction: interactiveWindow || zoomable ? 'none' : 'auto' }}
@@ -282,9 +317,15 @@ export function Waveform({
       />
       {zoomable && (
         <div className="kit-wave-zoom">
-          <button type="button" onClick={() => zoomAt((view[0] + view[1]) / 2, 0.5)} aria-label="Zoom in">+</button>
-          <button type="button" onClick={() => zoomAt((view[0] + view[1]) / 2, 2)} aria-label="Zoom out">−</button>
-          <button type="button" onClick={() => setView([0, duration])} aria-label="Show the whole sound">⤢</button>
+          <button type="button" onClick={() => zoomAt((view[0] + view[1]) / 2, 0.5)} aria-label="Zoom in">
+            <Icon icon={ZoomIn} />
+          </button>
+          <button type="button" onClick={() => zoomAt((view[0] + view[1]) / 2, 2)} aria-label="Zoom out">
+            <Icon icon={ZoomOut} />
+          </button>
+          <button type="button" onClick={() => setView([0, duration])} aria-label="Show the whole sound">
+            <Icon icon={Maximize2} />
+          </button>
         </div>
       )}
     </div>

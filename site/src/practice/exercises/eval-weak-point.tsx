@@ -1,14 +1,14 @@
-import { Figure } from '../../ui'
+import { Cite, Figure } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import { SpotPipeline, type SpotStation } from '../shared/SpotPipeline'
 import type { Exercise, FigureProps } from '../types'
 
-const WHERE = see('data/datasets', 7, 'Where Indian data does exist')
-const SMALL = see('data/datasets', 6, 'Indian languages are small')
-const V2 = see('data/pseudo-labelling', 8, 'Granary v2: a teacher per language')
-const HOLD = see('learning/overfitting', 2, 'Hold some data out')
-const SFS_INDIC = see('case-studies/indic', 8, 'What sfs-indic will do')
+const WHERE = see('data/datasets', 10, 'Indian data lives at AI4Bharat')
+const SMALL = see('data/datasets', 9, 'Indian languages are small in Common Voice')
+const V2 = see('data/pseudo-labelling', 12, 'Granary v2: a teacher per language')
+const HOLD = see('learning/overfitting', 3, 'Hold some data out')
+const SFS_INDIC = see('case-studies/indic', 11, 'What sfs-indic will do')
 
 const STATIONS: SpotStation[] = [
   { id: 'indicvoices', label: 'IndicVoices', sub: '11.2K h, 22 langs' },
@@ -50,7 +50,7 @@ function Fig({ choice, onChoose }: FigureProps) {
           ? 'Your test set is FLEURS. Part of your training data is FLEURS too.'
           : 'Drop the FLEURS-derived Granary clips from training, or test on sets the model never saw: Vistaar, Lahaja for accents.'}
       </Result>
-      <p className="sx-src">Source: docs/research/granary.md, Indian languages in Granary v2. docs/research/datasets.md, sfs-indic.</p>
+      <p className="sx-src">Sources: Indian languages in Granary v2, <Cite bare to={['granary:G5']} />; the course’s sfs-indic data, <Cite bare to={['datasets:D12', 'datasets:D16', 'datasets:D14']} />.</p>
     </>
   )
 }

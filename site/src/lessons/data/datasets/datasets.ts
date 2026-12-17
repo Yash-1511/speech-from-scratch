@@ -3,6 +3,10 @@
  * `hours` is the labelled (or pseudo-labelled) hours the table gives, or null when the
  * file gives no total. Do not add a row or a number that is not in that file.
  */
+import type { SourceKey } from '../../../ui'
+
+/** The dataset's tag in the Sources list of datasets.md, e.g. 'D1'. */
+type DatasetTag = SourceKey extends infer K ? (K extends `datasets:${infer T}` ? T : never) : never
 
 export type Group = 'english' | 'multi' | 'indian'
 export type Commercial = 'yes' | 'share-alike' | 'check'
@@ -21,7 +25,7 @@ export interface Dataset {
   commercialNote?: string
   labels: LabelKind
   size: string
-  tag: string
+  tag: DatasetTag
 }
 
 export const DATASETS: Dataset[] = [

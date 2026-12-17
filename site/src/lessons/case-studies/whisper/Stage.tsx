@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, IsoArrow, IsoBlock, IsoStage, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
+import { Cite, Controls, Figure, IsoArrow, IsoBlock, IsoStage, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
 import { Bars, Scene, Source, Stacked, Stat, StatRow, Timeline, fmt } from '../_shared/case'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
-export const SCENES = ['scale', 'mix', 'cleaning', 'architecture', 'prompt', 'sizes', 'training', 'results', 'recap'] as const
+export const SCENES = ['scale', 'mix', 'cleaning', 'architecture', 'prompt', 'sizes', 'check-prompt', 'training', 'predict', 'results', 'check-turbo', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
 const SIZES = [
@@ -40,7 +40,9 @@ const CLEAN_STEPS = [
 ]
 
 export function WhisperStage({ stepIndex, playing }: StageProps) {
-  const scene: Scene = SCENES[stepIndex] ?? 'scale'
+  const named: Scene = SCENES[stepIndex] ?? 'scale'
+  // A check shows the figure it asks about once it is answered.
+  const scene = named === 'check-prompt' ? 'prompt' : named === 'check-turbo' ? 'sizes' : named
   const setReadouts = useReadouts()
   const [scale, setScale] = useState<'log' | 'linear'>('linear')
   const [cleanUpTo, setCleanUpTo] = useState(1)
@@ -48,7 +50,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   const [lang, setLang] = useState<'detect' | 'en' | 'hi' | 'fr'>('hi')
   const [task, setTask] = useState<'transcribe' | 'translate'>('transcribe')
   const [stamps, setStamps] = useState(false)
-  const [board, setBoard] = useState<'en' | 'hi'>('en')
+  const [board, setBoard] = useState<'en' | 'hi'>('hi')
 
   useEffect(() => {
     if (scene === 'sizes') setReadouts({ params: SIZES[size].params, layers: SIZES[size].layers, width: SIZES[size].width })
@@ -75,7 +77,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log' }]} />
         </Controls>
-        <Source>docs/research/models.md [W1] · docs/research/datasets.md [D1]</Source>
+        <Source><Cite bare to={['models:W1', 'datasets:D1']} /></Source>
       </Scene>
     )
   }
@@ -102,7 +104,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             label="large-v3 trained on 1 million weakly labelled hours and 4 million pseudo-labelled hours."
           />
         </Figure>
-        <Source>docs/research/models.md, "Training data" [W1][W3]</Source>
+        <Source><Cite bare to={['models:W1', 'models:W3']} /></Source>
       </Scene>
     )
   }
@@ -118,7 +120,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           {CLEAN_STEPS[cleanUpTo - 1]}
         </p>
         <div className="dm-table-wrap">
-          <table className="dm-table">
+          <table className="dm-table cs-tight">
             <thead>
               <tr>
                 <th>Audio</th>
@@ -137,7 +139,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
                     </td>
                     <td>
                       <span className={`dm-mark ${dropped ? 'is-no' : 'is-yes'}`}>{dropped ? `drop · ${w.step}` : 'keep'}</span>
-                      {(dropped || w.step === 0) && <div className="dm-bar-note">{w.note}</div>}
+                      {w.step === cleanUpTo && <div className="dm-bar-note">{w.note}</div>}
                     </td>
                   </tr>
                 )
@@ -145,7 +147,6 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             </tbody>
           </table>
         </div>
-        <p className="kit-hint">Example rows are made up. The seven steps are from the Whisper paper, section 2.1.</p>
       </Scene>
     )
   }
@@ -183,7 +184,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           {stamps && ' Timestamp tokens mark where each phrase starts and ends.'}
         </p>
         <p className="kit-hint">The token names here are simplified. One model does all of these jobs, chosen by the prompt.</p>
-        <Source>docs/research/models.md, "Architecture" [W1] §2.3, Fig. 1</Source>
+        <Source><Cite bare to={['models:W1']} /> §2.3, Fig. 1</Source>
       </Scene>
     )
   }
@@ -208,7 +209,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             turbo is large-v3 with the decoder cut from 32 layers to 4, then fine-tuned. It runs about 8 times faster than large in about 6 GB of GPU memory. It was not trained for translation.
           </p>
         )}
-        <Source>docs/research/models.md, "Sizes" [W1][W2][W4]</Source>
+        <Source><Cite bare to={['models:W1', 'models:W2', 'models:W4']} /></Source>
       </Scene>
     )
   }
@@ -226,7 +227,6 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           items={[
             { when: '2022', title: 'v1, v2', text: '680 000 h, 80 mel bins, vocabulary of 51 865 tokens.' },
             { when: 'large-v3', title: 'More data', text: '1M h weakly labelled + 4M h pseudo-labelled by large-v2, 2 epochs. 128 mel bins.' },
-            { when: 'large-v3', title: 'Claim', text: '"10% to 20% reduction of errors compared to large-v2", per OpenAI.' },
             { when: 'turbo', title: 'Faster', text: 'large-v3 with 4 decoder layers, 809M parameters.' },
           ]}
         />
@@ -234,12 +234,12 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           <span className="label">Not published</span>
           The GPU type and the GPU-hours used to train Whisper.
         </p>
-        <Source>docs/research/models.md, "Training setup", "Mel bins and vocabulary" · docs/research/compute.md</Source>
       </Scene>
     )
   }
 
-  if (scene === 'results') {
+  if (scene === 'results' || scene === 'predict') {
+    const tab = scene === 'predict' ? 'en' : board
     const en = [
       { label: 'Cohere Transcribe 2.0', note: 'best open model · rank 4', value: 4.97, tone: 'data' as const },
       { label: 'Parakeet TDT 0.6B v3', note: 'rank 51', value: 7.04, tone: 'data' as const },
@@ -254,18 +254,20 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Leaderboard tab" value={board} onChange={setBoard} options={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'Hindi' }]} />
-        </Controls>
-        <Figure label={`Open ASR Leaderboard v1.18.2 · ${board === 'en' ? 'English average WER' : 'Hindi average WER'} · lower is better`}>
-          <Bars max={board === 'en' ? 10 : 45} labelWidth={200} format={v => v.toFixed(2)} items={board === 'en' ? en : hi} label="Word error rates on the Open ASR Leaderboard." />
+        {scene === 'results' && (
+          <Controls>
+            <Segmented label="Leaderboard tab" value={board} onChange={setBoard} options={[{ value: 'en', label: 'English' }, { value: 'hi', label: 'Hindi' }]} />
+          </Controls>
+        )}
+        <Figure label={`Open ASR Leaderboard v1.18.2 · ${tab === 'en' ? 'English average WER' : 'Hindi average WER'} · lower is better`}>
+          <Bars max={tab === 'en' ? 10 : 45} labelWidth={200} format={v => v.toFixed(2)} items={tab === 'en' ? en : hi} label="Word error rates on the Open ASR Leaderboard." />
         </Figure>
         <p className="kit-hint">
-          {board === 'en'
+          {tab === 'en'
             ? 'Whisper is no longer near the top in English, but it is still a common baseline.'
             : 'On Hindi, Whisper large-v3 makes more than three times the errors of the best open model. Another company’s Whisper turbo build scores 8.96.'}
         </p>
-        <Source>docs/research/leaderboard.md, version v1.18.2 (9 December 2026)</Source>
+        <Source><Cite bare to={['leaderboard:L1']} />, version v1.18.2 (9 December 2026)</Source>
       </Scene>
     )
   }

@@ -5,10 +5,10 @@ import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const HOLD = see('learning/overfitting', 2, 'Hold some data out')
-const CURVES = see('learning/overfitting', 3, 'Two curves')
-const STOP = see('learning/overfitting', 5, 'Stop at the right time')
-const FIXES = see('learning/overfitting', 6, 'Other fixes')
+const HOLD = see('learning/overfitting', 3, 'Hold some data out')
+const CURVES = see('learning/overfitting', 4, 'The two curves split apart')
+const STOP = see('learning/overfitting', 8, 'Stop at the right time')
+const FIXES = see('learning/overfitting', 9, 'Weight decay keeps the curve smooth')
 
 const EPOCHS = 40
 

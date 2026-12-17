@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { binFrequency, hzToMel, melToHz, range as specRange, type SpectrogramData } from './audio/dsp'
 import { HEAT_VARS, makeRamp } from './colors'
+import { useFitHeight } from './fit'
 import { prepareCanvas, useCssVars, useElementSize } from './hooks'
 
 export interface SpectrogramProps {
@@ -54,11 +55,12 @@ export function Spectrogram({
   range,
   reveal,
   highlightFrame,
-  height = 240,
+  height: fullHeight = 240,
   valueUnit = '',
   label,
   onHoverFrame,
 }: SpectrogramProps) {
+  const height = useFitHeight(fullHeight)
   const wrapRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const { width } = useElementSize(wrapRef)
@@ -142,7 +144,7 @@ export function Spectrogram({
     }
 
     ctx.fillStyle = colors['--ink-soft']
-    ctx.font = '10px "IBM Plex Mono", monospace'
+    ctx.font = '10px "Google Sans Code", monospace'
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
     for (const hz of freqTicks(bottom, top, useMelAxis)) {
@@ -191,7 +193,7 @@ export function Spectrogram({
   const shownFreq = (hz: number) => (rows === 'mel' ? hz : binFrequency(rowOf(hz), spec.sampleRate, spec.nFft))
 
   return (
-    <div className="kit-spec" ref={wrapRef}>
+    <div className="kit-spec" ref={wrapRef} data-fit>
       <canvas ref={canvasRef} style={{ width: '100%', height }} role="img" aria-label={label} onPointerMove={onMove} onPointerLeave={leave} />
       {hover && (
         <div className="kit-tooltip" style={{ left: Math.min(hover.x + 12, width - 170), top: Math.max(0, hover.y - 40) }} aria-hidden="true">

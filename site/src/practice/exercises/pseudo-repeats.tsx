@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { Stat, StatRow } from '../../ui'
+import { Cite, Stat, StatRow } from '../../ui'
 import { ClipCard } from '../../lessons/data/_shared/ClipCard'
 import '../../lessons/data/_shared/shared.css'
 import { DEFAULT_FILTERS, makePool, poolStats, rejectReason, type FilterSettings } from '../../lessons/data/_shared/pool'
@@ -9,10 +9,10 @@ import type { Exercise, FigureProps } from '../types'
 
 const BAD = see('data/filtering', 1, 'What bad labels look like')
 const RATE = see('data/filtering', 2, 'Characters per second')
-const SECOND = see('data/filtering', 5, 'Ask a second model')
-const LESS = see('data/filtering', 8, 'Less data, lower WER')
-const KEPT = see('data/pseudo-labelling', 6, 'Granary kept 60.7%')
-const WORTH = see('data/pseudo-labelling', 7, 'Was it worth throwing data away?')
+const SECOND = see('data/filtering', 6, 'Ask a second model')
+const LESS = see('data/filtering', 12, 'Less data, lower WER')
+const KEPT = see('data/pseudo-labelling', 9, 'Granary kept 60.7%')
+const WORTH = see('data/pseudo-labelling', 11, 'Was it worth throwing data away?')
 
 const OFF: FilterSettings = { ...DEFAULT_FILTERS, hallucination: false, charRate: false, charset: false, agreement: false }
 const SETTINGS: Record<string, FilterSettings> = {
@@ -52,7 +52,7 @@ function Fig({ choice }: FigureProps) {
           ? `Strict, and it works: label WER ${pct(s.keptWer)}. It also throws away ${goodLost} clean clips the teachers worded slightly differently.`
           : `${badKept} bad labels still in the training set${goodLost ? `, ${goodLost} clean clips thrown away` : ''}.`}
       </Result>
-      <p className="sx-src">A toy pool of made-up clips from the filtering lesson. Granary’s real numbers are in docs/research/granary.md.</p>
+      <p className="sx-src">A toy pool of made-up clips from the filtering lesson. Granary’s real numbers: <Cite bare to={['granary:G1', 'granary:G5']} />.</p>
     </>
   )
 }
@@ -91,7 +91,7 @@ const exercise: Exercise = {
       id: 'keep',
       label: 'Keep every label: more data beats cleaner data',
       verdict: 'wrong',
-      why: <p>Granary tested this. A model trained on 14k filtered hours matched or beat one trained on 23.5k unfiltered hours, and Granary v2’s high-quality 47% gave lower WER than all of it (docs/research/granary.md).</p>,
+      why: <p>Granary tested this. A model trained on 14k filtered hours matched or beat one trained on 23.5k unfiltered hours, and Granary v2’s high-quality 47% gave lower WER than all of it <Cite to={['granary:G1', 'granary:G5']} />.</p>,
       see: [LESS, WORTH],
     },
   ],

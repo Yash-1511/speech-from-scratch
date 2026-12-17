@@ -1,4 +1,6 @@
+import { ChevronDown, ChevronRight, CircleCheck, File, FileText, Folder, FolderOpen } from 'lucide-react'
 import { useState } from 'react'
+import { Icon } from '../ui/Icon'
 import { isAvailable, lessonHref, modules } from './course'
 import { useProgress } from './progress'
 
@@ -9,10 +11,16 @@ interface CourseTreeProps {
   onNavigate?: () => void
 }
 
-/** Modules and lessons in order, with progress counts. The current module starts open. */
+/** Modules and lessons in order, with progress counts. Only the current module starts open. */
 export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseTreeProps) {
   const progress = useProgress()
   const [open, setOpen] = useState<Set<string>>(() => new Set(currentModule ? [currentModule] : [modules[0].slug]))
+  // Moving to a lesson in another module collapses the rest again.
+  const [openFor, setOpenFor] = useState(currentModule)
+  if (openFor !== currentModule) {
+    setOpenFor(currentModule)
+    if (currentModule) setOpen(new Set([currentModule]))
+  }
   const toggle = (slug: string) =>
     setOpen(prev => {
       const next = new Set(prev)
@@ -38,7 +46,8 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
           return (
             <li key={m.slug}>
               <button type="button" className={`tree-module${m.slug === currentModule ? ' is-current' : ''}`} aria-expanded={isOpen} aria-controls={panelId} onClick={() => toggle(m.slug)}>
-                <span className="tree-chevron" aria-hidden="true">{isOpen ? '▾' : '▸'}</span>
+                <Icon icon={isOpen ? ChevronDown : ChevronRight} size={14} className="tree-chevron" />
+                <Icon icon={isOpen ? FolderOpen : Folder} size={14} className="tree-folder" />
                 <span className="tree-num">{String(m.number).padStart(2, '0')}</span>
                 <span className="tree-title">{m.title}</span>
                 <span className="tree-count tabular" aria-label={`${done} of ${m.lessons.length} lessons complete`}>
@@ -60,9 +69,7 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
                           aria-current={current ? 'page' : undefined}
                           onClick={onNavigate}
                         >
-                          <span className={`tree-dot state-${state}`} aria-hidden="true">
-                            {state === 'complete' ? '✓' : ''}
-                          </span>
+                          <Icon icon={state === 'complete' ? CircleCheck : state === 'started' ? FileText : File} size={14} className={`tree-icon state-${state}`} />
                           <span className="tree-lesson-title">{l.title}</span>
                           {!available && <span className="tree-soon">soon</span>}
                           {state === 'complete' && <span className="sr-only">(complete)</span>}

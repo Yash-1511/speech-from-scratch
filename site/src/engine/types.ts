@@ -1,14 +1,35 @@
 import type { ComponentType, ReactNode } from 'react'
 
 /**
- * What a step is for. The tag is shown on the step card.
- * - concept: explains one idea
- * - problem: shows what goes wrong without the idea
+ * The step's role in the lesson's story. The tag is shown on the step card.
+ * - problem: a concrete question, or what goes wrong without the idea (step 1)
+ * - idea: introduces one idea by pointing at the figure
+ * - predict: asks the learner to guess; the next step reveals the answer
  * - try: the learner drags, toggles or types and the stage reacts
  * - case: a real system or dataset
- * - recap: sums up the lesson
+ * - myth: states a believable wrong idea; the next step refutes it with the figure
+ * - check: a question answered from memory, with feedback (see `StepCheck`)
+ * - recap: sums up the lesson (last step)
  */
-export type StepKind = 'concept' | 'problem' | 'try' | 'case' | 'recap'
+export type StepKind = 'problem' | 'idea' | 'predict' | 'try' | 'case' | 'myth' | 'check' | 'recap'
+
+/**
+ * A short note under the body that adds something the body does not say.
+ * - Needs: a precondition
+ * - So: a consequence
+ * - Good to know: a real-world number, sourced from docs/research/
+ * - Watch out: a common mistake
+ */
+export interface StepAside {
+  label: 'Needs' | 'So' | 'Good to know' | 'Watch out'
+  body: ReactNode
+}
+
+/** One line of the "What changed" list: `+` added, `~` changed (write "before → after"), `-` removed. */
+export interface StepChange {
+  op: '+' | '~' | '-'
+  text: ReactNode
+}
 
 export interface StepCode {
   /** 'python' gets syntax colours; 'text' is shown as-is (use it for pseudocode). */
@@ -20,15 +41,47 @@ export interface StepCode {
   title?: string
 }
 
+/**
+ * A retrieval question on a `check` step. The figure stays covered until the
+ * learner answers, unless `figure` is set because the question is about it.
+ * Quick review in later lessons asks it again, so it must make sense on its own.
+ */
+export interface StepCheck {
+  /** Stable kebab-case id, unique in the lesson. Answer history is stored under it, so keep it when the step moves. */
+  id: string
+  /** At most 30 words. */
+  question: ReactNode
+  /** 2 to 4 short answers. Number keys 1-4 pick them. */
+  choices: string[]
+  /** 0-based index into `choices`. */
+  answer: number
+  /** One line on why the answer is right, shown once the learner gets it. */
+  explain: ReactNode
+  /** Show the figure while the learner answers, for questions about the figure. */
+  figure?: boolean
+}
+
 export interface Step {
+  /** An action or finding ("Slide the window along"), not a topic noun. */
   title: string
+  /** 1 to 3 words for the step rail. Falls back to `title`. */
+  short?: string
   kind: StepKind
-  /** Short prose. One idea. React nodes are allowed. */
-  body: ReactNode
-  /** One or two sentences shown in the "Key idea" callout. */
-  keyIdea?: ReactNode
+  /** About 60 words (70 at most), at most 2 short paragraphs. React nodes are allowed. Optional on `check` steps only. */
+  body?: ReactNode
+  /** Optional note that adds a precondition, consequence or number. Leave it out when there is nothing to add. */
+  aside?: StepAside
+  /** What this step changed in the figure, shown at the bottom of the step card. */
+  changed?: StepChange[]
+  /**
+   * Only on a `predict` step: answers the learner taps to commit to a guess
+   * before Next reveals it. No scoring. The question itself goes in `body`.
+   */
+  choices?: string[]
   /** Code shown in a panel under the step card. */
   code?: StepCode
+  /** Only on a `check` step: the question, its answers and the explanation. */
+  check?: StepCheck
 }
 
 /** What the engine passes to a lesson's Stage. */
@@ -54,13 +107,23 @@ export interface Lesson {
   /** `mNN-lNN`, matching CURRICULUM.md and course.ts. */
   id: string
   title: string
-  /** One sentence under the title. */
+  /** One sentence under the title. Search and the home page show it; the lesson page shows `mystery` instead when there is one. */
   summary: string
+  /**
+   * The lesson's opening question, in the learner's words, from docs/STORY.md.
+   * At most 30 words, ending in "?". Shown large at the top of step 1, then as a quieter line.
+   */
+  mystery?: string
+  /**
+   * The question this lesson leaves open and the next lesson answers, from docs/STORY.md.
+   * At most 25 words, ending in "?". Shown on the recap with a "Next chapter" button.
+   */
+  cliffhanger?: string
   minutes: number
   level: Level
   /** 3 to 5 short bullets. They tick in order as the learner moves through the steps. */
   youWillLearn: string[]
-  /** 6 to 12 steps. */
+  /** 6 to 12 steps; up to 14 when the lesson has check or myth steps. */
   steps: Step[]
   /** Draws the figure. Remounted when the learner presses Replay. */
   Stage: ComponentType<StageProps>

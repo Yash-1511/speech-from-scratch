@@ -1,14 +1,14 @@
 import { useState } from 'react'
-import { Bars, Controls, Figure, Slider } from '../../ui'
+import { Bars, Cite, Controls, Figure, Slider } from '../../ui'
 import { Result, num } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
 const AN_HOUR = see('encoders/fastconformer', 1, 'An hour of audio')
-const LIMITED = see('encoders/fastconformer', 3, 'Limited context')
-const LINE = see('encoders/fastconformer', 5, 'A straight line')
-const NVIDIA = see('encoders/fastconformer', 7, 'What NVIDIA reports')
-const SHRINK = see('encoders/subsampling', 7, 'How far can you shrink?')
+const LIMITED = see('encoders/fastconformer', 3, 'Score only a band of neighbours')
+const LINE = see('encoders/fastconformer', 7, 'Limited context grows in a straight line')
+const NVIDIA = see('encoders/fastconformer', 12, 'What NVIDIA reports')
+const SHRINK = see('encoders/subsampling', 11, 'How far can you shrink?')
 const NEAR = see('encoders/conformer', 1, 'Attention has no sense of near')
 
 /** The fastconformer lesson's arithmetic: one layer's attention scores, 8 heads, 2 bytes each (bf16). */
@@ -60,7 +60,7 @@ function Fig({ choice }: FigureProps) {
         <Slider label="Recording length" min={1} max={180} value={minutes} onChange={setMinutes} unit="min" />
       </Controls>
       <Result good={choice === 'local' ? true : choice === 'sixteen' ? undefined : false}>{text}</Result>
-      <p className="sx-src">Arithmetic from the FastConformer lesson. 24 min and 3 h for Parakeet v3: docs/research/models.md.</p>
+      <p className="sx-src">Arithmetic from the FastConformer lesson. 24 min and 3 h for Parakeet v3: <Cite bare to={['models:P1']} />.</p>
     </>
   )
 }
@@ -81,7 +81,7 @@ const exercise: Exercise = {
       why: (
         <p>
           Each frame scores a fixed window of neighbours, so the cost grows in a straight line with the length. Stacked layers still connect distant frames. NVIDIA reports Parakeet v3 handles up to 24 minutes with full attention and up to 3 hours with
-          local attention on an A100 80GB (docs/research/models.md).
+          local attention on an A100 80GB <Cite to={['models:P1']} />.
         </p>
       ),
       see: [LIMITED, NVIDIA],

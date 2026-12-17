@@ -1,12 +1,12 @@
-import { Bars, Figure } from '../../ui'
+import { Bars, Cite, Figure } from '../../ui'
 import { Result } from '../shared/figs'
 import { see } from '../shared/see'
 import type { Exercise, FigureProps } from '../types'
 
-const CAREFUL = see('case-studies/parakeet', 7, 'Read the results carefully')
-const SHARED = see('case-studies/closed-models', 5, 'Closed models on a shared leaderboard')
-const TWO_AVG = see('case-studies/closed-models', 3, 'One clip, two averages')
-const LIKE = see('text/normalization', 8, 'Compare like with like')
+const CAREFUL = see('case-studies/parakeet', 12, 'Read the results carefully')
+const SHARED = see('case-studies/closed-models', 8, 'Closed models on a shared leaderboard')
+const TWO_AVG = see('case-studies/closed-models', 5, 'One clip, two averages')
+const LIKE = see('text/normalization', 11, 'Compare like with like')
 
 /** docs/research/leaderboard.md: the current English average uses nine sets. */
 const SETS = ['AMI-Cleaned', 'Earnings22-Cleaned-AA-chunked', 'Gigaspeech-Cleaned', 'SPGISpeech', 'URGENT24', 'Voice Arena Monsoon', 'Voxpopuli-AA-Cleaned', 'Private (scripted)', 'Private (conversational)']
@@ -43,7 +43,7 @@ function Fig({ choice }: FigureProps) {
       <Result good={sets ? true : choice ? false : undefined}>
         {sets ? 'Different test sets, different average. Both numbers are honest for their own sets.' : choice ? 'Look at what the average is taken over.' : 'Both models score about 0.7 to 0.9 worse on today’s leaderboard than on their own cards.'}
       </Result>
-      <p className="sx-src">Source: docs/research/leaderboard.md, “The English test sets changed”.</p>
+      <p className="sx-src">Source: <Cite bare to={['leaderboard:L1']} />.</p>
     </>
   )
 }

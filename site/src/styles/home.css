@@ -1,0 +1,533 @@
+/*
+ * Home page only (engine/Home.tsx). Every selector starts with .hp so nothing
+ * here reaches the lesson pages; colours and type come from tokens.css.
+ */
+.hp {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0 clamp(20px, 5vw, 48px) 40px;
+}
+
+/* First screen: what this is, who it's for, one action. */
+.hp-hero {
+  display: grid;
+  gap: 40px;
+  align-content: center;
+  padding: clamp(40px, 9vh, 96px) 0 clamp(48px, 10vh, 104px);
+}
+
+/*
+ * Entrance, once on load: the line above the headline and the headline rise,
+ * then the text and the actions follow 60ms apart. The figure never hides;
+ * it only settles from 98%. About 1.1 s in all.
+ */
+.hp-hero-text > * {
+  animation: hp-rise 520ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hp-hero-text > h1 {
+  animation-duration: 700ms;
+}
+
+.hp-hero-text > :nth-child(3) {
+  animation-delay: 300ms;
+}
+
+.hp-hero-text > :nth-child(4) {
+  animation-delay: 360ms;
+}
+
+.hp-hero-text > :nth-child(5) {
+  animation-delay: 420ms;
+}
+
+.hp-figure {
+  animation: hp-settle 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes hp-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
+@keyframes hp-settle {
+  from {
+    transform: scale(0.98);
+  }
+}
+
+.hp-kicker {
+  margin: 0 0 18px;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.hp-hero h1 {
+  margin: 0 0 20px;
+  max-width: 18ch;
+  font-size: var(--text-display);
+  line-height: 1.08;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.hp-hero h1 em {
+  font-style: normal;
+  color: var(--accent);
+}
+
+.hp-lede {
+  margin: 0;
+  max-width: 50ch;
+  font-size: var(--text-lead);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.hp-fact {
+  margin: 14px 0 0;
+  max-width: 50ch;
+  font-size: var(--text-side);
+  line-height: 1.6;
+  color: var(--ink-mute);
+}
+
+.hp-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 24px;
+  margin-top: 32px;
+}
+
+.hp-actions .btn-primary {
+  min-height: 44px;
+  padding: 0 18px;
+}
+
+.hp-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: var(--text-side);
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--rule-mid);
+  text-underline-offset: 4px;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    text-decoration-color var(--motion-feedback) var(--ease-out);
+}
+
+.hp-link:hover {
+  color: var(--accent-text);
+  text-decoration-color: currentColor;
+}
+
+.hp-figure {
+  margin: 0;
+  padding: 16px;
+  background: var(--bg-raised);
+  border-radius: var(--radius-lg);
+}
+
+.hp-figure-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  margin-top: 12px;
+}
+
+.hp-figure-controls .kit-btn {
+  min-height: 40px;
+}
+
+.hp-figure-hint {
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
+}
+
+@media (hover: none) {
+  .hp-figure-hint {
+    display: none;
+  }
+}
+
+/* Supporting sections: a heading column and a content column. */
+.hp-section {
+  display: grid;
+  gap: 28px;
+  padding: clamp(56px, 8vw, 96px) 0;
+  border-top: 1px solid var(--rule-soft);
+  scroll-margin-top: var(--header-h);
+}
+
+.hp-section-head h2 {
+  margin: 0 0 10px;
+  font-size: var(--text-heading);
+  letter-spacing: -0.015em;
+}
+
+.hp-section-head p {
+  margin: 0;
+  max-width: 36ch;
+  font-size: var(--text-side);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.hp-section-head .hp-meta {
+  margin-top: 14px;
+}
+
+.hp-meta {
+  margin: 0;
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
+  white-space: nowrap;
+}
+
+.hp-releases,
+.hp-modules,
+.hp-lessons {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hp-releases {
+  display: grid;
+  gap: 28px;
+}
+
+.hp-releases li {
+  display: flex;
+}
+
+/* Each model links to the lesson that builds it: it lifts 2px and its arrow steps on hover. */
+.hp-release {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 16px;
+  color: inherit;
+  text-decoration: none;
+  border-top: 1px solid var(--rule-mid);
+  transition:
+    transform 180ms var(--ease-out),
+    border-color 180ms var(--ease-out);
+}
+
+a.hp-release:hover {
+  transform: translateY(-2px);
+  border-top-color: var(--ink-soft);
+}
+
+a.hp-release:hover .hp-release-name {
+  color: var(--accent-text);
+}
+
+a.hp-release:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 4px;
+  border-radius: 2px;
+}
+
+.hp-release .hp-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hp-release-arrow {
+  transition: transform 150ms var(--ease-out);
+}
+
+a.hp-release:hover .hp-release-arrow {
+  transform: translateX(3px);
+}
+
+.hp-release-name {
+  align-self: flex-start;
+  padding: 0;
+  font-size: var(--text-lead);
+  font-weight: 600;
+  color: var(--ink);
+  background: none;
+  border: 0;
+}
+
+.hp-release p:not(.hp-meta) {
+  flex: 1;
+  margin: 0;
+  font-size: var(--text-side);
+  line-height: 1.55;
+  color: var(--ink-soft);
+}
+
+/* Module overview: one quiet row per module, lessons on demand. */
+.hp-modules {
+  border-top: 1px solid var(--rule-soft);
+}
+
+.hp-modules > li {
+  border-bottom: 1px solid var(--rule-soft);
+}
+
+.hp-module {
+  scroll-margin-top: calc(var(--header-h) + 16px);
+}
+
+.hp-module summary {
+  display: grid;
+  grid-template-columns: 2rem auto minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  margin: 0 -12px;
+  padding: 0 12px;
+  border-radius: var(--radius);
+  list-style: none;
+  cursor: pointer;
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+.hp-module summary::-webkit-details-marker {
+  display: none;
+}
+
+.hp-module summary:hover {
+  background: var(--bg-surface);
+}
+
+.hp-module summary:active {
+  background: var(--bg-surface-hover);
+}
+
+.hp-module summary .hp-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* A module's progress: a short bar filled to the share of its lessons done. */
+.hp-meter {
+  position: relative;
+  width: 32px;
+  height: 3px;
+  overflow: hidden;
+  background: var(--rule-mid);
+  border-radius: 2px;
+}
+
+.hp-meter::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--success);
+  transform: scaleX(var(--p));
+  transform-origin: left;
+}
+
+.hp-module summary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.hp-module-num {
+  font-family: var(--font-mono);
+  font-size: var(--text-small);
+  color: var(--accent-text);
+}
+
+.hp-module-title {
+  font-weight: 600;
+  color: var(--ink);
+  white-space: nowrap;
+}
+
+.hp-module-peek {
+  overflow: hidden;
+  font-size: var(--text-small);
+  color: var(--ink-mute);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition: opacity var(--motion-feedback) var(--ease-out);
+}
+
+.hp-module[open] .hp-module-peek {
+  opacity: 0;
+}
+
+.hp-module-chevron {
+  color: var(--ink-mute);
+  transition: transform var(--motion-enter) var(--ease-out);
+}
+
+.hp-module[open] .hp-module-chevron {
+  transform: rotate(180deg);
+}
+
+.hp-lessons {
+  display: grid;
+  gap: 16px;
+  max-width: 64ch;
+  padding: 8px 0 24px calc(2rem + 16px);
+}
+
+/* Opening a module: its lessons fade in and settle 4px. Closing is instant. */
+.hp-module[open] .hp-lessons {
+  animation: hp-open 220ms var(--ease-out);
+}
+
+@keyframes hp-open {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.hp-lessons a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.hp-lessons a:hover {
+  color: var(--accent-text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hp-lessons a.is-soon {
+  color: var(--ink-soft);
+}
+
+.hp-lessons p {
+  margin: 4px 0 0;
+  font-size: var(--text-small);
+  line-height: 1.5;
+  color: var(--ink-soft);
+}
+
+.hp-lesson-done {
+  flex: none;
+  color: var(--success);
+}
+
+.hp-soon {
+  padding: 0 7px;
+  font-size: var(--text-tiny);
+  font-weight: 400;
+  color: var(--ink-mute);
+  border: 1px solid var(--rule-mid);
+  border-radius: 999px;
+}
+
+.hp-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-top: 20px;
+  border-top: 1px solid var(--rule-soft);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
+.hp-foot p {
+  margin: 0;
+}
+
+.hp-foot-gh {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  color: var(--ink-soft);
+  text-decoration: none;
+  transition: color var(--motion-feedback) var(--ease-out);
+}
+
+.hp-foot-gh:hover {
+  color: var(--ink);
+}
+
+.hp-foot-gh strong {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+@media (min-width: 720px) {
+  .hp-releases {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 960px) {
+  .hp-hero {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+    gap: 64px;
+    align-items: center;
+  }
+
+  .hp-section {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2.4fr);
+    gap: 64px;
+  }
+
+  .hp-section-head {
+    align-self: start;
+    position: sticky;
+    top: calc(var(--header-h) + 24px);
+  }
+}
+
+@media (max-width: 639px) {
+  .hp-hero {
+    padding: 32px 0 56px;
+  }
+
+  .hp-actions .btn-primary {
+    width: 100%;
+  }
+
+  .hp-module summary {
+    grid-template-columns: 1.75rem minmax(0, 1fr) auto 16px;
+    gap: 12px;
+  }
+
+  .hp-module-title {
+    white-space: normal;
+  }
+
+  .hp-module-peek {
+    display: none;
+  }
+
+  .hp-lessons {
+    padding-left: calc(1.75rem + 12px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hp-hero-text > *,
+  .hp-figure,
+  .hp-module[open] .hp-lessons {
+    animation: none;
+  }
+
+  a.hp-release:hover,
+  a.hp-release:hover .hp-release-arrow {
+    transform: none;
+  }
+}
