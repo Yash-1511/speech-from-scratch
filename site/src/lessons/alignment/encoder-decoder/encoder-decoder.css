@@ -2,22 +2,24 @@
 .ed-windows {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
 }
 
 .ed-window {
   position: relative;
   height: 30px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
+  box-shadow: var(--pop-shadow);
   overflow: hidden;
 }
 
 .ed-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  background: var(--accent-tint-strong);
+  background: var(--data-1-fill);
+  border-right: 1.5px solid var(--stroke);
 }
 
 .ed-window span {
@@ -26,4 +28,13 @@
   padding: 5px 10px;
   font-family: var(--font-mono);
   font-size: 0.78rem;
+}
+
+/* The decode steps hold two strips, the input, the bars and the buttons: keep them tight so they fit. */
+.ed-decode {
+  gap: 4px;
+}
+
+.ed-decode .al-bars {
+  gap: 2px;
 }

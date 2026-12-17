@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, Matrix, PlayButton, Segmented, Slider, Spectrogram, usePlayhead, useReducedMotion } from '../../../ui'
+import { Controls, Figure, Matrix, PlayButton, Segmented, Slider, Spectrogram, SvgPill, usePlayhead, useReducedMotion } from '../../../ui'
 import type { SpectrogramData as SpecData } from '../../../ui'
 import '../_shared/learning.css'
+import { AttentionRow } from './AttentionRow'
 import './attention.css'
 import { dot, encoderFrames, FRAME_LABELS, mixFeatures, scores, SR, softmax, unitFeatures, utterance, weightsOf, type Head } from './frames'
 
@@ -56,13 +57,15 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
   if (scene === 'problem' || scene === 'myth') {
     return (
       <div className="ln-scene">
-        <Figure label={`"a i s a u" · ${T} frames of 40 ms`} caption="A vowel shows as stacked bands. The hiss of the s spreads up high.">
+        <Figure label={`"a i s a u" · ${T} frames of 40 ms`}>
           {spectro}
         </Figure>
-        <FrameStrip frames={FRAME_LABELS.map(l => ({ label: l }))} active={query} onSelect={setQuery} caption="Each frame on its own · pick one" label="One cell per frame, labelled with the sound it holds." />
+        <Figure label="Each frame on its own · pick one">
+          <AttentionRow labels={FRAME_LABELS} query={query} onSelect={setQuery} playing={playing} stepKey={stepIndex} height={110} label={`The ${T} frames as a row of blocks, each labelled with its sound. Frame ${query + 1} is lifted and green, with no wires: it sees only itself.`} />
+        </Figure>
         <Controls>
           <PlayButton samples={sound} sampleRate={SR} label="Play the sound" />
-          <p className="kit-hint">Frame {query + 1} sees only its own 40 ms. It cannot tell what came before or after.</p>
+          <p className="kit-hint">Frame {query + 1} sees only its own 40 ms.</p>
         </Controls>
       </div>
     )
@@ -74,9 +77,10 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
     const s = dot(a, b)
     return (
       <div className="ln-scene">
-        <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) asks · frame ${key + 1} (${FRAME_LABELS[key]}) answers`} caption="Multiply the two lists number by number and add up. Bars that point the same way add to the score.">
+        <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) asks · frame ${key + 1} (${FRAME_LABELS[key]}) answers`}>
           <VectorPair a={a} b={b} />
         </Figure>
+        <AttentionRow labels={FRAME_LABELS} query={query} links={key === query ? [] : [key]} onSelect={setKey} playing={playing} stepKey={stepIndex} height={80} label={`The frames as blocks. A blue wire carries frame ${key + 1}'s key to frame ${query + 1}, the asking frame.`} />
         <pre className="ln-eq">
           {'match score = query · key = '}
           <span className={s > 0.3 ? 'hot' : 'cool'}>{s.toFixed(2)}</span>
@@ -96,7 +100,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
         <Figure label={`Frame ${q + 1} (${FRAME_LABELS[q]}) is about to score every frame`} caption="The same sound comes back later: frames 15 to 19 are another a.">
           {spectro}
         </Figure>
-        <FrameStrip frames={FRAME_LABELS.map(l => ({ label: l }))} active={q} caption="The 24 frames · the asking frame is marked" label="One cell per frame, labelled with the sound it holds. The asking frame is marked." />
+        <AttentionRow labels={FRAME_LABELS} query={q} playing={playing} stepKey={stepIndex} height={110} label="The 24 frames as blocks; the asking frame is lifted and green." />
       </div>
     )
   }
@@ -105,20 +109,19 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'tryHover' || scene === 'position' || scene === 'heads' || scene === 'check-shares') {
     const w = scene === 'tryHover' ? soundW : scene === 'position' ? weightsOf(scores('near', feats, sharp)) : headW
-    const caption = scene === 'tryHover' ? 'Row = the frame asking. Column = the frame it borrows from. Stronger colour = a bigger share.' : scene === 'position' ? 'Every frame now looks mostly at its neighbours: a bright band along the diagonal.' : HEAD_TEXT[head]
     return (
       <div className="ln-scene">
         <div className="at-grid">
           <Figure label={`Attention weights · ${T} × ${T} = ${T * T}`}>
-            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={12} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
+            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={9} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
           </Figure>
           <div className="ln-scene">
-            <p className="kit-hint">{caption}</p>
+            {scene === 'heads' && <p className="kit-hint">{HEAD_TEXT[head]}</p>}
             <ul className="ln-cards">
               {topK(w[q], 3).map(j => (
                 <li key={j}>
                   <span className="label">{`frame ${j + 1} · ${FRAME_LABELS[j]}`}</span>
-                  {pct(w[q][j])} of what frame {q + 1} takes in
+                  {pct(w[q][j])} of frame {q + 1}'s mix
                 </li>
               ))}
             </ul>
@@ -134,10 +137,10 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
                 ]}
               />
             )}
-            {scene === 'tryHover' && <p className="kit-hint">Hover a row of the grid, or click a frame, to choose who is asking.</p>}
+            {scene === 'tryHover' && <p className="kit-hint">Hover a row, or click a block, to choose who asks.</p>}
           </div>
         </div>
-        <FrameStrip frames={w[q].map((v, j) => ({ label: FRAME_LABELS[j], value: Math.min(1, v / Math.max(...w[q]))}))} active={q} onSelect={setQuery} cellWidth={20} caption={`What frame ${q + 1} (${FRAME_LABELS[q]}) borrows from`} label="The frames, shaded by how much the chosen frame borrows from each one." />
+        <AttentionRow labels={FRAME_LABELS} query={q} shares={w[q]} arcs={3} onSelect={setQuery} playing={playing} stepKey={`${stepIndex}-${q}-${head}`} height={84} label={`The frames as blocks, each as tall as the share frame ${q + 1} takes from it; blue wires carry the three biggest shares.`} />
       </div>
     )
   }
@@ -173,21 +176,21 @@ function topK(row: number[], k: number) {
 
 function VectorPair({ a, b }: { a: number[]; b: number[] }) {
   const W = 600
-  const H = 150
+  const H = 130
   const bw = W / a.length
   const max = Math.max(...a.map(Math.abs), ...b.map(Math.abs))
-  const bar = (v: number, mid: number, tone: string, k: number) => {
-    const h = (v / max) * 30
-    return <rect key={k} x={k * bw + 1} y={h >= 0 ? mid - h : mid} width={bw - 2} height={Math.abs(h)} fill={tone} />
+  const bar = (v: number, mid: number, cls: string, k: number) => {
+    const h = (v / max) * 26
+    return <rect key={k} x={k * bw + 1} y={h >= 0 ? mid - h : mid} width={bw - 2} height={Math.abs(h)} className={cls} />
   }
   return (
     <svg className="ln-svg" viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Two rows of eighty bars, one per mel band, for the query frame and the key frame.">
-      <line x1={0} x2={W} y1={38} y2={38} className="ln-grid" />
-      <line x1={0} x2={W} y1={112} y2={112} className="ln-grid" />
-      {a.map((v, k) => bar(v, 38, 'var(--accent)', k))}
-      {b.map((v, k) => bar(v, 112, 'var(--data-2)', k))}
+      <line x1={0} x2={W} y1={38} y2={38} className="ln-axis" />
+      <line x1={0} x2={W} y1={98} y2={98} className="ln-axis" />
+      {a.map((v, k) => bar(v, 38, 'at-bar-q', k))}
+      {b.map((v, k) => bar(v, 98, 'at-bar-k', k))}
       <text x={4} y={12} className="ln-tick">query: frame asking (80 numbers)</text>
-      <text x={4} y={86} className="ln-tick">key: frame answering</text>
+      <text x={4} y={72} className="ln-tick">key: frame answering</text>
       <text x={W - 4} y={H - 2} textAnchor="end" className="ln-tick">low bands → high bands</text>
     </svg>
   )
@@ -205,26 +208,27 @@ function SoftmaxRow({ feats, query, setQuery, sharp, setSharp, stepIndex, playin
   const wmax = Math.max(...w)
   return (
     <div className="ln-scene">
-      <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) scores every frame`} caption="Top: raw match scores, above or below zero. Bottom: softmax turns them into shares that add up to 100%.">
-        <svg className="ln-svg" viewBox={`0 0 ${W} 250`} role="img" aria-label="Bar charts of raw scores and of attention weights for each frame.">
+      <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) scores every frame`}>
+        <svg className="ln-svg" viewBox={`0 0 ${W} 245`} role="img" aria-label="Bar charts of raw scores and of attention weights for each frame.">
           <line x1={0} x2={W} y1={70} y2={70} className="ln-axis" />
           {sc.map((v, j) => {
             const h = (v / smax) * 55
-            return <rect key={j} x={j * bw + 2} y={h >= 0 ? 70 - h : 70} width={bw - 4} height={Math.abs(h)} fill={j === query ? 'var(--ink)' : 'var(--ink-mute)'} />
+            return <rect key={j} x={j * bw + 2} y={h >= 0 ? 70 - h : 70} width={bw - 4} height={Math.abs(h)} className={j === query ? 'at-bar-score is-query' : 'at-bar-score'} />
           })}
           <line x1={0} x2={W} y1={220} y2={220} className="ln-axis" />
           {w.map((v, j) => (
-            <rect key={j} x={j * bw + 2} y={220 - (v / wmax) * 90 * grow} width={bw - 4} height={(v / wmax) * 90 * grow} fill="var(--accent)" />
+            <rect key={j} x={j * bw + 2} y={220 - (v / wmax) * 90 * grow} width={bw - 4} height={(v / wmax) * 90 * grow} className="at-bar-share" />
           ))}
           {FRAME_LABELS.map((l, j) => (
             <text key={j} x={j * bw + bw / 2} y={238} textAnchor="middle" className="ln-tick">
               {l}
             </text>
           ))}
-          <text x={4} y={12} className="ln-tick">scores</text>
-          <text x={4} y={126} className="ln-tick">weights after softmax (sum = 100%)</text>
+          <SvgPill x={4} y={12} text="scores" size={10.5} />
+          <SvgPill x={4} y={126} text="shares after softmax · sum 100%" size={10.5} color="var(--data-1)" />
         </svg>
       </Figure>
+      <AttentionRow labels={FRAME_LABELS} query={query} shares={w} arcs={3} playing={playing} stepKey={`${stepIndex}-${query}`} height={110} label={`The frames as blocks, each as tall as frame ${query + 1}'s share of it; blue wires carry the three biggest shares.`} />
       <Controls>
         <Slider label="Query frame" min={0} max={T - 1} value={query} onChange={setQuery} format={v => `${v + 1} · ${FRAME_LABELS[v]}`} />
         <Slider label="Sharpness" min={1} max={20} value={sharp} onChange={setSharp} />
@@ -244,7 +248,7 @@ function Cost() {
   const fmt = (n: number) => Math.round(n).toLocaleString('en-US').replace(/,/g, ' ')
   return (
     <div className="ln-scene">
-      <Figure label={`${seconds} s of audio · one attention grid per head, per layer`} caption="One weight for every pair of frames: twice the frames, four times the weights.">
+      <Figure label={`${seconds} s of audio · one attention grid per head, per layer`}>
         <div className="at-cost">
           {rows.map(r => {
             const frames = seconds * r.fps

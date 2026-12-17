@@ -6,6 +6,7 @@ import { noisyCurve, truth, type Points } from '../_shared/data'
 import { LossChart } from '../_shared/LossChart'
 import { adamState, cloneNet, countWeights, createNet, loss, predict, trainStep, type Net } from '../_shared/mlp'
 import { useTrainer } from '../_shared/useTrainer'
+import { HoldoutMachine, SplitMachine, Split } from '../_shared/machines'
 import '../_shared/learning.css'
 import './overfitting.css'
 
@@ -53,7 +54,18 @@ export function OverfittingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'problem' || scene === 'myth' || scene === 'holdout') {
     return (
       <div className="ln-scene">
-        <Figure label={scene !== 'holdout' ? '8 training points · 2 497 weights' : 'The same model, checked on 80 new points'} caption={scene !== 'holdout' ? 'The blue curve passes through every training point. Its training loss is almost zero.' : 'Hollow violet points were never used for training. The curve misses many of them by a lot.'}>
+        <HoldoutMachine
+          trainLabel="8 points"
+          checkLabel={scene === 'holdout' ? '80 held out' : undefined}
+          trainLoss={`train ${loss(memorised.net, memorised.data.X, memorised.data.Y).toFixed(3)}`}
+          valLoss={scene === 'holdout' ? `val ${loss(memorised.net, VAL.X, VAL.Y).toFixed(2)}` : undefined}
+          playing={playing}
+          stepKey={stepIndex}
+          width={640}
+          height={150}
+          label={scene === 'holdout' ? 'Eight training points teach the model along a blue wire; eighty held-out points check its answers along a violet wire.' : 'Eight training points teach the model along a blue wire.'}
+        />
+        <Figure label={scene !== 'holdout' ? '8 training points · 2 497 weights' : 'The same model, checked on 80 new points'}>
           <CurveFit net={memorised.net} train={memorised.data} showVal={scene === 'holdout' && showVal} label="A wiggly curve that passes through eight training points." />
         </Figure>
         {scene === 'holdout' && (
@@ -69,12 +81,12 @@ export function OverfittingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'tryGap') return <Live playing={playing} />
   if (scene === 'earlyStop') return <EarlyStop />
   if (scene === 'fixes' || scene === 'check-gap') return <Fixes />
-  if (scene === 'case') return <Splits />
-  return <Recap />
+  if (scene === 'case') return <Splits playing={playing} stepKey={stepIndex} />
+  return <Recap playing={playing} stepKey={stepIndex} />
 }
 
 const PW = 600
-const PH = 260
+const PH = 210
 const px = (x: number) => 20 + ((x + 1) / 2) * (PW - 40)
 const py = (y: number) => PH / 2 - Math.max(-1.9, Math.min(1.9, y)) * (PH / 4.2)
 
@@ -83,13 +95,13 @@ function CurveFit({ net, extra, train, showVal, showTruth = false, label }: { ne
   const path = (f: (x: number) => number) => xs.map(x => `${px(x).toFixed(1)},${py(f(x)).toFixed(1)}`).join(' ')
   return (
     <svg className="ln-svg" viewBox={`0 0 ${PW} ${PH}`} role="img" aria-label={label}>
-      <line x1={20} x2={PW - 20} y1={PH / 2} y2={PH / 2} className="ln-grid" />
-      {showTruth && <polyline points={path(truth)} fill="none" stroke="var(--ink-mute)" strokeWidth={1.5} strokeDasharray="5 4" />}
-      {showVal && VAL.X.map((p, i) => <circle key={`v${i}`} cx={px(p[0])} cy={py(VAL.Y[i])} r={3.6} fill="none" stroke="var(--data-2)" strokeWidth={1.6} />)}
-      {extra && <polyline points={path(x => predict(extra, [x]))} fill="none" stroke="var(--data-2)" strokeWidth={2.5} />}
-      <polyline points={path(x => predict(net, [x]))} fill="none" stroke="var(--accent)" strokeWidth={2.5} />
+      <line x1={20} x2={PW - 20} y1={PH / 2} y2={PH / 2} className="ln-axis" />
+      {showTruth && <polyline points={path(truth)} className="ov-truth" />}
+      {showVal && VAL.X.map((p, i) => <circle key={`v${i}`} cx={px(p[0])} cy={py(VAL.Y[i])} r={4} className="ov-held" />)}
+      {extra && <polyline points={path(x => predict(extra, [x]))} className="ov-model is-extra" />}
+      <polyline points={path(x => predict(net, [x]))} className="ov-model" />
       {train.X.map((p, i) => (
-        <circle key={`t${i}`} cx={px(p[0])} cy={py(train.Y[i])} r={5} fill="var(--accent)" stroke="var(--bg)" strokeWidth={1.5} />
+        <circle key={`t${i}`} cx={px(p[0])} cy={py(train.Y[i])} r={6} className="ov-train" />
       ))}
     </svg>
   )
@@ -256,24 +268,11 @@ function Fixes() {
   )
 }
 
-const SPLITS = [
-  { name: 'Training set', share: 80, text: 'The model learns from these.' },
-  { name: 'Validation set', share: 10, text: 'You check these while training.' },
-  { name: 'Test set', share: 10, text: 'You look once, at the very end.' },
-]
-
-function Splits() {
+function Splits({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
-      <Figure label="One dataset, three parts" caption="No recording may appear in more than one part. Otherwise the check is not honest.">
-        <div className="ov-split" role="img" aria-label="A bar split into three parts: training 80 percent, validation 10 percent, test 10 percent.">
-          {SPLITS.map((s, i) => (
-            <div key={s.name} className={`ov-part ov-part-${i}`} style={{ flex: s.share }}>
-              <span className="label">{s.name}</span>
-              <span>{s.text}</span>
-            </div>
-          ))}
-        </div>
+      <Figure label="One dataset, three parts · no recording in more than one">
+        <SplitMachine names={['training · 80%', 'validation · 10%', 'test · 10%']} playing={playing} stepKey={stepKey} height={190} label="One store of recordings pours into three: a big blue training store with 80 percent, a violet validation store with 10 percent and a locked test store with 10 percent." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Whisper</span>Its makers removed recordings that overlapped with the TED-LIUM 3 test set before training.</li>
@@ -284,30 +283,27 @@ function Splits() {
   )
 }
 
-function Recap() {
+function Recap({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const run = useMemo(() => runAll(12, 48), [])
   return (
     <div className="ln-scene">
-      <Figure label="The picture to remember" caption="Training loss always goes down. Validation loss tells you when learning has turned into memorising.">
-        <LossChart
-          series={[
-            { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
-            { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
-          ]}
-          xMax={STEPS}
-          logY
-          yRange={[0.001, 2]}
-          marker={{ x: run.best.step, label: 'best check' }}
-          height={220}
-          label="Training loss falls to almost zero while validation loss rises after an early minimum."
-        />
-        <Legend
-          items={[
-            { label: 'training loss', tone: 'accent' },
-            { label: 'validation loss', tone: 'data' },
-          ]}
-        />
-      </Figure>
+      <Split lean="even" left={<HoldoutMachine trainLabel="training" checkLabel="held out" trainLoss={`train ${run.train[STEPS - 1].toFixed(3)}`} valLoss={`val ${run.val[STEPS - 1].toFixed(2)}`} playing={playing} stepKey={stepKey} label="Training points teach the model; held-out points check it." />}>
+        <Figure label="The picture to remember" caption="Training loss always goes down. Validation loss tells you when learning has turned into memorising.">
+          <LossChart
+            series={[
+              { id: 'train', label: 'training loss', values: run.train, tone: 'accent' },
+              { id: 'val', label: 'validation loss', values: run.val, tone: 'data' },
+            ]}
+            xMax={STEPS}
+            logY
+            yRange={[0.001, 2]}
+            marker={{ x: run.best.step, label: 'best check' }}
+            width={340}
+            height={220}
+            label="Training loss falls to almost zero while validation loss rises after an early minimum."
+          />
+        </Figure>
+      </Split>
     </div>
   )
 }

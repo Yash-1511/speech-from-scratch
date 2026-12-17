@@ -21,9 +21,14 @@ const lesson: Lesson = {
     'Why attention gets expensive on long audio',
   ],
   readouts: [
-    { id: 'frames', label: 'Frames', value: '—' },
-    { id: 'weights', label: 'Attention weights', value: '—' },
-    { id: 'query', label: 'Asking frame', value: '—' },
+    { id: 'frames', label: 'Frames', value: '—', tone: 'blue' },
+    { id: 'weights', label: 'Attention weights', value: '—', tone: 'amber' },
+    { id: 'query', label: 'Asking frame', value: '—', tone: 'green' },
+  ],
+  legend: [
+    { label: 'the frame asking', tone: 'green', shape: 'square' },
+    { label: 'blue · query, shares borrowed', tone: 'blue' },
+    { label: 'violet · key', tone: 'violet' },
   ],
   Stage: AttentionStage,
   steps: [
@@ -41,7 +46,7 @@ const lesson: Lesson = {
       ),
       changed: [
         { op: '+', text: 'Features of "a i s a u"' },
-        { op: '+', text: 'Frame strip · 24 cells of 40 ms' },
+        { op: '+', text: 'Frame row · 24 blocks of 40 ms' },
       ],
     },
     {
@@ -134,7 +139,7 @@ weights = scores.softmax(dim=-1)      # each row sums to 1`,
       body: (
         <>
           <p>Put every frame's row together and you get a grid of 576 weights: one row per frame asking, one column per frame answering. Stronger colour means a bigger share.</p>
-          <p>Hover a row, or click a frame in the strip. An "a" borrows from the other "a" frames, even far ones. Silence borrows from silence.</p>
+          <p>Hover a row, or click a block in the row below. An "a" borrows from the other "a" frames, even far ones. Silence borrows from silence.</p>
         </>
       ),
       changed: [
@@ -176,7 +181,7 @@ grid = attn.last_weights         # [batch, heads, frames, frames]`,
         <>
           <p>Attention alone ignores order: shuffle the frames and each finds the same matches. But speech needs order: "a s" is not "s a".</p>
           <p>
-            So models add <b>position</b> information. This head scores frames by distance alone, and its grid becomes a bright band along the diagonal: each frame looks at its neighbours.
+            So models add <b>position</b> information. This head scores frames by distance alone, and its grid becomes a strong band along the diagonal: each frame looks at its neighbours.
           </p>
         </>
       ),

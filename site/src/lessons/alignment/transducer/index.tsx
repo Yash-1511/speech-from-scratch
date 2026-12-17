@@ -21,10 +21,15 @@ const lesson: Lesson = {
     'Why transducers can stream',
   ],
   readouts: [
-    { id: 'frame', label: 'Frame', value: '—' },
-    { id: 'written', label: 'Written', value: '—' },
-    { id: 'steps', label: 'Decoder steps', value: '—' },
-    { id: 'prob', label: 'P(path)', value: '—' },
+    { id: 'frame', label: 'Frame', value: '—', tone: 'orange' },
+    { id: 'written', label: 'Written', value: '—', tone: 'blue' },
+    { id: 'steps', label: 'Decoder steps', value: '—', tone: 'amber' },
+    { id: 'prob', label: 'P(path)', value: '—', tone: 'green' },
+  ],
+  legend: [
+    { label: 'audio frames', tone: 'orange', shape: 'square' },
+    { label: 'joint network, tokens written', tone: 'blue' },
+    { label: 'prediction network, its memory', tone: 'violet' },
   ],
   Stage: TransducerStage,
   steps: [
@@ -221,10 +226,10 @@ while t < frames:
       body: (
         <ul>
           <li>Knowing "the cat sa" turned d 50% into t 92%.</li>
-          <li>The blue joint network combined one frame with the prediction network's memory.</li>
-          <li>On the grid, up wrote a token and right moved a frame. Greedy took 8 + 3 = 11 moves.</li>
-          <li>Training shaded every cell with the sum of all paths reaching it.</li>
-          <li>The waiting myth broke: tokens turned blue as soon as their frames arrived.</li>
+          <li>The blue joint mixed one frame with the text's memory.</li>
+          <li>Up wrote a token, right moved a frame: 8 + 3 = 11 moves.</li>
+          <li>Training summed every path into each cell.</li>
+          <li>Myth broken: tokens turned blue as their frames arrived.</li>
         </ul>
       ),
     },

@@ -21,10 +21,15 @@ const lesson: Lesson = {
     'Why this makes Parakeet fast',
   ],
   readouts: [
-    { id: 'rnnt', label: 'RNN-T steps', value: '—' },
-    { id: 'tdt', label: 'TDT steps', value: '—' },
-    { id: 'saved', label: 'Fewer by', value: '—' },
-    { id: 'max', label: 'Longest skip', value: '—' },
+    { id: 'rnnt', label: 'RNN-T steps', value: '—', tone: 'orange' },
+    { id: 'tdt', label: 'TDT steps', value: '—', tone: 'blue' },
+    { id: 'saved', label: 'Fewer by', value: '—', tone: 'green' },
+    { id: 'max', label: 'Longest skip', value: '—', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'write step, tokens written', tone: 'blue' },
+    { label: 'blank step', tone: 'sand', shape: 'ring' },
+    { label: 'skip chosen', tone: 'green', shape: 'square' },
   ],
   Stage: TdtStage,
   steps: [

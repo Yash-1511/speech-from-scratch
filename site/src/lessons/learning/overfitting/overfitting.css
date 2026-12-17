@@ -1,36 +1,30 @@
 /* Styles used only by the overfitting lesson. */
-.ov-split {
-  display: flex;
-  gap: 4px;
-  min-height: 92px;
+.ov-model {
+  fill: none;
+  stroke: var(--data-1);
+  stroke-width: 3;
+  stroke-linejoin: round;
 }
 
-.ov-part {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-  padding: 8px 10px;
-  font-size: 0.84rem;
-  line-height: 1.35;
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
+.ov-model.is-extra {
+  stroke: var(--data-2);
 }
 
-.ov-part-0 {
-  background: var(--accent-tint-strong);
+.ov-truth {
+  fill: none;
+  stroke: var(--ink-mute);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 4;
 }
 
-.ov-part-1 {
-  background: var(--data-2-tint);
+.ov-train {
+  fill: var(--data-1);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
 }
 
-.ov-part-2 {
-  background: var(--bg-surface);
-}
-
-@media (max-width: 560px) {
-  .ov-split {
-    flex-direction: column;
-  }
+.ov-held {
+  fill: var(--bg-raised);
+  stroke: var(--data-2);
+  stroke-width: 1.8;
 }

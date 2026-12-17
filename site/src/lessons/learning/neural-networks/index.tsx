@@ -21,9 +21,14 @@ const lesson: Lesson = {
     'How this maps onto a speech model',
   ],
   readouts: [
-    { id: 'weights', label: 'Weights', value: '—' },
-    { id: 'acc', label: 'Right', value: '—', unit: '%' },
-    { id: 'loss', label: 'Loss', value: '—' },
+    { id: 'weights', label: 'Weights', value: '—', tone: 'green' },
+    { id: 'acc', label: 'Right', value: '—', unit: '%', tone: 'blue' },
+    { id: 'loss', label: 'Loss', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'blue · inside, or a weight that pushes up', tone: 'blue' },
+    { label: 'violet · ring, or pushes down', tone: 'violet' },
+    { label: 'neuron', tone: 'sand', shape: 'square' },
   ],
   Stage: NeuralNetStage,
   steps: [
@@ -147,7 +152,7 @@ p = torch.sigmoid(s)                   # squash to 0..1`,
         <>
           <p>Pick None. A sum of sums is still one sum, so the trained border stays straight, however many layers you stack.</p>
           <p>
-            The fix is a bend, called an <b>activation</b>: a curve applied to each neuron's sum, drawn in blue on the left. Switch to ReLU or tanh and the border curves around the middle.
+            The fix is a bend, called an <b>activation</b>: a curve applied to each neuron's sum, drawn in blue above the map. Switch to ReLU or tanh and the border curves around the middle.
           </p>
         </>
       ),
@@ -186,8 +191,8 @@ net = nn.Sequential(
       kind: 'try',
       body: (
         <>
-          <p>Each first-layer neuron still draws one straight border, on the left. Drag the slider to see all twelve.</p>
-          <p>The next layer mixes those twelve answers, and the bend lets it say "inside this line and inside that one". Together they close the curve on the right.</p>
+          <p>Each first-layer neuron still draws one straight border, in the left map. Drag the slider to see all twelve; its two weights light up in the machine.</p>
+          <p>The next layer mixes those twelve answers, and the bend lets it say "inside this line and inside that one". Together they close the curve in the right map.</p>
         </>
       ),
       changed: [

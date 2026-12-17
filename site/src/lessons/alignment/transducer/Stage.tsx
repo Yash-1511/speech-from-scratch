@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, Lattice, type GridPoint } from '../../../ui'
+import { Cite, Controls, Figure, Lattice, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type GridPoint } from '../../../ui'
 import { greedyPath, jointAt, transducerAlpha, type ToyTransducer } from '../_shared/transducer'
 import '../../learning/_shared/learning.css'
+import { TransducerMachine } from '../_shared/machines'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -24,13 +25,13 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
     if (scene === 'grid' || scene === 'check-moves' || scene === 'myth' || scene === 'case' || scene === 'recap') setReadouts({ frame: MODEL.T, written: '"cat"', steps: greedy.steps, prob: pctText(Math.exp(greedy.logp)) })
   }, [scene, greedy, setReadouts])
 
-  if (scene === 'problem') return <Problem />
-  if (scene === 'parts') return <Parts />
+  if (scene === 'problem') return <Problem playing={playing} stepKey={stepIndex} />
+  if (scene === 'parts') return <Parts playing={playing} stepKey={stepIndex} />
   if (scene === 'grid' || scene === 'check-moves' || scene === 'myth') {
     return (
       <div className="ln-scene">
-        <Figure label={`The grid · ${MODEL.T} frames × "cat"`} caption="Start at the bottom left. An arrow up writes the next token and stays on the frame. An arrow right is a blank: write nothing, go to the next frame.">
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} path={greedy.path} label="The transducer grid with one path from the bottom left to the end at the top right." />
+        <Figure label={`The grid · ${MODEL.T} frames × "cat"`}>
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedy.path} label="The transducer grid with one path from the bottom left to the end at the top right." />
         </Figure>
         <ul className="ln-cards">
           <li><span className="label">↑ Write</span>Output the next token. The prediction network now remembers it.</li>
@@ -45,7 +46,7 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label={`${MODEL.T} frames × ${MODEL.tokens.length} tokens`} caption="Greedy decoding starts at the bottom left and takes one move at a time until it reaches the top right.">
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} path={[{ t: 0, u: 0 }]} current={{ t: 0, u: 0 }} label="The empty transducer grid, with the start point marked." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={[{ t: 0, u: 0 }]} current={{ t: 0, u: 0 }} label="The empty transducer grid, with the start point marked." />
         </Figure>
       </div>
     )
@@ -62,71 +63,67 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
           <li><span className="label">Sources</span><Cite bare to={['models:P4', 'models:N1']} /></li>
         </ul>
         <Figure label="Every transducer decodes on this grid">
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} path={greedy.path} label="The greedy path on the transducer grid." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedy.path} label="The greedy path on the transducer grid." />
         </Figure>
       </div>
     )
   }
-  return <Recap />
+  return <Recap playing={playing} stepKey={stepIndex} />
 }
 
-function Problem() {
+function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const acoustic = { t: 0.4, d: 0.5, other: 0.1 }
   const memory = { t: 0.7, d: 0.05, other: 0.25 }
   const joint = { t: acoustic.t * memory.t, d: acoustic.d * memory.d }
   const z = joint.t + joint.d
   const [memoryOn, setMemoryOn] = useState(false)
   const rows = [
-    { name: 'CTC: this frame alone', t: acoustic.t, d: acoustic.d },
-    { name: 'Text so far: "the cat sa"', t: memory.t, d: memory.d },
-    { name: 'Both together', t: joint.t / z, d: joint.d / z },
+    { name: 'frame alone (CTC)', t: acoustic.t, d: acoustic.d },
+    { name: 'text so far', t: memory.t, d: memory.d },
+    { name: 'both together', t: joint.t / z, d: joint.d / z },
   ].slice(0, memoryOn ? 3 : 1)
   return (
     <div className="ln-scene">
-      <Figure label='The last letter of "the cat sat"' caption="CTC scores each frame on its own. A transducer also asks: given what I wrote so far, what comes next?">
-        <TokenRow tokens={['t', 'h', 'e', ' ', 'c', 'a', 't', ' ', 's', 'a', { text: '?', tone: 'accent' }]} label="The text so far, the cat sa, and a question mark for the next letter." />
-        <table className="al-table">
-          <thead>
-            <tr>
-              <th>what decides</th>
-              <th className="num">"t"</th>
-              <th className="num">"d"</th>
-              <th>pick</th>
-            </tr>
-          </thead>
-          <tbody>
-            {rows.map(r => (
-              <tr key={r.name} className={r.name === 'Both together' ? 'is-best' : ''}>
-                <td>{r.name}</td>
-                <td className="num">{Math.round(r.t * 100)}%</td>
-                <td className="num">{Math.round(r.d * 100)}%</td>
-                <td>{r.t > r.d ? 't' : 'd'}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </Figure>
-      <Controls>
-        <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
-      </Controls>
-      <p className="ln-verdict">In the last lesson an outside language model fixed "sad". A transducer has that memory built in.</p>
+      <div className="al-split">
+        <div className="ln-scene">
+          <Figure label='The last letter of "the cat sat"'>
+            <TokenRow tokens={['t', 'h', 'e', ' ', 'c', 'a', 't', ' ', 's', 'a', { text: '?', tone: 'accent' }]} label="The text so far, the cat sa, and a question mark for the next letter." />
+            <table className="al-table">
+              <thead>
+                <tr>
+                  <th>what decides</th>
+                  <th className="num">"t"</th>
+                  <th className="num">"d"</th>
+                  <th>pick</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map(r => (
+                  <tr key={r.name} className={r.name === 'both together' ? 'is-best' : ''}>
+                    <td>{r.name}</td>
+                    <td className="num">{Math.round(r.t * 100)}%</td>
+                    <td className="num">{Math.round(r.d * 100)}%</td>
+                    <td>{r.t > r.d ? 't' : 'd'}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </Figure>
+          <Controls>
+            <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
+          </Controls>
+        </div>
+        <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} width={330} height={240} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
+      </div>
     </div>
   )
 }
 
-function Parts() {
+function Parts({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
-      <Figure label="Three networks" caption="The encoder reads audio. The prediction network reads the tokens written so far. The joint network combines one of each and says: next token, or blank.">
-        <IsoStage width={680} height={250} unit={22} origin={[70, 110]} grid={0} label="An encoder and a prediction network both feed a joint network, which outputs a token or a blank.">
-          <IsoArrow from={[2.4, -1.2, 0.5]} to={[4.2, -3.0, 0.5]} />
-          <IsoArrow from={[10.2, -9.0, 0.5]} to={[8.4, -7.2, 0.5]} />
-          <IsoArrow from={[7.2, -7.8, 1.4]} to={[7.2, -7.8, 3.2]} active />
-          <IsoBlock x={0} y={0} w={2.4} d={2.4} h={1} label="Encoder" sublabel="audio frame t" />
-          <IsoBlock x={5.0} y={-5.0} w={2.4} d={2.4} h={1} label="Joint" sublabel="token or ∅" tone="accent" />
-          <IsoBlock x={10.0} y={-10.0} w={2.4} d={2.4} h={1} label="Prediction" sublabel="tokens so far" />
-          <IsoLabel at={[7.6, -8.4, 3.8]}>next token, or blank</IsoLabel>
-        </IsoStage>
+      <Figure label="Three networks">
+        <TransducerMachine frame={3} frames={MODEL.T} tokens={MODEL.tokens} written={1} choice="token or ∅" playing={playing} stepKey={stepKey} height={195} label="Audio frames flow through the encoder into the blue joint network; the prediction network feeds it the tokens written so far; the joint writes a token or a blank, and each token loops back into the prediction network." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Encoder</span>Turns audio into frames, like in CTC.</li>
@@ -162,7 +159,7 @@ function Walk() {
     <div className="ln-scene">
       <div className="ln-scene">
         <Figure label={done ? 'Finished' : `At frame ${here.t + 1}, written "${written}"`}>
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} path={path} current={here} label="Your path through the transducer grid." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={22} path={path} current={here} label="Your path through the transducer grid." />
         </Figure>
         <Figure label="The joint network says, here">
           {j ? (
@@ -224,10 +221,10 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   useEffect(() => setReadouts({ frame: Math.min(here.t + 1, MODEL.T), written: `"${MODEL.tokens.slice(0, here.u).join('')}"`, steps: k, prob: '—' }), [here, k, setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label={`Greedy decoding · step ${k} of ${full.steps}`} caption={`At every point, take the more likely move. ${MODEL.T} frames plus ${MODEL.tokens.length} tokens gives ${full.steps} steps.`}>
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} path={path} current={here} label="Greedy decoding walking the grid." />
+      <Figure label={`Greedy decoding · step ${k} of ${full.steps}`} >
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={path} current={here} label="Greedy decoding walking the grid." />
       </Figure>
-      <p className="ln-verdict">Every frame costs one blank step, even frames where nothing happens. Lesson 5 removes most of those.</p>
+      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={115} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
     </div>
   )
 }
@@ -239,8 +236,8 @@ function Sum() {
   useEffect(() => setReadouts({ frame: MODEL.T, written: '"cat"', steps: '—', prob: pctText(total) }), [total, setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label={`Every path, added up · P("cat") = ${pctText(total)} · loss = ${(-Math.log(total)).toFixed(2)}`} caption="Each cell holds the chance of all ways to reach it: from the left by a blank, or from below by a token. Stronger colour = more of its column's chance.">
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} values={values} label="The transducer grid shaded by the forward sum at each point." />
+      <Figure label={`Every path, added up · P("cat") = ${pctText(total)} · loss = ${(-Math.log(total)).toFixed(2)}`} caption="Each cell: the chance of all ways to reach it, from the left by a blank or from below by a token.">
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} values={values} label="The transducer grid shaded by the forward sum at each point." />
       </Figure>
       <pre className="ln-eq">{'alpha(t, u) = alpha(t−1, u) × P(blank at t−1, u)\n            + alpha(t, u−1) × P(token u at t, u−1)\nloss        = −log P(text)'}</pre>
     </div>
@@ -257,10 +254,11 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   const written = path.length ? path[path.length - 1].u : 0
   return (
     <div className="ln-scene">
-      <Figure label={`${arrived} of ${MODEL.T} frames heard so far`} caption="Each token comes out as soon as its frame arrives. The decoder never needs the rest of the audio.">
-        <FrameStrip frames={Array.from({ length: MODEL.T }, (_, i) => ({ label: i < arrived ? String(i + 1) : '', value: i < arrived ? 0.35 : 0 }))} active={arrived - 1} cellWidth={44} label="Audio frames arriving one by one." />
-        <TokenRow tokens={MODEL.tokens.map((c, i) => ({ text: c, tone: i < written ? 'accent' : 'muted' }))} label={`Text so far: ${MODEL.tokens.slice(0, written).join('')}.`} />
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
+      <Figure label={`${arrived} of ${MODEL.T} frames heard so far`}>
+        <div className="al-split">
+          <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} width={330} height={230} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
+        </div>
       </Figure>
       <Controls>
         <Slider label="Frames heard" min={1} max={MODEL.T} value={arrived} onChange={setHeard} />
@@ -269,18 +267,12 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   )
 }
 
-function Recap() {
+function Recap({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
-      <ol className="ln-cards">
-        <li><span className="label">Encoder</span>Audio frames.</li>
-        <li><span className="label">Prediction network</span>Remembers the tokens written so far.</li>
-        <li><span className="label">Joint</span>One frame plus that memory: next token or blank.</li>
-        <li><span className="label">The grid</span>Up writes, right moves on. Training adds every path.</li>
-        <li><span className="label">Streaming</span>Tokens come out while audio is still arriving.</li>
-      </ol>
+      <TransducerMachine frame={MODEL.T} frames={MODEL.T} tokens={MODEL.tokens} written={3} choice="blank → done" playing={playing} stepKey={stepKey} height={150} label="The full transducer: encoder, prediction network and the blue joint network, with cat written on the tray." />
       <Figure label="The grid, one more time">
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} path={greedyPath(MODEL).path} label="The greedy path on the transducer grid." />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedyPath(MODEL).path} label="The greedy path on the transducer grid." />
       </Figure>
     </div>
   )

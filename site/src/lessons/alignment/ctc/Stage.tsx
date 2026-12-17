@@ -1,17 +1,16 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoStage, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token, FeatureColumns } from '../../../ui'
+import { Controls, FeatureColumns, Figure, FrameStrip, IsoBadge, IsoBlock, IsoModel, IsoSpecTile, IsoStage, IsoWire, Matrix, Packets, Segmented, Slider, Toggle, boxAnchor, usePlayhead, useReducedMotion } from '../../../ui'
 import { allPaths, BLANK, collapse, ctcAlpha, ctcLogLikelihood, fakeProbs, mergeRepeats, pathLogProb, viterbi } from '../_shared/ctc'
 import { encoderFrames, oasisSound, TRUTH } from '../_shared/oasis'
 import '../../learning/_shared/learning.css'
+import { CollapseMachine } from '../_shared/machines'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['problem', 'myth', 'predict', 'rule', 'check-collapse', 'tryEdit', 'blank', 'many', 'probs', 'check-sum', 'lattice', 'tryLattice', 'case', 'recap'] as const
 type Scene = (typeof SCENES)[number]
-
-const tone = (s: string): Token => ({ text: s, tone: s === BLANK ? 'blank' : 'default' })
 
 /** The small example for the probability steps: 8 frames, the word "cat". */
 const VOCAB = [BLANK, 'c', 'a', 't']
@@ -44,21 +43,12 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
     const merged = mergeRepeats(TRUTH)
     return (
       <div className="ln-scene">
-        <Figure label={`"oasis" · ${TRUTH.length} frames, one symbol each`} caption={scene === 'problem' ? 'A CTC model writes one symbol for every frame: a letter, or the blank when no letter fits.' : 'Merge repeats, then drop blanks. Thirty-one symbols become five letters.'}>
+        <Figure label={`"oasis" · ${TRUTH.length} frames, one symbol each`}>
           <div className="al-scroll">
             <FeatureColumns frames={feats} cellWidth={19} label="Log-mel features of oasis." />
-            <FrameStrip frames={TRUTH.map(s => ({ label: s, value: s === BLANK ? 0 : 0.3 }))} cellWidth={19} caption="One symbol per frame" label="One symbol per frame for the word oasis." />
           </div>
         </Figure>
-        {scene === 'recap' && (
-          <div className="al-pipeline">
-            <span className="label">merge repeats</span>
-            <TokenRow tokens={merged.map(tone)} label="After merging repeats." />
-            <span className="label">drop blanks</span>
-            <TokenRow tokens={collapse(TRUTH).map(s => ({ text: s, tone: 'accent' }))} label="After dropping blanks: oasis." />
-          </div>
-        )}
-        {scene === 'problem' && <TokenRow tokens={['o', 'a', 's', 'i', 's']} label="The transcript: five letters." />}
+        <CollapseMachine path={TRUTH} stage={scene === 'problem' ? 0 : 2} output={scene === 'problem' ? 'o a s i s: but how?' : undefined} playing={playing} stepKey={stepIndex} height={scene === 'problem' ? 190 : 210} label={`Thirty-one frame symbols on the top line; ${merged.length} after merging repeats; five blue letters after dropping blanks.`} />
       </div>
     )
   }
@@ -68,8 +58,8 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
   if (scene === 'myth' || scene === 'predict') {
     return (
       <div className="ln-scene">
-        <Figure label="Twelve frames with four l's in a row" caption="Four l frames in a row, with no blank between them. How many l's reach the text?">
-          <FrameStrip frames={EDIT_START.map(s => ({ label: s, value: s === BLANK ? 0 : 0.3 }))} cellWidth={38} label="Twelve frames: h h e blank l l l l o o blank blank." />
+        <Figure label="Twelve frames with four l's in a row · how many l's reach the text?">
+          <CollapseMachine path={EDIT_START} stage={0} output="?" playing={playing} stepKey={stepIndex} height={230} label="Twelve frames on the top line: h h e blank l l l l o o blank blank. The presses have not run yet." />
         </Figure>
       </div>
     )
@@ -94,7 +84,7 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
           }
         }}
       >
-        <Figure label="Edit the frames · click a frame, then pick a symbol" caption="Keys work too: h, e, l, o, and 0 for the blank.">
+        <Figure label="Edit the frames · click a frame, then pick a symbol (keys h e l o, 0 for blank)">
           <FrameStrip frames={path.map(s => ({ label: s, value: s === BLANK ? 0 : 0.3 }))} active={sel} onSelect={setSel} cellWidth={38} label="Twelve frames, each with one symbol. Select a frame to change it." />
         </Figure>
         <div className="al-palette" role="group" aria-label="Symbols">
@@ -107,12 +97,7 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
             Reset
           </button>
         </div>
-        <div className="al-pipeline">
-          <span className="label">merge repeats</span>
-          <TokenRow tokens={mergeRepeats(path).map(tone)} label="The frames after merging repeats." />
-          <span className="label">drop blanks</span>
-          <TokenRow tokens={out ? out.split('').map(s => ({ text: s, tone: 'accent' })) : [{ text: '(nothing)', tone: 'muted' }]} label={`The output: ${out || 'nothing'}.`} />
-        </div>
+        <CollapseMachine path={path} playing={playing} stepKey={stepIndex} height={150} label={`Your frames collapse: ${mergeRepeats(path).length} symbols after merging repeats, and "${out || 'nothing'}" in blue after dropping blanks.`} />
         <ul className="al-paths" aria-label="Goals">
           {GOALS.map(g => (
             <li key={g} className={out === g ? 'is-best' : ''}>
@@ -124,12 +109,12 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
     )
   }
 
-  if (scene === 'blank') return <Blank />
+  if (scene === 'blank') return <Blank playing={playing} stepKey={stepIndex} />
   if (scene === 'many') return <Many />
   if (scene === 'probs' || scene === 'check-sum') return <Probs />
   if (scene === 'lattice') return <Lattice stepIndex={stepIndex} playing={playing} />
   if (scene === 'tryLattice') return <TryLattice />
-  return <Case />
+  return <Case playing={playing} stepKey={stepIndex} />
 }
 
 const RULE_PATH = ['h', 'h', 'e', BLANK, 'l', 'l', BLANK, 'l', 'o', 'o', BLANK, BLANK]
@@ -138,46 +123,32 @@ function Rule({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
   const t = Math.max(0, usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true }))
   const stage = reduced ? 2 : Math.min(2, Math.floor(t * 3.4))
-  const merged = mergeRepeats(RULE_PATH)
   return (
     <div className="ln-scene">
-      <Figure label="The collapse rule, in two moves" caption="Merge runs of the same symbol into one. Then remove every blank.">
-        <div className="al-pipeline">
-          <span className="label">frames</span>
-          <TokenRow tokens={RULE_PATH.map(tone)} showIndex label="The path: h h e blank l l blank l o o blank blank." />
-          <span className="label" style={{ opacity: stage >= 1 ? 1 : 0.3 }}>1. merge repeats</span>
-          <div style={{ opacity: stage >= 1 ? 1 : 0.15 }}>
-            <TokenRow tokens={merged.map(tone)} label="After merging repeats: h e blank l blank l o blank." />
-          </div>
-          <span className="label" style={{ opacity: stage >= 2 ? 1 : 0.3 }}>2. drop blanks</span>
-          <div style={{ opacity: stage >= 2 ? 1 : 0.15 }}>
-            <TokenRow tokens={collapse(RULE_PATH).map(s => ({ text: s, tone: 'accent' }))} label="After dropping blanks: hello." />
-          </div>
-        </div>
+      <Figure label="The collapse rule, in two moves" caption="The blank between the two l runs keeps them apart. Without it, the l's would merge into one.">
+        <CollapseMachine path={RULE_PATH} stage={stage} playing={playing} stepKey={stepIndex} height={250} label="The path h h e blank l l blank l o o blank blank on the top line; after merging repeats, h e blank l blank l o blank; after dropping blanks, hello in blue." />
       </Figure>
-      <p className="ln-verdict">The blank between the two l runs keeps them apart. Without it, "l l l" would merge into one l.</p>
     </div>
   )
 }
 
-function Blank() {
+function Blank({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const [peaky, setPeaky] = useState(true)
   const spread = TRUTH
   const spikes = TRUTH.map((s, t) => (s !== BLANK && (t === 0 || TRUTH[t - 1] !== s) ? s : BLANK))
   const p = peaky ? spikes : spread
   return (
     <div className="ln-scene">
-      <Figure label={peaky ? 'Each letter on one frame, blanks everywhere else' : 'Each letter held for its whole sound'} caption="Both paths collapse to the same text. The blank lets the model say a letter once and then wait.">
-        <FrameStrip frames={p.map(s => ({ label: s, value: s === BLANK ? 0 : 0.6 }))} cellWidth={19} label="One symbol per frame for oasis." />
-        <TokenRow tokens={collapse(p).map(s => ({ text: s, tone: 'accent' }))} label="The collapsed text." />
+      <Figure label={peaky ? 'Each letter on one frame, blanks everywhere else' : 'Each letter held for its whole sound'} caption="Both paths collapse to the same text.">
+        <CollapseMachine path={p} playing={playing} stepKey={`${String(stepKey)}-${peaky}`} height={145} label={`Thirty-one frames ${peaky ? 'with each letter as one spike among blanks' : 'with each letter held for its whole sound'}, collapsing to oasis in blue.`} />
       </Figure>
       <Controls>
         <Toggle label="Letters as short spikes" checked={peaky} onChange={setPeaky} />
       </Controls>
       <ul className="ln-cards">
         <li><span className="label">Job 1</span>Separate double letters: "l ∅ l" is two l's.</li>
-        <li><span className="label">Job 2</span>Fill frames that are silence, or between letters.</li>
-        <li><span className="label">In practice</span>Trained CTC models put a short spike for each letter and blanks almost everywhere else.</li>
+        <li><span className="label">Job 2</span>Fill silence and the frames between letters.</li>
+        <li><span className="label">In practice</span>Trained CTC models spike once per letter, blanks almost everywhere else.</li>
       </ul>
     </div>
   )
@@ -190,13 +161,13 @@ function Many() {
   useEffect(() => setReadouts({ frames: T, out: 3, prob: '—', loss: '—' }), [T, setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label={`${paths.length} paths of ${T} frames all spell "cat"`} caption="Every row below is a different alignment. CTC does not pick one. It counts them all.">
+      <Figure label={`${paths.length} paths of ${T} frames all spell "cat" · CTC counts them all`}>
         <ul className="al-paths">
-          {paths.slice(0, 84).map((p, i) => (
+          {paths.slice(0, 30).map((p, i) => (
             <li key={i}>{p.join('')}</li>
           ))}
         </ul>
-        {paths.length > 84 && <p className="kit-hint">…and {paths.length - 84} more.</p>}
+        {paths.length > 30 && <p className="kit-hint">…and {paths.length - 30} more.</p>}
       </Figure>
       <Controls>
         <Slider label="Frames" min={3} max={8} value={T} onChange={setT} hint={`Out of ${(4 ** T).toLocaleString('en-US').replace(/,/g, ' ')} possible paths over ∅, c, a, t.`} />
@@ -223,7 +194,7 @@ function Probs() {
   return (
     <div className="ln-scene">
       <Figure label="The model's output: a chance for every symbol at every frame (in %)" caption="Each column adds up to 100. The outlined cells are one path.">
-        <Matrix data={data} rowLabels={VOCAB} colLabels={FRAMES8} range={[0, 1]} highlight={{ cells }} showValues format={pct} cellSize={40} label="Probabilities of blank, c, a and t at each of eight frames." />
+        <Matrix data={data} rowLabels={VOCAB} colLabels={FRAMES8} range={[0, 1]} highlight={{ cells }} showValues format={pct} cellSize={29} label="Probabilities of blank, c, a and t at each of eight frames." />
       </Figure>
       <pre className="ln-eq">
         {`P(path) = ${path.map((s, t) => pct(PROBS[t][VOCAB.indexOf(s)])).join('% × ')}%\n        = `}
@@ -260,8 +231,8 @@ function Lattice({ stepIndex, playing }: { stepIndex: number; playing: boolean }
   const { data, ext } = alphaDisplay(['c', 'a', 't'], upTo)
   return (
     <div className="ln-scene">
-      <Figure label={`The CTC lattice for "cat" · frame ${upTo + 1} of 8`} caption="Rows: the target with blanks around each letter. Each cell holds the chance of every path that reaches it. Stronger colour = more likely in its column.">
-        <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={{ col: upTo }} cellSize={30} format={v => v.toFixed(2)} label="The forward lattice for cat filling in one frame at a time." />
+      <Figure label={`The CTC lattice for "cat" · frame ${upTo + 1} of 8`}>
+        <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={{ col: upTo }} cellSize={24} format={v => v.toFixed(2)} label="The forward lattice for cat filling in one frame at a time." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Stay</span>Repeat the same symbol on the next frame.</li>
@@ -289,7 +260,7 @@ function TryLattice() {
     <div className="ln-scene">
       <div className="ln-row">
         <Figure label={`Lattice for "${target}"`} caption={showBest ? 'Outlined: the single most likely path that spells this text.' : 'The loss adds up every path, not just the best one.'}>
-          <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={showBest ? { cells: best.states.map((s, t) => [s, t] as [number, number]) } : undefined} cellSize={30} format={v => v.toFixed(2)} label={`The CTC lattice for ${target}.`} />
+          <Matrix data={data} rowLabels={ext} colLabels={FRAMES8} range={[0, 1]} highlight={showBest ? { cells: best.states.map((s, t) => [s, t] as [number, number]) } : undefined} cellSize={26} format={v => v.toFixed(2)} label={`The CTC lattice for ${target}.`} />
         </Figure>
         <Figure label="CTC loss = −log P(text) · lower is better" caption="The model heard c, a, t. The right text gets the lowest loss.">
           <ul className="al-bars">
@@ -311,24 +282,32 @@ function TryLattice() {
   )
 }
 
-function Case() {
-  const blocks = [
-    { label: 'Features', sub: '80 × frames' },
-    { label: 'Encoder', sub: 'Conformer' },
-    { label: 'Linear', sub: 'one layer' },
-    { label: 'Per frame', sub: 'letter or ∅' },
+const FEATS = { x: 0, y: 0, w: 1.6, d: 2.2 }
+const ENCODER = { x: 3, y: -2.6, layers: 4, w: 2.2, d: 2.2 }
+const LINEAR = { x: 6.6, y: -5.6, w: 1.5, d: 1.5, h: 0.7 }
+const SCORES = { x: 9.4, y: -8.2, w: 1.6, d: 1.6, h: 0.4 }
+
+function Case({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
+  const legs = [
+    { from: IsoSpecTile.anchor(FEATS, 'out'), to: IsoModel.anchor(ENCODER, 'in'), elbow: 'x' as const, tone: 'blue' as const },
+    { from: IsoModel.anchor(ENCODER, 'out'), to: boxAnchor(LINEAR, 'in', 0.5), elbow: 'x' as const, tone: 'blue' as const },
+    { from: boxAnchor(LINEAR, 'out', 0.5), to: boxAnchor(SCORES, 'in', 0.5), elbow: 'x' as const, tone: 'orange' as const },
   ]
-  const GAP = 3.4
   return (
     <div className="ln-scene">
       <Figure label="A CTC speech model" caption="The encoder turns features into frames. One linear layer scores every token plus the blank on every frame. CTC loss trains it.">
-        <IsoStage width={680} height={190} unit={22} origin={[62, 70]} grid={0} label="Features flow into an encoder, a linear layer, and per-frame scores.">
-          {blocks.slice(1).map((_, i) => (
-            <IsoArrow key={i} from={[i * GAP + 2.4, -i * GAP + 0.3, 0.5]} to={[(i + 1) * GAP + 0.3, -(i + 1) * GAP + 2.4, 0.5]} />
+        <IsoStage width={640} height={200} unit={30} fit pad={10} label="Features flow into an encoder, a linear layer, and per-frame scores for each letter and the blank.">
+          <IsoSpecTile {...FEATS} label="80 × frames" />
+          {legs.map((l, i) => (
+            <IsoWire key={i} {...l} />
           ))}
-          {blocks.map((b, i) => (
-            <IsoBlock key={b.label} x={i * GAP} y={-i * GAP} w={2.4} d={2.4} h={1} label={b.label} sublabel={b.sub} tone={i === blocks.length - 1 ? 'accent' : 'paper'} />
+          {legs.map((l, i) => (
+            <Packets key={i} {...l} count={2} size={3.6} shape={i < 2 ? 'square' : 'dot'} playing={playing} stepKey={stepKey} duration={1500} />
           ))}
+          <IsoModel {...ENCODER} tone="sand" active={3} label="encoder" />
+          <IsoBlock {...LINEAR} tone="orange" sublabel="linear" />
+          <IsoBlock {...SCORES} tone="green" sublabel="per frame" />
+          <IsoBadge at={[SCORES.x + 0.8, SCORES.y + 0.8, SCORES.h]} dy={-24} value="letter or ∅" tone="green" />
         </IsoStage>
       </Figure>
       <ul className="ln-cards">

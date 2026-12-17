@@ -21,9 +21,15 @@ const lesson: Lesson = {
     'The three ways speech models get around the problem',
   ],
   readouts: [
-    { id: 'frames', label: 'Frames', value: '—' },
-    { id: 'letters', label: 'Letters', value: '—' },
-    { id: 'right', label: 'Frames right', value: '—', unit: '%' },
+    { id: 'frames', label: 'Frames', value: '—', tone: 'orange' },
+    { id: 'letters', label: 'Letters', value: '—', tone: 'violet' },
+    { id: 'right', label: 'Frames right', value: '—', unit: '%', tone: 'green' },
+  ],
+  legend: [
+    { label: 'frame of sound', tone: 'blue', shape: 'square' },
+    { label: 'letter', tone: 'violet', shape: 'square' },
+    { label: 'right wire', tone: 'green' },
+    { label: 'wrong wire', tone: 'orange', shape: 'ring' },
   ],
   Stage: AlignmentProblemStage,
   steps: [
@@ -41,7 +47,7 @@ const lesson: Lesson = {
       ),
       changed: [
         { op: '+', text: '400 frame marks · 12 characters' },
-        { op: '+', text: 'Blue lines from one character to the frames it could own' },
+        { op: '+', text: 'Dashed lines from one character to the frames it could own' },
       ],
     },
     {
@@ -56,7 +62,7 @@ const lesson: Lesson = {
       ),
       changed: [
         { op: '~', text: 'Frames 400 → 31 · Letters 12 → 5' },
-        { op: '+', text: 'Even split strip under the sound' },
+        { op: '+', text: 'Even split · wires from frames to letters' },
       ],
     },
     {
@@ -77,13 +83,13 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>The even split gets 61% of frames right. The strong blue cells are the wrong ones.</p>
+          <p>The even split gets 61% of frames right. Green wires are right, orange wires wrong.</p>
           <p>Turn on the real answer and compare. The "a" lasts 6 frames but the first "s" only 4, and the silence at each end belongs to no letter at all.</p>
         </>
       ),
       changed: [
         { op: '~', text: 'Frames right — → 61%' },
-        { op: '+', text: 'Strong blue cells mark wrong frames' },
+        { op: '+', text: 'Orange wires mark wrong frames' },
         { op: '+', text: 'Toggle: where the sounds really are' },
       ],
     },

@@ -20,10 +20,15 @@ const lesson: Lesson = {
     'Why real runs warm up and then slow down',
   ],
   readouts: [
-    { id: 'w', label: 'Weight w', value: '—' },
-    { id: 'loss', label: 'Loss', value: '—' },
-    { id: 'slope', label: 'Slope', value: '—' },
-    { id: 'lr', label: 'Learning rate', value: '—' },
+    { id: 'w', label: 'Weight w', value: '—', tone: 'blue' },
+    { id: 'loss', label: 'Loss', value: '—', tone: 'orange' },
+    { id: 'slope', label: 'Slope', value: '—', tone: 'violet' },
+    { id: 'lr', label: 'Learning rate', value: '—', tone: 'green' },
+  ],
+  legend: [
+    { label: 'blue · the weight and its steps', tone: 'blue' },
+    { label: 'violet · points, the slope', tone: 'violet' },
+    { label: 'loss valley', tone: 'sand', shape: 'square' },
   ],
   Stage: TrainingLoopStage,
   steps: [
@@ -35,13 +40,13 @@ const lesson: Lesson = {
         <>
           <p>This is the network from the last lesson, with random weights. Its blue and violet map has nothing to do with the points, and it would make no more sense of your hello. How does it get to a map that fits?</p>
           <p>
-            <b>Training</b> fixes it with the four moves on the cards: guess, measure, nudge, repeat. This lesson walks through each one.
+            <b>Training</b> fixes it with the four stations of the loop machine: guess, measure, find the slopes, nudge, then round again. This lesson walks through each one.
           </p>
         </>
       ),
       changed: [
         { op: '+', text: 'Map from random weights' },
-        { op: '+', text: 'The loop · four cards' },
+        { op: '+', text: 'The loop · four stations' },
       ],
     },
     {
@@ -192,6 +197,11 @@ for step in range(10):
         </>
       ),
       aside: { label: 'Good to know', body: 'All the slopes together are called the gradient.' },
+      legend: [
+        { label: 'blue · make this weight smaller', tone: 'blue' },
+        { label: 'violet · make it bigger', tone: 'violet' },
+        { label: 'neuron', tone: 'sand', shape: 'square' },
+      ],
       changed: [
         { op: '+', text: 'Network drawn by the slope of each weight' },
         { op: '+', text: 'Switch · weight / slope' },

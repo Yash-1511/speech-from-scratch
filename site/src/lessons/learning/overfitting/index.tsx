@@ -21,10 +21,14 @@ const lesson: Lesson = {
     'Why speech test sets must never leak into training',
   ],
   readouts: [
-    { id: 'train', label: 'Training loss', value: '—' },
-    { id: 'val', label: 'Validation loss', value: '—' },
-    { id: 'points', label: 'Training points', value: '—' },
-    { id: 'weights', label: 'Weights', value: '—' },
+    { id: 'train', label: 'Training loss', value: '—', tone: 'blue' },
+    { id: 'val', label: 'Validation loss', value: '—', tone: 'violet' },
+    { id: 'points', label: 'Training points', value: '—', tone: 'green' },
+    { id: 'weights', label: 'Weights', value: '—', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'training points, the model, training loss', tone: 'blue' },
+    { label: 'held-out points, validation loss', tone: 'violet', shape: 'ring' },
   ],
   Stage: OverfittingStage,
   steps: [
@@ -198,10 +202,15 @@ const lesson: Lesson = {
       title: 'Speech models are checked the same way',
       short: 'Test set',
       kind: 'case',
+      legend: [
+        { label: 'training set', tone: 'blue' },
+        { label: 'validation set', tone: 'violet' },
+        { label: 'test set, locked', tone: 'sand', shape: 'square' },
+      ],
       body: (
         <>
           <p>
-            Speech datasets split into three parts. The <b>test set</b>, the grey part of the bar, is one you look at only once, to report the final score.
+            Speech datasets split into three parts. The <b>test set</b>, the small locked store on the right, is one you look at only once, to report the final score.
           </p>
           <p>A test recording that leaks into training makes the score lie. Before training Whisper, its makers removed recordings that overlapped the TED-LIUM 3 test set.</p>
         </>

@@ -19,9 +19,11 @@
 }
 
 .al-palette .kit-btn {
-  min-width: 40px;
+  min-width: 36px;
+  min-height: 0;
+  padding: 4px 9px;
   justify-content: center;
-  font-size: 0.95rem;
+  font-size: 0.85rem;
 }
 
 .al-pipeline {
@@ -43,7 +45,7 @@
 
 .al-table th,
 .al-table td {
-  padding: 5px 8px;
+  padding: 4px 8px;
   text-align: left;
   border-bottom: 1px solid var(--rule-soft);
 }
@@ -62,8 +64,9 @@
 }
 
 .al-table tr.is-best td {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+  font-weight: 700;
 }
 
 .al-bars {
@@ -86,17 +89,19 @@
 
 .al-bars .bar {
   height: 14px;
-  background: var(--ink-mute);
-  border-radius: 2px;
+  background: var(--tone-sand-shade);
+  border: 1.2px solid var(--stroke);
+  border-radius: 5px;
 }
 
 .al-bars li.is-pick .bar {
-  background: var(--accent);
+  background: var(--data-1-fill);
+  box-shadow: var(--pop-shadow);
 }
 
 .al-bars li.is-pick {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--data-1);
+  font-weight: 700;
 }
 
 .al-bars .num {
@@ -119,17 +124,75 @@
   font-size: 0.82rem;
   letter-spacing: 0.08em;
   text-align: center;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
 }
 
 .al-paths li.is-best {
-  border-color: var(--accent);
-  color: var(--accent);
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
 }
 
 .kit-frame.al-painted {
-  background: var(--accent-tint-strong);
-  font-weight: 600;
+  color: var(--tone-orange-ink);
+  background: var(--tone-orange-fill);
+  font-weight: 700;
+}
+
+.al-frame-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  fill: var(--ink-soft);
+}
+
+.al-letter-label {
+  font-family: var(--font-mono);
+  font-size: 15px;
+  font-weight: 800;
+  fill: var(--t-ink, var(--ink));
+}
+
+.al-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+@media (max-width: 760px) {
+  .al-split {
+    grid-template-columns: 1fr;
+  }
+}
+
+.al-token-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 800;
+  fill: var(--ink);
+}
+
+.al-bars.al-bars-wide li {
+  grid-template-columns: 17em minmax(0, 1fr) 3.5em;
+}
+
+.al-table td:first-child {
+  white-space: nowrap;
+}
+
+.al-table.is-compact {
+  font-size: 0.74rem;
+  line-height: 1.35;
+}
+
+.al-table.is-compact td:first-child {
+  white-space: normal;
+}
+
+.al-table.is-compact th,
+.al-table.is-compact td {
+  padding: 3px 6px;
 }

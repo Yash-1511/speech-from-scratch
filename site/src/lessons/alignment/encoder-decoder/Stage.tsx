@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, FrameStrip, IsoArrow, IsoBlock, IsoLabel, IsoStage, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
 import { decode, FRAME_S, frameEnergy, languageGuess, N_FRAMES, prompt, type AudioKind, type DecodeStep, type PromptOptions } from './decoder'
 import '../../learning/_shared/learning.css'
+import { EncDecMachine } from '../_shared/machines'
 import '../_shared/alignment.css'
 import './encoder-decoder.css'
 
@@ -40,15 +41,15 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
   }, [scene, k, steps, setReadouts])
 
   if (scene === 'problem') return <Problem />
-  if (scene === 'parts') return <Parts />
+  if (scene === 'parts') return <Parts playing={playing} stepKey={stepIndex} />
   if (scene === 'prompt') return <Prompt opts={opts} setOpts={setOpts} />
   if (scene === 'predict') {
     return (
       <div className="ln-scene">
-        <Figure label={`${N_FRAMES} encoder frames of silence`} caption="No one speaks in this clip. The decoder starts the same way as before.">
+        <Figure label={`${N_FRAMES} encoder frames of silence`}>
           <Frames kind="silence" label={`${N_FRAMES} encoder frames · shade = loudness`} />
         </Figure>
-        <TokenRow tokens={toTokens(prompt(DEFAULTS))} label={`The prompt: ${prompt(DEFAULTS).join(' ')}.`} />
+        <EncDecMachine tokens={['?', '?', '?']} written={0} choice="next token?" playing={playing} stepKey={stepIndex} height={170} label="The encoder reads 24 frames of silence; the decoder is about to write its first token." />
       </div>
     )
   }
@@ -58,22 +59,8 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
     const cur = steps[Math.min(k, steps.length - 1)]
     const finished = k >= steps.length
     return (
-      <div className="ln-scene">
-        {silenceScene && (
-          <Controls>
-            <Segmented
-              label="Audio"
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: 'speech', label: '"the cat sat"' },
-                { value: 'silence', label: 'Silence only' },
-              ]}
-            />
-            <Toggle label="Check for no speech first" checked={opts.noSpeechCheck} onChange={v => setOpts({ ...opts, noSpeechCheck: v })} />
-          </Controls>
-        )}
-        <Figure label={finished ? 'Finished' : `Step ${k + 1}: where the decoder looks to choose the next token`}>
+      <div className="ln-scene ed-decode">
+        <Figure>
           <Frames kind={audio} label={`${N_FRAMES} encoder frames · shade = loudness`} />
           {!finished && <Frames kind={audio} attention={cur.attention} label="Cross-attention for this step · shade = how much it looks there" />}
         </Figure>
@@ -85,7 +72,7 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
             <p className="kit-hint">Done. Text: "{text(steps)}"</p>
           ) : (
             <ul className="al-bars">
-              {cur.candidates.map((c, i) => (
+              {cur.candidates.slice(0, silenceScene ? 2 : 3).map((c, i) => (
                 <li key={c.token} className={i === 0 ? 'is-pick' : ''}>
                   <span>"{c.token}"</span>
                   <span className="bar" style={{ width: `${c.p * 100}%` }} />
@@ -106,10 +93,12 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
             Write it all
           </button>
           {scene === 'tryDecode' && <Toggle label="Timestamps" checked={opts.timestamps} onChange={v => setOpts({ ...opts, timestamps: v })} />}
+          {silenceScene && <Toggle label="Silence only" checked={kind === 'silence'} onChange={v => setKind(v ? 'silence' : 'speech')} />}
+          {silenceScene && <Toggle label="No-speech check" checked={opts.noSpeechCheck} onChange={v => setOpts({ ...opts, noSpeechCheck: v })} />}
         </div>
         {silenceScene && audio === 'silence' && finished && (
           <p className="ln-verdict" aria-live="polite">
-            {opts.noSpeechCheck ? 'The decoder said "no speech" and stopped.' : 'There is no speech, yet the decoder wrote a fluent sentence. Its attention was spread evenly over empty frames: it wrote what a language model finds likely.'}
+            {opts.noSpeechCheck ? 'The decoder said "no speech" and stopped.' : 'No speech, yet a fluent sentence: attention spread flat over empty frames.'}
           </p>
         )}
       </div>
@@ -136,18 +125,11 @@ function Problem() {
   )
 }
 
-function Parts() {
+function Parts({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
-      <Figure label="Encoder and decoder" caption="The encoder reads all the audio first. The decoder writes one token at a time and feeds each one back in as input.">
-        <IsoStage width={680} height={220} unit={22} origin={[70, 90]} grid={0} label="An encoder block passes its frames to a decoder block, which outputs tokens and feeds them back to itself.">
-          <IsoArrow from={[2.4, -1.2, 0.5]} to={[5.3, -4.1, 0.5]} active />
-          <IsoArrow from={[8.4, -7.2, 0.5]} to={[11.3, -10.1, 0.5]} />
-          <IsoBlock x={0} y={0} w={2.4} d={2.4} h={1.2} label="Encoder" sublabel="all frames" />
-          <IsoBlock x={6.0} y={-6.0} w={2.4} d={2.4} h={1.2} label="Decoder" sublabel="one token at a time" tone="accent" />
-          <IsoBlock x={12.0} y={-12.0} w={2.4} d={2.4} h={1.2} label="Token" sublabel="fed back in" />
-          <IsoLabel at={[3.2, -2.6, 2.2]}>cross-attention</IsoLabel>
-        </IsoStage>
+      <Figure label="Encoder and decoder">
+        <EncDecMachine tokens={['the', 'cat', 'sat']} written={2} choice={'next: "sat"'} playing={playing} stepKey={stepKey} height={185} label="Audio goes through the encoder; cross-attention carries its frames to the blue decoder, which writes the, cat, and is about to write sat; each token loops back into the decoder." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Encoder</span>Audio frames, as in every model so far.</li>
@@ -211,7 +193,7 @@ function Cross() {
   })
   return (
     <div className="ln-scene">
-      <Figure label="Cross-attention: one row per token written" caption="Each word looks at the frames where it was spoken. The bright cells form a staircase: the alignment appears by itself, without anyone teaching it.">
+      <Figure label="Cross-attention: one row per token written" caption="Each word looks at the frames where it was spoken. The strongest cells form a staircase: the alignment appears by itself.">
         <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} cellSize={20} format={v => v.toFixed(2)} label="Cross-attention weights: tokens down the side, encoder frames across." />
       </Figure>
     </div>
@@ -273,7 +255,7 @@ function Compare() {
   return (
     <div className="ln-scene">
       <Figure label="Module 04 in one table" caption={<>Example models: <Cite bare to={['models:P4', 'models:P1', 'models:W1', 'models:C1']} />.</>}>
-        <table className="al-table">
+        <table className="al-table is-compact">
           <thead>
             <tr>
               {COMPARE[0].map(h => (

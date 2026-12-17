@@ -5,6 +5,7 @@ import { Controls, Figure, FrameStrip, Matrix, PlayButton, Slider, Toggle, Token
 import { BLANK, fakeProbs, viterbi } from '../_shared/ctc'
 import { encoderFrames, LETTER_SPANS, N_FRAMES, oasisSound, SR, TRUTH, WORD } from '../_shared/oasis'
 import '../../learning/_shared/learning.css'
+import { AlignMachine } from '../_shared/machines'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -58,27 +59,25 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
     const reveal = scene === 'even' || scene === 'check-even'
     return (
       <div className="ln-scene">
-        <Figure label={`"oasis" · ${N_FRAMES} frames of 40 ms · 5 letters`} caption="Top: the sound, one column per frame. Below: split the frames evenly, then compare with where each sound really is.">
-          <div className="al-scroll">
-            {columns()}
-            {reveal ? (
-              <FrameStrip frames={EVEN_IDX.map((k, t) => ({ label: symOf(k), value: k === TRUE_IDX[t] ? 0.15 : 0.7 }))} cellWidth={CELL} caption="Even split · strong blue cells are wrong" label="An even split of the frames among the five letters. Strongly shaded cells disagree with the real sounds." />
-            ) : (
-              <FrameStrip frames={EVEN_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="Even split · 6 or 7 frames per letter" label="An even split of the frames among the five letters." />
-            )}
-            {reveal && showTruth && <FrameStrip frames={TRUE_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="Where the sounds really are" label="The real letter in each frame, with silence at both ends." />}
-          </div>
+        <Figure label={`"oasis" · ${N_FRAMES} frames of 40 ms · 5 letters`}>
+          <div className="al-scroll">{columns()}</div>
+        </Figure>
+        <Figure label={reveal && showTruth ? 'Where the sounds really are' : reveal ? 'Even split · orange wires are wrong' : 'Even split · 6 or 7 frames per letter'}>
+          {reveal && showTruth ? (
+            <AlignMachine frames={TRUTH} letters={WORD} links={TRUE_IDX.map(k => Math.max(-1, k))} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} right={TRUE_IDX.map(() => true)} playing={playing} stepKey={stepIndex} height={136} label="The real alignment: each frame wired to the letter it holds, silence frames unwired." />
+          ) : (
+            <AlignMachine frames={reveal ? TRUTH : TRUTH.map(() => '')} letters={WORD} links={EVEN_IDX} right={reveal ? EVEN_IDX.map((k, t) => k === TRUE_IDX[t]) : undefined} active={reveal ? -1 : 0} playing={playing} stepKey={stepIndex} height={136} label="An even split: every frame wired to one of the five letters, 6 or 7 frames each. When revealed, green wires are right and orange wires wrong." />
+          )}
         </Figure>
         <Controls>
           {reveal && <Toggle label="Show where the sounds really are" checked={showTruth} onChange={setShowTruth} />}
           <PlayButton samples={sound} sampleRate={SR} label="Play oasis" />
         </Controls>
-        {reveal && <p className="ln-verdict">An even split gets {Math.round(score(EVEN_IDX) * 100)}% of frames right. Letters do not last the same time, and the silence at each end belongs to no letter.</p>}
       </div>
     )
   }
 
-  if (scene === 'tryDraw') return <Paint feats={feats} painted={painted} setPainted={setPainted} sound={sound} />
+  if (scene === 'tryDraw') return <Paint feats={feats} painted={painted} setPainted={setPainted} sound={sound} playing={playing} stepKey={stepIndex} />
 
   if (scene === 'path') {
     const idx = painted.some(k => k !== UNSET) ? painted : TRUE_IDX
@@ -127,25 +126,21 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
             </li>
           </ul>
         </Figure>
-        <div className="al-scroll">
-          {columns()}
-          <FrameStrip frames={TRUTH.map(s => ({ label: s }))} cellWidth={CELL} caption="CTC: a letter or a blank for every frame" label="Every frame labelled with a letter or a blank." />
-        </div>
+        <Figure label="CTC: a letter or a blank for every frame">
+          <AlignMachine frames={TRUTH} letters={WORD} links={TRUE_IDX.map(k => Math.max(-1, k))} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} active={2} playing={playing} stepKey={stepIndex} height={110} label="Every frame labelled with a letter or a blank, and wired to its letter." />
+        </Figure>
       </div>
     )
   }
 
-  if (scene === 'forced') return <Forced feats={feats} />
+  if (scene === 'forced') return <Forced feats={feats} playing={playing} stepKey={stepIndex} />
 
   return (
     <div className="ln-scene">
-      <Figure label="The alignment problem" caption="Many frames, few letters, and the recording does not say which frame is which letter.">
-        <div className="al-scroll">
-          {columns()}
-          <FrameStrip frames={TRUE_IDX.map(k => ({ label: symOf(k) }))} cellWidth={CELL} caption="One answer: each frame is a letter or silence" label="The real alignment of oasis." />
-        </div>
+      <Figure label="The alignment problem">
+        <div className="al-scroll">{columns()}</div>
+        <AlignMachine frames={TRUTH} letters={WORD} links={TRUE_IDX.map(k => Math.max(-1, k))} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} right={TRUE_IDX.map(() => true)} playing={playing} stepKey={stepIndex} height={150} label="The real alignment of oasis: each frame wired to its letter, silence unwired." />
       </Figure>
-      <TokenRow tokens={WORD} label="The transcript: o a s i s." />
     </div>
   )
 }
@@ -160,36 +155,36 @@ function Problem({ stepIndex, playing, sound }: { stepIndex: number; playing: bo
   const lx = (k: number) => 30 + (k / (text.length - 1)) * (W - 60)
   return (
     <div className="ln-scene">
-      <Figure label="4 seconds of speech · 400 frames · 12 characters" caption="Each frame is 10 ms of sound. The transcript has 12 characters. Which frames belong to which character? The recording does not say.">
-        <svg className="ln-svg" viewBox={`0 0 ${W} 230`} role="img" aria-label="Four hundred thin frame marks across the top, twelve characters along the bottom, and faint lines from one character to every frame it could belong to.">
+      <Figure label="4 seconds of speech · 400 frames · 12 characters">
+        <svg className="ln-svg" viewBox={`0 0 ${W} 190`} role="img" aria-label="Four hundred thin frame marks across the top, twelve characters along the bottom, and faint lines from one character to every frame it could belong to.">
           {Array.from({ length: 400 }, (_, f) => (
             <rect key={f} x={fx(f)} y={20} width={1.1} height={36} fill="var(--ink-mute)" />
           ))}
           <text x={10} y={12} className="ln-tick">400 frames</text>
           {Array.from({ length: 24 }, (_, k) => {
             const f = Math.round((k / 23) * 399)
-            return <line key={k} x1={lx(active)} y1={170} x2={fx(f)} y2={58} stroke="var(--accent)" strokeOpacity={0.35} />
+            return <line key={k} x1={lx(active)} y1={136} x2={fx(f)} y2={58} stroke="var(--tone-orange-ink)" strokeOpacity={0.45} strokeDasharray="3 3" />
           })}
           {text.map((c, k) => (
             <g key={k}>
-              <rect x={lx(k) - 15} y={172} width={30} height={34} rx={4} fill={k === active ? 'var(--accent-tint-strong)' : 'var(--bg)'} stroke={k === active ? 'var(--accent)' : 'var(--rule-soft)'} />
-              <text x={lx(k)} y={194} textAnchor="middle" className="ln-tick" style={{ fontSize: 14, fill: 'var(--ink)' }}>
+              <rect x={lx(k) - 15} y={138} width={30} height={34} rx={7} fill={k === active ? 'var(--tone-green-fill)' : 'var(--bg-raised)'} stroke="var(--stroke)" strokeWidth={1.5} />
+              <text x={lx(k)} y={160} textAnchor="middle" className="ln-tick" style={{ fontSize: 14, fill: 'var(--ink)' }}>
                 {c === ' ' ? '␣' : c}
               </text>
             </g>
           ))}
-          <text x={10} y={224} className="ln-tick">12 characters</text>
+          <text x={10} y={186} className="ln-tick">12 characters</text>
         </svg>
       </Figure>
       <Controls>
         <PlayButton samples={sound} sampleRate={SR} label="Play a short word" />
-        <p className="kit-hint">The word in this lesson is "oasis": 31 frames of 40 ms, 5 letters.</p>
+        <p className="kit-hint">This lesson's word: "oasis", 31 frames, 5 letters.</p>
       </Controls>
     </div>
   )
 }
 
-function Paint({ feats, painted, setPainted, sound }: { feats: number[][]; painted: number[]; setPainted: (p: number[]) => void; sound: Float32Array }) {
+function Paint({ feats, painted, setPainted, sound, playing, stepKey }: { feats: number[][]; painted: number[]; setPainted: (p: number[]) => void; sound: Float32Array; playing: boolean; stepKey: unknown }) {
   const [brush, setBrush] = useState(0)
   const [active, setActive] = useState<number | undefined>(undefined)
   const dragging = useRef(false)
@@ -204,12 +199,10 @@ function Paint({ feats, painted, setPainted, sound }: { feats: number[][]; paint
     next[t] = brush
     setPainted(next)
   }
-  const check = rules(painted)
-  const right = score(painted)
   const brushes = [{ k: SILENCE, label: '· silence' }, ...WORD.map((c, k) => ({ k, label: `${c}${WORD.filter((x, j) => x === c && j < k).length ? ' (2nd)' : ''}` }))]
   return (
     <div className="ln-scene">
-      <Figure label="Draw the alignment · pick a letter, then click or drag across frames" caption="Vowels are stacks of bands. The s is a hiss up high. Silence is empty.">
+      <Figure label="Draw the alignment · pick a letter, then click or drag across frames">
         <div className="al-scroll">
           <FeatureColumns frames={feats} cellWidth={CELL} active={active} label="Log-mel features of oasis, one column per frame." />
           <div className="kit-frames-row" role="group" aria-label="Your alignment. Each cell is one frame." style={{ touchAction: 'none' }}>
@@ -256,9 +249,7 @@ function Paint({ feats, painted, setPainted, sound }: { feats: number[][]; paint
         </button>
         <PlayButton samples={sound} sampleRate={SR} label="Play" />
       </div>
-      <p className="ln-verdict" aria-live="polite">
-        {right === 1 ? 'Every frame matches. You read the alignment off the picture.' : !check.allPainted ? `${Math.round(right * 100)}% of frames match so far. Paint every frame.` : !check.inOrder ? 'The letters are out of order. Speech does not go backwards.' : `${Math.round(right * 100)}% of frames match. Look again at where the hiss starts and stops.`}
-      </p>
+      <AlignMachine frames={painted.map(k => (k === UNSET ? '' : symOf(k)))} letters={WORD} links={painted.map(k => (k >= 0 ? k : -1))} right={painted.map((k, t) => k === TRUE_IDX[t])} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} playing={playing} stepKey={stepKey} height={88} label="Your alignment as wires from frames to letters: green wires agree with the real sounds, orange ones do not." />
     </div>
   )
 }
@@ -347,20 +338,22 @@ function Gaps() {
   )
 }
 
-function Forced({ feats }: { feats: number[][] }) {
+function Forced({ feats, playing, stepKey }: { feats: number[][]; playing: boolean; stepKey: unknown }) {
   const vocab = [BLANK, 'o', 'a', 's', 'i']
   const probs = useMemo(() => fakeProbs(TRUTH, vocab, { peak: 0.55, seed: 7 }), [])
   const best = useMemo(() => viterbi(probs, vocab, WORD), [probs])
   const agree = best.path.filter((s, t) => s === TRUTH[t]).length
   const [showTruth, setShowTruth] = useState(false)
+  // Odd states of the blank-extended target are the letters: state 2k + 1 is letter k.
+  const links = best.states.map(st => (st % 2 ? (st - 1) / 2 : -1))
   return (
     <div className="ln-scene">
-      <Figure label="Forced alignment: the text is known, find the best path" caption={`A model guessed each frame. Given the text "oasis", the best path agrees with the true sounds on ${agree} of ${N_FRAMES} frames.`}>
+      <Figure label={`Forced alignment · the best path that spells "oasis" · ${agree} of ${N_FRAMES} frames agree`}>
         <div className="al-scroll">
           <FeatureColumns frames={feats} cellWidth={CELL} label="Log-mel features of oasis." />
           <FrameStrip frames={best.path.map((s, t) => ({ label: s, value: probs[t][vocab.indexOf(s)] }))} cellWidth={CELL} caption="Best path · shade = the model's confidence" label="The most likely path that spells oasis, one symbol per frame." />
-          {showTruth && <FrameStrip frames={TRUTH.map(s => ({ label: s }))} cellWidth={CELL} caption="The true sounds" label="The true symbol in each frame." />}
         </div>
+        <AlignMachine frames={best.path} letters={WORD} links={links} right={showTruth ? best.path.map((s, t) => s === TRUTH[t]) : undefined} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} active={showTruth ? -1 : 2} playing={playing} stepKey={stepKey} height={98} label="The best path as wires from frames to letters. With the comparison on, green wires agree with the true sounds and orange ones do not." />
       </Figure>
       <Controls>
         <Toggle label="Compare with the true sounds" checked={showTruth} onChange={setShowTruth} />

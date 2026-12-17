@@ -21,9 +21,14 @@ const lesson: Lesson = {
     'How the four approaches in this module compare',
   ],
   readouts: [
-    { id: 'step', label: 'Step', value: '—' },
-    { id: 'out', label: 'Text', value: '—' },
-    { id: 'frames', label: 'Encoder frames', value: '—' },
+    { id: 'step', label: 'Step', value: '—', tone: 'amber' },
+    { id: 'out', label: 'Text', value: '—', tone: 'blue' },
+    { id: 'frames', label: 'Encoder frames', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'audio, encoder frames', tone: 'orange', shape: 'square' },
+    { label: 'decoder, tokens written', tone: 'blue' },
+    { label: 'special tokens, fed back', tone: 'violet' },
   ],
   Stage: EncoderDecoderStage,
   steps: [
@@ -64,7 +69,7 @@ const lesson: Lesson = {
       kind: 'myth',
       body: (
         <>
-          <p>A common belief: a speech model can only write words that are in the audio. Press Write the next token a few times. Each word of "the cat sat" comes with a bright spot on its sound.</p>
+          <p>A common belief: a speech model can only write words that are in the audio. Press Write the next token a few times. Each word of "the cat sat" comes with a strong spot on its sound.</p>
           <p>So with nothing to hear, surely it writes nothing. The next two steps test that on a clip with no voice in it at all, not even your hello.</p>
         </>
       ),
@@ -95,11 +100,8 @@ const lesson: Lesson = {
           <p>Whisper's training kept silent clips with a "no speech" target <Cite to={['models:W1']} />. Turn on the check.</p>
         </>
       ),
-      aside: { label: 'Good to know', body: <>NVIDIA's Granary pipeline filters out phrases Whisper is known to hallucinate, such as "Thank you very much" <Cite to={['granary:G1']} />.</> },
-      changed: [
-        { op: '+', text: 'Audio switch · speech / silence only' },
-        { op: '+', text: 'Toggle · check for no speech first' },
-      ],
+      aside: { label: 'Good to know', body: <>NVIDIA's Granary filters out phrases Whisper is known to invent <Cite to={['granary:G1']} />.</> },
+      changed: [{ op: '+', text: 'Audio switch · no-speech check' }],
     },
     {
       title: 'Check: writing over silence',
@@ -160,7 +162,7 @@ while tokens[-1] != END:
       kind: 'idea',
       body: (
         <>
-          <p>Stack every token's cross-attention row. The bright cells form a staircase from top left to bottom right.</p>
+          <p>Stack every token's cross-attention row. The strongest cells form a staircase from top left to bottom right.</p>
           <p>Nobody taught the model an alignment. It finds one by itself, because looking at the right frames helps it predict the right word.</p>
         </>
       ),
@@ -211,10 +213,10 @@ while tokens[-1] != END:
       kind: 'check',
       check: {
         id: 'four-ways-compared',
-        question: 'CTC, RNN-T, TDT and the encoder-decoder: which remember the text they wrote, and which tie every output to the frames?',
-        choices: ['RNN-T, TDT and encoder-decoder remember. CTC, RNN-T and TDT walk the frames.', 'Only the encoder-decoder remembers. Only CTC walks the frames.', 'All four remember. Only the encoder-decoder walks the frames.'],
+        question: 'CTC, RNN-T, TDT, encoder-decoder: which remember their text, and which tie every output to frames?',
+        choices: ['Remember: RNN-T, TDT, encoder-decoder. Tied: CTC, RNN-T, TDT', 'Remember: encoder-decoder only. Tied: CTC only', 'Remember: all four. Tied: encoder-decoder only'],
         answer: 0,
-        explain: 'CTC decides each frame alone. Transducers walk a grid of frames with memory. The encoder-decoder remembers but never walks the frames.',
+        explain: 'CTC decides each frame alone. Transducers walk the frames with memory. The encoder-decoder remembers but never walks them.',
       },
     },
     {

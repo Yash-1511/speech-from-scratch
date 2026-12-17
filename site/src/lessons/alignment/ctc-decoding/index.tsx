@@ -21,10 +21,16 @@ const lesson: Lesson = {
     'What a bigger beam costs',
   ],
   readouts: [
-    { id: 'greedy', label: 'Greedy', value: '—' },
-    { id: 'beam', label: 'Beam search', value: '—' },
-    { id: 'best', label: 'Right answer', value: '—' },
-    { id: 'lm', label: 'LM weight', value: '—' },
+    { id: 'greedy', label: 'Greedy', value: '—', tone: 'orange' },
+    { id: 'beam', label: 'Beam search', value: '—', tone: 'blue' },
+    { id: 'best', label: 'Right answer', value: '—', tone: 'green' },
+    { id: 'lm', label: 'LM weight', value: '—', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'the text kept', tone: 'green' },
+    { label: 'a wrong text', tone: 'orange' },
+    { label: 'dropped', tone: 'sand', shape: 'ring' },
+    { label: 'language model', tone: 'violet', shape: 'square' },
   ],
   Stage: CtcDecodingStage,
   steps: [
@@ -200,7 +206,7 @@ for ids, score in best:
       kind: 'try',
       body: (
         <>
-          <p>Drag the weight up from 0. At first the sound wins and "sad" stays, struck through. A little higher, "sad" becomes "sat".</p>
+          <p>Drag the weight up from 0. At first the sound wins and "sad" stays, on the orange lane. A little higher, "sad" becomes "sat".</p>
           <p>Keep going and "cat" turns into "hat": the language model now overrules clear sound. Each word adds its language score times the <b>weight</b>.</p>
         </>
       ),

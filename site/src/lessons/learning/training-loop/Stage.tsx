@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Segmented, Slider, usePlayhead, useReducedMotion, DecisionMap, Legend } from '../../../ui'
+import { Controls, DecisionMap, Figure, Legend, Segmented, Slider, SvgPill, usePlayhead, useReducedMotion } from '../../../ui'
+import { LoopMachine, NetMachine, Split } from '../_shared/machines'
+import type { IsoTone } from '../../../ui'
 import { rings } from '../_shared/data'
 import { LossChart, type Series } from '../_shared/LossChart'
 import { createNet, gradients, loss, predict, rng, type Net } from '../_shared/mlp'
-import { NetDiagram } from '../_shared/NetDiagram'
 import { useTrainer } from '../_shared/useTrainer'
 import '../_shared/learning.css'
 
@@ -51,7 +52,7 @@ export function TrainingLoopStage({ stepIndex, playing }: StageProps) {
     if (scene === 'predict') setReadouts({ w: START_W.toFixed(2), loss: valleyLoss(START_W).toFixed(2), slope: valleySlope(START_W).toFixed(2), lr: VALLEY_RATES[VALLEY_RATES.length - 1] })
   }, [scene, w, setReadouts])
 
-  if (scene === 'problem' || scene === 'loss' || scene === 'check-loop') return <RandomGuess showLoss={scene === 'loss'} />
+  if (scene === 'problem' || scene === 'loss' || scene === 'check-loop') return <RandomGuess showLoss={scene === 'loss'} playing={playing} stepKey={stepIndex} />
   if (scene === 'slope') return <Valley path={[w]} w={w} onW={setW} tangent />
   // The myth step replays the calm descent at 0.2, where bigger steps look like they would only help.
   if (scene === 'step' || scene === 'myth') return <AutoDescent stepIndex={stepIndex} playing={playing} />
@@ -74,8 +75,8 @@ export function TrainingLoopStage({ stepIndex, playing }: StageProps) {
       </div>
     )
   }
-  if (scene === 'backprop') return <Backprop />
-  if (scene === 'tryTrain') return <TryTrain playing={playing} />
+  if (scene === 'backprop') return <Backprop playing={playing} stepKey={stepIndex} />
+  if (scene === 'tryTrain') return <TryTrain playing={playing} stepKey={stepIndex} />
   if (scene === 'schedule') return <Schedule />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
@@ -86,7 +87,7 @@ function RateReadout({ lr, w }: { lr: number; w: number }) {
   return null
 }
 
-function RandomGuess({ showLoss }: { showLoss: boolean }) {
+function RandomGuess({ showLoss, playing, stepKey }: { showLoss: boolean; playing: boolean; stepKey: unknown }) {
   const setReadouts = useReadouts()
   const net = useMemo(() => createNet(SIZES, { seed: 4 }), [])
   const fn = useCallback((x: number, y: number) => predict(net, [x, y]), [net])
@@ -98,86 +99,100 @@ function RandomGuess({ showLoss }: { showLoss: boolean }) {
   const right = y > 0.5 ? p : 1 - p
   const curve = Array.from({ length: 60 }, (_, i) => 0.02 + (i / 59) * 0.98)
   const px = (q: number) => 40 + q * 240
-  const py = (v: number) => 190 - v * 42
+  const py = (v: number) => 180 - v * 40
+  const machine = (
+    <LoopMachine active={showLoss ? 1 : 0} loss={showLoss ? `loss ${value.toFixed(2)}` : undefined} playing={playing} stepKey={stepKey} height={showLoss ? 200 : 260} label="The training loop as four stations on a square track: guess, measure, slopes, nudge, and round again." />
+  )
+  if (!showLoss) {
+    return (
+      <div className="ln-scene">
+        <Split lean="even" left={machine}>
+          <Figure label="Random weights · the first guess">
+            <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={210} label="The answer of a network with random weights. It does not match the points." />
+          </Figure>
+        </Split>
+      </div>
+    )
+  }
   return (
     <div className="ln-scene">
-      <div className="ln-row">
-        <Figure label="Random weights · the first guess" caption="The colours ignore the points. The network has not learned anything yet.">
-          <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} focus={showLoss ? pick : undefined} size={270} label="The answer of a network with random weights. It does not match the points." />
+      <Split
+        lean="even"
+        left={
+          <>
+            {machine}
+            <Figure label={`Point ${pick + 1} · ringed`}>
+              <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} focus={pick} size={120} label="The random map with one point ringed." />
+            </Figure>
+          </>
+        }
+      >
+        <Figure label="Loss for one point = −log(chance it gave the right colour)">
+          <svg className="ln-svg" viewBox="0 0 300 210" role="img" aria-label="Curve of minus log p. It is high when p is small and zero when p is 1.">
+            <path className="ln-fill" d={`M${px(0.02)},180 ${curve.map(q => `L${px(q)},${py(Math.min(4, -Math.log(q)))}`).join(' ')} L${px(1)},180 Z`} />
+            <line x1={40} x2={285} y1={180} y2={180} className="ln-axis" />
+            <line x1={40} x2={40} y1={10} y2={180} className="ln-axis" />
+            <polyline className="ln-ink-curve" points={curve.map(q => `${px(q)},${py(Math.min(4, -Math.log(q)))}`).join(' ')} />
+            <circle cx={px(right)} cy={py(-Math.log(right))} r={6.5} className="ln-dot" />
+            <SvgPill x={Math.min(px(right) + 10, 170)} y={py(-Math.log(right)) - 16} text={`p ${right.toFixed(2)} · loss ${(-Math.log(right)).toFixed(2)}`} size={10.5} />
+            <text x={285} y={198} textAnchor="end" className="ln-tick">chance given to the right colour →</text>
+          </svg>
         </Figure>
-        {showLoss ? (
-          <Figure label="Loss for one point = −log(chance it gave the right answer)" caption="Near 1, the loss is near 0. Near 0, the loss shoots up.">
-            <svg className="ln-svg" viewBox="0 0 300 220" role="img" aria-label="Curve of minus log p. It is high when p is small and zero when p is 1.">
-              <line x1={40} x2={285} y1={190} y2={190} className="ln-axis" />
-              <line x1={40} x2={40} y1={10} y2={190} className="ln-axis" />
-              <polyline fill="none" stroke="var(--ink-soft)" strokeWidth={2} points={curve.map(q => `${px(q)},${py(-Math.log(q))}`).join(' ')} />
-              <circle cx={px(right)} cy={py(-Math.log(right))} r={6} fill="var(--accent)" />
-              <text x={px(right) + 8} y={py(-Math.log(right)) - 6} className="ln-tick">
-                {`p = ${right.toFixed(2)}, loss = ${(-Math.log(right)).toFixed(2)}`}
-              </text>
-              <text x={285} y={208} textAnchor="end" className="ln-tick">chance given to the right colour →</text>
-            </svg>
-            <Controls>
-              <button type="button" className="kit-btn" onClick={() => setPick((pick + 29) % DATA.X.length)}>
-                Pick another point
-              </button>
-            </Controls>
-          </Figure>
-        ) : (
-          <Figure label="The training loop">
-            <ol className="ln-cards">
-              <li className="is-active"><span className="label">1. Guess</span>Run the points through the network.</li>
-              <li><span className="label">2. Measure</span>One number says how wrong the guesses are.</li>
-              <li><span className="label">3. Nudge</span>Move every weight a little downhill.</li>
-              <li><span className="label">4. Repeat</span>Hundreds or millions of times.</li>
-            </ol>
-          </Figure>
-        )}
-      </div>
+        <Controls>
+          <button type="button" className="kit-btn" onClick={() => setPick((pick + 29) % DATA.X.length)}>
+            Pick another point
+          </button>
+        </Controls>
+      </Split>
     </div>
   )
 }
 
 const VW = 320
-const VH = 220
+const VH = 190
 const WMIN = -1
 const WMAX = 5
 
-function Valley({ path, w, onW, tangent = false, captions = true }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean; captions?: boolean }) {
+function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean }) {
   const ws = Array.from({ length: 121 }, (_, i) => WMIN + (i / 120) * (WMAX - WMIN))
   const top = valleyLoss(WMIN)
+  const base = VH - 24
   const px = (v: number) => 30 + ((v - WMIN) / (WMAX - WMIN)) * (VW - 40)
-  const py = (l: number) => VH - 24 - (Math.min(l, top) / top) * (VH - 40)
+  const py = (l: number) => base - (Math.min(l, top) / top) * (VH - 40)
   const clip = (v: number) => Math.max(WMIN, Math.min(WMAX, v))
   const s = valleySlope(w)
   const visible = path.filter(Number.isFinite)
+  const finite = Number.isFinite(w)
+  const valley = ws.map(v => `${px(v)},${py(valleyLoss(v))}`).join(' ')
   return (
     <div className="ln-row">
-      <Figure label={`The data · line y = ${Number.isFinite(w) ? w.toFixed(2) : '∞'} × x`} caption={captions ? 'One weight, w, sets the slope of the line. The points were made with w near 2.' : undefined}>
+      <Figure label={`The data · line y = ${finite ? w.toFixed(2) : '∞'} × x`}>
         <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="Points rising to the right, and the line the current weight draws.">
-          <line x1={30} x2={VW - 10} y1={VH - 24} y2={VH - 24} className="ln-axis" />
-          <line x1={30} x2={30} y1={10} y2={VH - 24} className="ln-axis" />
+          <line x1={30} x2={VW - 10} y1={base} y2={base} className="ln-axis" />
+          <line x1={30} x2={30} y1={10} y2={base} className="ln-axis" />
+          {finite && <line x1={30} y1={base} x2={VW - 10} y2={base - ((clip(w) * 2.1) / 5) * (VH - 40)} className="ln-fit" />}
           {LINE.map(([x, y], i) => (
-            <circle key={i} cx={30 + (x / 2.1) * (VW - 40)} cy={VH - 24 - (y / 5) * (VH - 40)} r={4} fill="var(--data-2)" />
+            <circle key={i} cx={30 + (x / 2.1) * (VW - 40)} cy={base - (y / 5) * (VH - 40)} r={4.5} className="ln-point" />
           ))}
-          {Number.isFinite(w) && <line x1={30} y1={VH - 24} x2={30 + (2.1 / 2.1) * (VW - 40)} y2={VH - 24 - ((clip(w) * 2.1) / 5) * (VH - 40)} stroke="var(--accent)" strokeWidth={2.5} />}
+          <text x={VW - 10} y={VH - 6} textAnchor="end" className="ln-tick">x →</text>
+          <SvgPill x={40} y={20} text={`w = ${finite ? w.toFixed(2) : '∞'}`} size={10.5} color="var(--data-1)" />
         </svg>
       </Figure>
-      <Figure label={`The loss for every w · now ${Number.isFinite(w) ? valleyLoss(w).toFixed(2) : 'huge'}`} caption={!captions ? undefined : tangent ? `The slope here is ${s.toFixed(2)}. ${s > 0 ? 'Uphill is to the right, so step left.' : 'Uphill is to the left, so step right.'}` : 'Each dot is one step. The loss is lowest at the bottom of the valley.'}>
+      <Figure label={`The loss for every w · now ${finite ? valleyLoss(w).toFixed(2) : 'huge'}`}>
         <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="A valley-shaped curve of loss against the weight, with the steps taken marked as dots.">
-          <line x1={30} x2={VW - 10} y1={VH - 24} y2={VH - 24} className="ln-axis" />
-          <polyline fill="none" stroke="var(--ink-soft)" strokeWidth={2} points={ws.map(v => `${px(v)},${py(valleyLoss(v))}`).join(' ')} />
-          <text x={VW - 10} y={VH - 8} textAnchor="end" className="ln-tick">weight w →</text>
+          <polygon className="ln-fill" points={`${px(WMIN)},${base} ${valley} ${px(WMAX)},${base}`} />
+          <line x1={30} x2={VW - 10} y1={base} y2={base} className="ln-axis" />
+          <polyline className="ln-ink-curve" points={valley} />
+          <text x={VW - 10} y={VH - 6} textAnchor="end" className="ln-tick">weight w →</text>
           <text x={34} y={18} className="ln-tick">loss</text>
-          {tangent && Number.isFinite(w) && (
-            <line x1={px(w - 0.8)} y1={py(valleyLoss(w) - 0.8 * s)} x2={px(w + 0.8)} y2={py(valleyLoss(w) + 0.8 * s)} stroke="var(--data-2)" strokeWidth={2} />
-          )}
+          {tangent && finite && <line x1={px(w - 0.8)} y1={py(valleyLoss(w) - 0.8 * s)} x2={px(w + 0.8)} y2={py(valleyLoss(w) + 0.8 * s)} className="ln-slope" />}
           {visible.slice(1).map((v, i) => (
-            <line key={i} x1={px(clip(visible[i]))} y1={py(valleyLoss(visible[i]))} x2={px(clip(v))} y2={py(valleyLoss(v))} stroke="var(--accent)" strokeWidth={1.2} strokeDasharray="3 2" />
+            <line key={i} x1={px(clip(visible[i]))} y1={py(valleyLoss(visible[i]))} x2={px(clip(v))} y2={py(valleyLoss(v))} className="ln-hop" />
           ))}
           {visible.map((v, i) => (
-            <circle key={i} cx={px(clip(v))} cy={py(valleyLoss(v))} r={i === visible.length - 1 ? 6 : 3.5} fill="var(--accent)" opacity={0.4 + (0.6 * (i + 1)) / visible.length} />
+            <circle key={i} cx={px(clip(v))} cy={py(valleyLoss(v))} r={i === visible.length - 1 ? 6.5 : 4} className="ln-dot" opacity={0.45 + (0.55 * (i + 1)) / visible.length} />
           ))}
+          {tangent && finite && <SvgPill x={Math.min(px(w) + 12, VW - 120)} y={Math.max(24, py(valleyLoss(w)) - 18)} text={`slope ${s.toFixed(2)}`} size={10.5} color="var(--data-2)" />}
         </svg>
         {onW && (
           <Controls>
@@ -209,14 +224,15 @@ function AutoDescent({ stepIndex, playing }: { stepIndex: number; playing: boole
   )
 }
 
-function Backprop() {
+function Backprop({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const net = useMemo(() => createNet(SIZES, { seed: 4 }), [])
   const grads = useMemo(() => gradients(net, DATA.X, DATA.Y).grads, [net])
   const [show, setShow] = useState<'weights' | 'slopes'>('slopes')
+  const slopes = show === 'slopes'
   return (
     <div className="ln-scene">
-      <Figure label={show === 'slopes' ? 'The slope of the loss for each of the 180 weights' : 'The 180 weights themselves'} caption={show === 'slopes' ? 'Thick lines are weights where a nudge changes the loss most. Blue means: make this weight smaller. Violet means: make it bigger.' : 'Random numbers to start with.'}>
-        <NetDiagram net={net} edges={show === 'slopes' ? grads.W : undefined} inputLabels={['x', 'y']} outputLabel="blue?" height={215} label="The network with each line drawn by the size of its slope." />
+      <Figure label={slopes ? 'The slope of the loss for each of the 180 weights · packets run backwards' : 'The 180 weights themselves'}>
+        <NetMachine net={net} edges={slopes ? grads.W : undefined} inputLabels={['x', 'y']} outputLabel={slopes ? 'loss' : 'blue?'} playing={playing} stepKey={`${String(stepKey)}-${show}`} backward={slopes} height={250} label={slopes ? 'The network with each line drawn by the size of its slope; packets travel from the output back to the inputs.' : 'The network with each line drawn by the size of its weight.'} />
       </Figure>
       <Controls>
         <Segmented
@@ -233,17 +249,17 @@ function Backprop() {
   )
 }
 
-const verdictFor = (losses: number[]) => {
-  if (losses.length < 20) return 'Press Train and watch the loss.'
+const verdictFor = (losses: number[]): [string, IsoTone | undefined] => {
+  if (losses.length < 20) return ['press Train', undefined]
   const first = losses[0]
   const last = losses[losses.length - 1]
-  if (last > Math.max(1.5, first * 1.5)) return 'It blew up. The steps are so big that the weights shoot past every valley and the guesses get worse.'
-  if (last > first * 0.85) return 'It stalled. The steps are so small that nothing visible happens in 300 steps.'
-  if (last > 0.15) return 'It is learning, slowly. A bigger rate would get there sooner.'
-  return 'It learned. The loss fell and the map wraps around the middle.'
+  if (last > Math.max(1.5, first * 1.5)) return ['blew up', 'red']
+  if (last > first * 0.85) return ['stalled', 'amber']
+  if (last > 0.15) return ['learning slowly', 'blue']
+  return ['learned', 'green']
 }
 
-function TryTrain({ playing }: { playing: boolean }) {
+function TryTrain({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const setReadouts = useReadouts()
   const [rateIdx, setRateIdx] = useState(6)
   const lr = RATES[rateIdx]
@@ -262,28 +278,33 @@ function TryTrain({ playing }: { playing: boolean }) {
   const last = t.losses.length ? t.losses[t.losses.length - 1] : loss(t.net, DATA.X, DATA.Y)
   useEffect(() => setReadouts({ lr, loss: last.toFixed(3), w: '—', slope: '—' }), [lr, last, setReadouts])
   const series: Series[] = [...ghosts.filter(g => g.id !== `lr ${lr}`), { id: 'now', label: `rate ${lr} (now)`, values: t.losses, tone: 'accent' }]
+  const [verdict, verdictTone] = verdictFor(t.losses)
   return (
     <div className="ln-scene">
-      <div className="ln-row ln-row-wide">
+      <Split
+        lean="even"
+        left={
+          <>
+            <LoopMachine active={t.running ? Math.floor(t.done / 2) % 4 : -1} loss={`loss ${Number.isFinite(last) ? last.toFixed(2) : '∞'}`} rate={`rate ${lr}`} centre={t.done ? `step ${t.done} · ${verdict}` : verdict} centreTone={verdictTone} playing={playing && t.running} stepKey={stepKey} height={220} label={`The training loop at step ${t.done} of 300 with learning rate ${lr}: ${verdict}.`} />
+            <Controls>
+              <Slider label="Learning rate" min={0} max={RATES.length - 1} value={rateIdx} onChange={setRateIdx} format={i => String(RATES[i])} />
+              <div className="ln-buttons">
+                <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
+                  {t.running ? 'Training…' : t.done >= 300 ? 'Train again' : 'Train'}
+                </button>
+              </div>
+            </Controls>
+          </>
+        }
+      >
         <Figure label={`Step ${t.done} of 300`}>
-          <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={230} version={t.version} label="The network's answer, changing as it trains." />
+          <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={130} version={t.version} label="The network's answer, changing as it trains." />
         </Figure>
         <Figure label="Loss per step">
-          <LossChart series={series} xMax={300} logY yRange={[0.002, 10]} height={230} label="Loss curves for this run and earlier runs." />
+          <LossChart series={series} xMax={300} logY yRange={[0.002, 10]} width={320} height={130} label="Loss curves for this run and earlier runs." />
           <Legend items={series.map(s => ({ label: s.label, tone: s.tone ?? 'accent', dashed: s.dashed }))} />
         </Figure>
-      </div>
-      <Controls>
-        <Slider label="Learning rate" min={0} max={RATES.length - 1} value={rateIdx} onChange={setRateIdx} format={i => String(RATES[i])} hint="Each run starts from the same random weights." />
-        <div className="ln-buttons">
-          <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
-            {t.running ? 'Training…' : t.done >= 300 ? 'Train again' : 'Train'}
-          </button>
-        </div>
-      </Controls>
-      <p className="ln-verdict" aria-live="polite">
-        {verdictFor(t.losses)}
-      </p>
+      </Split>
     </div>
   )
 }
@@ -309,30 +330,16 @@ function Schedule() {
   )
 }
 
-const LOOP = [
-  ['Guess', 'Run a batch through the network.'],
-  ['Measure', 'One loss number for how wrong it was.'],
-  ['Slopes', 'Backpropagation gives a slope for every weight.'],
-  ['Nudge', 'Each weight moves a little downhill.'],
-]
-
 function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
   const t = Math.max(0, usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true }))
-  const active = reduced ? -1 : Math.floor(t * LOOP.length)
+  const active = reduced ? -1 : Math.floor(t * 4)
+  const path = descend(-0.5, 0.2, 10)
   return (
     <div className="ln-scene">
-      <Figure label="The training loop, repeated until the loss stops falling">
-        <ol className="ln-cards">
-          {LOOP.map(([title, text], i) => (
-            <li key={title} className={i === active ? 'is-active' : ''}>
-              <span className="label">{`${i + 1}. ${title}`}</span>
-              {text}
-            </li>
-          ))}
-        </ol>
-      </Figure>
-      <Valley path={descend(-0.5, 0.2, 10)} w={descend(-0.5, 0.2, 10)[10]} captions={false} />
+      <Split lean="even" left={<LoopMachine active={active} playing={playing} stepKey={stepIndex} height={250} label="The training loop: guess, measure, slopes, nudge, repeated until the loss stops falling." />}>
+        <Valley path={path} w={path[10]} />
+      </Split>
     </div>
   )
 }

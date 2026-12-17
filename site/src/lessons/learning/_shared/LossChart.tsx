@@ -20,13 +20,15 @@ export interface LossChartProps {
   /** A dashed vertical line, e.g. the step where validation loss was lowest. */
   marker?: { x: number; label: string }
   height?: number
+  /** viewBox width: smaller for a chart in a half column, so its text stays readable. */
+  width?: number
   label: string
 }
 
 const fmt = (v: number) => (v === 0 ? '0' : v >= 100 ? v.toFixed(0) : v >= 1 ? v.toFixed(1) : v >= 0.01 ? v.toFixed(2) : v.toExponential(0))
 
 /** Loss curves on the kit's LinePlot: one value per step, a dot where training has got to. */
-export function LossChart({ series, xMax, xLabel = 'step', yLabel = 'loss', yRange, logY = false, marker, height = 220, label }: LossChartProps) {
+export function LossChart({ series, xMax, xLabel = 'step', yLabel = 'loss', yRange, logY = false, marker, height = 220, width = 640, label }: LossChartProps) {
   const all = series.flatMap(s => s.values).filter(v => Number.isFinite(v))
   const floor = logY ? 1e-3 : 0
   const [lo, hi] = yRange ?? [logY ? Math.max(floor, Math.min(...all, 1)) : 0, Math.max(...all, logY ? 1 : 0.1)]
@@ -36,7 +38,7 @@ export function LossChart({ series, xMax, xLabel = 'step', yLabel = 'loss', yRan
   return (
     <LinePlot
       frame
-      width={640}
+      width={width}
       height={height}
       x={[0, Math.max(1, xMax - 1)]}
       y={[lo, hi]}

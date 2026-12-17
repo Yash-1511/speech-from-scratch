@@ -8,6 +8,7 @@
 
 /* 24 rows must fit beside the cards without the stage panel scrolling. */
 .at-grid .kit-matrix {
+  font-size: 9px;
   line-height: 1;
   border-spacing: 1px;
 }
@@ -36,8 +37,10 @@
 
 .at-cost-bar {
   height: 18px;
-  background: var(--accent);
-  border-radius: 2px;
+  background: var(--data-1-fill);
+  border: 1.5px solid var(--stroke);
+  border-radius: 6px;
+  box-shadow: var(--pop-shadow);
   transition: width 0.2s;
 }
 
@@ -51,4 +54,53 @@
   .at-cost-bar {
     transition: none;
   }
+}
+
+.at-frame-label {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  fill: var(--ink);
+}
+
+.at-frame.is-pickable {
+  cursor: pointer;
+}
+
+.at-frame.is-pickable:focus-visible {
+  outline: none;
+}
+
+.at-frame.is-pickable:focus-visible .kit-iso-box > :first-child,
+.at-frame.is-pickable:hover .at-frame-label {
+  text-decoration: underline;
+}
+
+.at-bar-q {
+  fill: var(--data-1-fill);
+  stroke: var(--data-1);
+  stroke-width: 1;
+}
+
+.at-bar-k {
+  fill: var(--data-2-fill);
+  stroke: var(--data-2);
+  stroke-width: 1;
+}
+
+.at-bar-score {
+  fill: var(--tone-sand-shade);
+  stroke: var(--ink-mute);
+  stroke-width: 1;
+}
+
+.at-bar-score.is-query {
+  fill: var(--tone-green-fill);
+  stroke: var(--stroke);
+}
+
+.at-bar-share {
+  fill: var(--data-1-fill);
+  stroke: var(--data-1);
+  stroke-width: 1.2;
 }

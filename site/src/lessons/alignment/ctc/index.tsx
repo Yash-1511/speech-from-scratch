@@ -21,10 +21,15 @@ const lesson: Lesson = {
     'What CTC loss measures',
   ],
   readouts: [
-    { id: 'frames', label: 'Frames', value: '—' },
-    { id: 'out', label: 'Letters out', value: '—' },
-    { id: 'prob', label: 'P(text)', value: '—' },
-    { id: 'loss', label: 'CTC loss', value: '—' },
+    { id: 'frames', label: 'Frames', value: '—', tone: 'orange' },
+    { id: 'out', label: 'Letters out', value: '—', tone: 'blue' },
+    { id: 'prob', label: 'P(text)', value: '—', tone: 'green' },
+    { id: 'loss', label: 'CTC loss', value: '—', tone: 'red' },
+  ],
+  legend: [
+    { label: 'frame symbol', tone: 'orange', shape: 'square' },
+    { label: 'blank ∅', tone: 'sand', shape: 'square' },
+    { label: 'letters out', tone: 'blue', shape: 'square' },
   ],
   Stage: CtcStage,
   steps: [

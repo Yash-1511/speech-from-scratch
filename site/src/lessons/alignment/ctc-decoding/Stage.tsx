@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Matrix, Segmented, Slider, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
+import { ArrowRight, GitBranch } from 'lucide-react'
+import { Controls, Figure, Matrix, Segmented, Slider, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
 import { argmaxRow, BLANK, collapse, fakeProbs, greedy, logAdd, prefixBeamSearch, type Beam } from '../_shared/ctc'
 import '../../learning/_shared/learning.css'
+import { DecoderMachine } from '../_shared/machines'
 import '../_shared/alignment.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -12,7 +14,6 @@ type Scene = (typeof SCENES)[number]
 
 const pct = (v: number) => `${Math.round(v * 100)}`
 const show = (s: string) => (s === '' ? '(nothing)' : `"${s}"`)
-const tone = (s: string): Token => ({ text: s, tone: s === BLANK ? 'blank' : 'default' })
 
 /** Two frames, each 60% blank and 40% "a". */
 const TINY_V = [BLANK, 'a']
@@ -70,7 +71,7 @@ export function CtcDecodingStage({ stepIndex, playing }: StageProps) {
     if (scene === 'recap') setReadouts({ greedy: '—', best: '—', beam: '—', lm: '—' })
   }, [scene, setReadouts])
 
-  if (scene === 'problem') return <Tiny />
+  if (scene === 'problem') return <Tiny playing={playing} stepKey={stepIndex} />
   if (scene === 'myth' || scene === 'predictGreedy') {
     return (
       <div className="ln-scene">
@@ -83,12 +84,12 @@ export function CtcDecodingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'greedy' || scene === 'check-greedy') return <Greedy stepIndex={stepIndex} playing={playing} />
   if (scene === 'beam' || scene === 'tryBeam' || scene === 'check-width1') return <BeamView interactive={scene !== 'beam'} stepIndex={stepIndex} playing={playing} />
   if (scene === 'nearMiss' || scene === 'predictLM') return <NearMiss />
-  if (scene === 'tryLM') return <TryLm />
+  if (scene === 'tryLM') return <TryLm playing={playing} stepKey={stepIndex} />
   if (scene === 'cost') return <Cost />
-  return <Recap />
+  return <Recap playing={playing} stepKey={stepIndex} />
 }
 
-function Tiny() {
+function Tiny({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const paths = [
     [BLANK, BLANK],
     ['a', BLANK],
@@ -100,8 +101,8 @@ function Tiny() {
   return (
     <div className="ln-scene">
       <div className="ln-row">
-        <Figure label="Two frames · chance of each symbol (%)" caption="On each frame, the blank is the single most likely symbol.">
-          <Matrix data={TINY_V.map((_, v) => TINY.map(r => r[v]))} rowLabels={TINY_V} colLabels={['1', '2']} range={[0, 1]} showValues format={pct} cellSize={56} highlight={{ cells: [[0, 0], [0, 1]] }} label="Two frames. Blank 60 percent, a 40 percent, on each." />
+        <Figure label="Two frames · chance of each symbol (%)">
+          <Matrix data={TINY_V.map((_, v) => TINY.map(r => r[v]))} rowLabels={TINY_V} colLabels={['1', '2']} range={[0, 1]} showValues format={pct} cellSize={46} highlight={{ cells: [[0, 0], [0, 1]] }} label="Two frames. Blank 60 percent, a 40 percent, on each." />
         </Figure>
         <Figure label="All four paths, grouped by the text they spell">
           <ul className="al-bars">
@@ -115,13 +116,9 @@ function Tiny() {
               </li>
             ))}
           </ul>
-          <pre className="ln-eq">
-            {'P(nothing) = 36%\nP("a")     = 24 + 24 + 16 = '}
-            <span className="hot">{pct(pA)}%</span>
-          </pre>
         </Figure>
       </div>
-      <p className="ln-verdict">The best single path says nothing. The best text is "a", because three paths spell it.</p>
+      <DecoderMachine probs={TINY} name="decode" icon={ArrowRight} lanes={[{ text: 'best path: nothing · 36%', tone: 'orange' }, { text: `best text: "a" · ${pct(pA)}%`, tone: 'green' }]} playing={playing} stepKey={stepKey} height={96} label={`Two frames of chances go into the decoder. Two lanes come out: the best single path spells nothing at 36 percent; the best text is "a" at ${pct(pA)} percent.`} />
     </div>
   )
 }
@@ -136,16 +133,10 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   useEffect(() => setReadouts({ greedy: show(text), best: '—', beam: '—', lm: '—' }), [text, setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label={`Greedy decoding · frame ${upTo + 1} of ${SMALL.length}`} caption="At every frame, take the most likely symbol. Then collapse.">
-        <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={44} highlight={{ cells: path.map((s, i) => [SMALL_V.indexOf(s), i] as [number, number]) }} label="Six frames of probabilities for blank, c, a and t, with the best symbol of each frame outlined." />
+      <Figure label={`Greedy decoding · frame ${upTo + 1} of ${SMALL.length}`}>
+        <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={34} highlight={{ cells: path.map((s, i) => [SMALL_V.indexOf(s), i] as [number, number]) }} label="Six frames of probabilities for blank, c, a and t, with the best symbol of each frame outlined." />
       </Figure>
-      <div className="al-pipeline">
-        <span className="label">best per frame</span>
-        <TokenRow tokens={path.map(tone)} label="The best symbol of each frame so far." />
-        <span className="label">collapsed</span>
-        <TokenRow tokens={text ? text.split('').map(s => ({ text: s, tone: 'accent' })) : [{ text: '(nothing)', tone: 'muted' }]} label={`Greedy output: ${text}.`} />
-      </div>
-      {upTo === SMALL.length - 1 && <p className="ln-verdict">Greedy writes "ct". The a was 40% on two frames, but never the top symbol on either.</p>}
+      <DecoderMachine probs={SMALL} name="greedy" icon={ArrowRight} lanes={[{ text: `top per frame: ${path.join(' ')}`, tone: 'sand' }, { text: `collapsed: ${show(text)}`, tone: upTo === SMALL.length - 1 ? 'orange' : 'blue' }]} playing={playing} stepKey={stepIndex} height={110} label={`Greedy decoding: the top symbol of each frame, ${path.join(' ')}, collapses to ${show(text)}.`} />
     </div>
   )
 }
@@ -192,10 +183,23 @@ function BeamView({ interactive, stepIndex, playing }: { interactive: boolean; s
   return (
     <div className="ln-scene">
       <div className="ln-row ln-row-wide">
-        <Figure label="The same six frames (%)">
-          <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={34} highlight={{ col: t }} label="Six frames of probabilities." />
-        </Figure>
-        <Figure label={`After frame ${t + 1} · beam width ${B}`} caption="Each prefix keeps two chances: its paths that end in a blank, and those that end in its last letter.">
+        <div className="ln-scene">
+          <Figure label="The same six frames (%)">
+            <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={26} highlight={{ col: t }} label="Six frames of probabilities." />
+          </Figure>
+          <DecoderMachine
+            probs={SMALL}
+            name={`beam · width ${B}`}
+            icon={GitBranch}
+            lanes={run.steps[t].slice(0, Math.max(3, B + 1)).map((b, i) => ({ text: show(b.prefix), tone: i === 0 ? 'green' : 'sand', dim: i >= B }))}
+            playing={playing}
+            stepKey={`${stepIndex}-${B}`}
+            width={320}
+            height={112}
+            label={`Beam search with width ${B} after frame ${t + 1}: it keeps ${B} prefixes and drops the rest. Greedy says ${show(g)}; beam search ends with ${show(best)}.`}
+          />
+        </div>
+        <Figure label={`After frame ${t + 1} · beam width ${B}`}>
           <BeamTable beams={run.steps[t].slice(0, Math.max(4, B + 2))} kept={B} />
         </Figure>
       </div>
@@ -214,10 +218,6 @@ function BeamView({ interactive, stepIndex, playing }: { interactive: boolean; s
           />
         </Controls>
       )}
-      <p className="ln-verdict" aria-live="polite">
-        Greedy says {show(g)}. Beam search with width {B} says {show(best)}.{' '}
-        {best === 'cat' ? 'Keeping "ca" alive let its two paths add up.' : 'With only one prefix kept, "ca" is dropped after frame 2, the same mistake greedy made.'}
-      </p>
     </div>
   )
 }
@@ -225,17 +225,15 @@ function BeamView({ interactive, stepIndex, playing }: { interactive: boolean; s
 function NearMiss() {
   const setReadouts = useReadouts()
   const g = greedy(SENT, SENT_V).text.join('')
-  useEffect(() => setReadouts({ greedy: show(g), best: '—', beam: '—', lm: '—' }), [g, setReadouts])
+  useEffect(() => setReadouts({ greedy: show(g), best: '"the cat sat"', beam: '—', lm: '—' }), [g, setReadouts])
   const words = g.split(' ')
   const truth = SENT_TEXT.split(' ')
   return (
     <div className="ln-scene">
-      <Figure label={`"the cat sat" · ${SENT.length} frames · chance of each symbol`} caption="Outlined: the c frame, where h is close behind, and the t frame, where d is ahead.">
-        <Matrix data={SENT_V.map((_, v) => SENT.map(r => r[v]))} rowLabels={SENT_V.map(s => (s === ' ' ? '␣' : s))} colLabels={SENT.map((_, i) => String(i + 1))} range={[0, 1]} cellSize={19} format={pct} highlight={{ cells: [[SENT_V.indexOf('c'), C_FRAME], [SENT_V.indexOf('h'), C_FRAME], [SENT_V.indexOf('t'), T_FRAME], [SENT_V.indexOf('d'), T_FRAME]] }} label="Probabilities over 23 frames for the sentence the cat sat." />
+      <Figure label={`"the cat sat" · ${SENT.length} frames · chance of each symbol`}>
+        <Matrix data={SENT_V.map((_, v) => SENT.map(r => r[v]))} rowLabels={SENT_V.map(s => (s === ' ' ? '␣' : s))} colLabels={SENT.map((_, i) => String(i + 1))} range={[0, 1]} cellSize={13} format={pct} highlight={{ cells: [[SENT_V.indexOf('c'), C_FRAME], [SENT_V.indexOf('h'), C_FRAME], [SENT_V.indexOf('t'), T_FRAME], [SENT_V.indexOf('d'), T_FRAME]] }} label="Probabilities over 23 frames for the sentence the cat sat." />
       </Figure>
       <div className="al-pipeline">
-        <span className="label">said</span>
-        <TokenRow tokens={truth} label="What was said: the cat sat." />
         <span className="label">greedy</span>
         <TokenRow tokens={words.map((w, i) => ({ text: w, tone: w === truth[i] ? 'default' : 'error' }))} label={`Greedy output: ${g}.`} />
       </div>
@@ -243,17 +241,16 @@ function NearMiss() {
   )
 }
 
-function TryLm() {
+function TryLm({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const setReadouts = useReadouts()
   const [weight, setWeight] = useState(0)
   const run = useMemo(() => prefixBeamSearch(SENT, SENT_V, 8, wordLm, weight), [weight])
-  const top = run.final.slice(0, 4)
+  const top = run.final.slice(0, 3)
   const best = top[0].prefix
-  useEffect(() => setReadouts({ greedy: '"the cat sad"', beam: show(best), best: '"the cat sat"', lm: weight.toFixed(2) }), [best, weight, setReadouts])
-  const truth = SENT_TEXT.split(' ')
+  useEffect(() => setReadouts({ greedy: '"the cat sad"', beam: show(best), best: '—', lm: weight.toFixed(2) }), [best, weight, setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label={`Beam search, width 8, with a word language model at weight ${weight.toFixed(2)}`} caption="total = log P(sound gives this text) + weight × log P(these words in this order). Higher is better.">
+      <Figure label={`Beam search, width 8, with a word language model at weight ${weight.toFixed(2)}`}>
         <table className="al-table">
           <thead>
             <tr>
@@ -275,16 +272,10 @@ function TryLm() {
           </tbody>
         </table>
       </Figure>
-      <div className="al-pipeline">
-        <span className="label">result</span>
-        <TokenRow tokens={best.split(' ').map((w, i) => ({ text: w, tone: w === truth[i] ? 'accent' : 'error' }))} label={`Result: ${best}.`} />
-      </div>
+      <DecoderMachine probs={SENT} name="beam · width 8" icon={GitBranch} lm={`word LM × ${weight.toFixed(2)}`} lanes={top.slice(0, 3).map((b, i) => ({ text: show(b.prefix), tone: i === 0 ? (b.prefix === SENT_TEXT ? 'green' : 'orange') : 'sand' }))} playing={playing} stepKey={stepKey} height={112} label={`Beam search with a word language model at weight ${weight.toFixed(2)}. The top text is ${show(best)}.`} />
       <Controls>
         <Slider label="Language model weight" min={0} max={2} step={0.05} value={weight} onChange={setWeight} format={v => v.toFixed(2)} />
       </Controls>
-      <p className="ln-verdict" aria-live="polite">
-        {best === 'the cat sad' ? 'Weight too low: the sound wins, and "sad" stays.' : best === 'the cat sat' ? 'Right. The language model fixes "sad" to "sat" and leaves "cat" alone.' : 'Too high. The language model now overrules clear sound: "hat" is a more common word after "the" in this tiny model.'}
-      </p>
     </div>
   )
 }
@@ -298,34 +289,27 @@ function Cost() {
   const max = rows[rows.length - 1].work
   return (
     <div className="ln-scene">
-      <Figure label="Beam width against work · language model weight 0.5" caption="Work = frames × beam width × symbols: how many extensions get scored. It grows in step with the width. The answer stops changing early.">
-        <ul className="al-bars">
+      <Figure label="Beam width against work · language model weight 0.5" caption="Work = frames × beam width × symbols: how many extensions get scored.">
+        <ul className="al-bars al-bars-wide">
           {rows.map(r => (
             <li key={r.B} className={r.text === SENT_TEXT ? 'is-pick' : ''}>
-              <span>width {r.B}</span>
+              <span>
+                width {r.B} · {show(r.text)}
+              </span>
               <span className="bar" style={{ width: `${(r.work / max) * 100}%` }} />
               <span className="num">{r.work}</span>
             </li>
           ))}
         </ul>
-        <table className="al-table">
-          <tbody>
-            {rows.map(r => (
-              <tr key={r.B}>
-                <td>width {r.B}</td>
-                <td>{show(r.text)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
       </Figure>
     </div>
   )
 }
 
-function Recap() {
+function Recap({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
+      <DecoderMachine probs={SENT} name="beam + LM" icon={GitBranch} lm="word LM × 0.5" lanes={[{ text: '"the cat sat"', tone: 'green' }, { text: '"the hat sat"', tone: 'sand' }, { text: '"the cat sad"', tone: 'sand', dim: true }]} playing={playing} stepKey={stepKey} height={170} label="The full decoder: chances go into beam search, a word language model feeds in from behind, and the best text, the cat sat, comes out on the green lane." />
       <ul className="ln-cards">
         <li>
           <span className="label">Greedy</span>Best symbol per frame, then collapse. Fast. Misses text whose chance is split across paths.
@@ -334,12 +318,9 @@ function Recap() {
           <span className="label">Prefix beam search</span>Keep the best few prefixes. Merge paths that spell the same prefix.
         </li>
         <li>
-          <span className="label">+ language model</span>Add a weighted score for likely word sequences. Fixes near misses. Too much weight overrules the sound.
+          <span className="label">+ language model</span>Add a weighted score for likely word sequences. Too much weight overrules the sound.
         </li>
       </ul>
-      <Figure label="The six frames again">
-        <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={40} label="Six frames of probabilities for blank, c, a and t." />
-      </Figure>
     </div>
   )
 }
