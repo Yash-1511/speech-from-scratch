@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Figure, IsoBlock, IsoLabel, IsoStage, Matrix, Toggle, Controls, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, CellGrid, StackBar, Verdicts } from '../../../ui'
+import { Figure, Matrix, Toggle, Controls, formatNumber, useReducedMotion, usePlayhead, CellGrid, StackBar } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel, seeded, sinusoidal } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
 import { crop, toCells } from '../_shared/grids'
+import { AttentionRow, BlockMachine, EncoderStack, FrontEnd, shrink } from '../_shared/machines'
 import { MODEL_SIZES, attentionParams, blockTotal, formatParams, subsamplingParams, transformerBlockParams, transformerEncoderParams, transformerFfParams, type SizeName } from '../_shared/params'
 import '../_shared/figures.css'
 import './transformer.css'
@@ -41,12 +42,12 @@ export function TransformerStage({ stepIndex, playing }: StageProps) {
   const block = blockTotal(transformerBlockParams(c))
   useEffect(() => setReadouts({ width: c.d, block, total: encoder }), [c.d, block, encoder, setReadouts])
 
-  if (scene === 'problem') return <Problem />
+  if (scene === 'problem') return <Problem stepIndex={stepIndex} playing={playing} />
   if (scene === 'block') return <Flow stepIndex={stepIndex} playing={playing} />
   if (scene === 'attention' || scene === 'myth') return <Attention stepIndex={stepIndex} playing={playing} />
-  if (scene === 'ff') return <FeedForward />
+  if (scene === 'ff') return <FeedForward stepIndex={stepIndex} playing={playing} />
   if (scene === 'residual' || scene === 'check-skip') return <Residual stepIndex={stepIndex} playing={playing} />
-  if (scene === 'predict' || scene === 'position' || scene === 'check-order') return <Positions />
+  if (scene === 'predict' || scene === 'position' || scene === 'check-order') return <Positions stepIndex={stepIndex} playing={playing} />
   if (scene === 'explore')
     return (
       <BlockExplorer
@@ -61,7 +62,9 @@ export function TransformerStage({ stepIndex, playing }: StageProps) {
         }}
         layers={layers}
         setLayers={setLayers}
-        label="One Transformer block. The data packet sits at the chosen station."
+        playing={playing}
+        stepKey={stepIndex}
+        label="One Transformer block. The orange parcel of frames sits at the chosen station."
       />
     )
   if (scene === 'stack' || scene === 'check-weights') return <Stack size={size} layers={layers} stepIndex={stepIndex} playing={playing} />
@@ -79,13 +82,20 @@ function useFrames() {
   }, [])
 }
 
-function Problem() {
+interface Live {
+  stepIndex: number
+  playing: boolean
+}
+
+function Problem({ stepIndex, playing }: Live) {
   const { frames, labels } = useFrames()
   const [pick, setPick] = useState(8)
+  const tile = useMemo(() => shrink(frames, 18, 10), [frames])
   return (
     <div className="fx-scene">
-      <Figure label={`${N} encoder frames · 40 ms each · after 4× subsampling`} caption="Click a frame. On its own it is one short slice: a hiss, a click or part of a vowel.">
-        <CellGrid cells={toCells(frames)} cellW={30} cellH={7} gap={1} outline={[[0, pick, 20, 1]]} label="Encoder frames of the made-up utterance, one column per 40 milliseconds, with one column outlined." />
+      <FrontEnd tile={tile} factor={4} active={5} badge={`frame ${pick + 1} · 40 ms`} badgeTone="orange" playing={playing} stepKey={stepIndex} height={92} label={`Frames arrive at the encoder 25 a second. Frame ${pick + 1} holds 40 ms of sound.`} />
+      <Figure label={`${N} encoder frames · 40 ms each · after 4× subsampling · click a frame`}>
+        <CellGrid cells={toCells(frames)} cellW={30} cellH={5} gap={1} outline={[[0, pick, 20, 1]]} label="Encoder frames of the made-up utterance, one column per 40 milliseconds, with one column outlined." />
         <div className="tr-picks" role="group" aria-label="Pick a frame">
           {labels.map((l, i) => (
             <button key={i} type="button" className={`tr-pick${i === pick ? ' is-on' : ''}`} onClick={() => setPick(i)} aria-pressed={i === pick}>
@@ -94,26 +104,18 @@ function Problem() {
           ))}
         </div>
       </Figure>
-      <Verdicts
-        items={[
-          { label: 'What this frame holds', text: `${frames[pick].length} numbers about 40 ms of sound` },
-          { label: 'What it needs', text: 'The frames around it, to tell which sound this is part of' },
-        ]}
-      />
     </div>
   )
 }
 
-function Flow({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Flow({ stepIndex, playing }: Live) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
   const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
   const active = Math.round(p)
   return (
     <div className="fx-scene">
-      <Figure label="One Transformer encoder block" caption="The packet of frames visits each station in turn. Dashed lines carry the input around a sub-block and add it back.">
-        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Transformer block: layer norm, self-attention, add, layer norm, feed-forward, add." />
-      </Figure>
+      <BlockMachine stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={210} label="A Transformer block: layer norm, self-attention, add, layer norm, feed-forward, add. An orange parcel of frames moves through it." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
       </p>
@@ -121,7 +123,7 @@ function Flow({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   )
 }
 
-function Attention({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Attention({ stepIndex, playing }: Live) {
   const { frames, labels } = useFrames()
   const weights = useMemo(() => attentionWeights(frames), [frames])
   const reduced = useReducedMotion()
@@ -129,18 +131,18 @@ function Attention({ stepIndex, playing }: { stepIndex: number; playing: boolean
   const [hover, setHover] = useState<[number, number] | null>(null)
   const row = hover?.[0] ?? (reduced ? 9 : Math.min(N - 1, Math.floor(t * N)))
   const names = labels.map((l, i) => `${i + 1} ${l}`)
-  const top = weights[row]
-    .map((w, j) => ({ w, j }))
-    .sort((a, b) => b.w - a.w)
-    .slice(0, 3)
   return (
     <div className="fx-scene">
-      <Figure
-        label="Attention weights · each row borrows from the columns, adding up to 1"
-        caption={`Frame ${row + 1} (${labels[row]}) borrows most from ${top.map(x => `${x.j + 1} (${Math.round(x.w * 100)}%)`).join(', ')}.`}
-      >
-        <Matrix data={weights} rowLabels={names} colLabels={labels} highlight={{ row }} cellSize={15} range={[0, Math.max(...weights.flat())]} format={v => v.toFixed(2)} onHover={setHover} label="An 18 by 18 grid of attention weights between encoder frames." />
-      </Figure>
+      <div className="tr-split">
+        <Figure label="Attention weights · hover a row">
+          <div className="fx-small-matrix">
+          <Matrix data={weights} rowLabels={names} colLabels={labels} highlight={{ row }} cellSize={11} range={[0, Math.max(...weights.flat())]} format={v => v.toFixed(2)} onHover={setHover} label="An 18 by 18 grid of attention weights between encoder frames." />
+          </div>
+        </Figure>
+        <Figure label={`Row ${row + 1} as wires · its weights add up to 1`}>
+          <AttentionRow labels={labels} weights={weights[row]} focus={row} top={3} along="diag" width={340} height={300} playing={playing} stepKey={stepIndex} label={`Frame ${row + 1} (${labels[row]}) asks every frame; pink wires bring back the three it weighs most.`} />
+        </Figure>
+      </div>
     </div>
   )
 }
@@ -148,7 +150,7 @@ function Attention({ stepIndex, playing }: { stepIndex: number; playing: boolean
 const FF_IN = 20
 const FF_HID = 80
 
-function FeedForward() {
+function FeedForward({ stepIndex, playing }: Live) {
   const { frames } = useFrames()
   const [relu, setRelu] = useState(true)
   const { x, h, y } = useMemo(() => {
@@ -166,40 +168,38 @@ function FeedForward() {
   const c = MODEL_SIZES.tiny
   return (
     <div className="fx-scene">
-      <Figure label={`One frame in · ${FF_IN} numbers`}>
-        <CellGrid cells={cells(x)} cellW={24} cellH={24} label="The input frame as 20 cells." />
+      <BlockMachine stations={STATIONS} active={5} skips={SKIPS} packet={5} badge={relu ? `${FF_IN} → ${FF_HID} → ${FF_IN} · ReLU` : `${FF_IN} → ${FF_HID} → ${FF_IN} · no bend`} playing={playing} stepKey={stepIndex} height={98} label="The Transformer block with its feed-forward station lit." />
+      <Figure label={`One frame in · ${FF_IN} numbers · a toy; sfs tiny is ${c.d} → ${4 * c.d} → ${c.d}, ${formatNumber(transformerFfParams(c.d, c.ffMult))} parameters`}>
+        <CellGrid cells={cells(x)} cellW={24} cellH={16} label="The input frame as 20 cells." />
       </Figure>
-      <Figure label={`Widened · ${FF_HID} numbers${relu ? ` · ${zeros} set to 0 by ReLU` : ''}`} caption="Dashed cells are negatives that ReLU turned into 0. That bend lets the layer learn more than straight lines.">
-        <CellGrid cells={cells(h)} cellW={6} cellH={24} gap={0.5} label="The widened hidden vector, 80 cells, with zeros dashed." />
+      <Figure label={`Widened · ${FF_HID} numbers${relu ? ` · ${zeros} set to 0 by ReLU, dashed` : ''}`}>
+        <CellGrid cells={cells(h)} cellW={6} cellH={16} gap={0.5} label="The widened hidden vector, 80 cells, with zeros dashed." />
       </Figure>
       <Figure label={`Squeezed back · ${FF_IN} numbers`}>
-        <CellGrid cells={cells(y)} cellW={24} cellH={24} label="The output frame, 20 cells." />
+        <CellGrid cells={cells(y)} cellW={24} cellH={16} label="The output frame, 20 cells." />
       </Figure>
       <Controls>
         <Toggle label="ReLU bend" checked={relu} onChange={setRelu} />
-        <p className="kit-hint">
-          A toy with random weights, {FF_IN} → {FF_HID} → {FF_IN}. In sfs tiny it is {c.d} → {4 * c.d} → {c.d}: {formatNumber(transformerFfParams(c.d, c.ffMult))} parameters.
-        </p>
       </Controls>
     </div>
   )
 }
 
-function Residual({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Residual({ stepIndex, playing }: Live) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true })
   const active = reduced || t < 0.5 ? 3 : 6
   return (
     <div className="fx-scene">
-      <Figure label="Skip connections and layer norm" caption="Each sub-block adds a change to its input instead of replacing it.">
-        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={active} label="The Transformer block with its two skip connections marked." />
-      </Figure>
-      <Verdicts
-        items={[
-          { label: 'Residual', text: 'out = x + sublayer(x). If a sub-block has nothing useful to add, it can output near 0 and the frame passes through.' },
-          { label: 'Layer norm', text: 'Before each sub-block, rescale every frame to mean 0 and spread 1. Deep stacks then train without numbers blowing up.' },
-        ]}
-      />
+      <BlockMachine stations={STATIONS} active={active} skips={SKIPS} packet={active} badge="out = x + sublayer(norm(x))" playing={playing} stepKey={stepIndex} height={220} label="The Transformer block. Green dashed wires carry each sub-block's input around it and add it back." />
+      <div className="fx-row">
+        <p className="fx-panel">
+          <span className="label">Skip, green</span> If a sub-block has nothing useful to add, it outputs near 0 and the frame passes through.
+        </p>
+        <p className="fx-panel">
+          <span className="label">Layer norm, sand</span> Before each sub-block, every frame is rescaled to mean 0 and spread 1.
+        </p>
+      </div>
     </div>
   )
 }
@@ -217,7 +217,7 @@ function attendFrom(frames: number[][], order: number[], withPos: boolean) {
   return { row, out }
 }
 
-function Positions() {
+function Positions({ stepIndex, playing }: Live) {
   const { frames, labels } = useFrames()
   const [shuffled, setShuffled] = useState(false)
   const [withPos, setWithPos] = useState(false)
@@ -226,16 +226,15 @@ function Positions() {
   const before = useMemo(() => attendFrom(frames, frames.map((_, i) => i), withPos), [frames, withPos])
   const now = useMemo(() => attendFrom(frames, order, withPos), [frames, order, withPos])
   const change = Math.max(...now.out.map((v, j) => Math.abs(v - before.out[j])))
-  const top = Math.max(...before.row, ...now.row)
   return (
     <div className="fx-scene">
-      <div className="fx-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
-        <Figure label="Position encodings" caption="Each row is one position. Fast waves left, slow right.">
-          <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={10} format={v => v.toFixed(2)} label="An 8 by 16 grid of sine and cosine values, one row per position." />
+      <AttentionRow labels={order.map(i => `${i + 1}`)} weights={now.row} focus={order.indexOf(WATCH)} top={3} playing={playing} stepKey={stepIndex} height={96} label={`The frames in their ${shuffled ? 'shuffled' : 'spoken'} order. Frame ${WATCH + 1}, orange, asks; pink wires bring back its three heaviest weights.`} />
+      <div className="fx-small-matrix fx-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
+        <Figure label="Position encodings">
+          <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={9} format={v => v.toFixed(2)} label="An 8 by 16 grid of sine and cosine values, one row per position." />
         </Figure>
-        <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) attends · current order`} caption="Top: its weights. Bottom: what it gets back, in order and now.">
-          <Matrix data={[now.row]} rowLabels={['weights']} colLabels={order.map(i => `${i + 1}`)} range={[0, top]} cellSize={18} format={v => v.toFixed(2)} label={`Frame ${WATCH + 1}'s attention weights over the ${order.length} frames, in the current order.`} />
-          <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={18} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
+        <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) gets back · bottom rows`}>
+          <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={10} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
         </Figure>
       </div>
       <Controls>
@@ -244,7 +243,7 @@ function Positions() {
       </Controls>
       <p className="kit-hint" aria-live="polite">
         {!shuffled
-          ? 'Shuffle the frames and watch the bottom row.'
+          ? 'Shuffle the frames and watch the bottom rows.'
           : change < 1e-9
             ? 'The weights moved with the frames, and the output is exactly the same. Without positions, attention cannot tell the order.'
             : `The output changed by up to ${change.toFixed(3)}. Each frame now carries its position, so the order matters.`}
@@ -253,7 +252,7 @@ function Positions() {
   )
 }
 
-function Stack({ size, layers, stepIndex, playing }: { size: SizeName; layers: number; stepIndex: number; playing: boolean }) {
+function Stack({ size, layers, stepIndex, playing }: Live & { size: SizeName; layers: number }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const c = MODEL_SIZES[size]
@@ -266,17 +265,9 @@ function Stack({ size, layers, stepIndex, playing }: { size: SizeName; layers: n
     { id: 'norm', label: 'Norms', value: layers * (blk.norm1 + blk.norm2) + 2 * c.d, tone: 'ink' as const },
   ]
   const total = transformerEncoderParams({ ...c, layers })
-  const h = 0.45
   return (
     <div className="fx-scene">
-      <Figure label={`sfs ${size} · ${layers} blocks stacked`} caption="Every block has the same shape and its own weights. Frames climb through them one block at a time.">
-        <IsoStage width={680} height={Math.min(300, 110 + layers * 12)} unit={20} origin={[340, Math.min(300, 110 + layers * 12) - 70]} label={`A stack of ${layers} identical encoder blocks.`}>
-          {Array.from({ length: layers }, (_, i) => (
-            <IsoBlock key={i} x={-1.5} y={-1.5} z={i * (h + 0.15)} w={3} d={3} h={h} active={i === lit} tone={i === layers - 1 ? 'accent' : 'paper'} />
-          ))}
-          <IsoLabel at={[2.6, -2.6, layers * (h + 0.15) / 2]}>{`${layers} × ${formatParams(blockTotal(blk))}`}</IsoLabel>
-        </IsoStage>
-      </Figure>
+      <EncoderStack layers={layers} active={lit} badge={`${layers} × ${formatParams(blockTotal(blk))}`} playing={playing} stepKey={stepIndex} height={150} label={`sfs ${size}: ${layers} identical encoder blocks. Frames climb through them one block at a time.`} />
       <StackBar parts={parts} capacity={total} format={v => formatParams(v)} capacityLabel={`total ${formatParams(total)}`} label="Where the encoder's parameters are." />
       <p className="kit-hint">Change the size and the number of blocks in the previous step. The feed-forward layers hold about two thirds of every block.</p>
     </div>
@@ -284,23 +275,21 @@ function Stack({ size, layers, stepIndex, playing }: { size: SizeName; layers: n
 }
 
 const RECAP = [
-  { label: 'Subsample', text: '100 frames a second become 25.' },
-  { label: 'Positions', text: 'Add a sine wave pattern so order is known.' },
-  { label: 'Attention', text: 'Each frame borrows from every other frame.' },
-  { label: 'Feed-forward', text: 'Each frame is processed on its own.' },
-  { label: 'Stack', text: 'Repeat the block, with skips and norms.' },
+  { label: 'Subsample', text: '100 frames a second become 25.', station: 0 },
+  { label: 'Positions', text: 'Add a sine wave pattern so order is known.', station: 1 },
+  { label: 'Attention', text: 'Each frame borrows from every other frame.', station: 2 },
+  { label: 'Feed-forward', text: 'Each frame is processed on its own.', station: 5 },
+  { label: 'Stack', text: 'Repeat the block, with skips and norms.', station: 7 },
 ]
 
-function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Recap({ stepIndex, playing }: Live) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
-  const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
-  const active = reduced ? -1 : Math.floor(t * RECAP.length)
+  const active = reduced ? -1 : Math.min(RECAP.length - 1, Math.floor(t * RECAP.length))
+  const station = active < 0 ? STATIONS.length - 1 : RECAP[active].station
   return (
     <div className="fx-scene">
-      <Figure label="The Transformer encoder block">
-        <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Transformer block from input to output." />
-      </Figure>
+      <BlockMachine stations={STATIONS} active={station} skips={SKIPS} packet={station} playing={playing} stepKey={stepIndex} height={170} label="The Transformer block from input to output." />
       <ol className="fx-steps">
         {RECAP.map((r, i) => (
           <li key={r.label} className={i === active ? 'is-active' : ''}>

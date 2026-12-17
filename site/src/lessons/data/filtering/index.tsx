@@ -20,8 +20,14 @@ const lesson: Lesson = {
     'How every filter trades hours for label quality',
   ],
   readouts: [
-    { id: 'kept', label: 'Audio kept', value: '—', unit: '%' },
-    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%' },
+    { id: 'kept', label: 'Audio kept', value: '—', unit: '%', tone: 'green' },
+    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'pseudo-labels', tone: 'pink', shape: 'square' },
+    { label: 'check on', tone: 'amber', shape: 'square' },
+    { label: 'dropped', tone: 'orange', shape: 'dot' },
+    { label: 'kept', tone: 'green', shape: 'ring' },
   ],
   Stage: FilteringStage,
   steps: [
@@ -46,7 +52,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Some labels are far too long for their clip. People speak at a fairly steady pace, your hello included. Divide a label's characters by the clip's length: that is its <b>character rate</b>. Violet dots sit inside the band and are kept.
+            Some labels are far too long for their clip. People speak at a fairly steady pace, your hello included. Divide a label's characters by the clip's length: that is its <b>character rate</b>. Pink dots sit inside the band and are kept.
           </p>
           <p>Blue rings fall outside: too much text for the audio, or too little. Drag the two limits and watch Audio kept.</p>
         </>

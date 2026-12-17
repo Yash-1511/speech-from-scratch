@@ -62,26 +62,29 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 10px 12px;
-  font-size: 0.86rem;
+  padding: 8px 10px;
+  font-size: 0.84rem;
   line-height: 1.4;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius);
 }
 
 .dm-card.is-active {
-  border-color: var(--accent);
-  background: var(--accent-tint);
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
 }
 
 .dm-card.is-bad {
-  border-color: var(--data-warn);
+  border-color: var(--tone-orange-ink);
   border-style: dashed;
+  background: var(--tone-orange-fill);
 }
 
 .dm-card.is-good {
-  border-color: var(--data-2);
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
 }
 
 .dm-card p {
@@ -101,7 +104,7 @@
 /* Tables */
 .dm-table-wrap {
   overflow-x: auto;
-  border: 1px solid var(--rule-soft);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
 }
 
@@ -290,18 +293,21 @@
 }
 
 .dm-stations li {
-  padding: 8px 10px;
-  font-size: 0.82rem;
+  padding: 6px 9px;
+  font-size: 0.8rem;
   line-height: 1.4;
   color: var(--ink-soft);
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius);
+  transition: background var(--motion-feedback, 0.2s) ease;
 }
 
 .dm-stations li.is-active {
-  color: var(--ink);
-  border-color: var(--accent);
+  color: var(--tone-green-ink);
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
 }
 
 .dm-stations button {

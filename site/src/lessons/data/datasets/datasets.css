@@ -18,8 +18,42 @@
 
 .ds-pager {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.ds-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 16px;
+  align-items: end;
+}
+
+.ds-cards-tight {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ds-cards-tight .dm-card {
+  padding: 6px 8px;
+}
+
+.ds-cards-tight .dm-card p {
+  margin: 2px 0 0;
+  font-size: 0.8rem;
+  line-height: 1.35;
+}
+
+@media (max-width: 760px) {
+  .ds-controls,
+  .ds-cards-tight {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 /* Licences as rows: name, rule, datasets. */
@@ -41,4 +75,30 @@
 
 .ds-licences .dm-card .label {
   grid-row: span 2;
+}
+
+/* The explorer: the dataset feeding a model on the left, filters and bars on the right. */
+.ds-explore {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.ds-explore-object,
+.ds-explore-chart {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ds-explore .ds-controls {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (max-width: 860px) {
+  .ds-explore {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

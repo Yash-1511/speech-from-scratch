@@ -19,9 +19,15 @@ const lesson: Lesson = {
     'How to filter by duration and point into long files',
   ],
   readouts: [
-    { id: 'lines', label: 'Lines', value: '—' },
-    { id: 'total', label: 'Total audio', value: '—', unit: 's' },
-    { id: 'longest', label: 'Longest clip', value: '—', unit: 's' },
+    { id: 'lines', label: 'Lines', value: '—', tone: 'pink' },
+    { id: 'total', label: 'Total audio', value: '—', unit: 's', tone: 'teal' },
+    { id: 'longest', label: 'Longest clip', value: '—', unit: 's', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'audio', tone: 'teal', shape: 'dot' },
+    { label: 'manifest lines', tone: 'pink', shape: 'square' },
+    { label: 'skipped', tone: 'orange', shape: 'dot' },
+    { label: 'working now', tone: 'green', shape: 'ring' },
   ],
   Stage: ManifestsStage,
   steps: [
@@ -39,6 +45,7 @@ const lesson: Lesson = {
         { op: '+', text: 'wavs/ · 7 files' },
         { op: '+', text: 'notes.txt · 7 transcripts, mixed styles' },
       ],
+      legend: [],
     },
     {
       title: 'One line per utterance',
@@ -181,7 +188,7 @@ item["features"].shape, item["tokens"][:8]   # (frames, 80), ids`,
       body: (
         <>
           <p>None. The duration is already in each line, so the loader decides from the text alone.</p>
-          <p>Drag the two sliders. Struck-out lines and hollow blue dots are skipped. The violet dots in the shaded range are kept, and the files stay on disk.</p>
+          <p>Drag the two sliders. Struck-out lines and hollow blue dots are skipped. The pink dots in the shaded range are kept, and the files stay on disk.</p>
         </>
       ),
       changed: [{ op: '+', text: 'Sliders · min_duration 0 s, max_duration 20 s' }],

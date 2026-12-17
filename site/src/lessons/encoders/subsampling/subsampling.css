@@ -1,50 +1,48 @@
 /* Styles used only by the subsampling lesson. */
-.sub-bars {
+.sub-panel {
+  display: inline-block;
+  padding: 3px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  transition: opacity var(--motion-feedback, 0.2s) ease;
+}
+
+.sub-panel.is-on {
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
+}
+
+.sub-cases {
   display: flex;
   flex-direction: column;
   gap: 6px;
 }
 
-.sub-bar {
+.sub-case {
   display: grid;
-  grid-template-columns: 96px 1fr minmax(150px, auto);
+  grid-template-columns: 150px minmax(0, 1fr);
   align-items: center;
-  gap: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
+  gap: 8px;
+  padding: 4px 8px;
+  font: inherit;
+  text-align: left;
   color: var(--ink-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--line-strong);
+  border-radius: var(--radius);
+  cursor: pointer;
 }
 
-.sub-bar-track {
-  height: 14px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: 2px;
-  overflow: hidden;
-}
-
-.sub-bar-fill {
-  display: block;
-  height: 100%;
-  background: var(--ink-mute);
-  transition: width 0.3s ease;
-}
-
-.sub-bar.is-on {
+.sub-case.is-on {
   color: var(--ink);
+  border-color: var(--stroke);
+  background: var(--tone-blue-fill);
+  box-shadow: var(--pop-shadow);
+}
+
+.sub-case-name {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
   font-weight: 600;
-}
-
-.sub-bar.is-on .sub-bar-fill {
-  background: var(--accent);
-}
-
-@media (max-width: 560px) {
-  .sub-bar {
-    grid-template-columns: 80px 1fr;
-  }
-
-  .sub-bar-value {
-    grid-column: 1 / -1;
-  }
 }

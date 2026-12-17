@@ -20,10 +20,16 @@ const lesson: Lesson = {
     'How stacked layers still connect distant frames',
   ],
   readouts: [
-    { id: 'audio', label: 'Audio', value: '1 h' },
-    { id: 'frames', label: 'Frames', value: 90000 },
-    { id: 'pairs', label: 'Pairs, one layer', value: '8.1 billion' },
-    { id: 'memory', label: 'Score memory', value: '130 GB' },
+    { id: 'audio', label: 'Audio', value: '1 h', tone: 'amber' },
+    { id: 'frames', label: 'Frames', value: 90000, tone: 'blue' },
+    { id: 'pairs', label: 'Pairs, one layer', value: '8.1 billion', tone: 'pink' },
+    { id: 'memory', label: 'Score memory', value: '130 GB', tone: 'red' },
+  ],
+  legend: [
+    { label: 'sound', tone: 'amber', shape: 'dot' },
+    { label: 'frames', tone: 'blue', shape: 'square' },
+    { label: 'attention scores', tone: 'pink', shape: 'dot' },
+    { label: 'GPU memory used', tone: 'green', shape: 'ring' },
   ],
   Stage: FastConformerStage,
   steps: [
@@ -74,7 +80,7 @@ enc = ConformerEncoder(n_mels=80, d_model=144, n_layers=8,
           <p>
             Most of what a frame needs is nearby. With <b>limited-context attention</b>, each frame scores only a window on each side: here 3, so 156 of 576 pairs.
           </p>
-          <p>The scored pairs form a violet band along the diagonal. Dashed cells are never computed. Switch to Full to compare. The band's width does not grow with the audio.</p>
+          <p>The scored pairs form a pink band along the diagonal. Dashed cells are never computed. Switch to Full to compare. The band's width does not grow with the audio.</p>
         </>
       ),
       changed: [
@@ -170,7 +176,7 @@ print(local_mask(6, 1).int())`,
       body: (
         <>
           <p>A common belief: if each frame scores only a band of neighbours, the model can only ever see a few seconds around each frame. The topic of the meeting and the speaker's voice are lost.</p>
-          <p>The violet band does look narrow. The next step stacks layers and tests the belief.</p>
+          <p>The pink band does look narrow. The next step stacks layers and tests the belief.</p>
         </>
       ),
       changed: [{ op: '~', text: 'Back to the band of scored pairs' }],
@@ -221,11 +227,10 @@ print(local_mask(6, 1).int())`,
       kind: 'recap',
       body: (
         <ul>
-          <li>An hour at 4× made 8.1 billion pairs and 130 GB of scores.</li>
-          <li>8× cut that to 2.0 billion pairs and 32 GB.</li>
-          <li>A violet band of 3 each side scored 156 of 576 pairs.</li>
-          <li>The blue limited-context line rose straight. Full attention curved up.</li>
-          <li>The narrow band was no tiny view: stacked layers widened the reach one window at a time.</li>
+          <li>4×, one hour: 130 GB, red.</li>
+          <li>8× cut it to 32 GB.</li>
+          <li>The pink band: 156 of 576.</li>
+          <li>Each layer widened its reach.</li>
         </ul>
       ),
     },

@@ -1,0 +1,13 @@
+/* Styles used only by the Conformer lesson. */
+.cf-split {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+@media (max-width: 760px) {
+  .cf-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

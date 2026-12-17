@@ -1,51 +1,15 @@
 /* Styles used only by the fastconformer lesson. */
-.fc-bar {
-  position: relative;
-  height: 48px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
-  overflow: hidden;
-}
-
-.fc-bar-fill {
-  position: absolute;
-  inset: 0 auto 0 0;
-  display: flex;
-  align-items: center;
-  padding-left: 10px;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  font-weight: 600;
-  color: var(--accent-ink);
-  background: var(--accent-solid);
-}
-
-.fc-bar-cap {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 2px dashed var(--ink);
-}
-
-.fc-bar-cap span {
-  position: absolute;
-  bottom: 2px;
-  left: 4px;
-  padding: 1px 4px;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  white-space: nowrap;
-  color: var(--ink);
-  background: var(--bg-raised);
-  border-radius: 2px;
-}
-
 .fc-squares {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: 32px;
+}
+
+.fc-square-wrap {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
 }
 
 .fc-square-wrap p {
@@ -54,13 +18,32 @@
 }
 
 .fc-square {
-  background: var(--ink-mute);
-  border: 1px solid var(--rule);
+  background: var(--tone-sand-fill);
+  border: 1.5px solid var(--stroke);
+  border-radius: 4px;
   transition: width 0.3s ease, height 0.3s ease;
 }
 
 .fc-square.is-accent {
-  background: var(--accent);
+  background: var(--tone-pink-fill);
+  box-shadow: var(--pop-shadow);
+}
+
+.fc-split {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+}
+
+.fc-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 18px;
+}
+
+.fc-controls-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 
 .fc-table {
@@ -73,16 +56,29 @@
   display: grid;
   grid-template-columns: 150px repeat(3, minmax(0, 1fr));
   gap: 10px;
-  padding: 8px 10px;
-  font-size: 0.88rem;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  padding: 5px 10px;
+  font-size: 0.8rem;
+  background: var(--bg-raised);
+  border: 1.5px solid var(--line-strong);
   border-radius: var(--radius);
 }
 
+.fc-table-row.is-on {
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
+}
+
 .fc-over {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--tone-red-ink);
+  font-weight: 700;
+}
+
+@media (max-width: 760px) {
+  .fc-split,
+  .fc-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 560px) {

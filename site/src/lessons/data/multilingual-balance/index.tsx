@@ -20,10 +20,16 @@ const lesson: Lesson = {
     'How Parakeet v3 balanced corpora and languages',
   ],
   readouts: [
-    { id: 'alpha', label: 'Alpha', value: 1 },
-    { id: 'en', label: 'English share', value: '—', unit: '%' },
-    { id: 'hi', label: 'Hindi share', value: '—', unit: '%' },
-    { id: 'te', label: 'Telugu repeats', value: '—', unit: '×' },
+    { id: 'alpha', label: 'Alpha', value: 1, tone: 'amber' },
+    { id: 'en', label: 'English share', value: '—', unit: '%', tone: 'sand' },
+    { id: 'hi', label: 'Hindi share', value: '—', unit: '%', tone: 'blue' },
+    { id: 'te', label: 'Telugu repeats', value: '—', unit: '×', tone: 'pink' },
+  ],
+  legend: [
+    { label: 'English', tone: 'sand', shape: 'dot' },
+    { label: 'Hindi', tone: 'blue', shape: 'dot' },
+    { label: 'other languages', tone: 'pink', shape: 'dot' },
+    { label: 'the batch', tone: 'green', shape: 'square' },
   ],
   Stage: BalanceStage,
   steps: [

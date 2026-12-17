@@ -11,18 +11,20 @@
 .mf-files li {
   display: flex;
   justify-content: space-between;
-  padding: 3px 8px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: var(--radius);
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+  background: var(--bg-raised);
+  border: 1.3px solid var(--line-strong);
+  border-radius: 6px;
 }
 
 .mf-notes {
   margin: 0;
   padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
-  line-height: 1.6;
+  font-size: 0.66rem;
+  line-height: 1.4;
   white-space: pre-wrap;
   background: var(--code-bg);
   border-radius: var(--radius);
@@ -32,9 +34,9 @@
   display: grid;
   gap: 4px;
   padding: 10px 12px;
-  font-size: 0.88rem;
-  background: var(--bg);
-  border: 1px solid var(--accent);
+  font-size: 0.82rem;
+  background: var(--tone-amber-fill);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
 }
 
@@ -67,7 +69,6 @@
 
 .mf-out {
   color: var(--ink-soft);
-  margin-bottom: 6px !important;
 }
 
 .mf-anatomy {
@@ -91,8 +92,9 @@
 }
 
 .mf-field.is-on {
-  border: 1px solid var(--accent);
-  background: var(--accent-tint-strong);
+  border: 1.5px solid var(--stroke);
+  background: var(--tone-green-fill);
+  color: var(--tone-green-ink);
 }
 
 .mf-pick button {
@@ -115,7 +117,7 @@
 
 .mf-durs {
   position: relative;
-  height: 46px;
+  height: 40px;
   margin: 0 8px;
 }
 
@@ -145,7 +147,7 @@
 
 .mf-durs-axis {
   position: absolute;
-  top: 28px;
+  top: 26px;
   left: 0;
   right: 0;
   display: flex;
@@ -153,4 +155,43 @@
   font-family: var(--font-mono);
   font-size: 0.7rem;
   color: var(--ink-mute);
+}
+
+/* One JSON line per row: long lines scroll sideways inside the listing instead of wrapping. */
+.dm-listing.mf-tight {
+  padding: 4px 0;
+  overflow-x: auto;
+  font-size: 0.68rem;
+  line-height: 1.5;
+}
+
+.dm-listing.mf-tight li {
+  white-space: nowrap;
+  word-break: normal;
+}
+
+.dm-listing.mf-tight li.is-dropped {
+  color: var(--tone-orange-ink);
+}
+
+.mf-cards {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mf-folder {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+}
+
+.mf-cards .dm-card {
+  padding: 5px 8px;
+  font-size: 0.76rem;
+  gap: 2px;
+}
+
+@media (max-width: 760px) {
+  .mf-folder,
+  .mf-cards {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }

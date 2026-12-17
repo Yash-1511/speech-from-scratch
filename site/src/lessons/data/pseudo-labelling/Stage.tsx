@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, Segmented, Slider, Toggle } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, Toggle, usePlayhead, useReducedMotion } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow, fmt } from '../_shared/charts'
 import { ClipCard } from '../_shared/ClipCard'
 import { GRANARY_STATIONS, Machine } from '../_shared/machine'
@@ -20,7 +20,7 @@ const STATION_TEXT = [
   'What survives becomes manifest lines with machine-written text.',
 ]
 
-export function PseudoLabellingStage({ stepIndex }: StageProps) {
+export function PseudoLabellingStage({ stepIndex, playing }: StageProps) {
   const scene: Scene = SCENES[stepIndex] ?? 'scarce'
   const setReadouts = useReadouts()
   const pool = useMemo(() => makePool(), [])
@@ -29,6 +29,10 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
   const [batch, setBatch] = useState(0)
   const [scale, setScale] = useState<'log' | 'linear'>('log')
   const stats = useMemo(() => poolStats(pool, filters), [pool, filters])
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing: playing && scene === 'recap', duration: 9000, loop: true })
+  const live = { playing, stepKey: stepIndex }
+  const keptPct = `${Math.round((stats.keptSeconds / stats.totalSeconds) * 100)}% kept`
 
   useEffect(() => {
     if (scene === 'run' || scene === 'two-pass') {
@@ -39,7 +43,9 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
   if (scene === 'scarce') {
     return (
       <Scene>
-        <Figure label="Labelled hours · people versus a model" caption="The largest open labelled set was written by a model, not by people.">
+        <Machine stations={GRANARY_STATIONS} active={5} badges={{ 3: 'Whisper writes', 5: '643 238 h' }} dropped={0} {...live} height={48} label="Granary's pipeline: a model, not people, writes the labels of the largest open labelled set." />
+        <Figure label="Labelled hours · people versus a model · the largest set was written by a model">
+          <div className="pl-tight">
           <Bars
             scale={scale}
             min={100}
@@ -53,6 +59,7 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
             ]}
             label="Granary v1 has 643 thousand hours of machine labels, far more than human-labelled sets."
           />
+          </div>
         </Figure>
         <Controls>
           <Segmented label="Hours axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />
@@ -66,11 +73,12 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
     const shown = pool.filter(c => c.issue === 'clean' || c.issue === 'noisy' || c.issue === 'hallucination').slice(batch * 2, batch * 2 + 2)
     return (
       <Scene>
+        <Machine stations={GRANARY_STATIONS} active={3} badges={{ 3: 'the teacher writes' }} dropped={0} {...live} height={72} label="Pass 2: a trained model, the teacher, writes a transcript for each clip." />
         <Controls>
           <button type="button" className="kit-btn" onClick={() => setBatch(b => (b + 1) % 16)}>
             Show two more clips
           </button>
-          <span className="kit-hint">Underlined words are wrong. Struck-out words were missed. These clips are made up for the lesson.</span>
+          <span className="kit-hint">Underlined: wrong. Struck out: missed. Made-up clips.</span>
         </Controls>
         <ul className="dm-cards">
           {shown.map(c => (
@@ -84,8 +92,8 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
   if (scene === 'machine' || scene === 'check-passes') {
     return (
       <Scene>
-        <Figure label="Granary v1 · pick a station" caption="Each station does one job. Only two of them run a speech model.">
-          <Machine stations={GRANARY_STATIONS} active={station} onSelect={setStation} label="Granary's pipeline: sources, segment, pass 1 language ID, pass 2 transcribe, filters, kept." />
+        <Figure label="Granary v1 · pick a station · only two run a speech model">
+          <Machine stations={GRANARY_STATIONS} active={station} {...live} height={140} label="Granary's pipeline: sources, segment, pass 1 language ID, pass 2 transcribe, filters, kept." />
         </Figure>
         <Controls>
           <Segmented label="Station" value={String(station)} onChange={v => setStation(Number(v))} options={GRANARY_STATIONS.map((s, i) => ({ value: String(i), label: s.label }))} />
@@ -103,13 +111,14 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
     const sample = pool.slice(0, 14)
     return (
       <Scene>
+        <Machine stations={GRANARY_STATIONS} active={2} badges={{ 2: `language ≥ ${filters.langProb.toFixed(2)}` }} dropped={3} dropBadge="wrong language" {...live} height={70} label={`Pass 1 names each clip's language; clips below ${filters.langProb.toFixed(2)} probability fall into the bin.`} />
         <Controls>
-          <Slider label="Drop a clip if language-ID probability is below" min={0.5} max={0.99} step={0.01} value={filters.langProb} onChange={v => setFilters(f => ({ ...f, langProb: v }))} format={v => v.toFixed(2)} />
+          <Slider label={`Drop a clip if language-ID probability is below · every clip should be en · readouts count all ${pool.length} clips`} min={0.5} max={0.99} step={0.01} value={filters.langProb} onChange={v => setFilters(f => ({ ...f, langProb: v }))} format={v => v.toFixed(2)} />
         </Controls>
         <div className="pl-split">
           {[sample.slice(0, 7), sample.slice(7)].map((half, h) => (
             <div key={h} className="dm-table-wrap">
-              <table className="dm-table">
+              <table className="dm-table pl-table">
                 <thead>
                   <tr>
                     <th>Clip</th>
@@ -137,12 +146,11 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
             </div>
           ))}
         </div>
-        <p className="kit-hint">Every clip is expected to be English (en). The readouts above count the whole pool of {pool.length} clips with every filter on.</p>
       </Scene>
     )
   }
 
-  if (scene === 'run') return <Run pool={pool} filters={filters} setFilters={setFilters} stats={stats} />
+  if (scene === 'run') return <Run pool={pool} filters={filters} setFilters={setFilters} stats={stats} machine={<Machine stations={GRANARY_STATIONS} active={4} badges={{ 5: keptPct }} dropped={3} {...live} height={66} label={`The filters keep ${keptPct} of the pool's audio.`} />} />
 
   // The myth leans on the big grey bars of hours in; the guess hides the hours kept.
   if (scene === 'granary-v1' || scene === 'guess' || scene === 'myth' || scene === 'check-drop') {
@@ -154,10 +162,11 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
     ]
     return (
       <Scene>
+        <Machine stations={GRANARY_STATIONS} active={4} badges={{ 0: '1 059 596 h in', 5: hidden ? '?' : '643 238 h · 60.7%' }} dropped={3} {...live} height={76} label={hidden ? 'Granary v1: 1 059 596 hours in. How many come out?' : 'Granary v1: 1 059 596 hours in, 643 238 hours kept.'} />
         <Figure label="Granary v1 · hours before and after filtering" caption={hidden ? 'Grey bar: hours in. How long will the blue bar for hours kept be?' : 'Grey bar: hours in. Blue bar: hours kept. Parliament audio (MOSEL) kept the most.'}>
           <div className="pl-pairs">
             {rows.map(r => (
-              <div key={r.label}>
+              <div key={r.label} className="pl-tight">
                 <Bars
                   max={440713}
                   labelWidth={150}
@@ -171,11 +180,6 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
             ))}
           </div>
         </Figure>
-        <StatRow>
-          <Stat value="1 059 596 h" label="audio in" />
-          <Stat value={hidden ? '?' : '643 238 h'} label="kept after filtering" tone="accent" />
-          <Stat value={hidden ? '?' : '60.7%'} label="share kept" tone="data" />
-        </StatRow>
         <Source>Table 1 of <Cite bare to={['granary:G1']} />. The paper's prose gives 638 144 h instead of 643 238 h.</Source>
       </Scene>
     )
@@ -184,6 +188,7 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
   if (scene === 'worth-it') {
     return (
       <Scene>
+        <Machine stations={GRANARY_STATIONS} active={5} badges={{ 5: '14k h, filtered' }} dropped={2} {...live} height={72} label="Filtered Granary labels feed a FastConformer-L." />
         <div className="dm-split">
           <Figure label="English training hours">
             <Bars
@@ -229,9 +234,10 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
     ]
     return (
       <Scene>
-        <Figure label="Granary v2 · one labelling model per language group" caption="If the first model's output fails the checks, the second model tries. If both fail but agree exactly, the first is kept.">
+        <Machine stations={GRANARY_STATIONS} active={3} badges={{ 3: 'a model per group' }} dropped={2} {...live} height={60} label="Granary v2 swaps pass 2 for one labelling model per language group, with a second model as a fallback." />
+        <Figure label="Granary v2 · one labelling model per language group">
           <div className="dm-table-wrap">
-            <table className="dm-table">
+            <table className="dm-table pl-table">
               <thead>
                 <tr>
                   <th>Group</th>
@@ -261,7 +267,7 @@ export function PseudoLabellingStage({ stepIndex }: StageProps) {
   return (
     <Scene>
       <Figure label="Pseudo-labelling in one picture">
-        <Machine stations={GRANARY_STATIONS} active={5} label="The pseudo-labelling pipeline from sources to kept labels." />
+        <Machine stations={GRANARY_STATIONS} active={reduced ? 5 : Math.min(5, Math.floor(t * 6))} badges={{ 5: '60.7% kept' }} {...live} height={150} label="The pseudo-labelling pipeline from sources to kept labels." />
       </Figure>
       <StatRow>
         <Stat value="60.7%" label="Granary v1 audio kept" tone="accent" />
@@ -278,7 +284,7 @@ const FILTER_TOGGLES: { key: 'lang' | 'hallucination' | 'charRate' | 'charset'; 
   { key: 'charset', label: 'Character set' },
 ]
 
-function Run({ pool, filters, setFilters, stats }: { pool: ReturnType<typeof makePool>; filters: FilterSettings; setFilters: (f: FilterSettings) => void; stats: ReturnType<typeof poolStats> }) {
+function Run({ pool, filters, setFilters, stats, machine }: { pool: ReturnType<typeof makePool>; filters: FilterSettings; setFilters: (f: FilterSettings) => void; stats: ReturnType<typeof poolStats>; machine: ReactNode }) {
   const reasons = new Map<string, number>()
   const dropped = pool.flatMap(c => {
     const r = rejectReason(c, filters)
@@ -289,17 +295,17 @@ function Run({ pool, filters, setFilters, stats }: { pool: ReturnType<typeof mak
   const leaked = stats.kept.filter(c => c.wer > 0.3)
   return (
     <Scene>
-      <StatRow>
-        <Stat value={`${Math.round((stats.keptSeconds / stats.totalSeconds) * 100)}%`} label={`audio kept · ${fmt(stats.keptSeconds / 60, 1)} of ${fmt(stats.totalSeconds / 60, 1)} min`} tone="accent" />
-        <Stat value={`${(stats.keptWer * 100).toFixed(1)}%`} label={`average clip WER of what you keep · ${(stats.allWer * 100).toFixed(1)}% with no filter`} tone="data" />
-      </StatRow>
+      {machine}
+      <p className="kit-hint">
+        Kept {fmt(stats.keptSeconds / 60, 1)} of {fmt(stats.totalSeconds / 60, 1)} min · WER {(stats.keptWer * 100).toFixed(1)}%, {(stats.allWer * 100).toFixed(1)}% with no filter.
+      </p>
       <div className="dm-split">
         <Figure label="Minutes dropped by each check">
-          <Controls>
+          <div className="pl-toggles">
             {FILTER_TOGGLES.map(f => (
               <Toggle key={f.key} label={f.label} checked={filters[f.key]} onChange={v => setFilters({ ...filters, [f.key]: v })} />
             ))}
-          </Controls>
+          </div>
           <div className="pl-tight">
             <Bars
               labelWidth={100}
@@ -313,7 +319,7 @@ function Run({ pool, filters, setFilters, stats }: { pool: ReturnType<typeof mak
         <Figure label={leaked.length ? `Bad labels that got through · ${leaked.length} above 30% WER` : 'One of the clips dropped'}>
           <ul className="dm-cards">
             {(leaked.length ? leaked.slice(0, 1).map(c => ({ c, r: null as string | null })) : dropped.slice(0, 1)).map(({ c, r }) => (
-              <ClipCard key={c.id} clip={c} reason={r} />
+              <ClipCard key={c.id} clip={c} reason={r} showTruth={false} />
             ))}
           </ul>
         </Figure>

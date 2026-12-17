@@ -1,9 +1,9 @@
 .fa-script {
   margin: 0;
-  padding: 10px 12px;
+  padding: 6px 10px;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
-  line-height: 1.6;
+  font-size: 0.7rem;
+  line-height: 1.45;
   background: var(--code-bg);
   border-radius: var(--radius);
 }
@@ -19,7 +19,7 @@
 .fa-words {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 3px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -29,22 +29,46 @@
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  padding: 2px 6px;
+  padding: 0 4px;
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.6rem;
+  line-height: 1.15;
   color: inherit;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: 4px;
+  background: var(--bg-raised);
+  border: 1.3px solid var(--line-strong);
+  border-radius: 6px;
   cursor: pointer;
 }
 
 .fa-words button.is-on {
-  border-color: var(--accent);
-  background: var(--accent-tint-strong);
+  border-color: var(--stroke);
+  background: var(--tone-pink-fill);
+  color: var(--tone-pink-ink);
+  box-shadow: var(--pop-shadow);
 }
 
 .fa-time {
-  font-size: 0.64rem;
+  font-size: 0.56rem;
   color: var(--ink-mute);
+}
+
+.fa-tight {
+  padding: 4px 0;
+  font-size: 0.68rem;
+  line-height: 1.45;
+}
+
+/* The trellis: labels shrink with the cells, so 13 rows stay short. */
+.fa-small .kit-matrix {
+  font-size: 0.6rem;
+  border-spacing: 1px;
+}
+
+.fa-small .kit-matrix th,
+.fa-small .kit-matrix td {
+  line-height: 1;
+}
+
+.fa-small .kit-matrix th {
+  padding: 0 3px;
 }

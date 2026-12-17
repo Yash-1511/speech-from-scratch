@@ -177,3 +177,108 @@
   background: var(--accent-tint-strong);
   border-radius: 2px;
 }
+
+/* Compact lists so each step fits the stage at 1280 × 800. */
+.fl-bad .dm-diff,
+.fl-bad .label {
+  font-size: 0.7rem;
+}
+
+.fl-checks {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 3px 12px;
+}
+
+.fl-checks li {
+  font-size: 0.76rem;
+  line-height: 1.3;
+}
+
+.fl-charset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+.fl-charset li {
+  padding: 1px 8px;
+  background: var(--bg-raised);
+  border: 1.3px solid var(--line-strong);
+}
+
+.fl-charset li p {
+  font-size: 0.8rem;
+}
+
+.fl-agree th,
+.fl-agree td,
+.fl-tight th,
+.fl-tight td {
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.fl-agree .dm-mark,
+.fl-tight .dm-mark {
+  padding: 0 5px;
+  line-height: 1.3;
+}
+
+.fl-final {
+  padding: 4px 10px;
+  font-size: 0.82rem;
+}
+
+.fl-input textarea {
+  padding: 4px 8px;
+  font-size: 0.8rem;
+}
+
+@media (max-width: 760px) {
+  .fl-checks,
+  .fl-charset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.fl-rules {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+}
+
+.fl-rules .dm-card {
+  padding: 4px 8px;
+  gap: 0;
+  font-size: 0.72rem;
+  line-height: 1.3;
+}
+
+.fl-bad .dm-diff {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.fl-sliders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+
+.fl-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+
+.fl-front {
+  max-width: 540px;
+}
+
+.fl-toggles .kit-toggle {
+  gap: 6px;
+  font-size: 0.78rem;
+}

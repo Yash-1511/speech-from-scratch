@@ -1,4 +1,5 @@
-import { IsoArrow, IsoBlock, IsoStage } from '../../../ui'
+import { Funnel, Languages, Scissors } from 'lucide-react'
+import { StationLine, type LineStation } from './machines'
 
 export interface Station {
   label: string
@@ -15,21 +16,48 @@ export const GRANARY_STATIONS: Station[] = [
   { label: 'Kept', sub: 'manifest' },
 ]
 
-/** A row of stations joined by arrows. Moving +x and -y by the same amount moves straight right on screen. */
-export function Machine({ stations, active, onSelect, flow, label }: { stations: Station[]; active: number; onSelect?: (i: number) => void; flow?: number; label: string }) {
-  const GAP = 3
-  const SIZE = 2.2
-  const n = stations.length
+export interface MachineProps {
+  stations: Station[]
+  active: number
+  /** Values pinned over stations, by index. */
+  badges?: Partial<Record<number, string>>
+  /** How much the filters drop: 0 hides the bin, more drops more packets into it. */
+  dropped?: number
+  dropBadge?: string
+  playing: boolean
+  stepKey: unknown
+  height?: number
+  label: string
+}
+
+/**
+ * The pseudo-labelling pipeline on the bench: the source audio, a segmenter,
+ * pass 1 (language ID), pass 2 (a GPU writing transcripts), the filters with a
+ * bin for what they drop, and the kept labels. Teal dots are audio, pink
+ * squares are machine-written labels.
+ */
+export function Machine({ stations, active, badges = {}, dropped = 2, dropBadge, playing, stepKey, height = 120, label }: MachineProps) {
+  const kinds: LineStation[] = [
+    { kind: 'cylinder', tone: 'teal', h: 1.4 },
+    { kind: 'block', tone: 'sand', icon: Scissors },
+    { kind: 'block', tone: 'blue', icon: Languages },
+    { kind: 'gpu', tone: 'green' },
+    { kind: 'block', tone: 'amber', icon: Funnel },
+    { kind: 'cylinder', tone: 'green', h: 1.1 },
+  ]
+  const line = stations.map((s, i) => ({ ...kinds[i], label: s.label, badge: badges[i] ?? (i === active ? s.sub : undefined), badgeTone: i === active ? ('green' as const) : undefined }))
   return (
-    <IsoStage width={700} height={128} unit={20} origin={[48, 40]} label={label}>
-      {stations.slice(1).map((_, i) => (
-        <IsoArrow key={i} from={[i * GAP + SIZE, -i * GAP + 0.3, 0.5]} to={[(i + 1) * GAP + 0.3, -(i + 1) * GAP + SIZE, 0.5]} active={flow === i + 1 || active === i + 1} />
-      ))}
-      {stations.map((s, i) => (
-        <g key={s.label} onClick={onSelect ? () => onSelect(i) : undefined} style={onSelect ? { cursor: 'pointer' } : undefined}>
-          <IsoBlock x={i * GAP} y={-i * GAP} w={SIZE} d={SIZE} h={i === n - 1 ? 1.4 : 1} label={s.label} sublabel={s.sub} active={i === active} tone={i === n - 1 ? 'accent' : i === 4 ? 'data' : 'paper'} />
-        </g>
-      ))}
-    </IsoStage>
+    <StationLine
+      compact={height <= 100}
+      stations={line}
+      links={[{ tone: 'teal' }, { tone: 'teal' }, { tone: 'teal' }, { tone: 'pink', shape: 'square' }, { tone: 'pink', shape: 'square', count: 2 }]}
+      active={active}
+      drop={dropped > 0 ? { at: 4, label: 'dropped', count: dropped, badge: dropBadge } : undefined}
+      gap={1.1}
+      playing={playing}
+      stepKey={stepKey}
+      height={height}
+      label={label}
+    />
   )
 }

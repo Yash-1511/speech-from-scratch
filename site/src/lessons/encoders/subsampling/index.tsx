@@ -20,9 +20,14 @@ const lesson: Lesson = {
     'Why shrinking too far drops letters',
   ],
   readouts: [
-    { id: 'fps', label: 'Frames / s', value: 100 },
-    { id: 'len', label: 'Sequence length', value: 1000, unit: 'frames' },
-    { id: 'pairs', label: 'Attention pairs', value: 1000000 },
+    { id: 'fps', label: 'Frames / s', value: 100, tone: 'blue' },
+    { id: 'len', label: 'Sequence length', value: 1000, unit: 'frames', tone: 'teal' },
+    { id: 'pairs', label: 'Attention pairs', value: 1000000, tone: 'orange' },
+  ],
+  legend: [
+    { label: 'frames', tone: 'blue', shape: 'square' },
+    { label: 'stride-2 layer', tone: 'blue', shape: 'dot' },
+    { label: 'working now', tone: 'green', shape: 'ring' },
   ],
   Stage: SubsamplingStage,
   steps: [

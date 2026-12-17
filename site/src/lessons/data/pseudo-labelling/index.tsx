@@ -21,8 +21,14 @@ const lesson: Lesson = {
     'Why less, cleaner data can train a better model',
   ],
   readouts: [
-    { id: 'kept', label: 'Audio kept', value: '—', unit: '%' },
-    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%' },
+    { id: 'kept', label: 'Audio kept', value: '—', unit: '%', tone: 'green' },
+    { id: 'wer', label: 'Avg clip WER, kept', value: '—', unit: '%', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'audio', tone: 'teal', shape: 'dot' },
+    { label: 'machine-written labels', tone: 'pink', shape: 'square' },
+    { label: 'dropped', tone: 'orange', shape: 'dot' },
+    { label: 'working now', tone: 'green', shape: 'ring' },
   ],
   Stage: PseudoLabellingStage,
   steps: [
@@ -32,12 +38,12 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>The blue bar, Granary v1, holds 643 238 labelled hours, over twenty times the largest violet set labelled by people. Who wrote all those transcripts?</p>
+          <p>The blue bar, Granary v1, holds 643 238 labelled hours, over twenty times the largest pink set labelled by people. Who wrote all those transcripts?</p>
           <p>Not people: writing down every word by hand is slow. A model wrote every one. Switch the axis to Linear to see the gap.</p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Violet bars · labelled by people, up to 30 000+ h' },
+        { op: '+', text: 'Pink bars · labelled by people, up to 30 000+ h' },
         { op: '+', text: 'Blue bar · Granary v1, 643 238 h' },
       ],
     },

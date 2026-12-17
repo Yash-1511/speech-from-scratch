@@ -62,11 +62,49 @@
 }
 
 .bl-three .bl-cells {
-  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-columns: repeat(20, minmax(0, 1fr));
+  gap: 1px;
+}
+
+.bl-three .bl-cell {
+  font-size: 0;
 }
 
 @media (max-width: 640px) {
   .bl-three {
     grid-template-columns: 1fr;
   }
+}
+
+.bl-three .label {
+  padding: 1px 6px;
+  border: 1.5px solid transparent;
+  border-radius: 6px;
+}
+
+.bl-three .label.bl-on {
+  border-color: var(--stroke);
+  background: var(--tone-amber-fill);
+  color: var(--tone-amber-ink);
+}
+
+/* Eleven languages in a short column. */
+.bl-tight .kit-bar-row {
+  padding: 0 4px;
+}
+
+.bl-tight .kit-bar-label,
+.bl-tight .kit-bar-value {
+  font-size: 0.7rem;
+  line-height: 1.2;
+}
+
+.bl-tight .kit-bar-track {
+  height: 10px;
+}
+
+.bl-table th,
+.bl-table td {
+  padding: 1px 9px;
+  font-size: 0.74rem;
 }

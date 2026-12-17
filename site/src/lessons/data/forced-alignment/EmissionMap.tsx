@@ -5,7 +5,7 @@ import { FRAME_S, VOCAB } from './align'
 
 const VARS = [...HEAT_VARS, '--ink-soft', '--accent', '--bg'] as const
 const GUTTER = 22
-const ROW = 9
+const ROW = 6
 
 /**
  * Frames across, symbols down (blank on top). Colour is the probability the toy
@@ -44,7 +44,7 @@ export function EmissionMap({ logProbs, from, to, path, label }: { logProbs: num
       }
     }
     ctx.fillStyle = colors['--ink-soft']
-    ctx.font = '8px "Google Sans Code", monospace'
+    ctx.font = '6.5px "Google Sans Code", monospace'
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
     VOCAB.forEach((s, v) => ctx.fillText(s, GUTTER - 5, v * ROW + ROW / 2 + 0.5))

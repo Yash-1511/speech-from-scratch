@@ -19,9 +19,16 @@ const lesson: Lesson = {
     'Where the parameters of an encoder live',
   ],
   readouts: [
-    { id: 'width', label: 'd_model', value: 144 },
-    { id: 'block', label: 'Params per block', value: 250704 },
-    { id: 'total', label: 'Encoder params', value: 2608992 },
+    { id: 'width', label: 'd_model', value: 144, tone: 'blue' },
+    { id: 'block', label: 'Params per block', value: 250704, tone: 'pink' },
+    { id: 'total', label: 'Encoder params', value: 2608992, tone: 'green' },
+  ],
+  legend: [
+    { label: 'frames', tone: 'blue', shape: 'square' },
+    { label: 'attention', tone: 'pink', shape: 'dot' },
+    { label: 'feed-forward', tone: 'blue', shape: 'dot' },
+    { label: 'skip, input added back', tone: 'green', shape: 'ring' },
+    { label: 'the frame asking', tone: 'orange', shape: 'square' },
   ],
   Stage: TransformerStage,
   steps: [
@@ -55,7 +62,7 @@ const lesson: Lesson = {
       kind: 'predict',
       body: (
         <>
-          <p>Watch frame 10's output, the bottom rows. Attention compares what frames hold.</p>
+          <p>Watch frame 10, the orange block, and its output in the bottom rows. Attention compares what frames hold.</p>
           <p>If you shuffle all 18 frames into a new order, with no position encodings, does frame 10's output change?</p>
         </>
       ),
@@ -76,8 +83,8 @@ const lesson: Lesson = {
       ),
       aside: { label: 'Watch out', body: 'Attention alone treats the frames as a bag. Without positions, "the cat sat" and "sat the cat" look the same to it.' },
       changed: [
-        { op: '+', text: 'Toggles · shuffle · add position encodings' },
-        { op: '+', text: 'Position grid · 8 positions × 16 dimensions' },
+        { op: '+', text: 'Toggles · shuffle · positions' },
+        { op: '+', text: 'Position grid · 8 × 16' },
       ],
       code: {
         language: 'python',
@@ -134,7 +141,7 @@ print(w[0, 0].sum(-1))         # every row sums to 1`,
           <p>
             A Transformer <b>encoder block</b> has two parts. Self-attention lets frames share information. A feed-forward layer then works on each frame alone.
           </p>
-          <p>Each part has a layer norm before it and a dashed skip line around it. Watch the packet of frames move through the stations.</p>
+          <p>Each part has a layer norm before it and a green dashed skip line around it. Watch the orange parcel of frames move through the stations.</p>
         </>
       ),
       changed: [{ op: '+', text: 'Stations · Norm, Attend, +, Norm, FF, +' }],
@@ -172,7 +179,7 @@ print(sum(p.numel() for p in ff.parameters()))   # 166 608`,
       body: (
         <>
           <p>
-            A <b>skip connection</b>, the dashed line, adds a sub-block's input to its output. The block learns a change to each frame, not a whole new frame.
+            A <b>skip connection</b>, the green dashed line, adds a sub-block's input to its output. The block learns a change to each frame, not a whole new frame.
           </p>
           <p>Layer norm rescales each frame before every sub-block. Together they make a stack of 16 or more blocks trainable.</p>
         </>
@@ -232,7 +239,7 @@ print(count_parameters(enc))        # 2 608 992`,
       body: (
         <>
           <p>An encoder is the subsampling layers, a position encoding, and the same block repeated. sfs tiny stacks 8. The small and base sizes stack 16.</p>
-          <p>The bar shows where the parameters are: the blue feed-forward part holds about two thirds of every block, the violet attention most of the rest.</p>
+          <p>The bar shows where the parameters are: the blue feed-forward part holds about two thirds of every block, the pink attention most of the rest.</p>
         </>
       ),
       changed: [

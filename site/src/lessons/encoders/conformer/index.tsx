@@ -20,9 +20,16 @@ const lesson: Lesson = {
     'What a Conformer costs next to a Transformer',
   ],
   readouts: [
-    { id: 'width', label: 'd_model', value: 144 },
-    { id: 'block', label: 'Params per block', value: 506736 },
-    { id: 'total', label: 'Encoder params', value: 4656960 },
+    { id: 'width', label: 'd_model', value: 144, tone: 'blue' },
+    { id: 'block', label: 'Params per block', value: 506736, tone: 'teal' },
+    { id: 'total', label: 'Encoder params', value: 4656960, tone: 'green' },
+  ],
+  legend: [
+    { label: 'frames', tone: 'blue', shape: 'square' },
+    { label: 'attention', tone: 'pink', shape: 'dot' },
+    { label: 'convolution', tone: 'teal', shape: 'dot' },
+    { label: 'feed-forward', tone: 'blue', shape: 'dot' },
+    { label: 'skip', tone: 'green', shape: 'ring' },
   ],
   Stage: ConformerStage,
   steps: [
@@ -214,12 +221,18 @@ print("total", count_parameters(enc))    # 4 656 960`,
       body: (
         <>
           <p>At the same width and depth, a Conformer has 1.8 to 1.9 times the parameters of a Transformer. Most of the extra is the second blue feed-forward layer.</p>
-          <p>Change the size and depth to compare the two bars. Every number is computed from the layer sizes in <code>sfs.models</code>.</p>
+          <p>Change the size and depth to compare the two towers. Every number is computed from the layer sizes in <code>sfs.models</code>.</p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Bars · Transformer vs Conformer, split by part' },
+        { op: '+', text: 'Towers · Transformer vs Conformer, to scale' },
         { op: '+', text: 'Size and blocks controls' },
+      ],
+      legend: [
+        { label: 'subsampling', tone: 'sand', shape: 'square' },
+        { label: 'attention', tone: 'pink', shape: 'square' },
+        { label: 'feed-forward', tone: 'blue', shape: 'square' },
+        { label: 'convolution', tone: 'teal', shape: 'square' },
       ],
     },
     {
@@ -241,11 +254,11 @@ print("total", count_parameters(enc))    # 4 656 960`,
       kind: 'recap',
       body: (
         <ul>
-          <li>From the click, attention spread its weight across the clip. The convolution window stayed beside it.</li>
-          <li>A 31-frame depthwise kernel gave each frame 1.24 s of neighbours.</li>
-          <li>The macaron put two feed-forward halves around attention and convolution.</li>
-          <li>Not attention: the two halves held about two thirds of a block, the conv module the least.</li>
-          <li>On the distance grid, one diagonal meant "two frames back" everywhere.</li>
+          <li>Attention wires from the click spread far; the window stayed near.</li>
+          <li>A 31-frame teal window gave each frame 1.24 s of neighbours.</li>
+          <li>Two feed-forward halves wrapped attention and convolution.</li>
+          <li>The two halves held two thirds of a block; the conv module the least.</li>
+          <li>One diagonal of the grid meant "two frames back" everywhere.</li>
         </ul>
       ),
     },

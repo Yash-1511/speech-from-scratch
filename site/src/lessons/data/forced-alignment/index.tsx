@@ -20,10 +20,16 @@ const lesson: Lesson = {
     'How to cut pieces at word gaps and drop pieces whose text is wrong',
   ],
   readouts: [
-    { id: 'frames', label: 'Frames', value: '—' },
-    { id: 'words', label: 'Words placed', value: '—' },
-    { id: 'segments', label: 'Pieces', value: '—' },
-    { id: 'longest', label: 'Longest piece', value: '—', unit: 's' },
+    { id: 'frames', label: 'Frames', value: '—', tone: 'blue' },
+    { id: 'words', label: 'Words placed', value: '—', tone: 'pink' },
+    { id: 'segments', label: 'Pieces', value: '—', tone: 'green' },
+    { id: 'longest', label: 'Longest piece', value: '—', unit: 's', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'audio', tone: 'teal', shape: 'dot' },
+    { label: 'frame scores', tone: 'blue', shape: 'square' },
+    { label: 'placed words', tone: 'pink', shape: 'square' },
+    { label: 'dropped', tone: 'orange', shape: 'dot' },
   ],
   Stage: ForcedAlignmentStage,
   steps: [
@@ -200,7 +206,7 @@ start_s = runs[0][1] * frame_s`,
           <p>
             It returns a path, because it must. But the path runs through unlikely frames. Each bar is a piece's <b>fit</b>: the typical probability along its path.
           </p>
-          <p>Switch the transcript and set the threshold. Violet pieces are kept. Striped amber pieces fall below it and are dropped.</p>
+          <p>Switch the transcript and set the threshold. Pink pieces are kept. Striped amber pieces fall below it and are dropped.</p>
         </>
       ),
       aside: { label: 'So', body: 'A low fit means the audio and the text disagree. Drop that piece and keep the rest.' },

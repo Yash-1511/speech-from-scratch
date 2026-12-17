@@ -17,3 +17,56 @@
   flex-direction: column;
   gap: 8px;
 }
+
+/* One bar per line: the note sits beside the name. */
+.pl-tight .kit-bar-label {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pl-table th,
+.pl-table td {
+  padding: 1px 8px;
+  font-size: 0.72rem;
+  line-height: 1.35;
+}
+
+.pl-toggles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 10px;
+}
+
+@media (max-width: 760px) {
+  .pl-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.pl-table .dm-mark {
+  padding: 0 5px;
+  line-height: 1.3;
+}
+
+.pl-tight .kit-bar-track {
+  height: 10px;
+}
+
+.pl-tight .kit-bar-label,
+.pl-tight .kit-bar-value {
+  font-size: 0.72rem;
+  line-height: 1.2;
+}
+
+.pl-pairs {
+  gap: 2px;
+}
+
+.pl-split .dm-diff {
+  font-size: 0.72rem;
+  line-height: 1.4;
+}

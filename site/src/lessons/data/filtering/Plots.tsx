@@ -1,7 +1,7 @@
 import type { Clip } from '../_shared/pool'
 
 const W = 640
-const H = 250
+const H = 160
 const L = 44
 const B = 28
 

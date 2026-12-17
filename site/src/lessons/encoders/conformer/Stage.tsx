@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, FrameStrip, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, IsoPipeline, type PipelineStation, StackBar, Verdicts } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBounds, IsoBox, IsoModel, IsoStage, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, type PipelineStation } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
+import { AttentionRow, BlockMachine, FitStage, WindowRow } from '../_shared/machines'
 import {
   MODEL_SIZES,
   blockTotal,
@@ -19,6 +20,7 @@ import {
   type SizeName,
 } from '../_shared/params'
 import '../_shared/figures.css'
+import './conformer.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['problem', 'conv', 'module', 'check-kernel', 'macaron', 'myth', 'predict', 'explore', 'check-weights', 'relpos', 'compare', 'case', 'recap'] as const
@@ -72,12 +74,13 @@ export function ConformerStage({ stepIndex, playing }: StageProps) {
   const block = blockTotal(conformerBlockParams(c))
   const encoder = conformerEncoderParams({ ...c, layers })
   useEffect(() => setReadouts({ width: c.d, block, total: encoder }), [c.d, block, encoder, setReadouts])
+  const live = { stepIndex, playing }
 
-  if (scene === 'problem') return <Problem />
-  if (scene === 'conv' || scene === 'check-kernel') return <ConvWindow stepIndex={stepIndex} playing={playing} />
-  if (scene === 'module') return <ConvModule stepIndex={stepIndex} playing={playing} />
-  if (scene === 'macaron') return <Macaron stepIndex={stepIndex} playing={playing} />
-  if (scene === 'myth' || scene === 'predict' || scene === 'check-weights') return <Macaron stepIndex={stepIndex} playing={false} />
+  if (scene === 'problem') return <Problem {...live} />
+  if (scene === 'conv' || scene === 'check-kernel') return <ConvWindow {...live} />
+  if (scene === 'module') return <ConvModule {...live} />
+  if (scene === 'macaron') return <Macaron {...live} />
+  if (scene === 'myth' || scene === 'predict' || scene === 'check-weights') return <Macaron stepIndex={stepIndex} playing={playing} still />
   if (scene === 'explore')
     return (
       <BlockExplorer
@@ -92,13 +95,15 @@ export function ConformerStage({ stepIndex, playing }: StageProps) {
         }}
         layers={layers}
         setLayers={setLayers}
-        label="One Conformer block. The data packet sits at the chosen station."
+        playing={playing}
+        stepKey={stepIndex}
+        label="One Conformer block. The orange parcel of frames sits at the chosen station."
       />
     )
   if (scene === 'compare') return <Compare size={size} setSize={setSize} layers={layers} setLayers={setLayers} />
-  if (scene === 'relpos') return <RelPos />
+  if (scene === 'relpos') return <RelPos {...live} />
   if (scene === 'case') return <Case />
-  return <Recap stepIndex={stepIndex} playing={playing} />
+  return <Recap {...live} />
 }
 
 const T0 = 2
@@ -112,53 +117,41 @@ function useFrames() {
   }, [])
 }
 
-function Problem() {
+interface Live {
+  stepIndex: number
+  playing: boolean
+}
+
+function Problem({ stepIndex, playing }: Live) {
   const { frames, labels } = useFrames()
   const weights = useMemo(() => attentionWeights(frames), [frames])
   const click = labels.indexOf('t')
   const row = weights[click]
-  const max = Math.max(...row)
   const near = row.slice(Math.max(0, click - 2), click + 3).reduce((a, b) => a + b, 0)
   return (
     <div className="fx-scene">
-      <Figure label={`Frame ${click + 1} is the click “t” · labels show which sound each frame is in`}>
-        <FrameStrip frames={labels.map(l => ({ label: l }))} active={click} cellWidth={18} label="Thirty encoder frames labelled with their sounds." />
+      <AttentionRow labels={labels} weights={row} focus={click} top={4} playing={playing} stepKey={stepIndex} height={130} label={`Attention from the click frame ${click + 1}: pink wires reach look-alike frames anywhere in the clip.`} />
+      <Figure label={`Frame ${click + 1} is the click “t” · tinted: a convolution's fixed window`} caption={`Attention puts only ${Math.round(near * 100)}% of its weight on the 5 nearest frames. The convolution reads those neighbours and nothing else.`}>
+        <FrameStrip frames={labels.map(l => ({ label: l }))} active={click} range={[Math.max(0, click - 3), click + 3]} cellWidth={16} label="Thirty encoder frames labelled with their sounds, a short convolution window tinted around the click." />
       </Figure>
-      <Figure label="Where attention looks from the click, before training: look-alikes anywhere">
-        <FrameStrip frames={row.map(w => ({ value: w / max }))} active={click} cellWidth={18} label="Attention weights from the click frame to every frame." />
-      </Figure>
-      <Figure label="Where a convolution looks: a fixed window of neighbours, built in">
-        <FrameStrip frames={labels.map(() => ({}))} active={click} range={[Math.max(0, click - 3), click + 3]} cellWidth={18} label="A short convolution window around the click frame." />
-      </Figure>
-      <Verdicts
-        items={[
-          { label: 'Attention on the 5 nearest frames', text: <span className="tabular">{Math.round(near * 100)}% of its weight</span> },
-          { label: 'The fix', text: 'Give each block both: attention for the whole utterance, a convolution for the neighbourhood.' },
-        ]}
-      />
     </div>
   )
 }
 
-function ConvWindow({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function ConvWindow({ stepIndex, playing }: Live) {
   const { labels } = useFrames()
   const [kernel, setKernel] = useState(31)
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 7000, loop: true })
   const centre = reduced ? 14 : Math.min(N - 1, Math.floor(t * N))
   const half = (kernel - 1) / 2
+  const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
-      <Figure label={`A ${kernel}-frame kernel · ${kernel} × 40 ms = ${((kernel * 40) / 1000).toFixed(2)} s of context`} caption="The tinted frames feed the outlined one. The window slides along time with the same weights everywhere.">
-        <FrameStrip frames={labels.map(l => ({ label: l }))} active={centre} range={[Math.max(0, centre - half), Math.min(N - 1, centre + half)]} cellWidth={18} label="Encoder frames with the convolution window tinted around the current frame." />
+      <WindowRow n={N} centre={centre} half={half} badge={`${kernel} frames · ${((kernel * 40) / 1000).toFixed(2)} s`} playing={playing} stepKey={stepIndex} height={100} label={`A ${kernel}-frame convolution window, teal, slides along the frames and writes the orange one.`} />
+      <Figure label={`A ${kernel}-frame kernel · ${half} frames each side · ${kernel} × 40 ms of context`} caption={`Each of the ${d} channels has its own ${kernel} weights: ${formatNumber(d * kernel + d)} parameters in sfs tiny's depthwise layer.`}>
+        <FrameStrip frames={labels.map(l => ({ label: l }))} active={centre} range={[Math.max(0, centre - half), Math.min(N - 1, centre + half)]} cellWidth={16} label="Encoder frames with the convolution window tinted around the current frame." />
       </Figure>
-      <Verdicts
-        items={[
-          { label: 'Kernel', text: `${kernel} frames: the frame itself and ${half} on each side` },
-          { label: 'Weights per channel', text: `${kernel}. Each of the d_model channels has its own kernel.` },
-          { label: 'Parameters, sfs tiny', text: <span className="tabular">{formatNumber(MODEL_SIZES.tiny.d * kernel + MODEL_SIZES.tiny.d)} for the depthwise layer</span> },
-        ]}
-      />
       <Controls>
         <Slider label="Kernel size" min={3} max={31} step={2} value={kernel} onChange={setKernel} unit="frames" hint="sfs uses 31 for every size." />
       </Controls>
@@ -166,37 +159,30 @@ function ConvWindow({ stepIndex, playing }: { stepIndex: number; playing: boolea
   )
 }
 
-function ConvModule({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function ConvModule({ stepIndex, playing }: Live) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 9000, loop: true })
-  const p = reduced ? CONV_STATIONS.length - 1 : t * (CONV_STATIONS.length - 1)
-  const active = reduced ? -1 : Math.round(p)
-  // One station's note at a time keeps the figure short; reduced motion shows the depthwise step.
-  const shown = active < 0 ? 3 : active
+  const p = reduced ? 3 : t * (CONV_STATIONS.length - 1)
+  const active = Math.round(p)
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
-      <Figure label="Inside the convolution module" caption="Only the depthwise step looks across time. The rest work inside each frame.">
-        <IsoPipeline stations={CONV_STATIONS.map((s, i) => ({ ...s, tone: i === 3 ? 'accent' : 'paper' }))} active={active} packet={p} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv." />
-      </Figure>
+      <BlockMachine stations={CONV_STATIONS} active={active} packet={p} badge={CONV_STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={190} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv. Only the teal depthwise step looks across time." />
       <p className="kit-hint" aria-live="polite">
-        {CONV_STATIONS[shown].label}: {CONV_TEXT[shown]}
+        <span className="label">{CONV_STATIONS[active].label}</span> {CONV_TEXT[active]} Whole module, sfs tiny (d = {d}): {formatNumber(convModuleParams(d, 31))} parameters.
       </p>
-      <p className="kit-hint">Parameters in sfs tiny (d = {d}): {formatNumber(convModuleParams(d, 31))} for the whole module.</p>
     </div>
   )
 }
 
-function Macaron({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Macaron({ stepIndex, playing, still = false }: Live & { still?: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlayhead({ key: stepIndex, playing, duration: 9000, loop: true })
-  const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
+  const t = usePlayhead({ key: stepIndex, playing: playing && !still, duration: 9000, loop: true })
+  const p = reduced || still ? 2 : t * (STATIONS.length - 1)
   const active = Math.round(p)
   return (
     <div className="fx-scene">
-      <Figure label="One Conformer block · the macaron sandwich" caption="Two half-size feed-forward steps are the bread. Attention and convolution are the filling.">
-        <IsoPipeline stations={STATIONS} active={active} skips={SKIPS} packet={p} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm." />
-      </Figure>
+      <BlockMachine stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={220} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm. Two blue half feed-forwards are the bread, pink attention and teal convolution the filling." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
       </p>
@@ -213,97 +199,165 @@ function Compare({ size, setSize, layers, setLayers }: { size: SizeName; setSize
   const sub = subsamplingParams(c.d, c.subsampling)
   return (
     <div className="fx-scene">
-      <Figure label={`Transformer encoder · sfs ${size} · ${layers} blocks`}>
-        <StackBar
-          capacity={conf}
-          capacityLabel={formatParams(trans)}
-          format={formatParams}
-          parts={[
-            { id: 's', label: 'Subsampling', value: sub, tone: 'mute' },
-            { id: 'a', label: 'Attention', value: layers * (tb.attention + tb.norm1), tone: 'data' },
-            { id: 'f', label: 'Feed-forward', value: layers * (tb.ff + tb.norm2) + 2 * c.d, tone: 'accent' },
-          ]}
-          label="Parameters of a Transformer encoder of the same size."
-        />
-      </Figure>
-      <Figure label={`Conformer encoder · sfs ${size} · ${layers} blocks`}>
-        <StackBar
-          capacity={conf}
-          capacityLabel={formatParams(conf)}
-          format={formatParams}
-          parts={[
-            { id: 's', label: 'Subsampling', value: sub, tone: 'mute' },
-            { id: 'a', label: 'Attention', value: layers * cb.attention, tone: 'data' },
-            { id: 'f', label: 'Feed-forward ×2', value: layers * (cb.ff1 + cb.ff2 + cb.norm), tone: 'accent' },
-            { id: 'c', label: 'Convolution', value: layers * cb.conv, tone: 'ink' },
-          ]}
-          label="Parameters of a Conformer encoder, split by part."
-        />
-      </Figure>
-      <Verdicts
-        items={[
-          { label: 'Conformer ÷ Transformer', text: <span className="fx-big">{(conf / trans).toFixed(2)}×</span> },
+      <ParamTowers
+        max={conf}
+        towers={[
+          {
+            name: 'Transformer',
+            total: trans,
+            parts: [
+              { label: 'Subsampling', value: sub, tone: 'sand' },
+              { label: 'Attention', value: layers * (tb.attention + tb.norm1), tone: 'pink' },
+              { label: 'Feed-forward', value: layers * (tb.ff + tb.norm2) + 2 * c.d, tone: 'blue' },
+            ],
+          },
+          {
+            name: 'Conformer',
+            total: conf,
+            parts: [
+              { label: 'Subsampling', value: sub, tone: 'sand' },
+              { label: 'Attention', value: layers * cb.attention, tone: 'pink' },
+              { label: 'Feed-forward ×2', value: layers * (cb.ff1 + cb.ff2 + cb.norm), tone: 'blue' },
+              { label: 'Convolution', value: layers * cb.conv, tone: 'teal' },
+            ],
+          },
         ]}
+        label={`Two towers, heights to scale: a Transformer encoder of ${formatParams(trans)} and a Conformer encoder of ${formatParams(conf)} parameters, sfs ${size} with ${layers} blocks.`}
       />
-      <Controls>
+      <div className="fx-row">
         <Segmented label="sfs size" value={size} onChange={setSize} options={(Object.keys(MODEL_SIZES) as SizeName[]).map(k => ({ value: k, label: k }))} />
         <Slider label="Blocks" min={1} max={24} value={layers} onChange={setLayers} />
-      </Controls>
+      </div>
     </div>
   )
 }
 
-function RelPos() {
+function RelPos({ stepIndex, playing }: Live) {
   const n = 9
   const data = Array.from({ length: n }, (_, i) => Array.from({ length: n }, (_, j) => i - j))
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing, duration: 7000, loop: true })
+  const asker = reduced ? 6 : 2 + Math.min(n - 3, Math.floor(t * (n - 2)))
   return (
     <div className="fx-scene">
-      <Figure label="Distance i − j between the frame asking (row) and the frame read (column)" caption="Every cell on one diagonal has the same distance. The model learns one score per distance, so “two frames back” means the same thing everywhere.">
-        <Matrix data={data} rowLabels={data.map((_, i) => `i=${i}`)} colLabels={data.map((_, j) => `j=${j}`)} showValues format={v => String(v)} cellSize={28} highlight={{ cells: data.flatMap((_, i) => (i >= 2 ? [[i, i - 2] as [number, number]] : [])) }} label="A 9 by 9 grid of distances between frames. One diagonal, distance 2, is outlined." />
-      </Figure>
-      <p className="kit-hint">The outlined diagonal is distance 2. A Transformer adds absolute positions once. A Conformer adds a distance score inside every attention layer.</p>
+      <div className="cf-split">
+        <Figure label="Distance i − j · row asks, column is read">
+          <div className="fx-small-matrix">
+            <Matrix data={data} rowLabels={data.map((_, i) => `i=${i}`)} colLabels={data.map((_, j) => `j=${j}`)} showValues format={v => String(v)} cellSize={22} highlight={{ row: asker, cells: data.flatMap((_, i) => (i >= 2 ? [[i, i - 2] as [number, number]] : [])) }} label="A 9 by 9 grid of distances between frames. One diagonal, distance 2, is outlined." />
+          </div>
+        </Figure>
+        <Figure label={`Frame ${asker} reads frame ${asker - 2}`} caption="Wherever the pair sits, the distance is 2, so it gets the same score term: one outlined diagonal.">
+          <WindowRow n={n} centre={asker} half={2} side="back" badge="distance 2" playing={playing} stepKey={stepIndex} height={150} label={`Frame ${asker} reads the frame two back. Wherever it sits, the distance is 2 and gets the same score term.`} />
+        </Figure>
+      </div>
     </div>
   )
 }
 
-const CASES = [
-  { name: 'Parakeet (NVIDIA)', text: 'A FastConformer encoder, a Conformer that downsamples 8×, with a CTC, RNN-T or TDT decoder. parakeet-tdt-0.6b-v3 has 600M parameters.' },
-  { name: 'IndicConformer-600M (AI4Bharat)', text: 'A hybrid CTC and RNN-T Conformer with 600M parameters, MIT licence, covering the 22 scheduled Indian languages.' },
-  { name: 'nemotron-3.5-asr-streaming-0.6b', text: 'A cache-aware streaming FastConformer encoder with 24 layers and an RNN-T decoder, 600M parameters.' },
+interface TowerPart {
+  label: string
+  value: number
+  tone: 'sand' | 'pink' | 'blue' | 'teal'
+}
+
+/**
+ * Parameter counts as towers on the bench, every slab to scale: sand
+ * subsampling, pink attention, blue feed-forward, teal convolution. Hover a
+ * slab for its count.
+ */
+function ParamTowers({ towers, max, label }: { towers: { name: string; total: number; parts: TowerPart[] }[]; max: number; label: string }) {
+  const G = 7
+  const H = 4.2
+  const W = 2
+  return (
+    <IsoStage width={640} height={250} unit={22} fit pad={10} label={label}>
+      <IsoBounds points={[[0, W, 0], [0, 0, H + 1], [(towers.length - 1) * G + W, -(towers.length - 1) * G, H + 1], [(towers.length - 1) * G + W + 2.6, -(towers.length - 1) * G + W, 0]]} pad={16} />
+      {towers.map((t, i) => {
+        let z = 0
+        return (
+          <g key={t.name}>
+            {t.parts.map(part => {
+              const h = (part.value / max) * H
+              const slab = (
+                <g key={part.label}>
+                  <title>{`${t.name} · ${part.label}: ${formatNumber(part.value)}`}</title>
+                  <IsoBox x={i * G} y={-i * G} z={z} w={W} d={W} h={h} tone={part.tone} round={2} shadow={z === 0} />
+                </g>
+              )
+              z += h
+              return slab
+            })}
+          </g>
+        )
+      })}
+      {towers.map((t, i) => (
+        <IsoBadge key={`t${t.name}`} at={[i * G + W / 2, -i * G + W / 2, (t.total / max) * H]} dy={-16} value={`${t.name} · ${formatParams(t.total)}`} tone={i === 1 ? 'blue' : undefined} leader />
+      ))}
+      <IsoBadge at={[G + W, -G + W / 2, ((towers[1]?.total ?? 0) / max) * H * 0.5]} dx={44} value={`${(towers[1].total / towers[0].total).toFixed(2)}×`} tone="green" />
+    </IsoStage>
+  )
+}
+
+interface ShelfModel {
+  name: string
+  layers: number
+  value: string
+  tone: 'blue' | 'pink' | 'teal' | 'green'
+}
+
+/** Encoders side by side on the bench, each a stack of its blocks with its size in a pill. */
+function ModelShelf({ models, height, label }: { models: ShelfModel[]; height: number; label: string }) {
+  const G = 6.2
+  return (
+    <FitStage width={640} height={height} unit={16} fit pad={10} label={label}>
+      <IsoBounds points={[[0, 2.6, 0], [0, 0, 4.4], [(models.length - 1) * G + 2, -(models.length - 1) * G, 4.4], [(models.length - 1) * G + 2, -(models.length - 1) * G + 2, 0]]} pad={16} />
+      {models.map((m, i) => {
+        const pitch = Math.min(0.5, 3 / m.layers)
+        return <IsoModel key={m.name} x={i * G} y={-i * G} layers={m.layers} w={1.8} d={1.8} layerH={pitch * 0.7} gap={pitch * 0.3} tone={m.tone} label={m.name} />
+      })}
+      {models.map((m, i) => (
+        <IsoBadge key={`b${m.name}`} at={[i * G + 0.9, -i * G + 0.9, Math.min(0.5, 3 / m.layers) * m.layers]} dy={-16} value={m.value} tone={m.tone} />
+      ))}
+    </FitStage>
+  )
+}
+
+const CASES: (ShelfModel & { text: string })[] = [
+  { name: 'Parakeet', layers: 6, value: 'FastConformer · 600M', tone: 'blue', text: 'NVIDIA: a FastConformer encoder, a Conformer that downsamples 8×, with a CTC, RNN-T or TDT decoder. parakeet-tdt-0.6b-v3 has 600M parameters.' },
+  { name: 'IndicConformer', layers: 6, value: 'Conformer · 600M', tone: 'teal', text: 'AI4Bharat: a hybrid CTC and RNN-T Conformer with 600M parameters, MIT licence, covering the 22 scheduled Indian languages.' },
+  { name: 'nemotron streaming', layers: 24, value: '24 layers · 600M', tone: 'pink', text: 'nemotron-3.5-asr-streaming-0.6b: a cache-aware streaming FastConformer encoder with 24 layers and an RNN-T decoder.' },
 ]
 
 function Case() {
+  const [pick, setPick] = useState(0)
   return (
     <div className="fx-scene">
-      {CASES.map(m => (
-        <div key={m.name} className="fx-panel">
-          <h3>{m.name}</h3>
-          <p>{m.text}</p>
-        </div>
-      ))}
-      <p className="kit-hint">Sources: <Cite bare to={['models:P1', 'models:A1']} />. sfs base, for scale, is {formatParams(conformerEncoderParams(MODEL_SIZES.base))} parameters.</p>
+      <ModelShelf models={CASES.map((m, i) => ({ ...m, tone: i === pick ? m.tone : 'blue' }))} height={92} label="Three Conformer-family encoders side by side, each about 600 million parameters. The stacks are drawn, not counted." />
+      <Segmented label="Model" value={String(pick)} onChange={v => setPick(Number(v))} options={CASES.map((m, i) => ({ value: String(i), label: m.name }))} />
+      <p className="fx-panel" aria-live="polite">{CASES[pick].text}</p>
+      <p className="kit-hint">
+        Sources: <Cite bare to={['models:P1', 'models:A1']} />. sfs base, for scale, is {formatParams(conformerEncoderParams(MODEL_SIZES.base))} parameters.
+      </p>
     </div>
   )
 }
 
 const RECAP = [
-  { label: 'FF ½', text: 'Half a feed-forward step.' },
-  { label: 'Attention', text: 'Every frame looks at the whole utterance.' },
-  { label: 'Convolution', text: 'Every frame looks at its neighbours.' },
-  { label: 'FF ½', text: 'The other half.' },
-  { label: 'Norm', text: 'One layer norm on the way out.' },
+  { label: 'FF ½', text: 'Half a feed-forward step.', station: 1 },
+  { label: 'Attention', text: 'Every frame looks at the whole utterance.', station: 2 },
+  { label: 'Convolution', text: 'Every frame looks at its neighbours.', station: 3 },
+  { label: 'FF ½', text: 'The other half.', station: 4 },
+  { label: 'Norm', text: 'One layer norm on the way out.', station: 5 },
 ]
 
-function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+function Recap({ stepIndex, playing }: Live) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 8000, loop: true })
-  const p = reduced ? STATIONS.length - 1 : t * (STATIONS.length - 1)
-  const active = reduced ? -1 : Math.min(RECAP.length - 1, Math.max(0, Math.round(p) - 1))
+  const active = reduced ? -1 : Math.min(RECAP.length - 1, Math.floor(t * RECAP.length))
+  const station = active < 0 ? STATIONS.length - 1 : RECAP[active].station
   return (
     <div className="fx-scene">
-      <Figure label="The Conformer block" caption="Attention for the whole clip, convolution for the neighbourhood.">
-        <IsoPipeline stations={STATIONS} active={Math.round(p)} skips={SKIPS} packet={p} label="The Conformer block from input to output." />
-      </Figure>
+      <BlockMachine stations={STATIONS} active={station} skips={SKIPS} packet={station} playing={playing} stepKey={stepIndex} height={170} label="The Conformer block from input to output: attention for the whole clip, convolution for the neighbourhood." />
       <ol className="fx-steps">
         {RECAP.map((r, i) => (
           <li key={i} className={i === active ? 'is-active' : ''}>
