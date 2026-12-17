@@ -1,5 +1,6 @@
-import { createContext, useContext, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
+import { fitStep, frameView, measureScene, type ViewBox } from './isoFit'
 
 /**
  * Isometric scenes in SVG: blocks, cylinders, people, wires and packets on a
@@ -111,7 +112,11 @@ export interface IsoStageProps {
   canvas?: boolean
   /** Camera zoom about the middle of the view: 1.5 is closer, 0.8 further away. */
   zoom?: number
-  /** Frame the scene: the view zooms to the content's bounds plus `pad` px, keeping the stage's shape. */
+  /**
+   * Frame the scene: the view zooms to the content's bounds plus `pad` px, keeping
+   * the stage's shape. It frames shapes, and text by its font size; put an
+   * `IsoBounds` in the scene to frame a fixed region instead.
+   */
   fit?: boolean
   pad?: number
   /** Accessible description of the whole scene. */
@@ -124,15 +129,22 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   const [ox, oy] = origin ?? [width / 2, height * 0.18]
   const project = ([x, y, z = 0]: Point3): P2 => [ox + (x - y) * unit * COS30, oy + (x + y) * unit * 0.5 - z * unit]
   const content = useRef<SVGGElement>(null)
-  const [box, setBox] = useState<[number, number, number, number] | null>(null)
+  const [box, setBox] = useState<ViewBox | null>(null)
+  const passes = useRef(0)
 
   useLayoutEffect(() => {
     if (!fit || !content.current) return
-    const b = content.current.getBBox()
-    // Frame the content's bounds, keeping the stage's shape so the layout does not jump.
-    const s = Math.max((b.width + pad * 2) / width, (b.height + pad * 2) / height)
-    const next: [number, number, number, number] = [b.x + b.width / 2 - (width * s) / 2, b.y + b.height / 2 - (height * s) / 2, width * s, height * s]
-    if (!box || next.some((v, i) => Math.abs(v - box[i]) > 0.5)) setBox(next)
+    const b = measureScene(content.current)
+    if (!b) return
+    const next = fitStep(box, frameView(b, width, height, pad), passes.current)
+    if (next) {
+      passes.current++
+      setBox(next)
+    }
+  })
+  // A new burst of layout may re-fit again once the browser has painted.
+  useEffect(() => {
+    passes.current = 0
   })
 
   const [bx, by, bw, bh] = fit && box ? box : [0, 0, width, height]
@@ -180,6 +192,21 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
       </svg>
     </IsoContext.Provider>
   )
+}
+
+/**
+ * An invisible frame for `fit`: with one or more in the scene, the stage frames
+ * them (their grid points plus `pad` px) and ignores everything else, so moving
+ * packets and badges at the edge never shift the view. Draws nothing.
+ */
+export function IsoBounds({ points, pad = 0 }: { points: Point3[]; pad?: number }) {
+  const { project } = useIso()
+  const p = points.map(project)
+  const xs = p.map(q => q[0])
+  const ys = p.map(q => q[1])
+  const x0 = Math.min(...xs) - pad
+  const y0 = Math.min(...ys) - pad
+  return <rect className="kit-iso-bounds" x={x0} y={y0} width={Math.max(...xs) + pad - x0} height={Math.max(...ys) + pad - y0} fill="none" stroke="none" aria-hidden="true" />
 }
 
 /**
