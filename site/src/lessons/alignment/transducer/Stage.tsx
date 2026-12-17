@@ -84,37 +84,33 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   ].slice(0, memoryOn ? 3 : 1)
   return (
     <div className="ln-scene">
-      <div className="al-split">
-        <div className="ln-scene">
-          <Figure label='The last letter of "the cat sat"'>
-            <TokenRow tokens={['t', 'h', 'e', ' ', 'c', 'a', 't', ' ', 's', 'a', { text: '?', tone: 'accent' }]} label="The text so far, the cat sa, and a question mark for the next letter." />
-            <table className="al-table">
-              <thead>
-                <tr>
-                  <th>what decides</th>
-                  <th className="num">"t"</th>
-                  <th className="num">"d"</th>
-                  <th>pick</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rows.map(r => (
-                  <tr key={r.name} className={r.name === 'both together' ? 'is-best' : ''}>
-                    <td>{r.name}</td>
-                    <td className="num">{Math.round(r.t * 100)}%</td>
-                    <td className="num">{Math.round(r.d * 100)}%</td>
-                    <td>{r.t > r.d ? 't' : 'd'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </Figure>
-          <Controls>
-            <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
-          </Controls>
-        </div>
-        <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} width={330} height={240} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
-      </div>
+      <Figure label='The last letter of "the cat sat"'>
+        <TokenRow tokens={['t', 'h', 'e', ' ', 'c', 'a', 't', ' ', 's', 'a', { text: '?', tone: 'accent' }]} label="The text so far, the cat sa, and a question mark for the next letter." />
+        <table className="al-table">
+          <thead>
+            <tr>
+              <th>what decides</th>
+              <th className="num">"t"</th>
+              <th className="num">"d"</th>
+              <th>pick</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map(r => (
+              <tr key={r.name} className={r.name === 'both together' ? 'is-best' : ''}>
+                <td>{r.name}</td>
+                <td className="num">{Math.round(r.t * 100)}%</td>
+                <td className="num">{Math.round(r.d * 100)}%</td>
+                <td>{r.t > r.d ? 't' : 'd'}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </Figure>
+      <Controls>
+        <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
+      </Controls>
+      <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} height={112} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
     </div>
   )
 }
@@ -222,9 +218,9 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`Greedy decoding · step ${k} of ${full.steps}`} >
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={path} current={here} label="Greedy decoding walking the grid." />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={23} path={path} current={here} label="Greedy decoding walking the grid." />
       </Figure>
-      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={115} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
+      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={150} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
     </div>
   )
 }
@@ -255,10 +251,8 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`${arrived} of ${MODEL.T} frames heard so far`}>
-        <div className="al-split">
-          <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} width={330} height={230} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
-        </div>
+        <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} height={130} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={20} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
       </Figure>
       <Controls>
         <Slider label="Frames heard" min={1} max={MODEL.T} value={arrived} onChange={setHeard} />

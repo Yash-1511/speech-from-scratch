@@ -56,7 +56,7 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
     const p = DATA.X[focus]
     return (
       <div className="ln-scene">
-        <NeuronMachine {...w} x={p[0]} y={p[1]} playing={playing} stepKey={stepIndex} height={145} label={`One neuron. The ringed point's x and y go through weights ${w.w1.toFixed(1)} and ${w.w2.toFixed(1)} into a sum block, the bias ${w.b.toFixed(1)} joins, and a squash block lights the output lamp.`} />
+        <NeuronMachine {...w} x={p[0]} y={p[1]} playing={playing} stepKey={stepIndex} height={134} label={`One neuron. The ringed point's x and y go through weights ${w.w1.toFixed(1)} and ${w.w2.toFixed(1)} into a sum block, the bias ${w.b.toFixed(1)} joins, and a squash block lights the output lamp.`} />
         <Split
           left={
             <Figure label={`The neuron's answer · ${Math.round(neuronAcc * 100)}% right`}>
@@ -115,7 +115,7 @@ function Numbers({ focus, setFocus, playing, stepKey }: { focus: number; setFocu
   const p = DATA.X[focus]
   return (
     <div className="ln-scene">
-      <NetMachine net={net} acts={acts} inputLabels={IN_LABELS} outputLabel="blue?" playing={playing} stepKey={stepKey} height={170} label="A network as a machine: two input cubes on the left, two rows of twelve neuron cubes, one output cube on the right. Cubes are coloured by their value, lines by their weight." />
+      <NetMachine net={net} acts={acts} inputLabels={IN_LABELS} outputLabel="blue?" playing={playing} stepKey={stepKey} height={180} label="A network as a machine: two input cubes on the left, two rows of twelve neuron cubes, one output cube on the right. Cubes are coloured by their value, lines by their weight." />
       <Split
         left={
           <Figure label={`Point ${focus + 1} · x ${p[0].toFixed(2)}, y ${p[1].toFixed(2)}`}>
@@ -255,7 +255,7 @@ function Train({ playing, stepKey }: Motion) {
           <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={150} version={t.version} label="The network's answer over the plane, changing as it trains." />
         </Figure>
       </Split>
-      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} height={110} yRange={[0, 0.8]} label="Loss falling as the network trains." />
+      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} width={560} height={110} yRange={[0, 0.8]} label="Loss falling as the network trains." />
       <div className="ln-buttons">
         <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
           {t.done === 0 ? 'Train' : t.done >= 400 ? 'Train again' : t.running ? 'Training…' : 'Keep training'}

@@ -61,7 +61,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
           {spectro}
         </Figure>
         <Figure label="Each frame on its own · pick one">
-          <AttentionRow labels={FRAME_LABELS} query={query} onSelect={setQuery} playing={playing} stepKey={stepIndex} height={110} label={`The ${T} frames as a row of blocks, each labelled with its sound. Frame ${query + 1} is lifted and green, with no wires: it sees only itself.`} />
+          <AttentionRow labels={FRAME_LABELS} query={query} onSelect={setQuery} playing={playing} stepKey={stepIndex} height={115} label={`The ${T} frames as a row of blocks, each labelled with its sound. Frame ${query + 1} is lifted and green, with no wires: it sees only itself.`} />
         </Figure>
         <Controls>
           <PlayButton samples={sound} sampleRate={SR} label="Play the sound" />
@@ -80,7 +80,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
         <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) asks · frame ${key + 1} (${FRAME_LABELS[key]}) answers`}>
           <VectorPair a={a} b={b} />
         </Figure>
-        <AttentionRow labels={FRAME_LABELS} query={query} links={key === query ? [] : [key]} onSelect={setKey} playing={playing} stepKey={stepIndex} height={80} label={`The frames as blocks. A blue wire carries frame ${key + 1}'s key to frame ${query + 1}, the asking frame.`} />
+        <AttentionRow labels={FRAME_LABELS} query={query} links={key === query ? [] : [key]} onSelect={setKey} playing={playing} stepKey={stepIndex} height={100} label={`The frames as blocks. A blue wire carries frame ${key + 1}'s key to frame ${query + 1}, the asking frame.`} />
         <pre className="ln-eq">
           {'match score = query · key = '}
           <span className={s > 0.3 ? 'hot' : 'cool'}>{s.toFixed(2)}</span>
@@ -113,7 +113,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
       <div className="ln-scene">
         <div className="at-grid">
           <Figure label={`Attention weights · ${T} × ${T} = ${T * T}`}>
-            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={9} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
+            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={8} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
           </Figure>
           <div className="ln-scene">
             {scene === 'heads' && <p className="kit-hint">{HEAD_TEXT[head]}</p>}
@@ -140,7 +140,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
             {scene === 'tryHover' && <p className="kit-hint">Hover a row, or click a block, to choose who asks.</p>}
           </div>
         </div>
-        <AttentionRow labels={FRAME_LABELS} query={q} shares={w[q]} arcs={3} onSelect={setQuery} playing={playing} stepKey={`${stepIndex}-${q}-${head}`} height={84} label={`The frames as blocks, each as tall as the share frame ${q + 1} takes from it; blue wires carry the three biggest shares.`} />
+        <AttentionRow labels={FRAME_LABELS} query={q} shares={w[q]} arcs={3} onSelect={setQuery} playing={playing} stepKey={`${stepIndex}-${q}-${head}`} height={100} label={`The frames as blocks, each as tall as the share frame ${q + 1} takes from it; blue wires carry the three biggest shares.`} />
       </div>
     )
   }

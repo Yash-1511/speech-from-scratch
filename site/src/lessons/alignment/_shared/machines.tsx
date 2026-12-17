@@ -1,27 +1,12 @@
 import { BookOpen, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { IsoBlock, IsoBox, IsoModel, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, boxAnchor, useIso, type IsoTone, type Point3 } from '../../../ui'
+import { IsoBlock, IsoBounds, IsoBox, IsoModel, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, boxAnchor, toneClass, useIso, type IsoTone, type Point3 } from '../../../ui'
 import { BLANK } from './ctc'
-
-/**
- * A transparent box around the scene, `pad` px beyond the given grid points. With
- * it the fitted stage frames this box rather than the text, whose measured bounds
- * shift a little with the zoom and could otherwise make the framing chase itself.
- */
-export function Bounds({ points, pad = 28 }: { points: Point3[]; pad?: number }) {
-  const { project } = useIso()
-  const p = points.map(project)
-  const xs = p.map(q => q[0])
-  const ys = p.map(q => q[1])
-  const x = Math.min(...xs) - pad
-  const y = Math.min(...ys) - pad
-  return <rect x={x} y={y} width={Math.max(...xs) + pad - x} height={Math.max(...ys) + pad - y} fill="none" stroke="none" />
-}
 
 /** Frames run left to right on screen (+x, -y); the letters stand on a parallel track in front. */
 const S = 0.4
 const SIDE = 0.42
-const FRONT = 2.6
+const FRONT = 2
 const LETTER = 0.86
 
 const frameAt = (t: number): [number, number] => [t * S, -t * S]
@@ -63,7 +48,7 @@ export function AlignMachine({ width = 640, height = 170, label, ...rest }: Alig
 }
 
 function AlignScene({ frames, letters, links, right, centres, active = -1, dashed = false, note, playing, stepKey }: Omit<AlignMachineProps, 'width' | 'height' | 'label'>) {
-  const { project } = useIso()
+  const { project, unit } = useIso()
   const n = frames.length
   const where = centres ?? letters.map((_, k) => ((k + 0.5) * n) / letters.length - 0.5)
   const wire = (t: number, k: number) => {
@@ -82,7 +67,7 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
   const [lastX, lastY] = letterAt(Math.max(...where))
   return (
     <>
-      <Bounds points={[[0, 0, 0.9], [(n - 1) * S + SIDE, -(n - 1) * S, 0.9], [FRONT - 0.3, FRONT + LETTER, 0], [lastX + LETTER, lastY + LETTER, 0]]} pad={14} />
+      <IsoBounds points={[[0, 0, 0.9], [(n - 1) * S + SIDE, -(n - 1) * S, 0.9], [FRONT - 0.3, FRONT + LETTER, 0], [lastX + LETTER, lastY + LETTER, 0]]} pad={14} />
       {frames.map((f, t) => {
         const [x, y] = frameAt(t)
         const tone: IsoTone = f === '' || f === BLANK ? 'sand' : 'blue'
@@ -97,7 +82,7 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
         const [x, y] = frameAt(t)
         const [px, py] = project([x, y, f === BLANK ? 0.25 : 0.5])
         return (
-          <text key={t} x={px} y={py - 4} textAnchor="middle" className="al-frame-label">
+          <text key={t} x={px} y={py - 3} textAnchor="middle" className="al-frame-label" style={{ fontSize: S * unit * 1.15 }}>
             {f}
           </text>
         )
@@ -127,26 +112,29 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
 }
 
 const TS = 0.5
-const TSIDE = 0.44
+const TSIDE = 0.48
 const DROP = 1.9
 
 /** One row of symbol tiles running left to right on screen, starting at grid point (x0, y0). */
 function TokenLine({ tokens, x0, y0, tone, dim = false }: { tokens: string[]; x0: number; y0: number; tone: IsoTone; dim?: boolean }) {
-  const { project } = useIso()
+  const { project, unit } = useIso()
+  // Each letter stands on its tile, as big as the tile pitch allows, drawn after every tile so none covers it.
+  const fs = TS * unit
+  const at = (i: number) => [x0 + i * TS, y0 - i * TS]
+  const h = (s: string) => (s === BLANK ? 0.08 : 0.16)
   return (
-    <g opacity={dim ? 0.25 : 1}>
+    <g opacity={dim ? 0.4 : 1}>
       {tokens.map((s, i) => {
-        const x = x0 + i * TS
-        const y = y0 - i * TS
-        const blank = s === BLANK
-        const [px, py] = project([x + TSIDE / 2, y + TSIDE / 2, blank ? 0.2 : 0.36])
+        const [x, y] = at(i)
+        return <IsoBox key={i} x={x} y={y} w={TSIDE} d={TSIDE} h={h(s)} tone={s === BLANK ? 'sand' : tone} round={2} shadow={false} />
+      })}
+      {tokens.map((s, i) => {
+        const [x, y] = at(i)
+        const [px, py] = project([x + TSIDE / 2, y + TSIDE / 2, h(s)])
         return (
-          <g key={i}>
-            <IsoBox x={x} y={y} w={TSIDE} d={TSIDE} h={blank ? 0.2 : 0.36} tone={blank ? 'sand' : tone} round={2} shadow={false} />
-            <text x={px} y={py + 4} textAnchor="middle" className="al-token-label">
-              {s}
-            </text>
-          </g>
+          <text key={i} x={px} y={py - fs * 0.08} textAnchor="middle" className={`al-token-label ${toneClass(s === BLANK ? 'sand' : tone)}`} style={{ fontSize: fs }}>
+            {s}
+          </text>
         )
       })}
     </g>
@@ -182,7 +170,7 @@ export function CollapseMachine({ path, stage = 2, output, playing, stepKey, wid
   ]
   return (
     <IsoStage width={width} height={height} unit={30} fit pad={8} label={label}>
-      <Bounds points={[[0, 0, 0.8], [(path.length - 1) * TS + TSIDE, -(path.length - 1) * TS, 0.8], [2 * DROP - 2.4, 2 * DROP + 2.4, 0], [2 * DROP + 1, 2 * DROP + 1.4, 0]]} />
+      <IsoBounds points={[[0, TSIDE, 0.9], [(path.length - 1) * TS + TSIDE, -(path.length - 1) * TS, 0.9], [2 * DROP, 2 * DROP + TSIDE, 0], [(path.length - 1) * TS + 2 * DROP + TSIDE, 2 * DROP - (path.length - 1) * TS, 0]]} pad={6} />
       {[0, 1].map(k => {
         const from: Point3 = [k * DROP + TSIDE / 2, k * DROP + TSIDE, 0.1]
         const to: Point3 = [(k + 1) * DROP + TSIDE / 2, (k + 1) * DROP, 0.1]
@@ -198,23 +186,24 @@ export function CollapseMachine({ path, stage = 2, output, playing, stepKey, wid
         <TokenLine key={k} tokens={tokens} x0={k * DROP} y0={k * DROP} tone={tone} dim={stage < k} />
       ))}
       {[0, 1].map(k => (
-        <PressLabel key={k} at={[(k + 0.5) * DROP - 1.2, (k + 0.5) * DROP + 1.2, 0]} text={k === 0 ? '1 merge repeats' : '2 drop blanks'} on={stage > k} />
+        <PressLabel key={k} at={[(k + 0.5) * DROP + TSIDE / 2, (k + 0.5) * DROP + TSIDE / 2, 0.1]} text={k === 0 ? '1 merge repeats' : '2 drop blanks'} on={stage > k} />
       ))}
-      {output && <PressLabel at={[2 * DROP + 0.2, 2 * DROP + 0.8, 0]} text={output} on={false} below />}
+      {output && <PressLabel at={[2 * DROP + TSIDE / 2, 2 * DROP + TSIDE / 2, 0]} text={output} on={false} />}
     </IsoStage>
   )
 }
 
-function PressLabel({ at, text, on, below = false }: { at: Point3; text: string; on: boolean; below?: boolean }) {
+/** A pill just right of the wire between two rows. */
+function PressLabel({ at, text, on }: { at: Point3; text: string; on: boolean }) {
   const { project } = useIso()
   const [x, y] = project(at)
-  return <Pill x={x} y={y + (below ? 20 : 0)} text={text} size={11} compact tone={on ? 'green' : undefined} />
+  return <Pill x={x + 12} y={y} text={text} size={13} compact anchor="start" tone={on ? 'green' : undefined} />
 }
 
 const GRID = { x: 0, y: 0, w: 2.2, d: 1.6 }
 const DECODER = { x: 3.4, y: -2.6, w: 1.4, d: 1.4, h: 0.9 }
 const LM = { x: 3.65, y: -5.6, w: 0.9, d: 0.9, h: 0.6 }
-const LANE = { x: 7.4, y: -4.2 }
+const LANE = { x: 7.2, y: -4.6 }
 
 export interface Lane {
   text: string
@@ -248,11 +237,12 @@ export interface DecoderMachineProps {
 export function DecoderMachine({ probs, name, icon, lanes, lm, playing, stepKey, width = 640, height = 150, label }: DecoderMachineProps) {
   const into = { from: IsoSpecTile.anchor(GRID, 'out'), to: boxAnchor(DECODER, 'in', 0.5), elbow: 'x' as const }
   const lmWire = { from: boxAnchor(LM, 'in', 0.5), to: boxAnchor(DECODER, 'back-out', 0.5) }
-  const lane = (k: number): Point3 => [LANE.x + k * 0.75, LANE.y + k * 0.75, 0.3]
+  // Lanes fan out down the screen, centred on the decoder.
+  const lane = (k: number): Point3 => [LANE.x + (k - (lanes.length - 1) / 2) * 0.95, LANE.y + (k - (lanes.length - 1) / 2) * 0.95, 0.3]
   const legs = lanes.map((_, k) => ({ from: boxAnchor(DECODER, 'out', 0.5), to: lane(k), elbow: 'x' as const }))
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={8} label={label}>
-      <Bounds points={[[GRID.x, GRID.y + GRID.d, 0], lm ? [LM.x, LM.y, 1.4] : [DECODER.x, DECODER.y, 1.2], lane(0), [LANE.x + 3, LANE.y, 0.3], lane(Math.max(1, lanes.length - 1))]} pad={22} />
+    <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
+      <IsoBounds points={[[GRID.x, GRID.y + GRID.d, 0], [GRID.x + GRID.w, GRID.y + GRID.d + 0.9, 0], lm ? [LM.x, LM.y, 1.4] : [DECODER.x, DECODER.y, 1.2], lane(0), [LANE.x + 4.5, LANE.y - 4.5, 0.3], lane(Math.max(1, lanes.length - 1))]} pad={10} />
       {lm && (
         <>
           <IsoBlock {...LM} tone="violet" icon={BookOpen} />
@@ -281,7 +271,7 @@ function LanePill({ at, text, tone, dim = false }: { at: Point3; text: string; t
   const [x, y] = project(at)
   return (
     <g opacity={dim ? 0.45 : 1}>
-      <Pill x={x + 4} y={y} text={text} size={12} anchor="start" tone={tone} />
+      <Pill x={x + 4} y={y} text={text} size={13} anchor="start" tone={tone} />
     </g>
   )
 }
@@ -325,8 +315,8 @@ export function TransducerMachine({ frame, frames, tokens, written, choice, memo
   const out = { from: boxAnchor(T_JOINT, 'out', 0.5), to: [T_OUT.x, T_OUT.y + 1.0, 0.3] as Point3, elbow: 'x' as const }
   const back = { from: [T_OUT.x + 0.4, T_OUT.y, 0.3] as Point3, to: boxAnchor(T_PRED, 'out', 0.5), elbow: 'y' as const }
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={8} label={label}>
-      <Bounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, 2], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0]]} pad={24} />
+    <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
+      <IsoBounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, 2], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0]]} pad={12} />
       <IsoBlock {...T_PRED} tone="violet" sublabel="prediction" dim={!memory} />
       <IsoWire {...mem} tone="violet" dim={!memory} />
       {memory && <Packets {...mem} tone="violet" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />}
@@ -365,8 +355,8 @@ export function EncDecMachine({ tokens, written, choice, playing, stepKey, width
   const back = { points: [[E_OUT.x + 0.4, E_OUT.y, 0.3], [E_OUT.x + 0.4, E_DEC.y - 0.8, 0.3], [E_DEC.x + 0.9, E_DEC.y - 0.8, 0.3], [E_DEC.x + 0.9, E_DEC.y, 0.3]] as Point3[] }
   const backRoute = { from: back.points[0], to: back.points[3], points: back.points }
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={8} label={label}>
-      <Bounds points={[[E_SPEC.x, E_SPEC.y + E_SPEC.d, 0], [E_DEC.x, E_DEC.y - 0.8, 2.2], [E_OUT.x + tokens.length * 0.95 + 0.5, E_OUT.y, 0.6], [E_ENC.x, E_ENC.y, 2.4]]} pad={24} />
+    <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
+      <IsoBounds points={[[E_SPEC.x, E_SPEC.y + E_SPEC.d, 0], [E_DEC.x, E_DEC.y - 0.8, 2.2], [E_OUT.x + tokens.length * 0.95 + 0.5, E_OUT.y, 0.6], [E_ENC.x, E_ENC.y, 2.4]]} pad={12} />
       <IsoWire {...backRoute} tone="violet" dashed />
       <Packets {...backRoute} tone="violet" count={1} size={3.2} playing={playing} stepKey={stepKey} duration={1600} />
       <IsoSpecTile {...E_SPEC} label="audio" />

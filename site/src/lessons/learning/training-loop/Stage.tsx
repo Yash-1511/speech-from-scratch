@@ -153,7 +153,7 @@ const VH = 190
 const WMIN = -1
 const WMAX = 5
 
-function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean }) {
+function Valley({ path, w, onW, tangent = false, lossOnly = false }: { path: number[]; w: number; onW?: (w: number) => void; tangent?: boolean; lossOnly?: boolean }) {
   const ws = Array.from({ length: 121 }, (_, i) => WMIN + (i / 120) * (WMAX - WMIN))
   const top = valleyLoss(WMIN)
   const base = VH - 24
@@ -164,6 +164,31 @@ function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; 
   const visible = path.filter(Number.isFinite)
   const finite = Number.isFinite(w)
   const valley = ws.map(v => `${px(v)},${py(valleyLoss(v))}`).join(' ')
+  const lossFigure = (
+    <Figure label={`The loss for every w · now ${finite ? valleyLoss(w).toFixed(2) : 'huge'}`}>
+      <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="A valley-shaped curve of loss against the weight, with the steps taken marked as dots.">
+        <polygon className="ln-fill" points={`${px(WMIN)},${base} ${valley} ${px(WMAX)},${base}`} />
+        <line x1={30} x2={VW - 10} y1={base} y2={base} className="ln-axis" />
+        <polyline className="ln-ink-curve" points={valley} />
+        <text x={VW - 10} y={VH - 6} textAnchor="end" className="ln-tick">weight w →</text>
+        <text x={34} y={18} className="ln-tick">loss</text>
+        {tangent && finite && <line x1={px(w - 0.8)} y1={py(valleyLoss(w) - 0.8 * s)} x2={px(w + 0.8)} y2={py(valleyLoss(w) + 0.8 * s)} className="ln-slope" />}
+        {visible.slice(1).map((v, i) => (
+          <line key={i} x1={px(clip(visible[i]))} y1={py(valleyLoss(visible[i]))} x2={px(clip(v))} y2={py(valleyLoss(v))} className="ln-hop" />
+        ))}
+        {visible.map((v, i) => (
+          <circle key={i} cx={px(clip(v))} cy={py(valleyLoss(v))} r={i === visible.length - 1 ? 6.5 : 4} className="ln-dot" opacity={0.45 + (0.55 * (i + 1)) / visible.length} />
+        ))}
+        {tangent && finite && <SvgPill x={Math.min(px(w) + 12, VW - 120)} y={Math.max(24, py(valleyLoss(w)) - 18)} text={`slope ${s.toFixed(2)}`} size={12} color="var(--data-2)" />}
+      </svg>
+      {onW && (
+        <Controls>
+          <Slider label="Weight w" min={WMIN} max={WMAX} step={0.05} value={w} onChange={onW} format={v => v.toFixed(2)} />
+        </Controls>
+      )}
+    </Figure>
+  )
+  if (lossOnly) return lossFigure
   return (
     <div className="ln-row">
       <Figure label={`The data · line y = ${finite ? w.toFixed(2) : '∞'} × x`}>
@@ -175,31 +200,10 @@ function Valley({ path, w, onW, tangent = false }: { path: number[]; w: number; 
             <circle key={i} cx={30 + (x / 2.1) * (VW - 40)} cy={base - (y / 5) * (VH - 40)} r={4.5} className="ln-point" />
           ))}
           <text x={VW - 10} y={VH - 6} textAnchor="end" className="ln-tick">x →</text>
-          <SvgPill x={40} y={20} text={`w = ${finite ? w.toFixed(2) : '∞'}`} size={10.5} color="var(--data-1)" />
+          <SvgPill x={40} y={20} text={`w = ${finite ? w.toFixed(2) : '∞'}`} size={12} color="var(--data-1)" />
         </svg>
       </Figure>
-      <Figure label={`The loss for every w · now ${finite ? valleyLoss(w).toFixed(2) : 'huge'}`}>
-        <svg className="ln-svg" viewBox={`0 0 ${VW} ${VH}`} role="img" aria-label="A valley-shaped curve of loss against the weight, with the steps taken marked as dots.">
-          <polygon className="ln-fill" points={`${px(WMIN)},${base} ${valley} ${px(WMAX)},${base}`} />
-          <line x1={30} x2={VW - 10} y1={base} y2={base} className="ln-axis" />
-          <polyline className="ln-ink-curve" points={valley} />
-          <text x={VW - 10} y={VH - 6} textAnchor="end" className="ln-tick">weight w →</text>
-          <text x={34} y={18} className="ln-tick">loss</text>
-          {tangent && finite && <line x1={px(w - 0.8)} y1={py(valleyLoss(w) - 0.8 * s)} x2={px(w + 0.8)} y2={py(valleyLoss(w) + 0.8 * s)} className="ln-slope" />}
-          {visible.slice(1).map((v, i) => (
-            <line key={i} x1={px(clip(visible[i]))} y1={py(valleyLoss(visible[i]))} x2={px(clip(v))} y2={py(valleyLoss(v))} className="ln-hop" />
-          ))}
-          {visible.map((v, i) => (
-            <circle key={i} cx={px(clip(v))} cy={py(valleyLoss(v))} r={i === visible.length - 1 ? 6.5 : 4} className="ln-dot" opacity={0.45 + (0.55 * (i + 1)) / visible.length} />
-          ))}
-          {tangent && finite && <SvgPill x={Math.min(px(w) + 12, VW - 120)} y={Math.max(24, py(valleyLoss(w)) - 18)} text={`slope ${s.toFixed(2)}`} size={10.5} color="var(--data-2)" />}
-        </svg>
-        {onW && (
-          <Controls>
-            <Slider label="Weight w" min={WMIN} max={WMAX} step={0.05} value={w} onChange={onW} format={v => v.toFixed(2)} />
-          </Controls>
-        )}
-      </Figure>
+      {lossFigure}
     </div>
   )
 }
@@ -338,7 +342,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   return (
     <div className="ln-scene">
       <Split lean="even" left={<LoopMachine active={active} playing={playing} stepKey={stepIndex} height={250} label="The training loop: guess, measure, slopes, nudge, repeated until the loss stops falling." />}>
-        <Valley path={path} w={path[10]} />
+        <Valley path={path} w={path[10]} lossOnly />
       </Split>
     </div>
   )

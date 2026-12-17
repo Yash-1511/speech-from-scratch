@@ -52,7 +52,7 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
       <Figure label={`RNN-T on ${NORMAL.T} frames · ${g.steps} steps, ${blanks} of them blank`}>
-        <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={g.path} cell={CELL} label="An RNN-T greedy path across 24 frames, mostly made of blank steps to the right." />
+        <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={g.path} cell={23} label="An RNN-T greedy path across 24 frames, mostly made of blank steps to the right." />
       </Figure>
       <ul className="al-bars">
         <li className="is-pick">
@@ -66,7 +66,7 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
           <span className="num">{blanks}</span>
         </li>
       </ul>
-      <TransducerMachine frame={5} frames={NORMAL.T} tokens={NORMAL.tokens} written={1} choice="blank → 1 frame" playing={playing} stepKey={stepKey} height={110} label="The RNN-T machine at frame 5: the joint network runs once just to say blank and move one frame." />
+      <TransducerMachine frame={5} frames={NORMAL.T} tokens={NORMAL.tokens} written={1} choice="blank → 1 frame" playing={playing} stepKey={stepKey} height={172} label="The RNN-T machine at frame 5: the joint network runs once just to say blank and move one frame." />
     </div>
   )
 }
@@ -264,17 +264,16 @@ function Recap() {
   return (
     <div className="ln-scene">
       <ol className="ln-cards">
-        <li><span className="label">Same grid</span>Frames across, tokens up, as in RNN-T.</li>
         <li><span className="label">Two outputs</span>A token, and frames to skip.</li>
         <li><span className="label">Skip 0</span>Two tokens on one frame.</li>
         <li><span className="label">Fewer steps</span>{`Here ${c.rnnt} steps became ${c.tdt}.`}</li>
       </ol>
-      <div className="ln-row">
+      <div className="ln-scene">
         <Figure label={`RNN-T · ${c.rnnt} steps`}>
-          <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={greedyPath(NORMAL).path} cell={16} labelMoves={false} label="The RNN-T path." />
+          <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={greedyPath(NORMAL).path} cell={12} labelMoves={false} label="The RNN-T path." />
         </Figure>
         <Figure label={`TDT · ${c.tdt} steps`}>
-          <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={pathOf(tdtPath(NORMAL, 4))} cell={16} labelMoves={false} label="The TDT path." />
+          <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={pathOf(tdtPath(NORMAL, 4))} cell={12} labelMoves={false} label="The TDT path." />
         </Figure>
       </div>
     </div>

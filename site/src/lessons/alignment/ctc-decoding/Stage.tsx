@@ -183,26 +183,23 @@ function BeamView({ interactive, stepIndex, playing }: { interactive: boolean; s
   return (
     <div className="ln-scene">
       <div className="ln-row ln-row-wide">
-        <div className="ln-scene">
-          <Figure label="The same six frames (%)">
-            <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={26} highlight={{ col: t }} label="Six frames of probabilities." />
-          </Figure>
-          <DecoderMachine
-            probs={SMALL}
-            name={`beam · width ${B}`}
-            icon={GitBranch}
-            lanes={run.steps[t].slice(0, Math.max(3, B + 1)).map((b, i) => ({ text: show(b.prefix), tone: i === 0 ? 'green' : 'sand', dim: i >= B }))}
-            playing={playing}
-            stepKey={`${stepIndex}-${B}`}
-            width={320}
-            height={112}
-            label={`Beam search with width ${B} after frame ${t + 1}: it keeps ${B} prefixes and drops the rest. Greedy says ${show(g)}; beam search ends with ${show(best)}.`}
-          />
-        </div>
+        <Figure label="The same six frames (%)">
+          <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={23} highlight={{ col: t }} label="Six frames of probabilities." />
+        </Figure>
         <Figure label={`After frame ${t + 1} · beam width ${B}`}>
-          <BeamTable beams={run.steps[t].slice(0, Math.max(4, B + 2))} kept={B} />
+          <BeamTable beams={run.steps[t].slice(0, Math.max(3, B + 1))} kept={B} />
         </Figure>
       </div>
+      <DecoderMachine
+        probs={SMALL}
+        name={`beam · width ${B}`}
+        icon={GitBranch}
+        lanes={run.steps[t].slice(0, Math.max(3, B + 1)).map((b, i) => ({ text: show(b.prefix), tone: i === 0 ? 'green' : 'sand', dim: i >= B }))}
+        playing={playing}
+        stepKey={`${stepIndex}-${B}`}
+        height={90}
+        label={`Beam search with width ${B} after frame ${t + 1}: it keeps ${B} prefixes and drops the rest. Greedy says ${show(g)}; beam search ends with ${show(best)}.`}
+      />
       {interactive && (
         <Controls>
           <Slider label="After frame" min={0} max={SMALL.length - 1} value={tSel} onChange={setTSel} format={v => String(v + 1)} />

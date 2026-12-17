@@ -8,7 +8,7 @@
 
 /* 24 rows must fit beside the cards without the stage panel scrolling. */
 .at-grid .kit-matrix {
-  font-size: 9px;
+  font-size: 8px;
   line-height: 1;
   border-spacing: 1px;
 }
@@ -58,7 +58,7 @@
 
 .at-frame-label {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   fill: var(--ink);
 }

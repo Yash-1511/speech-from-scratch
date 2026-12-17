@@ -127,7 +127,7 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
           </ul>
         </Figure>
         <Figure label="CTC: a letter or a blank for every frame">
-          <AlignMachine frames={TRUTH} letters={WORD} links={TRUE_IDX.map(k => Math.max(-1, k))} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} active={2} playing={playing} stepKey={stepIndex} height={110} label="Every frame labelled with a letter or a blank, and wired to its letter." />
+          <AlignMachine frames={TRUTH} letters={WORD} links={TRUE_IDX.map(k => Math.max(-1, k))} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} active={2} playing={playing} stepKey={stepIndex} height={112} label="Every frame labelled with a letter or a blank, and wired to its letter." />
         </Figure>
       </div>
     )
@@ -249,7 +249,7 @@ function Paint({ feats, painted, setPainted, sound, playing, stepKey }: { feats:
         </button>
         <PlayButton samples={sound} sampleRate={SR} label="Play" />
       </div>
-      <AlignMachine frames={painted.map(k => (k === UNSET ? '' : symOf(k)))} letters={WORD} links={painted.map(k => (k >= 0 ? k : -1))} right={painted.map((k, t) => k === TRUE_IDX[t])} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} playing={playing} stepKey={stepKey} height={88} label="Your alignment as wires from frames to letters: green wires agree with the real sounds, orange ones do not." />
+      <AlignMachine frames={painted.map(k => (k === UNSET ? '' : symOf(k)))} letters={WORD} links={painted.map(k => (k >= 0 ? k : -1))} right={painted.map((k, t) => k === TRUE_IDX[t])} centres={LETTER_SPANS.map(([a, b]) => (a + b) / 2)} playing={playing} stepKey={stepKey} height={90} label="Your alignment as wires from frames to letters: green wires agree with the real sounds, orange ones do not." />
     </div>
   )
 }

@@ -48,7 +48,7 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
             <FeatureColumns frames={feats} cellWidth={19} label="Log-mel features of oasis." />
           </div>
         </Figure>
-        <CollapseMachine path={TRUTH} stage={scene === 'problem' ? 0 : 2} output={scene === 'problem' ? 'o a s i s: but how?' : undefined} playing={playing} stepKey={stepIndex} height={scene === 'problem' ? 190 : 210} label={`Thirty-one frame symbols on the top line; ${merged.length} after merging repeats; five blue letters after dropping blanks.`} />
+        <CollapseMachine path={TRUTH} stage={scene === 'problem' ? 0 : 2} output={scene === 'problem' ? 'o a s i s: but how?' : undefined} playing={playing} stepKey={stepIndex} height={170} label={`Thirty-one frame symbols on the top line; ${merged.length} after merging repeats; five blue letters after dropping blanks.`} />
       </div>
     )
   }
@@ -121,7 +121,7 @@ const RULE_PATH = ['h', 'h', 'e', BLANK, 'l', 'l', BLANK, 'l', 'o', 'o', BLANK, 
 
 function Rule({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = Math.max(0, usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true }))
+  const t = Math.max(0, usePlayhead({ key: stepIndex, playing, duration: 4000 }))
   const stage = reduced ? 2 : Math.min(2, Math.floor(t * 3.4))
   return (
     <div className="ln-scene">

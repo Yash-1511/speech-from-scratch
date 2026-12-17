@@ -48,7 +48,7 @@ export interface NetMachineProps {
  */
 export function NetMachine({ width = 640, height = 300, label, ...rest }: NetMachineProps) {
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={12} label={label}>
+    <IsoStage width={width} height={height} unit={19} fit pad={12} label={label}>
       <NetScene {...rest} />
     </IsoStage>
   )
@@ -119,20 +119,20 @@ function NetScene({ net, acts, edges, activeLayer, bend, inputLabels, outputLabe
         const [x, y] = centre(l, n - 1)
         const [px, py] = project([x + 0.5, y + 0.5, 0])
         const text = l === 0 ? 'input' : l === last ? 'output' : `layer ${l} · ${n}`
-        return <Pill key={l} x={px} y={py + 18} text={text} size={11} compact tone={activeLayer !== undefined && (activeLayer === l || activeLayer === l - 1) ? 'green' : undefined} />
+        return <Pill key={l} x={px} y={py + 18} text={text} size={12} compact tone={activeLayer !== undefined && (activeLayer === l || activeLayer === l - 1) ? 'green' : undefined} />
       })}
       {bend &&
         sizes.slice(1, last).map((_, k) => {
           const [x, y] = centre(k + 1, 0)
           const [px, py] = project([x, y, 0.5])
-          return <Pill key={k} x={px} y={py - 22} text={bend} size={11} compact tone="green" icon={Spline} />
+          return <Pill key={k} x={px} y={py - 22} text={bend} size={12} compact tone="green" icon={Spline} />
         })}
       {inputLabels?.map((name, j) => {
         if (!name) return null
         const [x, y, z] = centre(0, j)
         const a = acts?.[0]?.[j]
         const [px, py] = project([x, y, z])
-        return <Pill key={j} x={px - 30} y={py} text={a === undefined ? name : `${name} ${a.toFixed(2)}`} size={11} compact anchor="middle" />
+        return <Pill key={j} x={px - 30} y={py} text={a === undefined ? name : `${name} ${a.toFixed(2)}`} size={12} compact anchor="middle" />
       })}
       {sizes[last] === 1 && (
         <IsoBadge at={[centre(last, 0)[0], centre(last, 0)[1], cube(last, last)]} dx={34} dy={-18} leader value={acts ? `${outputLabel ?? 'out'} ${acts[last][0].toFixed(2)}` : (outputLabel ?? 'out')} tone={acts ? signTone(acts[last][0] - 0.5) : undefined} size={12} />
@@ -140,7 +140,7 @@ function NetScene({ net, acts, edges, activeLayer, bend, inputLabels, outputLabe
       {sizes[last] > 1 && outputLabel && (() => {
         const [x, y] = centre(last, 0)
         const [px, py] = project([x, y, 0.8])
-        return <Pill x={px} y={py - 20} text={outputLabel} size={11} compact />
+        return <Pill x={px} y={py - 20} text={outputLabel} size={12} compact />
       })()}
     </>
   )
@@ -289,7 +289,7 @@ export function LoopMachine({ active = -1, loss, slope, rate, centre, centreTone
   })
   const values = [undefined, loss, slope, rate]
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={10} label={label}>
+    <IsoStage width={width} height={height} unit={24} fit pad={10} label={label}>
       <IsoPlatform x={1.6} y={1.6} w={2.2} d={2.2} h={0.2} tone="sand" />
       {legs.map((leg, i) => (
         <IsoWire key={i} from={leg.from} to={leg.to} tone={leg.tone} active={i === active} />
@@ -324,7 +324,7 @@ export function HoldoutMachine({ trainLabel, checkLabel, trainLoss, valLoss, pla
   const learn = { from: [TRAIN_STORE.x + TRAIN_STORE.r, TRAIN_STORE.y, 0.5] as Point3, to: IsoModel.anchor(LEARNER, 'in'), elbow: 'x' as const }
   const check = { from: IsoModel.anchor(LEARNER, 'out'), to: [CHECK_STORE.x, CHECK_STORE.y + CHECK_STORE.r, 0.5] as Point3, elbow: 'x' as const }
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={10} label={label}>
+    <IsoStage width={width} height={height} unit={22} fit pad={10} label={label}>
       <IsoCylinder {...TRAIN_STORE} tone="blue" rings={2} level={0.7} icon={Database} label={trainLabel} />
       <IsoWire {...learn} tone="blue" />
       <Packets {...learn} tone="blue" count={3} size={3.8} playing={playing} stepKey={stepKey} duration={1600} />

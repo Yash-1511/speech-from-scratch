@@ -28,7 +28,7 @@ export interface AttentionRowProps {
  */
 export function AttentionRow({ height = 130, label, ...rest }: AttentionRowProps) {
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
+    <IsoStage width={640} height={height} unit={21} fit pad={8} label={label}>
       <Row {...rest} />
     </IsoStage>
   )
@@ -51,7 +51,7 @@ function Row({ labels, query, shares, arcs = 0, links, onSelect, playing, stepKe
   const route = (j: number) => {
     const [qx, qy] = at(query)
     const [tx, ty] = at(j)
-    const lift = 1.9 + 0.12 * Math.abs(j - query)
+    const lift = 1.5 + 0.05 * Math.abs(j - query)
     const c = SIDE / 2
     const points: Point3[] = [
       [tx + c, ty + c, h(j)],
@@ -99,7 +99,7 @@ function Row({ labels, query, shares, arcs = 0, links, onSelect, playing, stepKe
       {shares &&
         top.map(j => {
           const [x, y] = at(j)
-          return <IsoBadge key={`b${j}`} at={[x + SIDE / 2, y + SIDE / 2, h(j)]} dy={-10} value={`${Math.round(shares[j] * 100)}%`} size={10} />
+          return <IsoBadge key={`b${j}`} at={[x + SIDE / 2, y + SIDE / 2, h(j)]} dy={-10} value={`${Math.round(shares[j] * 100)}%`} size={12} />
         })}
       {(() => {
         const [x, y] = at(query)

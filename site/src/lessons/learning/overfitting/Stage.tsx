@@ -137,7 +137,7 @@ function Live({ playing, fixed = false }: { playing: boolean; fixed?: boolean })
           <CurveFit net={snap} train={data} showVal label="The model's curve with training points filled and validation points hollow." />
         </Figure>
         <Figure label={`Step ${t.done} of ${STEPS}`}>
-          <LossChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} height={240} label="Training loss and validation loss over the steps." />
+          <LossChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} width={330} height={150} label="Training loss and validation loss over the steps." />
           <Legend items={series.map(s => ({ label: s.label, tone: s.tone }))} />
         </Figure>
       </div>
@@ -179,7 +179,8 @@ function Gap({ run }: { run: ReturnType<typeof runAll> }) {
             xMax={STEPS}
             logY
             yRange={[0.001, 2]}
-            height={240}
+            width={330}
+            height={150}
             label="Training loss falls far below validation loss."
           />
         </Figure>
@@ -206,7 +207,8 @@ function EarlyStop() {
             logY
             yRange={[0.001, 2]}
             marker={{ x: run.best.step, label: 'stop here' }}
-            height={190}
+            width={330}
+            height={140}
             label="Training loss keeps falling. Validation loss falls, reaches its lowest point, then rises."
           />
         </Figure>
@@ -251,7 +253,8 @@ function Fixes() {
             xMax={STEPS}
             logY
             yRange={[0.001, 2]}
-            height={240}
+            width={330}
+            height={150}
             label="Training and validation loss for this run."
           />
         </Figure>
@@ -298,7 +301,7 @@ function Recap({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
             logY
             yRange={[0.001, 2]}
             marker={{ x: run.best.step, label: 'best check' }}
-            width={340}
+            width={300}
             height={220}
             label="Training loss falls to almost zero while validation loss rises after an early minimum."
           />
