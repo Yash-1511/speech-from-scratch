@@ -1,6 +1,6 @@
 /*
  * Speech From Scratch design tokens: "Workbench paper" (docs/DESIGN.md).
- * Warm paper surfaces, inked outlines, pastel tones, one mono face (JetBrains Mono).
+ * Warm paper surfaces, inked outlines, pastel tones. Inter for text, Google Sans Code for code.
  *
  * Tones: each has a fill (pastel), a shade (the darker side of an iso block) and
  * an ink (text and strokes on that fill): --tone-<name>-fill / -shade / -ink.
@@ -229,9 +229,8 @@
 }
 
 :root {
-  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
-  /* One face for everything; the name stays so existing rules keep working. */
-  --font-sans: var(--font-mono);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'Google Sans Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /*
    * Type scale (desktop). Mono runs wide, so sizes sit a little under a

@@ -14,7 +14,7 @@ This file is the source of truth for colour, type and layout. `site/src/styles/t
 
 ## Type
 
-- One face: **JetBrains Mono** (Google Fonts, weights 400–800), fallback `ui-monospace, SFMono-Regular, Menlo, monospace`. Self-host it later; until then it loads like the current fonts in `site/index.html`.
+- **Inter** for text and **Google Sans Code** for code, keys and figure numbers, as before the redesign (the maintainer kept the original fonts, 2026-12-18). Both load from Google Fonts in `site/index.html`.
 - Sizes (desktop): body 13.5 px / 1.65, step prose 14 px / 1.7, lesson title 30 px / 700, step title 20 px / 700, labels 10.5 px / 600, uppercase, letter-spacing 0.06em.
 - A **key term** in prose (`<b>` in step bodies) gets a marker highlight: `background: linear-gradient(transparent 58%, var(--mark) 58%)`, weight 700.
 

@@ -24,8 +24,8 @@ const STRICT_CHECKS = true
 // to fit, so any number of steps fits. Short labels show when they all fit their
 // columns; otherwise one caption spans the rail with the full title of the current
 // step, so a title must fit the whole rail. The budget assumes 610px, for when a
-// tall figure gives the stage panel a scrollbar. The caption is JetBrains Mono
-// 11.5px, 6.9px a character (measured in the browser).
+// tall figure gives the stage panel a scrollbar. 6.9px a character was measured
+// for an 11.5px mono caption; the caption is now Inter, which is narrower, so it stays a safe bound.
 const RAIL_WIDTH = 610 - 1
 const railLabelWidth = (s: string) => [...s].length * 6.9
 
