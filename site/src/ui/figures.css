@@ -1,4 +1,7 @@
-/* Styles for the kit figures that began in lesson folders: charts, grids, lattices, alignments. Only tokens from tokens.css. */
+/*
+ * Styles for the kit figures that began in lesson folders: charts, grids, lattices, alignments.
+ * Same grammar as kit.css: ink axes and outlines, pastel fills, labels in small bordered pills.
+ */
 
 /* LinePlot */
 .kit-plot {
@@ -22,10 +25,12 @@
 
 .kit-plot-axis {
   font-size: 10.5px;
+  font-weight: 600;
   letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
-/* Legend */
+/* Legend: shapes in their tone with an ink edge, so colour never carries the meaning alone. */
 .kit-legend {
   display: flex;
   flex-wrap: wrap;
@@ -33,7 +38,7 @@
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--ink-soft);
 }
 
@@ -47,7 +52,8 @@
   display: inline-block;
   width: 14px;
   height: 10px;
-  border-radius: 2px;
+  border: 1.2px solid var(--stroke, var(--ink));
+  border-radius: 3px;
   background: var(--ink-mute);
 }
 
@@ -58,9 +64,9 @@
 .kit-swatch.tone-mute { background: var(--ink-mute); }
 .kit-swatch.tone-rule { background: var(--rule); }
 .kit-swatch.tone-heat { background: var(--heat-2); }
-.kit-swatch.tone-pad { background: var(--bg); border: 1px dashed var(--ink-mute); }
+.kit-swatch.tone-pad { background: var(--bg); border-style: dashed; }
 .kit-swatch.tone-mask { background: var(--ink-mute); }
-.kit-swatch.is-dashed { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); height: 3px; }
+.kit-swatch.is-dashed { background: repeating-linear-gradient(90deg, currentColor 0 4px, transparent 4px 7px); height: 3px; border: 0; }
 
 /* CellGrid */
 .kit-cell-text {
@@ -71,19 +77,21 @@
 }
 
 .kit-cell {
-  stroke: var(--rule-soft);
-  stroke-width: 0.5;
+  stroke: var(--stroke, var(--ink));
+  stroke-width: 0.6;
+  stroke-opacity: 0.35;
 }
 
 .kit-cell.tone-pad {
   fill: var(--bg);
   stroke: var(--ink-mute);
   stroke-dasharray: 2 2;
+  stroke-opacity: 1;
 }
 
 .kit-cell.tone-mask { fill: var(--ink-mute); }
-.kit-cell.tone-accent { fill: var(--accent); }
-.kit-cell.tone-data { fill: var(--data-2); }
+.kit-cell.tone-accent { fill: var(--data-1-fill, var(--accent)); stroke-opacity: 1; }
+.kit-cell.tone-data { fill: var(--data-2-fill, var(--data-2)); stroke-opacity: 1; }
 
 .kit-cell.tone-empty {
   fill: transparent;
@@ -92,11 +100,11 @@
 
 .kit-cell-outline {
   fill: none;
-  stroke: var(--accent);
+  stroke: var(--stroke, var(--ink));
   stroke-width: 2;
 }
 
-/* StackBar */
+/* StackBar: pastel parts in an ink frame. */
 .kit-stack {
   display: flex;
   flex-direction: column;
@@ -106,8 +114,8 @@
 .kit-stack-track {
   position: relative;
   height: 56px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-surface);
+  border: 1.5px solid var(--stroke, var(--ink));
   border-radius: var(--radius);
   overflow: hidden;
 }
@@ -122,9 +130,10 @@
   overflow: hidden;
   font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 600;
+  font-weight: 700;
   white-space: nowrap;
-  border-right: 1px solid var(--bg);
+  color: var(--ink);
+  border-right: 1.5px solid var(--stroke, var(--ink));
   transition: left 0.3s ease, width 0.3s ease;
 }
 
@@ -132,40 +141,50 @@
   padding: 0 4px;
 }
 
-.kit-stack-part.tone-accent { background: var(--accent-solid); color: var(--accent-ink); }
-.kit-stack-part.tone-data { background: var(--data-2); color: var(--bg); }
-.kit-stack-part.tone-ink { background: var(--ink-soft); color: var(--bg); }
-.kit-stack-part.tone-mute { background: var(--ink-mute); color: var(--bg); }
-.kit-stack-part.tone-heat { background: var(--heat-2); color: var(--ink); }
+.kit-stack-part.tone-accent { background: var(--data-1-fill, var(--accent-tint-strong)); color: var(--tone-blue-ink, var(--ink)); }
+.kit-stack-part.tone-data { background: var(--data-2-fill, var(--data-2-tint)); color: var(--tone-violet-ink, var(--ink)); }
+.kit-stack-part.tone-ink { background: var(--tone-sand-shade, var(--ink-soft)); }
+.kit-stack-part.tone-mute { background: var(--tone-sand-fill, var(--bg-surface-hover)); color: var(--ink-soft); }
+.kit-stack-part.tone-heat { background: var(--tone-amber-fill, var(--heat-2)); color: var(--tone-amber-ink, var(--ink)); }
 
 .kit-stack-cap {
   position: absolute;
   top: 0;
   bottom: 0;
   width: 0;
-  border-left: 2px dashed var(--ink);
+  border-left: 2px dashed var(--stroke, var(--ink));
   transition: left 0.3s ease;
 }
 
 .kit-stack-cap span {
   position: absolute;
-  bottom: 2px;
+  bottom: 4px;
   right: 4px;
-  padding: 1px 4px;
+  padding: 1px 7px;
   font-family: var(--font-mono);
   font-size: 0.68rem;
+  font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
   background: var(--bg-raised);
-  border-radius: 2px;
+  border: 1.2px solid var(--stroke, var(--ink));
+  border-radius: 999px;
 }
 
 .kit-stack-cap.is-over {
-  border-left-color: var(--accent);
+  border-left-color: var(--data-warn);
 }
 
 .kit-stack-cap.is-over span {
-  color: var(--accent);
+  color: var(--tone-orange-ink, var(--data-warn));
+  background: var(--data-warn-fill, var(--bg-raised));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-stack-part,
+  .kit-stack-cap {
+    transition: none;
+  }
 }
 
 /* Verdicts */
@@ -179,9 +198,10 @@
   margin: 0;
   padding: 8px 10px;
   font-size: 0.9rem;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke, var(--ink));
   border-radius: var(--radius);
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
 }
 
 .kit-verdicts .label {
@@ -197,7 +217,7 @@
 }
 
 .kit-lattice-move {
-  font-weight: 600;
+  font-weight: 700;
   fill: var(--accent);
   paint-order: stroke;
   stroke: var(--bg-raised);
@@ -209,6 +229,8 @@
 .kit-features {
   display: block;
   flex-shrink: 0;
+  border: 1.5px solid var(--stroke, var(--ink));
+  border-radius: 6px;
 }
 
 /* DecisionMap */
@@ -218,18 +240,17 @@
 }
 
 .kit-decision-map canvas {
-  border: 1px solid var(--rule-soft);
+  border: 1.5px solid var(--stroke, var(--ink));
   border-radius: var(--radius);
 }
-
 
 /* AlignView, DiffText */
 .kit-align {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
-  padding: 0;
+  padding: 0 0 3px;
   list-style: none;
 }
 
@@ -241,8 +262,9 @@
   font-family: var(--font-mono);
   font-size: 0.85rem;
   text-align: center;
-  border: 1px solid var(--rule-soft);
-  border-radius: 4px;
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke, var(--ink));
+  border-radius: 7px;
   overflow: hidden;
 }
 
@@ -252,33 +274,27 @@
 }
 
 .kit-align .ref {
-  background: var(--bg-raised);
+  background: var(--tone-sand-fill, var(--bg-raised));
 }
 
 .kit-align .op {
-  font-size: 0.68rem;
-  font-weight: 600;
+  font-size: 0.66rem;
+  font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--ink-soft);
-  border-top: 1px solid var(--rule-soft);
-}
-
-.kit-align li.op-sub,
-.kit-align li.op-del,
-.kit-align li.op-ins {
-  border-color: var(--data-warn);
+  border-top: 1.2px solid var(--stroke, var(--ink));
 }
 
 .kit-align li.op-sub .op,
 .kit-align li.op-del .op,
 .kit-align li.op-ins .op {
-  color: var(--bg);
-  background: var(--data-warn);
+  color: var(--tone-orange-ink, var(--bg));
+  background: var(--data-warn-fill, var(--data-warn));
 }
 
 .kit-align li.is-active {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
+  transform: translateY(-2px);
 }
 
 .kit-align .empty {
@@ -292,8 +308,8 @@
 }
 
 .kit-diff-text .is-diff {
-  background: var(--accent-tint);
-  border-radius: 3px;
+  background: linear-gradient(transparent 55%, var(--data-warn-fill, var(--accent-tint)) 55%);
+  font-weight: 700;
 }
 
 /* EditGrid */
@@ -311,7 +327,7 @@
 
 .kit-editgrid th {
   padding: 2px 6px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink-soft);
   white-space: nowrap;
 }
@@ -325,8 +341,8 @@
 }
 
 .kit-editgrid th.is-on {
-  color: var(--accent);
-  font-weight: 700;
+  color: var(--ink);
+  font-weight: 800;
 }
 
 .kit-editgrid .kit-editgrid-empty {
@@ -338,27 +354,27 @@
   min-width: 34px;
   height: 32px;
   text-align: center;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-radius: 4px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong, var(--rule-mid));
+  border-radius: 5px;
   transition: background var(--motion-feedback, 120ms);
 }
 
 .kit-editgrid td.is-source {
-  background: var(--accent-tint);
+  background: var(--data-1-fill, var(--accent-tint));
 }
 
 .kit-editgrid td.is-active {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
-  font-weight: 700;
+  border: 1.5px solid var(--stroke, var(--ink));
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
+  font-weight: 800;
 }
 
 .kit-editgrid td.is-path {
-  color: var(--accent-ink);
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  font-weight: 700;
+  color: var(--tone-green-ink, var(--ink));
+  background: var(--data-ok-fill, var(--tone-green-fill, var(--accent-tint-strong)));
+  border: 1.5px solid var(--stroke, var(--ink));
+  font-weight: 800;
 }
 
 .kit-editgrid-op {
@@ -382,7 +398,7 @@
 .kit-recap-stations {
   display: grid;
   grid-template-columns: repeat(var(--n, 5), minmax(0, 1fr));
-  gap: 8px;
+  gap: 10px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -393,14 +409,15 @@
   font-size: 0.84rem;
   line-height: 1.4;
   color: var(--ink-soft);
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke, var(--ink));
   border-radius: var(--radius);
 }
 
 .kit-recap-stations li.is-active {
   color: var(--ink);
-  border-color: var(--accent);
+  background: var(--tone-green-fill, var(--accent-tint));
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
 }
 
 .kit-recap-stations .label {
@@ -444,7 +461,7 @@
 
 .kit-cite a {
   color: inherit;
-  text-decoration-color: var(--rule-mid);
+  text-decoration-color: var(--line-strong, var(--rule-mid));
   text-underline-offset: 2px;
   transition:
     color var(--motion-feedback) var(--ease-out),
@@ -458,7 +475,7 @@
   }
 }
 
-/* Horizontal bars */
+/* Horizontal bars: pastel bars with an ink edge on a bordered track. */
 .kit-bars {
   display: flex;
   flex-direction: column;
@@ -479,7 +496,7 @@
   color: inherit;
   text-align: left;
   background: none;
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
   border-radius: var(--radius);
 }
 
@@ -492,8 +509,9 @@ button.kit-bar-row:hover {
 }
 
 .kit-bars li.is-selected .kit-bar-row {
-  border-color: var(--accent);
-  background: var(--accent-tint);
+  border-color: var(--stroke, var(--ink));
+  background: var(--bg-raised);
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
 }
 
 .kit-bar-label {
@@ -512,14 +530,15 @@ button.kit-bar-row:hover {
 .kit-bar-track {
   position: relative;
   height: 16px;
-  background: var(--rule-soft);
-  border-radius: 2px;
+  background: var(--bg-surface);
+  border-radius: 4px;
 }
 
 .kit-bar-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 2px;
+  border: 1.5px solid var(--stroke, var(--ink));
+  border-radius: 4px;
   transition: width 0.35s ease;
 }
 
@@ -530,38 +549,38 @@ button.kit-bar-row:hover {
 }
 
 .kit-bar-fill.tone-ink {
-  background: var(--ink-soft);
+  background: var(--tone-sand-shade, var(--ink-soft));
 }
 
 .kit-bar-fill.tone-accent {
-  background: var(--accent);
+  background: var(--data-1-fill, var(--accent));
 }
 
 .kit-bar-fill.tone-data {
-  background: var(--data-2);
+  background: var(--data-2-fill, var(--data-2));
 }
 
 .kit-bar-fill.tone-mute {
-  background: var(--ink-mute);
+  background: var(--tone-sand-fill, var(--ink-mute));
 }
 
 .kit-bar-fill.tone-error {
-  background: repeating-linear-gradient(135deg, var(--data-warn) 0 4px, transparent 4px 8px);
-  border: 1px solid var(--data-warn);
+  background: repeating-linear-gradient(135deg, var(--data-warn-fill, var(--data-warn-tint)) 0 4px, var(--bg-raised) 4px 8px);
 }
 
 .kit-bar-value {
   font-family: var(--font-mono);
   font-size: 0.78rem;
+  font-weight: 600;
   text-align: right;
   color: var(--ink-soft);
 }
 
-/* Big numbers */
+/* Big numbers: bordered tiles with a pop shadow, like the badges on an iso figure. */
 .kit-stats {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: 10px;
+  gap: 12px;
 }
 
 .kit-stat {
@@ -569,24 +588,33 @@ button.kit-bar-row:hover {
   flex-direction: column;
   gap: 2px;
   padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke, var(--ink));
   border-radius: var(--radius);
+  box-shadow: var(--pop-shadow, 1.5px 2.5px 0 var(--ink));
 }
 
 .kit-stat-value {
   font-family: var(--font-mono);
   font-size: 1.35rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.15;
 }
 
+.kit-stat.tone-accent {
+  background: var(--data-1-fill, var(--bg-raised));
+}
+
 .kit-stat.tone-accent .kit-stat-value {
-  color: var(--accent);
+  color: var(--tone-blue-ink, var(--accent));
+}
+
+.kit-stat.tone-data {
+  background: var(--data-2-fill, var(--bg-raised));
 }
 
 .kit-stat.tone-data .kit-stat-value {
-  color: var(--data-2);
+  color: var(--tone-violet-ink, var(--data-2));
 }
 
 .kit-stat-label {
@@ -610,14 +638,17 @@ button.kit-bar-row:hover {
 .kit-table td {
   padding: 5px 8px;
   text-align: left;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--line, var(--rule-soft));
   vertical-align: top;
 }
 
 .kit-table th {
-  font-size: var(--text-small);
-  font-weight: 600;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--ink-soft);
+  border-bottom: 1.5px solid var(--stroke, var(--ink));
 }
 
 .kit-table .is-num {
@@ -628,11 +659,11 @@ button.kit-bar-row:hover {
 }
 
 .kit-table tr.is-active td {
-  background: var(--accent-tint);
+  background: var(--tone-green-fill, var(--accent-tint));
 }
 
 .kit-table tr.is-active td:first-child {
-  box-shadow: inset 3px 0 0 var(--accent);
+  box-shadow: inset 3px 0 0 var(--stroke, var(--ink));
 }
 
 .kit-table tbody tr[class] {
@@ -642,8 +673,8 @@ button.kit-bar-row:hover {
 .kit-mono {
   margin: 0;
   padding: 10px 12px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1px solid var(--line, var(--rule-soft));
   border-radius: var(--radius);
   min-width: 0;
 }
@@ -668,8 +699,8 @@ button.kit-bar-row:hover {
 }
 
 .kit-mono .tone-accent {
-  color: var(--accent);
-  font-weight: 600;
+  color: var(--accent-text);
+  font-weight: 700;
 }
 
 .kit-mono .tone-data {
@@ -681,10 +712,11 @@ button.kit-bar-row:hover {
   margin-left: 6px;
   padding: 0 7px;
   font-size: 0.6875rem;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.6;
-  color: var(--accent-text);
-  background: var(--accent-tint);
+  color: var(--tone-amber-ink, var(--accent-text));
+  background: var(--tone-amber-fill, var(--accent-tint));
+  border: 1.2px solid var(--stroke, var(--ink));
   border-radius: 999px;
   vertical-align: middle;
 }

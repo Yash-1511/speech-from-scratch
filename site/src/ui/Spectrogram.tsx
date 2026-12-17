@@ -35,7 +35,7 @@ export interface SpectrogramProps {
 
 const GUTTER_L = 46
 const GUTTER_B = 18
-const VARS = [...HEAT_VARS, '--ink-soft', '--rule-soft', '--accent', '--bg'] as const
+const VARS = [...HEAT_VARS, '--ink-soft', '--rule-soft', '--accent', '--bg', '--stroke', '--font-mono'] as const
 
 interface Hover {
   x: number
@@ -132,19 +132,26 @@ export function Spectrogram({
     ctx.imageSmoothingEnabled = false
     ctx.drawImage(off, GUTTER_L, 0, plotW, plotH)
 
-    ctx.strokeStyle = colors['--rule-soft']
-    ctx.strokeRect(GUTTER_L + 0.5, 0.5, plotW - 1, plotH - 1)
+    const ink = colors['--stroke'] || colors['--ink-soft']
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 1.5
+    ctx.beginPath()
+    ctx.roundRect(GUTTER_L + 0.75, 0.75, plotW - 1.5, plotH - 1.5, 4)
+    ctx.stroke()
 
     const frameW = plotW / spec.nFrames
     if (highlightFrame !== undefined && highlightFrame >= 0 && highlightFrame < spec.nFrames) {
-      ctx.strokeStyle = colors['--accent']
+      ctx.strokeStyle = ink
       ctx.lineWidth = 2
       ctx.strokeRect(GUTTER_L + highlightFrame * frameW, 1, Math.max(2, frameW), plotH - 2)
+      ctx.strokeStyle = colors['--bg']
       ctx.lineWidth = 1
+      ctx.strokeRect(GUTTER_L + highlightFrame * frameW + 2, 3, Math.max(0, frameW - 4), plotH - 6)
     }
+    ctx.lineWidth = 1
 
     ctx.fillStyle = colors['--ink-soft']
-    ctx.font = '10px "Google Sans Code", monospace'
+    ctx.font = `10px ${colors['--font-mono'] || 'monospace'}`
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
     for (const hz of freqTicks(bottom, top, useMelAxis)) {

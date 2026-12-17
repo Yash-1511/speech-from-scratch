@@ -1,10 +1,10 @@
-import { IsoArrow, IsoBlock, IsoLabel, IsoStage } from './Iso'
+import { IsoArrow, IsoBlock, IsoLabel, IsoStage, type IsoTone, type LegacyTone } from './Iso'
 
 export interface PipelineStation {
   id?: string
   label: string
   sub?: string
-  tone?: 'paper' | 'accent' | 'data'
+  tone?: IsoTone | LegacyTone
 }
 
 export interface IsoPipelineProps {

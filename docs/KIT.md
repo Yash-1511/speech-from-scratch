@@ -1,0 +1,79 @@
+# Figure kit: what is in `site/src/ui`
+
+Every part, live and in both themes, is at **`#/kit`** (`site/src/ui/KitGallery.tsx`). Import everything from `ui` (`import { IsoStage, IsoBlock, Packets } from '../../../ui'`). The look and the colour rules are in `docs/DESIGN.md` ("Figures", "Colour").
+
+## Iso scenes
+
+Coordinates are grid units: **x runs down-right, y runs down-left, z runs up**. Moving +x and −y by the same amount moves straight right on screen. SVG has no depth buffer: **draw far things first** (smaller x + y is further back; lower z before higher z). Wires before the blocks they join, packets after their wire.
+
+Tones (`IsoTone`): `green blue violet orange amber red teal pink sand`. The first kit's names still work: `paper` = sand, `accent` = blue, `data` = violet. Each tone gives a fill (top), a shade (sides) and an ink (text). Use the module's tone or the data meanings in DESIGN.md (blue = the signal, violet = the companion, teal = baseline, orange = errors, green = kept or correct).
+
+### Stage and building blocks
+
+| Component | What it draws | Props (defaults) |
+|---|---|---|
+| `IsoStage` | The SVG, the faded iso paper grid, arrow markers | `label` (required), `width` 640, `height` 360, `unit` 26 (px per grid unit), `origin` [x, y] of grid (0,0,0), `canvas` true (the paper grid; hidden automatically inside the lesson stage card, which has its own), `zoom` 1 (>1 is closer), `fit` false (centre the scene; zoom out if it overflows, never zoom in), `pad` 16, `grid` 0 (dotted floor lines) |
+| `IsoBlock` | A rounded box: fill top, shade sides, ink outline, bevel, flat shadow | `x y z` `w d h` (2, 2, 1), `tone` 'paper', `label`, `caption` (2nd line), `icon` (a lucide icon), `face` 'top' \| 'front' (front when there is an icon or caption), `sublabel` (under the block), `active` (lift + glow), `dim`, `glow`, `state` 'busy' \| 'fail' \| 'idle', `shadow` true |
+| `IsoBox` | The bare shaded solid under every block-like part; children draw on top | `x y z w d h`, `tone`, `round` (px), `shadow`, `edge` (front corner line), `className` |
+| `IsoCylinder` | Datasets, storage | `x y` (centre of base), `z`, `r` 1, `h` 1.4, `tone` 'violet', `rings` 0 (platter seams), `level` 0..1 (how full), `icon`, `label`, `glow`, `dim`, `shadow` |
+| `IsoPlatform` | A low tray that holds things | `x y z w d` (4 × 3), `h` 0.32, `tone` 'sand', `children` |
+| `IsoPerson` | One person, feet at the point | `x y z`, `tone` 'blue', `size` 1, `dim` |
+| `IsoCrowd` | Rows of people, optionally on a platform | `x y z`, `rows` 3, `cols` 5, `count`, `gap` 0.7, `tones`, `size` 0.9, `platform` false |
+| `IsoWire` | A wire with arrowheads, straight or one rounded elbow | `from to` (Point3), `elbow` 'x' \| 'y' (which axis first), or `points` (every corner), `arrow` 'end' \| 'start' \| 'both' \| 'none', `tone` (stroke in that ink), `dashed`, `active` (moving dashes), `dim`, `label` (pill at the middle) |
+| `Packets` | Dots or squares travelling along a wire's route | same route props as `IsoWire`, `count` 3, `tone` 'orange', `shape` 'dot' \| 'square', `size` 4.5 px, `progress` 0..1 (you drive it: a train leaves at 0, all gone at 1) **or** loop with `playing` true, `stepKey` (restart per step), `duration` 2400 ms, `reverse` |
+| `IsoBadge` | A value in a bordered pill with the pop shadow, pinned to a 3D point | `at`, `dx dy` (px offset), `value`, `icon`, `tone` (tinted pill), `leader` (line from the point), `size` 12 |
+| `IsoGauge` | A bar in a pill: load, fullness, progress | `at`, `dx dy`, `value` 0..1, `tone` (default green < 60 %, amber < 85 %, red above), `icon`, `text` (default the percentage) |
+| `IsoArrow`, `IsoLabel` | The first kit's arrow and caption, restyled | unchanged |
+| `IsoPipeline` | A row of stations, the first kit's pipeline | unchanged; station `tone` now takes any `IsoTone` |
+
+Helpers for custom parts: `useIso()` (gives `project` and `unit`), `boxFaces`, `isoCircle` (a circle in a grid plane), `toneClass(tone)` (class names that set `--t-fill/--t-shade/--t-ink/--t-dot`), `wireRoute`.
+
+**Motion.** Looping packets come from `usePlayhead({ key, playing, loop: true })`. Under reduced motion the playhead sits at 1, so looping packets freeze evenly spaced along the wire and `progress` packets show whatever you pass. Sound rings, busy pulses and blinking lights stop under reduced motion (CSS). Pass the lesson's `playing` and the step index (`stepKey`) so Pause and Replay work.
+
+### Speech objects
+
+All take `x y z`, `size` (scale, 1 = default), `tone`, `label` (text under the object), and draw a flat shadow.
+
+| Component | Extra props |
+|---|---|
+| `IsoMicrophone` | `live` (sound rings) |
+| `IsoSpeaker` | `playing` (rings from the woofer) |
+| `IsoTalker` (a person speaking) | `speaking` (rings pulse), default tone orange |
+| `IsoLaptop` | `wave` (waveform on the screen), tone = screen colour |
+| `IsoPhone` | tone = screen colour |
+| `IsoGpu` | `busy` (glow + blinking), `spin` 0..1 (fan angle; drive it from a playhead) |
+| `IsoServer` | `units` 5, `busy` (lights blink) |
+| `IsoDocument` (transcript sheet) | `lines` 6, `highlight` (line indexes drawn in the tone's ink), `pages` 1 |
+| `IsoWaveRibbon` (a waveform on a strip) | `length` 4, `depth` 0.9, `samples` (−1..1, resampled), `progress` 0..1 (played part solid), `amp` 0.65 |
+| `IsoSpecTile` (heat map on a slab) | `w` 3.2, `d` 1.8, `data` [time][frequency] 0..1, `progress` (columns after it fade) |
+| `IsoTokenTray` | `tokens` (string[], required), `active` (lifted, green, glowing), `dimFrom` |
+| `IsoModel` (layers as slabs) | `layers` 4, `w d` 2.4, `layerH` 0.34, `gap` 0.16, `active` (layer index, 0 = bottom), `names` (beside each layer) |
+
+### A minimal scene
+
+```tsx
+<IsoStage width={680} height={300} unit={30} origin={[120, 90]} label="A speaker's voice reaches the microphone and becomes a waveform.">
+  <IsoTalker x={0} y={2} speaking={playing} label="you" />
+  <IsoWire from={[1, 2, 0.6]} to={[3.4, 2, 0.6]} />
+  <Packets from={[1, 2, 0.6]} to={[3.4, 2, 0.6]} tone="amber" playing={playing} stepKey={step} />
+  <IsoMicrophone x={4} y={2} live={playing} label="microphone" />
+  <IsoWaveRibbon x={5.4} y={0.5} length={3.4} progress={t} label="waveform" />
+  <IsoBadge at={[7, 0.5, 1.6]} dy={-18} value="16 000 samples/s" />
+</IsoStage>
+```
+
+## 2D kit (restyled, props unchanged)
+
+`Waveform`, `Spectrogram`, `Spectrum`, `LinePlot` + `Legend`, `Bars`, `StackBar`, `Stat`/`StatRow`/`Estimate`, `Matrix`, `CellGrid`, `FeatureColumns`, `FrameStrip`, `TokenRow`, `Lattice`, `AlignView`/`DiffText`, `EditGrid`, `DecisionMap`, `Table`, `Verdicts`, `Mono`, `PipelineRecap`, `Callout`, `CodePanel`, `Figure`, `Scene`/`Source`, `Slider`/`Toggle`/`Segmented`/`Controls`, `.kit-btn`.
+
+What changed in the look, so lesson text that names a colour or shape still matches:
+- Axes and outlines are ink (`--stroke`), 1.5 px. Fills under curves, bands, bars and stack parts are the pastel fills (`--data-1-fill` blue for `accent`, `--data-2-fill` violet for `data`, sand for `ink`/`mute`); the curve lines keep their ink colours.
+- Chart labels (band, marker, hline, spectrum peaks, the waveform's window label) are small bordered pills.
+- Highlighted things (active token, frame, edit cell, recap station, selected bar, stat tiles, verdicts) get an ink border and the pop shadow. Path cells and the "on" controls are green.
+- `TokenRow`: `accent` tokens are blue-filled, `data` violet, `error` orange with a strike.
+- Sliders are a bordered track filled green up to the thumb; toggles and pressed buttons are green with the pop shadow.
+- `SvgPill` (new): a bordered label pill for your own SVG charts (`x y text anchor size color`).
+
+## Colours in lesson code
+
+Only variables. In a figure use `toneClass('blue')` on a `<g>` and paint with `var(--t-fill)`, `var(--t-shade)`, `var(--t-ink)`, or `var(--t-dot)` for a small mark that must show on both canvases.

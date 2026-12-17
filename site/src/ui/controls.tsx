@@ -24,7 +24,17 @@ export function Slider({ label, value, min, max, step = 1, onChange, format, uni
         <span>{label}</span>
         <output htmlFor={id} className="kit-control-value">{text}</output>
       </label>
-      <input id={id} type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(Number(e.target.value))} aria-valuetext={text} />
+      <input
+        id={id}
+        type="range"
+        min={min}
+        max={max}
+        step={step}
+        value={value}
+        onChange={e => onChange(Number(e.target.value))}
+        aria-valuetext={text}
+        style={{ ['--kit-fill' as string]: `${max > min ? ((value - min) / (max - min)) * 100 : 0}%` }}
+      />
       {hint && <p className="kit-hint">{hint}</p>}
     </div>
   )

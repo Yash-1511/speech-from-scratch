@@ -3,6 +3,11 @@
  *   import { Waveform, Spectrogram, Slider, stft, sine } from '../../../ui'
  * Every component takes its data as props and keeps no hidden timers, so a
  * Stage can derive everything from the step index.
+ *
+ * The look is "Workbench paper" (docs/DESIGN.md): ink outlines, pastel tones,
+ * pills with a pop shadow. Iso scenes are built from IsoStage + parts (Iso,
+ * IsoParts) and speech objects (IsoObjects); docs/KIT.md lists every prop, and
+ * #/kit shows every part in both themes.
  */
 export { Waveform, type WaveformProps, type WaveWindow } from './Waveform'
 export { Spectrogram, type SpectrogramProps } from './Spectrogram'
@@ -10,7 +15,10 @@ export { Spectrum, type SpectrumProps } from './Spectrum'
 export { FrameStrip, type FrameStripProps, type FrameCell } from './FrameStrip'
 export { TokenRow, type TokenRowProps, type Token, type TokenTone } from './TokenRow'
 export { Matrix, type MatrixProps } from './Matrix'
-export { IsoStage, IsoBlock, IsoArrow, IsoLabel, type IsoStageProps, type IsoBlockProps, type IsoArrowProps } from './Iso'
+export { IsoStage, IsoBlock, IsoBox, IsoArrow, IsoLabel, useIso, toneClass, isoCircle, boxFaces, type IsoStageProps, type IsoBlockProps, type IsoBoxProps, type IsoArrowProps, type IsoTone, type LegacyTone, type Point3 } from './Iso'
+export { IsoCylinder, IsoPlatform, IsoPerson, IsoCrowd, IsoWire, Packets, IsoBadge, IsoGauge, wireRoute, type IsoCylinderProps, type IsoPlatformProps, type IsoPersonProps, type IsoCrowdProps, type IsoWireProps, type PacketsProps, type IsoBadgeProps, type IsoGaugeProps, type WireRoute } from './IsoParts'
+export { IsoMicrophone, IsoSpeaker, IsoTalker, IsoLaptop, IsoPhone, IsoGpu, IsoServer, IsoDocument, IsoWaveRibbon, IsoSpecTile, IsoTokenTray, IsoModel } from './IsoObjects'
+export { SvgPill, type SvgPillProps } from './Pill'
 export { IsoPipeline, type IsoPipelineProps, type PipelineStation } from './IsoPipeline'
 export { PipelineRecap, type PipelineRecapProps, type RecapStation } from './PipelineRecap'
 export { LinePlot, Legend, curve, type LinePlotProps, type PlotSeries, type PlotStem, type PlotMarker, type PlotLine, type PlotBand, type PlotTick, type PlotTone, type SwatchTone } from './LinePlot'

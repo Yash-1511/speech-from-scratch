@@ -1,6 +1,7 @@
 import { Fragment, useId, useRef, type ReactNode } from 'react'
 import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
+import { SvgPill } from './Pill'
 import './figures.css'
 
 export type PlotTone = 'ink' | 'soft' | 'mute' | 'accent' | 'data' | 'rule'
@@ -92,6 +93,18 @@ const COLOR: Record<PlotTone, string> = {
   rule: 'var(--rule)',
 }
 
+/** Pastel fills under curves and in bands; the line itself keeps the ink colour. */
+const FILL: Record<PlotTone, string> = {
+  ink: 'var(--tone-sand-shade, var(--rule-soft))',
+  soft: 'var(--tone-sand-fill, var(--rule-soft))',
+  mute: 'var(--tone-sand-fill, var(--rule-soft))',
+  accent: 'var(--data-1-fill, var(--accent-tint-strong))',
+  data: 'var(--data-2-fill, var(--data-2-tint))',
+  rule: 'var(--tone-sand-fill, var(--rule-soft))',
+}
+
+const AXIS = 'var(--stroke, var(--ink))'
+
 const LOOK = {
   plain: { pad: { l: 44, r: 12, t: 14, b: 26 }, line: 1.6, marker: { tone: 'accent', dash: '4 3', width: 1.4 } },
   frame: { pad: { l: 64, r: 16, t: 14, b: 40 }, line: 2.2, marker: { tone: 'soft', dash: '3 3', width: 1 } },
@@ -148,12 +161,8 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
       </defs>
       {bands.map((b, i) => (
         <g key={`b${i}`}>
-          <rect x={px(b.from)} y={PAD.t} width={Math.max(0, px(b.to) - px(b.from))} height={h} fill={COLOR[b.tone ?? 'accent']} opacity={0.12} />
-          {b.label && (
-            <text x={px(b.from) + 4} y={PAD.t + 11} className="kit-svg-label">
-              {b.label}
-            </text>
-          )}
+          <rect x={px(b.from)} y={PAD.t} width={Math.max(0, px(b.to) - px(b.from))} height={h} fill={FILL[b.tone ?? 'accent']} opacity={0.6} />
+          {b.label && <SvgPill x={px(b.from) + 4} y={PAD.t + 10} text={b.label} />}
         </g>
       ))}
       {yTicks.map(t => (
@@ -166,14 +175,14 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
       ))}
       {xTicks.map(t => (
         <g key={`x${t.value}`}>
-          <line x1={px(t.value)} x2={px(t.value)} y1={bottom} y2={bottom + 4} stroke={frame ? 'var(--ink-soft)' : 'var(--rule)'} />
+          <line x1={px(t.value)} x2={px(t.value)} y1={bottom} y2={bottom + 4} stroke={AXIS} strokeWidth={1.2} />
           <text x={px(t.value)} y={bottom + 16} textAnchor="middle" className="kit-svg-label">
             {t.label}
           </text>
         </g>
       ))}
-      <line x1={PAD.l} x2={PAD.l + w} y1={bottom} y2={bottom} stroke={frame ? 'var(--ink-soft)' : 'var(--rule)'} />
-      {frame && <line x1={PAD.l} x2={PAD.l} y1={PAD.t} y2={bottom} stroke="var(--ink-soft)" />}
+      <line x1={PAD.l} x2={PAD.l + w} y1={bottom} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />
+      {frame && <line x1={PAD.l} x2={PAD.l} y1={PAD.t} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />}
       {xLabel &&
         (frame ? (
           <text x={PAD.l + w / 2} y={height - 6} textAnchor="middle" className="kit-svg-label kit-plot-axis">
@@ -197,16 +206,12 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
       {hlines.map((l, i) => (
         <Fragment key={`h${i}`}>
           <line x1={PAD.l} x2={PAD.l + w} y1={py(l.y)} y2={py(l.y)} stroke={COLOR[l.tone ?? 'rule']} strokeDasharray={l.dash} strokeWidth={l.width} />
-          {l.label && (
-            <text x={PAD.l + w - 4} y={py(l.y) - 5} textAnchor="end" className="kit-svg-label kit-svg-accent" style={{ fill: COLOR[l.tone ?? 'rule'] }}>
-              {l.label}
-            </text>
-          )}
+          {l.label && <SvgPill x={PAD.l + w - 4} y={py(l.y) - 10} anchor="end" text={l.label} color={COLOR[l.tone ?? 'rule']} />}
         </Fragment>
       ))}
       <g clipPath={`url(#${clipId})`}>
         {series.map((s, i) =>
-          s.fill ? <path key={`f${i}`} d={`${path(s)}V${zero}H${px(s.points[0]?.[0] ?? 0)}Z`} fill={COLOR[s.tone ?? 'ink']} opacity={0.14} stroke="none" /> : null,
+          s.fill ? <path key={`f${i}`} d={`${path(s)}V${zero}H${px(s.points[0]?.[0] ?? 0)}Z`} fill={FILL[s.tone ?? 'ink']} opacity={0.7} stroke="none" /> : null,
         )}
         {series.map((s, i) => (
           <path key={s.id ?? `s${i}`} d={path(s)} fill="none" stroke={COLOR[s.tone ?? 'ink']} strokeWidth={s.width ?? look.line} strokeDasharray={s.dash} strokeLinejoin="round" />
@@ -214,12 +219,12 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
       </g>
       {series.map((s, i) => {
         const last = s.points[s.points.length - 1]
-        return s.endDot && last ? <circle key={`d${i}`} cx={px(last[0])} cy={py(last[1])} r={3.5} fill={COLOR[s.tone ?? 'ink']} /> : null
+        return s.endDot && last ? <circle key={`d${i}`} cx={px(last[0])} cy={py(last[1])} r={4.5} fill={FILL[s.tone ?? 'ink']} stroke={AXIS} strokeWidth={1.5} /> : null
       })}
       {stems.map((s, i) => (
-        <g key={`st${i}`} stroke={COLOR[s.tone ?? 'accent']} fill={COLOR[s.tone ?? 'accent']}>
-          <line x1={px(s.x)} x2={px(s.x)} y1={zero} y2={py(s.y)} strokeWidth={1.2} />
-          <circle cx={px(s.x)} cy={py(s.y)} r={3} />
+        <g key={`st${i}`}>
+          <line x1={px(s.x)} x2={px(s.x)} y1={zero} y2={py(s.y)} strokeWidth={1.2} stroke={COLOR[s.tone ?? 'accent']} />
+          <circle cx={px(s.x)} cy={py(s.y)} r={3.2} fill={FILL[s.tone ?? 'accent']} stroke={AXIS} strokeWidth={1.1} />
         </g>
       ))}
       {markers.map((m, i) => {
@@ -238,9 +243,7 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
                   {m.label}
                 </text>
               ) : (
-                <text x={px(m.x) + 4} y={PAD.t + 22 + (i % 2) * 12} className="kit-svg-label kit-svg-accent" style={{ fill: tone }}>
-                  {m.label}
-                </text>
+                <SvgPill x={px(m.x) + 4} y={PAD.t + 20 + (i % 2) * 16} text={m.label} color={tone} />
               ))}
           </g>
         )

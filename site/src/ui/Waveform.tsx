@@ -39,7 +39,7 @@ export interface WaveformProps {
 }
 
 const AXIS_H = 18
-const VARS = ['--ink-soft', '--accent', '--accent-tint', '--accent-tint-strong', '--data-1', '--data-2', '--rule-soft', '--bg-raised'] as const
+const VARS = ['--ink', '--ink-soft', '--accent', '--accent-tint', '--accent-tint-strong', '--data-1', '--data-1-fill', '--data-2', '--rule-soft', '--bg-raised', '--stroke', '--font-mono'] as const
 
 /**
  * A waveform drawn on canvas, the way audio editors draw one. Far out each
@@ -96,17 +96,21 @@ export function Waveform({
     const mid = plotH / 2
     const amp = plotH / 2 - 6
     const lineColor = tone === 'accent' ? colors['--accent'] : tone === 'data' ? colors['--data-2'] : colors['--data-1']
+    const ink = colors['--stroke'] || colors['--ink']
+    const font = colors['--font-mono'] || 'monospace'
     const dpr = window.devicePixelRatio || 1
 
     const drawWindow = (w: WaveWindow, ghost: boolean) => {
       const x0 = xOf(w.start)
       const x1 = xOf(w.start + w.length)
-      ctx.fillStyle = ghost ? colors['--accent-tint'] : colors['--accent-tint-strong']
+      ctx.fillStyle = ghost ? colors['--accent-tint'] : colors['--data-1-fill'] || colors['--accent-tint-strong']
       ctx.fillRect(x0, 0, x1 - x0, plotH)
-      ctx.strokeStyle = colors['--accent']
-      ctx.lineWidth = ghost ? 1 : 2
+      ctx.strokeStyle = ink
+      ctx.lineWidth = ghost ? 1 : 1.5
       ctx.setLineDash(ghost ? [3, 3] : [])
-      ctx.strokeRect(x0 + 0.5, 0.5, x1 - x0 - 1, plotH - 1)
+      ctx.beginPath()
+      ctx.roundRect(x0 + 0.75, 0.75, x1 - x0 - 1.5, plotH - 1.5, 4)
+      ctx.stroke()
       ctx.setLineDash([])
     }
     ghosts?.forEach(g => drawWindow(g, true))
@@ -202,20 +206,24 @@ export function Waveform({
     ctx.globalAlpha = 1
 
     if (win?.label) {
-      ctx.font = '500 11px "Google Sans Code", monospace'
-      ctx.fillStyle = colors['--accent']
+      ctx.font = `600 11px ${font}`
       ctx.textAlign = 'center'
-      const cx = Math.max(24, Math.min(width - 24, xOf(win.start + win.length / 2)))
-      const tw = ctx.measureText(win.label).width + 8
+      const tw = ctx.measureText(win.label).width + 14
+      const cx = Math.max(tw / 2 + 2, Math.min(width - tw / 2 - 2, xOf(win.start + win.length / 2)))
+      ctx.beginPath()
+      ctx.roundRect(cx - tw / 2, 3, tw, 17, 8.5)
       ctx.fillStyle = colors['--bg-raised']
-      ctx.fillRect(cx - tw / 2, 2, tw, 15)
-      ctx.fillStyle = colors['--accent']
-      ctx.fillText(win.label, cx, 13)
+      ctx.fill()
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.2
+      ctx.stroke()
+      ctx.fillStyle = colors['--ink']
+      ctx.fillText(win.label, cx, 15.5)
     }
 
     if (playhead !== undefined) {
       const x = xOf(playhead)
-      ctx.strokeStyle = colors['--accent']
+      ctx.strokeStyle = ink
       ctx.lineWidth = 2
       ctx.beginPath()
       ctx.moveTo(x, 0)
@@ -225,8 +233,13 @@ export function Waveform({
 
     if (axis) {
       ctx.fillStyle = colors['--ink-soft']
-      ctx.strokeStyle = colors['--rule-soft']
-      ctx.font = '10px "Google Sans Code", monospace'
+      ctx.strokeStyle = ink
+      ctx.lineWidth = 1.2
+      ctx.beginPath()
+      ctx.moveTo(0, plotH + 0.5)
+      ctx.lineTo(width, plotH + 0.5)
+      ctx.stroke()
+      ctx.font = `10px ${font}`
       ctx.textAlign = 'center'
       const step = niceStep(span / Math.max(2, width / 90))
       for (let t = Math.ceil(view[0] / step) * step; t <= view[1] + 1e-9; t += step) {

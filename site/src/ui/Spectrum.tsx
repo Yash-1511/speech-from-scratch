@@ -2,6 +2,7 @@ import { useRef, useState } from 'react'
 import { binFrequency } from './audio/dsp'
 import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
+import { SvgPill } from './Pill'
 
 export interface SpectrumProps {
   /** One value per FFT bin, 0 Hz to Nyquist, e.g. from `spectrum(frame)`. */
@@ -61,7 +62,6 @@ export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scal
     <div className="kit-spectrum" ref={ref} data-fit>
       {width > 0 && (
         <svg width={width} height={height} role="img" aria-label={label} onPointerLeave={() => setHover(null)}>
-          <line x1={PAD_L} x2={width - PAD_L} y1={PAD_T + plotH + 0.5} y2={PAD_T + plotH + 0.5} stroke="var(--rule-soft)" />
           {Array.from({ length: nBins }, (_, k) => {
             const h = norm(values[k]) * plotH
             const isPeak = peakBins.includes(k)
@@ -72,15 +72,14 @@ export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scal
                 y={PAD_T + plotH - h}
                 width={Math.max(1, barW - (barW > 3 ? 1 : 0))}
                 height={h}
-                fill={isPeak || hover === k ? 'var(--accent)' : 'var(--ink-soft)'}
+                className={`kit-spectrum-bar${isPeak || hover === k ? ' is-on' : ''}${barW > 3 ? ' is-wide' : ''}`}
                 onPointerEnter={() => setHover(k)}
               />
             )
           })}
+          <line x1={PAD_L} x2={width - PAD_L} y1={PAD_T + plotH + 0.5} y2={PAD_T + plotH + 0.5} className="kit-axis" />
           {peakBins.map(k => (
-            <text key={k} x={PAD_L + (k + 0.5) * barW} y={PAD_T + plotH - norm(values[k]) * plotH - 5} textAnchor="middle" className="kit-svg-label kit-svg-accent">
-              {Math.round(binFrequency(k, sampleRate, nFft))} Hz
-            </text>
+            <SvgPill key={k} x={PAD_L + (k + 0.5) * barW} y={PAD_T + plotH - norm(values[k]) * plotH - 12} anchor="middle" text={`${Math.round(binFrequency(k, sampleRate, nFft))} Hz`} />
           ))}
           {ticks.map(f => (
             <text key={f} x={Math.min(width - 24, Math.max(PAD_L + 10, PAD_L + (f / fMax) * plotW))} y={height - 5} textAnchor="middle" className="kit-svg-label">
