@@ -65,6 +65,7 @@ import {
   usePlayhead,
   vowel,
   type IsoTone,
+  type Point3,
 } from '.'
 
 const TONES: IsoTone[] = ['green', 'blue', 'violet', 'orange', 'amber', 'red', 'teal', 'pink', 'sand']
@@ -85,6 +86,19 @@ const POINTS = Array.from({ length: 60 }, (_, i) => {
 const LABELS = POINTS.map(([x, y]) => (Math.hypot(x, y) < 0.55 ? 1 : 0))
 const FEATURES = Array.from({ length: 24 }, (_, t) => Array.from({ length: 16 }, (_, f) => Math.max(0, Math.sin(t * 0.4 + f * 0.3) * Math.exp(-f / 9))))
 
+/* The scene reads left to right on screen (+x, -y). Each wire leaves one object's `out` face and enters the next one's `in` face. */
+const TALKER = { x: 0, y: 1.2 }
+const MIC = { x: 2.8, y: -0.6 }
+const RIBBON = { x: 4.4, y: -3.4, length: 3.2, depth: 1 }
+const MODEL = { x: 9.2, y: -6.6, layers: 4, w: 2.2, d: 2.2 }
+const DOC = { x: 13.2, y: -8.4, pages: 2 }
+const ROUTES: { from: Point3; to: Point3; tone: IsoTone; shape?: 'dot' | 'square'; count?: number }[] = [
+  { from: IsoTalker.anchor(TALKER, 'out'), to: IsoMicrophone.anchor(MIC, 'in'), tone: 'amber' },
+  { from: IsoMicrophone.anchor(MIC, 'out'), to: IsoWaveRibbon.anchor(RIBBON, 'in'), tone: 'blue', count: 4 },
+  { from: IsoWaveRibbon.anchor(RIBBON, 'out'), to: IsoModel.anchor(MODEL, 'in'), tone: 'violet', shape: 'square' },
+  { from: IsoModel.anchor(MODEL, 'out'), to: IsoDocument.anchor(DOC, 'in'), tone: 'green' },
+]
+
 function Card({ title, note, wide, full, children }: { title: string; note?: string; wide?: boolean; full?: boolean; children: ReactNode }) {
   return (
     <section className={`kit-gallery-card${wide ? ' is-wide' : ''}${full ? ' is-full' : ''}`}>
@@ -100,7 +114,7 @@ function Card({ title, note, wide, full, children }: { title: string; note?: str
 /** A small stage for one object, framed to its own bounds. */
 function Solo({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <IsoStage width={300} height={210} unit={48} origin={[150, 60]} fit pad={18} label={label}>
+    <IsoStage width={300} height={210} unit={34} origin={[150, 60]} fit pad={18} label={label}>
       {children}
     </IsoStage>
   )
@@ -131,20 +145,19 @@ export default function KitGallery() {
       <div className="kit-gallery-grid">
         <Card title="Speech to text" note="IsoTalker · IsoMicrophone · IsoWire · Packets · IsoModel · IsoDocument" full>
           <IsoStage width={980} height={420} unit={40} origin={[230, 120]} fit pad={24} label="A person speaks into a microphone; the sound travels to a laptop, through a model, and comes out as a transcript.">
-            <IsoTalker x={0} y={3} tone="orange" label="speaker" speaking={playing} />
-            <IsoWire from={[1.2, 3, 0.6]} to={[3.4, 3, 0.6]} />
-            <Packets from={[1.2, 3, 0.6]} to={[3.4, 3, 0.6]} tone="amber" playing={playing} />
-            <IsoMicrophone x={4} y={3} label="microphone" live={playing} />
-            <IsoWire from={[4.6, 2.6, 0.3]} to={[6.2, 0.8, 0.3]} elbow="x" />
-            <Packets from={[4.6, 2.6, 0.3]} to={[6.2, 0.8, 0.3]} elbow="x" tone="blue" count={4} playing={playing} />
-            <IsoWaveRibbon x={6.4} y={-0.6} length={3.2} depth={0.9} progress={progress} label="waveform" />
-            <IsoWire from={[9.8, -0.2, 0.3]} to={[11, -1.6, 0.3]} elbow="y" />
-            <Packets from={[9.8, -0.2, 0.3]} to={[11, -1.6, 0.3]} elbow="y" tone="violet" shape="square" size={3.5} playing={playing} />
-            <IsoModel x={11} y={-3.6} layers={4} w={2.2} d={2.2} active={Math.floor(progress * 3.99)} label="encoder" />
-            <IsoGauge at={[12.1, -2.5, 2.4]} dy={-14} value={load} icon={Cpu} />
-            <IsoWire from={[13.4, -2.5, 0.3]} to={[14.6, -2.5, 0.3]} />
-            <IsoDocument x={14.8} y={-3.2} lines={5} highlight={[1, 3]} pages={2} label="transcript" />
-            <IsoBadge at={[15.6, -2.6, 0.2]} dx={30} dy={-70} value="WER 4.2%" icon={FileText} tone="green" leader />
+            <IsoWaveRibbon {...RIBBON} progress={progress} label="waveform" labelIcon={AudioLines} />
+            <IsoTalker {...TALKER} tone="orange" label="speaker" labelIcon={Users} speaking={playing} />
+            <IsoMicrophone {...MIC} label="microphone" labelIcon={Mic} live={playing} />
+            <IsoModel {...MODEL} active={Math.floor(progress * 3.99)} label="encoder" labelIcon={Brain} />
+            <IsoDocument {...DOC} lines={5} highlight={[1, 3]} label="transcript" labelIcon={FileText} />
+            {ROUTES.map((r, i) => (
+              <g key={i}>
+                <IsoWire from={r.from} to={r.to} elbow="x" />
+                <Packets from={r.from} to={r.to} elbow="x" tone={r.tone} shape={r.shape} count={r.count} playing={playing} />
+              </g>
+            ))}
+            <IsoGauge at={IsoModel.anchor(MODEL, 'top')} dy={-22} value={load} icon={Cpu} />
+            <IsoBadge at={IsoDocument.anchor(DOC, 'top')} dx={20} dy={-56} value="WER 4.2%" tone="green" leader />
           </IsoStage>
         </Card>
       </div>

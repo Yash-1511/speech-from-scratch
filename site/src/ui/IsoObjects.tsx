@@ -1,10 +1,14 @@
-import { IsoBox, isoCircle, pts, toneClass, useIso, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
-import { IsoCylinder, IsoPerson, IsoPlatform } from './IsoParts'
+import { useId } from 'react'
+import type { LucideIcon } from 'lucide-react'
+import { IsoBox, boxAnchor, isoCircle, pts, toneClass, useIso, type AnchorBox, type AnchorSide, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
+import { IsoCylinder, IsoPerson, IsoPlatform, Pill } from './IsoParts'
 
 /**
  * Speech objects for IsoStage, drawn the Colorfigures way: flat light, mid and
  * dark bands, a heavy ink silhouette, finer inner lines and a flat cast shadow.
- * Every object takes a grid position, a `size` scale, a tone and a label.
+ * Every object takes a grid position, a `size` scale, a tone and a caption, and
+ * has a static `anchor(props, side)` giving the grid point where a wire meets it
+ * (see AnchorSide in Iso.tsx): `<IsoWire from={IsoMicrophone.anchor(mic, 'out')} ... />`.
  */
 interface ObjectProps {
   x: number
@@ -13,14 +17,19 @@ interface ObjectProps {
   /** Scale: 1 is the default size, in grid units. */
   size?: number
   tone?: IsoTone | LegacyTone
-  /** Text under the object. */
+  /** Caption under the object. */
   label?: string
+  /** Draw the caption as a bordered pill with the pop shadow (the default) or as plain text. */
+  pill?: boolean
+  /** An icon at the start of the caption pill. */
+  labelIcon?: LucideIcon
 }
 
-function Under({ at, label }: { at: Point3; label?: string }) {
+function Under({ at, label, pill = true, labelIcon }: { at: Point3 } & Pick<ObjectProps, 'label' | 'pill' | 'labelIcon'>) {
   const { project } = useIso()
   if (!label) return null
   const [x, y] = project(at)
+  if (pill) return <Pill x={x} y={y + 22} text={label} icon={labelIcon} size={12} />
   return (
     <text x={x} y={y + 18} textAnchor="middle" className="kit-iso-sublabel">
       {label}
@@ -49,39 +58,53 @@ function Face({ corners, className }: { corners: Point3[]; className: string }) 
   return <polygon points={pts(corners.map(project))} className={className} />
 }
 
+type Place = Pick<ObjectProps, 'x' | 'y' | 'z' | 'size'>
+
+/** The box an object occupies, scaled: anchors sit on its faces. */
+const scaled = ({ x, y, z = 0, size = 1 }: Place, w: number, d: number, h: number): AnchorBox => ({ x, y, z, w: w * size, d: d * size, h: h * size })
+
 export interface IsoMicrophoneProps extends ObjectProps {
   /** Sound rings around the head: "it is listening". */
   live?: boolean
 }
 
 /** A desk microphone: a round base, a stem and a grille head. */
-export function IsoMicrophone({ x, y, z = 0, size = 1, tone = 'sand', label, live = false }: IsoMicrophoneProps) {
+export function IsoMicrophone({ x, y, z = 0, size = 1, tone = 'sand', label, pill, labelIcon, live = false }: IsoMicrophoneProps) {
   const { project, unit } = useIso()
   const s = size
   const headZ = z + 1.05 * s
+  const [dx, dy] = project([x, y, headZ + 0.6 * s])
   return (
     <g className="kit-iso-object">
       <IsoCylinder x={x} y={y} z={z} r={0.5 * s} h={0.14 * s} tone={tone} />
       <IsoCylinder x={x} y={y} z={z + 0.14 * s} r={0.07 * s} h={0.95 * s} tone={tone} shadow={false} />
       <IsoCylinder x={x} y={y} z={headZ} r={0.3 * s} h={0.6 * s} tone={tone} rings={3} shadow={false} />
-      <ellipse cx={project([x, y, headZ + 0.6 * s])[0]} cy={project([x, y, headZ + 0.6 * s])[1] - 0.12 * s * unit} rx={0.37 * s * unit} ry={0.3 * s * unit} className={`kit-iso-dome ${toneClass(tone)}`} />
+      <ellipse cx={dx} cy={dy - 0.12 * s * unit} rx={0.37 * s * unit} ry={0.3 * s * unit} className={`kit-iso-dome ${toneClass(tone)}`} />
       {live && <SoundRings at={project([x, y, headZ + 0.45 * s])} dir={-20} step={0.32 * s * unit} />}
-      <Under at={[x + 0.5 * s, y + 0.5 * s, z]} label={label} />
+      <Under at={[x + 0.5 * s, y + 0.5 * s, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
+}
+
+/** `in` is the grille (where sound arrives), `out` the cable at the base. */
+IsoMicrophone.anchor = (p: Place, side: AnchorSide): Point3 => {
+  const s = p.size ?? 1
+  const z = p.z ?? 0
+  if (side === 'out' || side === 'back-out') return boxAnchor(scaled({ ...p, x: p.x - 0.5 * s, y: p.y - 0.5 * s }, 1, 1, 0.14), side)
+  return boxAnchor({ x: p.x - 0.3 * s, y: p.y - 0.3 * s, z: z + 1.05 * s, w: 0.6 * s, d: 0.6 * s, h: 0.6 * s }, side)
 }
 
 export interface IsoSpeakerProps extends ObjectProps {
   playing?: boolean
 }
 
+const SPEAKER = [0.85, 0.9, 1.35] as const
+
 /** A box speaker with a woofer and a tweeter on its front. */
-export function IsoSpeaker({ x, y, z = 0, size = 1, tone = 'sand', label, playing = false }: IsoSpeakerProps) {
+export function IsoSpeaker({ x, y, z = 0, size = 1, tone = 'sand', label, pill, labelIcon, playing = false }: IsoSpeakerProps) {
   const { project, unit } = useIso()
   const s = size
-  const w = 0.85 * s
-  const d = 0.9 * s
-  const h = 1.35 * s
+  const [w, d, h] = SPEAKER.map(v => v * s)
   const front = y + d
   const cone = (cz: number, r: number) => (
     <g>
@@ -97,27 +120,37 @@ export function IsoSpeaker({ x, y, z = 0, size = 1, tone = 'sand', label, playin
         {cone(z + h * 0.8, 0.13 * s)}
       </IsoBox>
       {playing && <SoundRings at={project([x + w / 2, front, z + h * 0.36])} dir={150} step={0.3 * s * unit} />}
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoSpeaker.anchor = (p: Place, side: AnchorSide) => boxAnchor(scaled(p, ...SPEAKER), side, 0.3)
 
 export interface IsoTalkerProps extends ObjectProps {
   speaking?: boolean
 }
 
-/** A person speaking, with sound rings coming from the head. */
-export function IsoTalker({ x, y, z = 0, size = 1, tone = 'orange', label, speaking = true }: IsoTalkerProps) {
+/** A person speaking: shoulders, a raised hand, and sound rings from the mouth. */
+export function IsoTalker({ x, y, z = 0, size = 1, tone = 'orange', label, pill, labelIcon, speaking = true }: IsoTalkerProps) {
   const { project, unit } = useIso()
   const s = 1.6 * size
   const [hx, hy] = project([x, y, z])
   return (
     <g className="kit-iso-object">
-      <IsoPerson x={x} y={y} z={z} tone={tone} size={s} />
-      <SoundRings at={[hx + 0.12 * s * unit, hy - 0.76 * s * unit]} dir={-15} step={0.17 * s * unit} on={speaking} />
-      <Under at={[x, y, z]} label={label} />
+      <IsoPerson x={x} y={y} z={z} tone={tone} size={s} gesture />
+      <SoundRings at={[hx + 0.16 * s * unit, hy - 0.78 * s * unit]} dir={-15} step={0.17 * s * unit} on={speaking} />
+      <Under at={[x, y, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
+}
+
+/** `out` is the mouth; `in` the near shoulder. */
+IsoTalker.anchor = (p: Place, side: AnchorSide): Point3 => {
+  const S = 1.6 * (p.size ?? 1)
+  const z = p.z ?? 0
+  if (side === 'top') return [p.x, p.y, z + 1.05 * S]
+  return boxAnchor({ x: p.x - 0.3 * S, y: p.y - 0.3 * S, z, w: 0.6 * S, d: 0.6 * S, h: S }, side, side === 'out' ? 0.78 : 0.45)
 }
 
 export interface IsoLaptopProps extends ObjectProps {
@@ -126,7 +159,7 @@ export interface IsoLaptopProps extends ObjectProps {
 }
 
 /** An open laptop: base with keys, screen standing at the back. */
-export function IsoLaptop({ x, y, z = 0, size = 1, tone = 'blue', label, wave = true }: IsoLaptopProps) {
+export function IsoLaptop({ x, y, z = 0, size = 1, tone = 'blue', label, pill, labelIcon, wave = true }: IsoLaptopProps) {
   const { project } = useIso()
   const s = size
   const w = 1.3 * s
@@ -152,18 +185,20 @@ export function IsoLaptop({ x, y, z = 0, size = 1, tone = 'blue', label, wave = 
           {wave && <polyline points={pts(line)} className="kit-iso-screen-line" />}
         </g>
       </IsoBox>
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
 
-/** A phone standing up, screen toward the viewer's left, a waveform on it. */
-export function IsoPhone({ x, y, z = 0, size = 1, tone = 'green', label }: ObjectProps) {
+IsoLaptop.anchor = (p: Place, side: AnchorSide) => boxAnchor(scaled(p, 1.3, 1.05, side === 'top' ? 0.93 : 0.08), side)
+
+const PHONE = [0.62, 0.1, 1.15] as const
+
+/** A phone standing up, screen toward the viewer's left, level bars on it. */
+export function IsoPhone({ x, y, z = 0, size = 1, tone = 'green', label, pill, labelIcon }: ObjectProps) {
   const { project } = useIso()
   const s = size
-  const w = 0.62 * s
-  const d = 0.1 * s
-  const h = 1.15 * s
+  const [w, d, h] = PHONE.map(v => v * s)
   const fy = y + d
   const bars = Array.from({ length: 9 }, (_, i) => 0.15 + 0.35 * Math.abs(Math.sin(i * 1.7 + 0.4)))
   return (
@@ -177,25 +212,27 @@ export function IsoPhone({ x, y, z = 0, size = 1, tone = 'green', label }: Objec
           })}
         </g>
       </IsoBox>
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
 
+IsoPhone.anchor = (p: Place, side: AnchorSide) => boxAnchor(scaled(p, ...PHONE), side, 0.3)
+
 export interface IsoGpuProps extends ObjectProps {
-  /** Glow and turning fans: "training now". */
+  /** Glow and blinking: "training now". */
   busy?: boolean
   /** Fan angle, 0 to 1 of a turn. Drive it from a playhead to spin the fans. */
   spin?: number
 }
 
+const GPU = [2.3, 0.38, 0.9] as const
+
 /** A graphics card: a long shroud with two fans and gold contacts. */
-export function IsoGpu({ x, y, z = 0, size = 1, tone = 'green', label, busy = false, spin = 0 }: IsoGpuProps) {
+export function IsoGpu({ x, y, z = 0, size = 1, tone = 'green', label, pill, labelIcon, busy = false, spin = 0 }: IsoGpuProps) {
   const { project } = useIso()
   const s = size
-  const w = 2.3 * s
-  const d = 0.38 * s
-  const h = 0.9 * s
+  const [w, d, h] = GPU.map(v => v * s)
   const fy = y + d
   const fan = (cx: number) => {
     const c: Point3 = [cx, fy, z + h * 0.5]
@@ -217,10 +254,12 @@ export function IsoGpu({ x, y, z = 0, size = 1, tone = 'green', label, busy = fa
         {fan(x + w * 0.67)}
         <Face corners={[[x + 0.08 * w, fy, z], [x + 0.6 * w, fy, z], [x + 0.6 * w, fy, z - 0.1 * s], [x + 0.08 * w, fy, z - 0.1 * s]]} className={`kit-iso-contacts ${toneClass('amber')}`} />
       </IsoBox>
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoGpu.anchor = (p: Place, side: AnchorSide) => boxAnchor(scaled(p, ...GPU), side)
 
 export interface IsoServerProps extends ObjectProps {
   /** Rack units drawn on the front. */
@@ -229,13 +268,13 @@ export interface IsoServerProps extends ObjectProps {
   busy?: boolean
 }
 
+const SERVER = [1.25, 1.15, 2.1] as const
+
 /** A server rack: a tall cabinet with rack units and status lights. */
-export function IsoServer({ x, y, z = 0, size = 1, tone = 'blue', label, units = 5, busy = false }: IsoServerProps) {
+export function IsoServer({ x, y, z = 0, size = 1, tone = 'blue', label, pill, labelIcon, units = 5, busy = false }: IsoServerProps) {
   const { project, unit } = useIso()
   const s = size
-  const w = 1.25 * s
-  const d = 1.15 * s
-  const h = 2.1 * s
+  const [w, d, h] = SERVER.map(v => v * s)
   const fy = y + d
   const uh = (h * 0.84) / units
   return (
@@ -252,10 +291,12 @@ export function IsoServer({ x, y, z = 0, size = 1, tone = 'blue', label, units =
           )
         })}
       </IsoBox>
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoServer.anchor = (p: Place, side: AnchorSide) => boxAnchor(scaled(p, ...SERVER), side, 0.25)
 
 export interface IsoDocumentProps extends ObjectProps {
   /** Lines of text on the sheet. */
@@ -267,7 +308,7 @@ export interface IsoDocumentProps extends ObjectProps {
 }
 
 /** A transcript or a page of text lying on the floor. */
-export function IsoDocument({ x, y, z = 0, size = 1, tone = 'violet', label, lines = 6, highlight = [], pages = 1 }: IsoDocumentProps) {
+export function IsoDocument({ x, y, z = 0, size = 1, tone = 'violet', label, pill, labelIcon, lines = 6, highlight = [], pages = 1 }: IsoDocumentProps) {
   const { project } = useIso()
   const s = size
   const w = 1.5 * s
@@ -287,17 +328,19 @@ export function IsoDocument({ x, y, z = 0, size = 1, tone = 'violet', label, lin
           return <polyline key={k} points={pts([project([lx, y0, top]), project([lx, y0 + len, top])])} className={highlight.includes(k) ? 'kit-iso-text-line is-on' : 'kit-iso-text-line'} />
         })}
       </g>
-      <Under at={[x + w, y + d, z]} label={label} />
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
 
-/** A speech-like test signal: bursts of a few mixed tones. */
+IsoDocument.anchor = (p: Place & { pages?: number }, side: AnchorSide) => boxAnchor(scaled(p, 1.5, 1.1, 0.05 * (p.pages ?? 1)), side)
+
+/** A speech-like envelope, 0..1: four syllables with a little texture and quiet gaps between. */
 function speechLike(n: number) {
   return Array.from({ length: n }, (_, i) => {
     const f = i / n
-    const env = Math.max(0, Math.sin(f * Math.PI * 3.2)) ** 0.7 * (0.55 + 0.45 * Math.sin(f * 7.1 + 1))
-    return env * (0.75 * Math.sin(i * 0.55) + 0.25 * Math.sin(i * 1.3 + 1))
+    const env = Math.abs(Math.sin(f * Math.PI * 4)) ** 0.8 * (0.65 + 0.35 * Math.sin(f * 5.3 + 0.6))
+    return Math.max(0.06, env * (0.75 + 0.25 * Math.abs(Math.sin(i * 1.7))))
   })
 }
 
@@ -305,44 +348,66 @@ export interface IsoWaveRibbonProps extends ObjectProps {
   /** Length along x and width along y in grid units. */
   length?: number
   depth?: number
-  /** Samples in -1..1; resampled to fit. A speech-like burst when left out. */
+  /** Samples in -1..1; their size is drawn, resampled to fit. A speech-like burst when left out. */
   samples?: number[]
-  /** How much has played, 0 to 1: the played part is drawn solid. */
+  /** How much has played, 0 to 1: the played part is filled. */
   progress?: number
-  /** Peak height of the wave in grid units. */
-  amp?: number
 }
 
-/** A waveform standing on a strip, like a ribbon of sound laid on the bench. */
-export function IsoWaveRibbon({ x, y, z = 0, size = 1, tone = 'blue', label, length = 4, depth = 0.9, samples, progress = 1, amp = 0.65 }: IsoWaveRibbonProps) {
+const RIBBON_T = 0.16
+
+/**
+ * A waveform printed on a strip, like a ribbon of sound laid on the bench. Time
+ * runs along x; each bar is the loudest sample in its slice, drawn above and below
+ * the centre line as audio editors do.
+ */
+export function IsoWaveRibbon({ x, y, z = 0, size = 1, tone = 'blue', label, pill, labelIcon, length = 4, depth = 1, samples, progress = 1 }: IsoWaveRibbonProps) {
   const { project } = useIso()
+  const clip = useId().replace(/:/g, '')
   const L = length * size
   const D = depth * size
-  const t = 0.14 * size
-  const n = 72
-  const src = samples && samples.length ? samples : speechLike(n)
-  const v = Array.from({ length: n }, (_, i) => src[Math.min(src.length - 1, Math.floor((i / (n - 1)) * (src.length - 1)))])
-  const base = z + t + amp * size
+  const t = RIBBON_T * size
+  const top = z + t
+  const n = Math.max(12, Math.round(length * 11))
+  const src = samples && samples.length ? samples.map(Math.abs) : speechLike(n)
+  const v = Array.from({ length: n }, (_, i) => {
+    const a = Math.floor((i / n) * src.length)
+    const b = Math.max(a + 1, Math.floor(((i + 1) / n) * src.length))
+    let m = 0
+    for (let k = a; k < Math.min(b, src.length); k++) m = Math.max(m, src[k])
+    return Math.min(1, m)
+  })
+  const x0 = x + 0.06 * L
+  const span = 0.88 * L
   const cy = y + D / 2
-  const at = (i: number, val: number) => project([x + 0.1 * L + (i / (n - 1)) * 0.8 * L, cy, base + val * amp * size])
-  const cut = Math.round(Math.max(0, Math.min(1, progress)) * (n - 1))
-  const area = (from: number, to: number) => {
-    if (to <= from) return ''
-    const idx = Array.from({ length: to - from + 1 }, (_, k) => from + k)
-    return pts(idx.map(i => at(i, v[i])).concat(idx.reverse().map(i => at(i, 0))))
+  const half = 0.4 * D
+  const step = span / n
+  const bar = (i: number) => {
+    const a = x0 + i * step + step * 0.18
+    const b = a + step * 0.64
+    const e = v[i] * half
+    return pts([project([a, cy - e, top]), project([b, cy - e, top]), project([b, cy + e, top]), project([a, cy + e, top])])
   }
+  const played = Math.round(Math.max(0, Math.min(1, progress)) * n)
+  const topFace: P2[] = [project([x, y, top]), project([x + L, y, top]), project([x + L, y + D, top]), project([x, y + D, top])]
   return (
     <g className={`kit-iso-object kit-iso-ribbon ${toneClass(tone)}`}>
-      <IsoBox x={x} y={y} z={z} w={L} d={D} h={t} tone="sand" round={4}>
-        <polyline points={pts([project([x + 0.1 * L, cy, z + t]), project([x + 0.9 * L, cy, z + t])])} className="kit-iso-fine" />
-      </IsoBox>
-      <polyline points={pts([at(0, 0), at(n - 1, 0)])} className="kit-iso-wave-axis" />
-      {cut < n - 1 && <polygon points={area(cut, n - 1)} className="kit-iso-wave-rest" />}
-      {cut > 0 && <polygon points={area(0, cut)} className="kit-iso-wave" />}
-      <Under at={[x + L, y + D, z]} label={label} />
+      <IsoBox x={x} y={y} z={z} w={L} d={D} h={t} tone="sand" round={4} />
+      <clipPath id={clip}>
+        <polygon points={pts(topFace)} />
+      </clipPath>
+      <g clipPath={`url(#${clip})`}>
+        <polyline points={pts([project([x0, cy, top]), project([x0 + span, cy, top])])} className="kit-iso-wave-axis" />
+        {v.map((_, i) => (
+          <polygon key={i} points={bar(i)} className={i < played ? 'kit-iso-wave' : 'kit-iso-wave-rest'} />
+        ))}
+      </g>
+      <Under at={[x + L, y + D, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoWaveRibbon.anchor = (p: Place & { length?: number; depth?: number }, side: AnchorSide) => boxAnchor(scaled(p, p.length ?? 4, p.depth ?? 1, RIBBON_T), side)
 
 function formants(cols: number, rows: number) {
   return Array.from({ length: cols }, (_, c) => {
@@ -365,12 +430,14 @@ export interface IsoSpecTileProps extends ObjectProps {
   progress?: number
 }
 
+const TILE_T = 0.18
+
 /** A spectrogram as a heat map on a slab: time runs along x, pitch climbs toward the back. */
-export function IsoSpecTile({ x, y, z = 0, size = 1, label, w = 3.2, d = 1.8, data, progress = 1 }: IsoSpecTileProps) {
+export function IsoSpecTile({ x, y, z = 0, size = 1, label, pill, labelIcon, w = 3.2, d = 1.8, data, progress = 1 }: IsoSpecTileProps) {
   const { project } = useIso()
   const W = w * size
   const D = d * size
-  const t = 0.18 * size
+  const t = TILE_T * size
   const grid = data ?? formants(22, 12)
   const cols = grid.length
   const rows = grid[0]?.length ?? 0
@@ -390,10 +457,12 @@ export function IsoSpecTile({ x, y, z = 0, size = 1, label, w = 3.2, d = 1.8, da
           }),
         )}
       </IsoBox>
-      <Under at={[x + W, y + D, z]} label={label} />
+      <Under at={[x + W, y + D, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoSpecTile.anchor = (p: Place & { w?: number; d?: number }, side: AnchorSide) => boxAnchor(scaled(p, p.w ?? 3.2, p.d ?? 1.8, TILE_T), side)
 
 export interface IsoTokenTrayProps extends Omit<ObjectProps, 'size'> {
   tokens: string[]
@@ -403,18 +472,19 @@ export interface IsoTokenTrayProps extends Omit<ObjectProps, 'size'> {
   dimFrom?: number
 }
 
+const TRAY_STEP = 0.95
+
 /** A tray of tokens laid along x, each a small tile with its text on top. */
-export function IsoTokenTray({ x, y, z = 0, tone = 'violet', label, tokens, active = -1, dimFrom }: IsoTokenTrayProps) {
+export function IsoTokenTray({ x, y, z = 0, tone = 'violet', label, pill, labelIcon, tokens, active = -1, dimFrom }: IsoTokenTrayProps) {
   const { project, unit } = useIso()
-  const step = 0.95
-  const W = tokens.length * step + 0.35
+  const W = tokens.length * TRAY_STEP + 0.35
   const D = 1.2
-  const fs = Math.min(12.5, Math.max(9.5, unit * 0.34))
+  const fs = Math.min(14, Math.max(11, unit * 0.36))
   return (
     <g className="kit-iso-object kit-iso-tray">
       <IsoPlatform x={x} y={y} z={z} w={W} d={D} h={0.28} />
       {tokens.map((tok, i) => {
-        const tx = x + 0.2 + i * step
+        const tx = x + 0.2 + i * TRAY_STEP
         const lift = i === active ? 0.25 : 0
         const [cx, cy] = project([tx + 0.37, y + 0.6, z + 0.28 + 0.36 + lift])
         const dim = dimFrom !== undefined && i >= dimFrom
@@ -427,10 +497,12 @@ export function IsoTokenTray({ x, y, z = 0, tone = 'violet', label, tokens, acti
           </g>
         )
       })}
-      <Under at={[x + W, y + D, z]} label={label} />
+      <Under at={[x + W, y + D, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
 }
+
+IsoTokenTray.anchor = (p: Pick<IsoTokenTrayProps, 'x' | 'y' | 'z' | 'tokens'>, side: AnchorSide) => boxAnchor({ x: p.x, y: p.y, z: p.z, w: p.tokens.length * TRAY_STEP + 0.35, d: 1.2, h: 0.28 }, side)
 
 export interface IsoModelProps extends Omit<ObjectProps, 'size'> {
   layers?: number
@@ -441,31 +513,38 @@ export interface IsoModelProps extends Omit<ObjectProps, 'size'> {
   gap?: number
   /** The layer working now (0 is the bottom). */
   active?: number
-  /** A name beside each layer, bottom first. */
+  /** A name beside each layer, bottom first, in small pills. */
   names?: string[]
 }
 
 /** A model as a stack of layer slabs. */
-export function IsoModel({ x, y, z = 0, tone = 'blue', label, layers = 4, w = 2.4, d = 2.4, layerH = 0.34, gap = 0.16, active = -1, names }: IsoModelProps) {
-  const { project } = useIso()
+export function IsoModel({ x, y, z = 0, tone = 'blue', label, pill, labelIcon, layers = 4, w = 2.4, d = 2.4, layerH = 0.34, gap = 0.16, active = -1, names }: IsoModelProps) {
+  const { project, unit } = useIso()
+  // Pills are taller than one layer at small scales, so neighbours step out sideways to stay apart.
+  const tight = (layerH + gap) * unit < 22
   return (
     <g className="kit-iso-object kit-iso-model">
       {Array.from({ length: layers }, (_, k) => {
         const lz = z + k * (layerH + gap)
         const on = k === active
-        const [nx, ny] = project([x + w, y, lz + layerH / 2])
         return (
           <g key={k} className={on ? 'kit-iso-layer is-active' : 'kit-iso-layer'}>
             <IsoBox x={x} y={y} z={lz} w={w} d={d} h={layerH} tone={on ? 'green' : tone} shadow={k === 0} />
-            {names?.[k] && (
-              <text x={nx + 10} y={ny + 4} className="kit-iso-sublabel">
-                {names[k]}
-              </text>
-            )}
           </g>
         )
       })}
-      <Under at={[x + w, y + d, z]} label={label} />
+      {names?.slice(0, layers).map((name, k) => {
+        const [nx, ny] = project([x + w, y + d / 2, z + k * (layerH + gap) + layerH / 2])
+        return <Pill key={k} x={nx + 12 + (tight && k % 2 ? 64 : 0)} y={ny} text={name} size={11} compact anchor="start" tone={k === active ? 'green' : undefined} />
+      })}
+      <Under at={[x + w, y + d, z]} label={label} pill={pill} labelIcon={labelIcon} />
     </g>
   )
+}
+
+/** `in` enters the bottom layer, `out` leaves the top one. */
+IsoModel.anchor = ({ x, y, z = 0, layers = 4, w = 2.4, d = 2.4, layerH = 0.34, gap = 0.16 }: Pick<IsoModelProps, 'x' | 'y' | 'z' | 'layers' | 'w' | 'd' | 'layerH' | 'gap'>, side: AnchorSide) => {
+  const H = layers * (layerH + gap) - gap
+  const at = side === 'out' || side === 'back-out' ? (H - layerH / 2) / H : layerH / 2 / H
+  return boxAnchor({ x, y, z, w, d, h: H }, side, at)
 }

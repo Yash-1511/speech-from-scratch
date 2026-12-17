@@ -111,7 +111,7 @@ export interface IsoStageProps {
   canvas?: boolean
   /** Camera zoom about the middle of the view: 1.5 is closer, 0.8 further away. */
   zoom?: number
-  /** Centre the scene in the view, and zoom out if it (plus `pad` px) does not fit. Never zooms in. */
+  /** Frame the scene: the view zooms to the content's bounds plus `pad` px, keeping the stage's shape. */
   fit?: boolean
   pad?: number
   /** Accessible description of the whole scene. */
@@ -129,8 +129,8 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   useLayoutEffect(() => {
     if (!fit || !content.current) return
     const b = content.current.getBBox()
-    // Keep the stage's shape and never zoom in past 1:1, so text stays its real size.
-    const s = Math.max(1, (b.width + pad * 2) / width, (b.height + pad * 2) / height)
+    // Frame the content's bounds, keeping the stage's shape so the layout does not jump.
+    const s = Math.max((b.width + pad * 2) / width, (b.height + pad * 2) / height)
     const next: [number, number, number, number] = [b.x + b.width / 2 - (width * s) / 2, b.y + b.height / 2 - (height * s) / 2, width * s, height * s]
     if (!box || next.some((v, i) => Math.abs(v - box[i]) > 0.5)) setBox(next)
   })
@@ -180,6 +180,40 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
       </svg>
     </IsoContext.Provider>
   )
+}
+
+/**
+ * Where a wire meets a part. A row that reads left to right on screen runs +x and
+ * -y, so a wire leaves from the `out` face (x + w, facing down-right) and enters the
+ * next part's `in` face (y + d, facing down-left): route it with `elbow="x"`.
+ * `back-in` and `back-out` are the hidden faces opposite them; `top` is the lid.
+ */
+export type AnchorSide = 'in' | 'out' | 'top' | 'back-in' | 'back-out'
+
+export interface AnchorBox {
+  x: number
+  y: number
+  z?: number
+  w?: number
+  d?: number
+  h?: number
+}
+
+/** The middle of one face of a box, `at` of the way up it. */
+export function boxAnchor({ x, y, z = 0, w = 1, d = 1, h = 1 }: AnchorBox, side: AnchorSide, at = 0.5): Point3 {
+  const zz = z + h * at
+  switch (side) {
+    case 'in':
+      return [x + w / 2, y + d, zz]
+    case 'out':
+      return [x + w, y + d / 2, zz]
+    case 'back-in':
+      return [x, y + d / 2, zz]
+    case 'back-out':
+      return [x + w / 2, y, zz]
+    case 'top':
+      return [x + w / 2, y + d / 2, z + h]
+  }
 }
 
 /** Corner points of a box, for parts that draw on its faces. `right` is the x + w face, `left` the y + d face. */
@@ -317,6 +351,9 @@ export function IsoBlock({ x, y, z = 0, w = 2, d = 2, h = 1, label, caption, sub
     </g>
   )
 }
+
+/** A grid point on a block's face, for wires: `IsoBlock.anchor(props, 'out')`. */
+IsoBlock.anchor = ({ x, y, z = 0, w = 2, d = 2, h = 1 }: AnchorBox, side: AnchorSide, at = 0.5) => boxAnchor({ x, y, z, w, d, h }, side, at)
 
 export interface IsoArrowProps {
   from: Point3

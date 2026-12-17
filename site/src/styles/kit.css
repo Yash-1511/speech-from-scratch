@@ -758,15 +758,16 @@ button.kit-frame {
   opacity: 0.3;
 }
 
+/* Ink weights: a 2.2 px silhouette, 1.2 px inner lines, as in Colorfigures. */
 .kit-iso-top {
   fill: var(--t-fill);
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.1;
+  stroke-width: 1.2;
   stroke-linejoin: round;
 }
 
 .kit-iso-outline-top {
-  stroke-width: 1.8;
+  stroke-width: 2.2;
 }
 
 .kit-iso-bevel {
@@ -794,14 +795,14 @@ button.kit-frame {
 .kit-iso-edge {
   fill: none;
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.1;
+  stroke-width: 1.2;
   stroke-linecap: round;
 }
 
 .kit-iso-outline {
   fill: none;
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.8;
+  stroke-width: 2.2;
   stroke-linejoin: round;
 }
 
@@ -871,7 +872,7 @@ button.kit-frame {
 
 .kit-iso-label {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   fill: var(--ink);
 }
@@ -893,7 +894,7 @@ button.kit-frame {
 
 .kit-iso-sublabel {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
   fill: var(--ink-soft);
   paint-order: stroke;
@@ -1007,13 +1008,29 @@ button.kit-frame {
 .kit-iso-person-body {
   fill: var(--t-shade);
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.5;
+  stroke-width: 1.9;
+  stroke-linejoin: round;
 }
 
 .kit-iso-person-head {
   fill: var(--bg-raised);
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.5;
+  stroke-width: 1.9;
+}
+
+/* The arm is two strokes: a wide ink one under a narrower one in the body's tone. */
+.kit-iso-person-arm-ink,
+.kit-iso-person-arm {
+  fill: none;
+  stroke-linecap: round;
+}
+
+.kit-iso-person-arm-ink {
+  stroke: var(--stroke, var(--ink));
+}
+
+.kit-iso-person-arm {
+  stroke: var(--t-shade);
 }
 
 /* Speech objects */
@@ -1045,7 +1062,7 @@ button.kit-frame {
 .kit-iso-dome {
   fill: var(--t-fill);
   stroke: var(--stroke, var(--ink));
-  stroke-width: 1.8;
+  stroke-width: 2.2;
 }
 
 .kit-iso-cone {
@@ -1131,19 +1148,20 @@ button.kit-frame {
   stroke-width: 3;
 }
 
+/* The printed waveform's bars: played ones in the tone's shade, the rest pale. Bars are too thin for the figure ink, so they take the tone's ink. */
 .kit-iso-wave {
   fill: var(--t-shade);
   stroke: var(--t-ink);
-  stroke-width: 1.3;
+  stroke-width: 0.8;
   stroke-linejoin: round;
 }
 
 .kit-iso-wave-rest {
   fill: var(--t-fill);
   stroke: var(--t-ink);
-  stroke-width: 1;
+  stroke-width: 0.6;
   stroke-linejoin: round;
-  opacity: 0.55;
+  stroke-opacity: 0.5;
 }
 
 .kit-iso-wave-axis {

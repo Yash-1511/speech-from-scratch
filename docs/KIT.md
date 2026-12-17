@@ -12,12 +12,12 @@ Tones (`IsoTone`): `green blue violet orange amber red teal pink sand`. The firs
 
 | Component | What it draws | Props (defaults) |
 |---|---|---|
-| `IsoStage` | The SVG, the faded iso paper grid, arrow markers | `label` (required), `width` 640, `height` 360, `unit` 26 (px per grid unit), `origin` [x, y] of grid (0,0,0), `canvas` true (the paper grid; hidden automatically inside the lesson stage card, which has its own), `zoom` 1 (>1 is closer), `fit` false (centre the scene; zoom out if it overflows, never zoom in), `pad` 16, `grid` 0 (dotted floor lines) |
+| `IsoStage` | The SVG, the faded iso paper grid, arrow markers | `label` (required), `width` 640, `height` 360, `unit` 26 (px per grid unit), `origin` [x, y] of grid (0,0,0), `canvas` true (the paper grid; hidden automatically inside the lesson stage card, which has its own), `zoom` 1 (>1 is closer), `fit` false (frame the content's bounds so the scene fills the stage, keeping the stage's shape; text scales with it, so pick `unit` for the text size you want), `pad` 16, `grid` 0 (dotted floor lines) |
 | `IsoBlock` | A rounded box: fill top, shade sides, ink outline, bevel, flat shadow | `x y z` `w d h` (2, 2, 1), `tone` 'paper', `label`, `caption` (2nd line), `icon` (a lucide icon), `face` 'top' \| 'front' (front when there is an icon or caption), `sublabel` (under the block), `active` (lift + glow), `dim`, `glow`, `state` 'busy' \| 'fail' \| 'idle', `shadow` true |
 | `IsoBox` | The bare shaded solid under every block-like part; children draw on top | `x y z w d h`, `tone`, `round` (px), `shadow`, `edge` (front corner line), `className` |
-| `IsoCylinder` | Datasets, storage | `x y` (centre of base), `z`, `r` 1, `h` 1.4, `tone` 'violet', `rings` 0 (platter seams), `level` 0..1 (how full), `icon`, `label`, `glow`, `dim`, `shadow` |
+| `IsoCylinder` | Datasets, storage | `x y` (centre of base), `z`, `r` 1, `h` 1.4, `tone` 'violet', `rings` 0 (platter seams), `level` 0..1 (how full), `icon`, `label` (a pill), `pill` true, `labelIcon`, `glow`, `dim`, `shadow` |
 | `IsoPlatform` | A low tray that holds things | `x y z w d` (4 × 3), `h` 0.32, `tone` 'sand', `children` |
-| `IsoPerson` | One person, feet at the point | `x y z`, `tone` 'blue', `size` 1, `dim` |
+| `IsoPerson` | One person (head, body with shoulders), feet at the point | `x y z`, `tone` 'blue', `size` 1, `dim`, `gesture` (a raised arm) |
 | `IsoCrowd` | Rows of people, optionally on a platform | `x y z`, `rows` 3, `cols` 5, `count`, `gap` 0.7, `tones`, `size` 0.9, `platform` false |
 | `IsoWire` | A wire with arrowheads, straight or one rounded elbow | `from to` (Point3), `elbow` 'x' \| 'y' (which axis first), or `points` (every corner), `arrow` 'end' \| 'start' \| 'both' \| 'none', `tone` (stroke in that ink), `dashed`, `active` (moving dashes), `dim`, `label` (pill at the middle) |
 | `Packets` | Dots or squares travelling along a wire's route | same route props as `IsoWire`, `count` 3, `tone` 'orange', `shape` 'dot' \| 'square', `size` 4.5 px, `progress` 0..1 (you drive it: a train leaves at 0, all gone at 1) **or** loop with `playing` true, `stepKey` (restart per step), `duration` 2400 ms, `reverse` |
@@ -26,28 +26,40 @@ Tones (`IsoTone`): `green blue violet orange amber red teal pink sand`. The firs
 | `IsoArrow`, `IsoLabel` | The first kit's arrow and caption, restyled | unchanged |
 | `IsoPipeline` | A row of stations, the first kit's pipeline | unchanged; station `tone` now takes any `IsoTone` |
 
-Helpers for custom parts: `useIso()` (gives `project` and `unit`), `boxFaces`, `isoCircle` (a circle in a grid plane), `toneClass(tone)` (class names that set `--t-fill/--t-shade/--t-ink/--t-dot`), `wireRoute`.
+Helpers for custom parts: `useIso()` (gives `project` and `unit`), `boxFaces`, `isoCircle` (a circle in a grid plane), `toneClass(tone)` (class names that set `--t-fill/--t-shade/--t-ink/--t-dot`), `wireRoute`, `boxAnchor`, and `Pill` (the bordered caption pill with the pop shadow, at a screen point).
+
+**Anchors: wires that meet their objects.** `IsoBlock`, `IsoCylinder` and every speech object have a static `anchor(props, side)` that returns the grid point where a wire meets them. Sides: `in` (the face toward the viewer's left, y + d), `out` (toward the viewer's right, x + w), `top`, and the hidden `back-in` / `back-out`. A row that reads left to right on screen runs +x and −y, so leave from `out`, enter at `in`, and route with `elbow="x"` (the target must sit at a larger x and a smaller y). Draw the objects first, then the wires and packets on top. Some objects pick a sensible height: the microphone's `in` is its grille and `out` the cable at the base; the talker's `out` is the mouth; the model's `in` is the bottom layer and `out` the top one.
+
+```tsx
+const mic = { x: 2.8, y: -0.6 }
+const ribbon = { x: 4.4, y: -3.4, length: 3.2 }
+const route = { from: IsoMicrophone.anchor(mic, 'out'), to: IsoWaveRibbon.anchor(ribbon, 'in'), elbow: 'x' as const }
+<IsoMicrophone {...mic} label="microphone" labelIcon={Mic} />
+<IsoWaveRibbon {...ribbon} progress={t} label="waveform" />
+<IsoWire {...route} />
+<Packets {...route} tone="blue" playing={playing} stepKey={step} />
+```
 
 **Motion.** Looping packets come from `usePlayhead({ key, playing, loop: true })`. Under reduced motion the playhead sits at 1, so looping packets freeze evenly spaced along the wire and `progress` packets show whatever you pass. Sound rings, busy pulses and blinking lights stop under reduced motion (CSS). Pass the lesson's `playing` and the step index (`stepKey`) so Pause and Replay work.
 
 ### Speech objects
 
-All take `x y z`, `size` (scale, 1 = default), `tone`, `label` (text under the object), and draw a flat shadow.
+All take `x y z`, `size` (scale, 1 = default), `tone`, `label` (the caption under the object, a bordered pill with the pop shadow), `pill` (true; false for plain text), `labelIcon` (a lucide icon in the pill), have a static `anchor(props, side)`, and draw a flat shadow.
 
 | Component | Extra props |
 |---|---|
 | `IsoMicrophone` | `live` (sound rings) |
 | `IsoSpeaker` | `playing` (rings from the woofer) |
-| `IsoTalker` (a person speaking) | `speaking` (rings pulse), default tone orange |
+| `IsoTalker` (a person speaking, hand raised) | `speaking` (rings pulse), default tone orange |
 | `IsoLaptop` | `wave` (waveform on the screen), tone = screen colour |
 | `IsoPhone` | tone = screen colour |
 | `IsoGpu` | `busy` (glow + blinking), `spin` 0..1 (fan angle; drive it from a playhead) |
 | `IsoServer` | `units` 5, `busy` (lights blink) |
 | `IsoDocument` (transcript sheet) | `lines` 6, `highlight` (line indexes drawn in the tone's ink), `pages` 1 |
-| `IsoWaveRibbon` (a waveform on a strip) | `length` 4, `depth` 0.9, `samples` (−1..1, resampled), `progress` 0..1 (played part solid), `amp` 0.65 |
+| `IsoWaveRibbon` (a waveform printed on a strip's top face, as symmetric bars like an audio editor) | `length` 4, `depth` 1, `samples` (−1..1; each bar is the loudest sample in its slice), `progress` 0..1 (bars fill in the tone from left to right) |
 | `IsoSpecTile` (heat map on a slab) | `w` 3.2, `d` 1.8, `data` [time][frequency] 0..1, `progress` (columns after it fade) |
 | `IsoTokenTray` | `tokens` (string[], required), `active` (lifted, green, glowing), `dimFrom` |
-| `IsoModel` (layers as slabs) | `layers` 4, `w d` 2.4, `layerH` 0.34, `gap` 0.16, `active` (layer index, 0 = bottom), `names` (beside each layer) |
+| `IsoModel` (layers as slabs) | `layers` 4, `w d` 2.4, `layerH` 0.34, `gap` 0.16, `active` (layer index, 0 = bottom), `names` (small pills beside each layer; they step sideways when layers are too close for them) |
 
 ### A minimal scene
 

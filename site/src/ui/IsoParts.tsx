@@ -1,7 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { usePlayhead } from './hooks'
-import { IsoBox, hull, isoCircle, pts, toneClass, useIso, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
+import { IsoBox, boxAnchor, hull, isoCircle, pts, toneClass, useIso, type AnchorSide, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
 
 /** Width of a mono string at `size` px. The kit's one face is monospaced, so this is exact enough to size pills. */
 export const monoWidth = (s: string, size: number) => s.length * size * 0.6
@@ -19,15 +19,18 @@ export interface IsoCylinderProps {
   /** Fill the lower part in the tone's shade: how full the store is, 0 to 1. */
   level?: number
   icon?: LucideIcon
-  /** Text under the cylinder. */
+  /** Caption under the cylinder, in a pill unless `pill` is false. */
   label?: string
+  pill?: boolean
+  /** An icon at the start of the caption pill. */
+  labelIcon?: LucideIcon
   glow?: boolean
   dim?: boolean
   shadow?: boolean
 }
 
 /** An upright cylinder: datasets, storage, a disk. */
-export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'violet', rings = 0, level, icon: Glyph, label, glow = false, dim = false, shadow: castShadow = true }: IsoCylinderProps) {
+export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'violet', rings = 0, level, icon: Glyph, label, pill = true, labelIcon, glow = false, dim = false, shadow: castShadow = true }: IsoCylinderProps) {
   const { project, unit } = useIso()
   const clip = useId().replace(/:/g, '')
   const rx = Math.SQRT2 * Math.cos(Math.PI / 6) * r * unit
@@ -60,7 +63,8 @@ export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'violet', ring
       <path d={body} className="kit-iso-outline" />
       <ellipse cx={tx} cy={ty} rx={rx} ry={ry} className="kit-iso-top kit-iso-outline-top" />
       {Glyph && <Glyph x={(tx + bx) / 2 - icon / 2} y={(ty + by) / 2 + ry * 0.4 - icon / 2} width={icon} height={icon} strokeWidth={2} className="kit-iso-icon" aria-hidden="true" />}
-      {label && (
+      {label && pill && <Pill x={bx} y={by + ry + 20} text={label} icon={labelIcon} />}
+      {label && !pill && (
         <text x={bx} y={by + ry + 15} textAnchor="middle" className="kit-iso-sublabel">
           {label}
         </text>
@@ -68,6 +72,9 @@ export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'violet', ring
     </g>
   )
 }
+
+/** A grid point on a cylinder's wall, for wires: `IsoCylinder.anchor(props, 'in')`. */
+IsoCylinder.anchor = ({ x, y, z = 0, r = 1, h = 1.4 }: Pick<IsoCylinderProps, 'x' | 'y' | 'z' | 'r' | 'h'>, side: AnchorSide, at = 0.5) => boxAnchor({ x: x - r, y: y - r, z, w: r * 2, d: r * 2, h }, side, at)
 
 export interface IsoPlatformProps {
   x: number
@@ -101,21 +108,36 @@ export interface IsoPersonProps {
   /** Height in grid units. */
   size?: number
   dim?: boolean
+  /** Raise the near arm a little, as when talking or pointing. */
+  gesture?: boolean
 }
 
-/** A simple person: a rounded body in a tone and a paper head, both inked. */
-export function IsoPerson({ x, y, z = 0, tone = 'blue', size = 1, dim = false }: IsoPersonProps) {
+/** A simple person: a body with shoulders in a tone and a paper head, both inked. */
+export function IsoPerson({ x, y, z = 0, tone = 'blue', size = 1, dim = false, gesture = false }: IsoPersonProps) {
   const { project, unit } = useIso()
   const [fx, fy] = project([x, y, z])
   const s = size * unit
-  const bw = s * 0.42
+  const bw = s * 0.44
   const bh = s * 0.6
   const hr = s * 0.16
+  const sh = bw * 0.32
+  const top = fy - bh
+  const l = fx - bw / 2
+  const r = fx + bw / 2
+  const body = `M${l + 1},${fy} L${l},${top + sh} Q${l},${top} ${l + sh},${top} L${r - sh},${top} Q${r},${top} ${r},${top + sh} L${r - 1},${fy} Q${fx},${fy + bw * 0.12} ${l + 1},${fy} Z`
+  const arm = `M${r - bw * 0.12},${top + sh * 0.9} Q${r + bw * 0.42},${top + bh * 0.32} ${r + bw * 0.5},${top - bh * 0.08}`
   return (
     <g className={`kit-iso-person ${toneClass(tone)}${dim ? ' is-dim' : ''}`}>
       <ellipse cx={fx + s * 0.08} cy={fy} rx={bw * 0.75} ry={bw * 0.32} className="kit-iso-shadow" />
-      <rect x={fx - bw / 2} y={fy - bh} width={bw} height={bh} rx={bw / 2} className="kit-iso-person-body" />
-      <circle cx={fx} cy={fy - bh - hr * 0.95} r={hr} className="kit-iso-person-head" />
+      <path d={body} className="kit-iso-person-body" />
+      {gesture && (
+        <>
+          <path d={arm} className="kit-iso-person-arm-ink" style={{ strokeWidth: Math.max(4, bw * 0.3) + 3.6 }} />
+          <path d={arm} className="kit-iso-person-arm" style={{ strokeWidth: Math.max(4, bw * 0.3) }} />
+          <circle cx={r + bw * 0.5} cy={top - bh * 0.08} r={Math.max(2.4, bw * 0.17)} className="kit-iso-person-head" />
+        </>
+      )}
+      <circle cx={fx} cy={top - hr * 0.95} r={hr} className="kit-iso-person-head" />
     </g>
   )
 }
@@ -278,19 +300,35 @@ export function Packets({ count = 3, tone = 'orange', shape = 'dot', size = 4.5,
   )
 }
 
-/** A bordered pill centred on a screen point, with the hard pop shadow. */
-function Pill({ x, y, text, tone, icon: Glyph, size = 12, children, extra = 0 }: { x: number; y: number; text: string; tone?: IsoTone | LegacyTone; icon?: LucideIcon; size?: number; children?: (left: number) => ReactNode; extra?: number }) {
+export interface PillProps {
+  /** Screen point the pill is centred on (or starts at, with `anchor` 'start'). */
+  x: number
+  y: number
+  text: string
+  tone?: IsoTone | LegacyTone
+  icon?: LucideIcon
+  size?: number
+  /** Less padding above and below, for pills stacked close together. */
+  compact?: boolean
+  anchor?: 'middle' | 'start'
+  children?: (left: number) => ReactNode
+  extra?: number
+}
+
+/** A bordered pill at a screen point, with the hard pop shadow: object captions, badges, gauges. */
+export function Pill({ x, y, text, tone, icon: Glyph, size = 12, compact = false, anchor = 'middle', children, extra = 0 }: PillProps) {
   const icon = Glyph ? size + 4 : 0
-  const w = monoWidth(text, size) + icon + extra + 20
-  const h = size + 12
-  const left = x - w / 2
+  const pad = compact ? 7 : 10
+  const w = monoWidth(text, size) + icon + extra + pad * 2
+  const h = size + (compact ? 7 : 12)
+  const left = anchor === 'start' ? x : x - w / 2
   return (
     <g className={`kit-iso-pill${tone ? ` is-toned ${toneClass(tone)}` : ''}`}>
       <rect x={left + 1.5} y={y - h / 2 + 2.5} width={w} height={h} rx={h / 2} className="kit-iso-pill-shadow" />
       <rect x={left} y={y - h / 2} width={w} height={h} rx={h / 2} className="kit-iso-pill-body" />
-      {Glyph && <Glyph x={left + 9} y={y - size / 2 - 0.5} width={size + 1} height={size + 1} strokeWidth={2.2} className="kit-iso-pill-icon" aria-hidden="true" />}
-      {children?.(left + 10 + icon)}
-      <text x={left + 10 + icon + extra} y={y + size * 0.36} className="kit-iso-pill-text" style={{ fontSize: size }}>
+      {Glyph && <Glyph x={left + pad - 1} y={y - size / 2 - 0.5} width={size + 1} height={size + 1} strokeWidth={2.2} className="kit-iso-pill-icon" aria-hidden="true" />}
+      {children?.(left + pad + icon)}
+      <text x={left + pad + icon + extra} y={y + size * 0.36} className="kit-iso-pill-text" style={{ fontSize: size }}>
         {text}
       </text>
     </g>
