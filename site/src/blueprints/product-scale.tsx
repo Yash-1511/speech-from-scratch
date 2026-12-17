@@ -1,3 +1,4 @@
+import { Activity, Archive, Cloud, Cpu, ListOrdered, Network, Users } from 'lucide-react'
 import { useState } from 'react'
 import { see } from '../practice/shared/see'
 import { Cite, Controls, Segmented, Slider } from '../ui'
@@ -96,13 +97,13 @@ export const productScale: Blueprint = {
     </p>
   ),
   stations: [
-    { id: 'clients', label: 'Clients', from: 0, sub: ['10 users', '1k users', '100k users', '10M users'], h: [0.5, 0.8, 1.2, 1.8] },
-    { id: 'gateway', label: 'Gateway', from: 0, sub: ['your API', '+ auth, quotas', '+ WebSocket', '+ 3 regions'], h: [0.6, 0.8, 1, 1.4] },
-    { id: 'hosted', label: 'Hosted ASR', from: 0, until: 0, sub: 'someone’s API', h: [1], tone: 'accent' },
-    { id: 'queue', label: 'VAD + queue', from: 1, sub: ['', 'one queue', 'per priority', 'per region'], h: [1, 0.8, 1, 1.3] },
-    { id: 'workers', label: 'ASR GPUs', from: 1, sub: ['', 'batch', 'batch + streaming', 'autoscaled'], h: [1, 0.5, 0.6, 0.7], count: DRAWN, tone: 'data' },
-    { id: 'cache', label: 'Result cache', from: 2, sub: ['', '', 'by audio hash', 'by audio hash'], h: [1, 1, 0.8, 1] },
-    { id: 'monitor', label: 'Monitoring', from: 3, sub: ['', '', '', 'WER on samples'], h: [1, 1, 1, 1] },
+    { id: 'clients', label: 'Clients', from: 0, sub: ['10 users', '1k users', '100k users', '10M users'], h: [0.5, 0.8, 1.2, 1.8], tone: 'amber', icon: Users },
+    { id: 'gateway', label: 'Gateway', from: 0, sub: ['your API', '+ auth, quotas', '+ WebSocket', '+ 3 regions'], h: [0.6, 0.8, 1, 1.4], tone: 'sand', icon: Network },
+    { id: 'hosted', label: 'Hosted ASR', from: 0, until: 0, sub: 'someone’s API', h: [1], tone: 'violet', icon: Cloud },
+    { id: 'queue', label: 'VAD + queue', from: 1, sub: ['', 'one queue', 'per priority', 'per region'], h: [1, 0.8, 1, 1.3], tone: 'teal', icon: ListOrdered },
+    { id: 'workers', label: 'ASR GPUs', from: 1, sub: ['', 'batch', 'batch + streaming', 'autoscaled'], h: [1, 0.5, 0.6, 0.7], count: DRAWN, tone: 'blue', icon: Cpu },
+    { id: 'cache', label: 'Result cache', from: 2, sub: ['', '', 'by audio hash', 'by audio hash'], h: [1, 1, 0.8, 1], tone: 'green', icon: Archive },
+    { id: 'monitor', label: 'Monitoring', from: 3, sub: ['', '', '', 'WER on samples'], h: [1, 1, 1, 1], tone: 'orange', icon: Activity },
   ],
   stages: [
     {

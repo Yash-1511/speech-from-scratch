@@ -1,6 +1,10 @@
+import { ArrowRight, BookA, Folder, GitCompareArrows, Hash, Printer, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { availableLessons, findModule, lessonHref, loadLesson } from '../engine/course'
 import { NotFound } from '../engine/NotFound'
+import { toneStyle } from '../engine/tone'
+import type { Tone } from '../engine/types'
+import { Icon } from '../ui/Icon'
 import { findPractice } from '../practice/catalog'
 import { SeeLink } from '../practice/shared/see'
 import { buildGlossary, type Term } from './glossary'
@@ -11,11 +15,37 @@ import './cheatsheets.css'
 
 const courseSheets = sheets.filter(s => s.kind === 'course')
 
+/** The cross-course sheets' icons. They take no module tone, so each gets a sand badge with its own icon. */
+const COURSE_ICON: Record<string, LucideIcon> = { numbers: Hash, 'which-one': GitCompareArrows, 'failure-modes': TriangleAlert, [GLOSSARY_ID]: BookA }
+
+const pad2 = (n: number) => String(n).padStart(2, '0')
+
 function PrintButton() {
   return (
-    <button type="button" className="btn btn-small cs-print-btn" onClick={() => window.print()}>
-      Print this sheet
+    <button type="button" className="btn btn-small btn-pop cs-print-btn" onClick={() => window.print()}>
+      <Icon icon={Printer} /> Print this sheet
     </button>
+  )
+}
+
+function CourseCard({ id, title, text, count }: { id: string; title: string; text: string; count: string }) {
+  return (
+    <li>
+      <a className="card sx-card" href={`#/cheatsheets/${id}`} style={toneStyle('sand')}>
+        <span className="sx-card-kicker">
+          <span className="cs-icon">
+            <Icon icon={COURSE_ICON[id] ?? Hash} size={14} />
+          </span>
+          <span className="micro">Across the course</span>
+        </span>
+        <span className="sx-card-title">{title}</span>
+        <span className="sx-card-text">{text}</span>
+        <span className="sx-card-foot">
+          <span className="tabular">{count}</span>
+          <Icon icon={ArrowRight} size={14} className="sx-card-arrow" />
+        </span>
+      </a>
+    </li>
   )
 }
 
@@ -26,7 +56,7 @@ export function CheatsheetsIndex() {
   return (
     <main id="main" tabIndex={-1} className="sx-page">
       <header className="sx-head">
-        <p className="label">Cheatsheets · the course on a page</p>
+        <p className="micro">Cheatsheets · the course on a page</p>
         <h1>Everything the course teaches, one sheet per module.</h1>
         <p className="sx-lede">
           Each card is one idea, short enough to scan. Every card links to the lesson step that shows it in motion, and many link to a practice scenario that tests it. Each sheet prints on one page.
@@ -35,28 +65,35 @@ export function CheatsheetsIndex() {
 
       <section className="sx-group" aria-labelledby="cs-modules">
         <h2 id="cs-modules" className="sx-group-title">
-          Module sheets
+          By module
         </h2>
         <ol className="sx-grid">
           {moduleSlots().map(({ module: m, sheet }) => (
-            <li key={m.slug}>
+            <li key={m.slug} style={toneStyle(m.tone)}>
               {sheet ? (
                 <a className="card sx-card" href={`#/cheatsheets/${sheet.id}`}>
-                  <span className="sx-card-top">
-                    <span className="sx-tag">Module {String(m.number).padStart(2, '0')}</span>
-                    <span className="label tabular">{sheet.cards.length} cards</span>
+                  <span className="sx-card-kicker">
+                    <Icon icon={Folder} className="sx-folder" />
+                    <span className="micro tabular">Module {pad2(m.number)}</span>
                   </span>
                   <span className="sx-card-title">{m.title}</span>
                   <span className="sx-card-text">{sheet.intro}</span>
+                  <span className="sx-card-foot">
+                    <span className="tabular">{sheet.cards.length} cards</span>
+                    <Icon icon={ArrowRight} size={14} className="sx-card-arrow" />
+                  </span>
                 </a>
               ) : (
                 <div className="card sx-card is-soon" aria-label={`${m.title}: coming soon`}>
-                  <span className="sx-card-top">
-                    <span className="sx-tag tone-mute">Module {String(m.number).padStart(2, '0')}</span>
-                    <span className="label">coming soon</span>
+                  <span className="sx-card-kicker">
+                    <Icon icon={Folder} className="sx-folder" />
+                    <span className="micro tabular">Module {pad2(m.number)}</span>
                   </span>
                   <span className="sx-card-title">{m.title}</span>
                   <span className="sx-card-text">The sheet follows once the module’s lessons are finished.</span>
+                  <span className="sx-card-foot">
+                    <span className="sx-tag tone-mute">Coming soon</span>
+                  </span>
                 </div>
               )}
             </li>
@@ -70,38 +107,25 @@ export function CheatsheetsIndex() {
         </h2>
         <ol className="sx-grid">
           {courseSheets.map(s => (
-            <li key={s.id}>
-              <a className="card sx-card" href={`#/cheatsheets/${s.id}`}>
-                <span className="sx-card-top">
-                  <span className="sx-tag tone-data">Cross-course</span>
-                  <span className="label tabular">{s.cards.length} cards</span>
-                </span>
-                <span className="sx-card-title">{s.title}</span>
-                <span className="sx-card-text">{s.intro}</span>
-              </a>
-            </li>
+            <CourseCard key={s.id} id={s.id} title={s.title} text={s.intro} count={`${s.cards.length} cards`} />
           ))}
-          <li>
-            <a className="card sx-card" href={`#/cheatsheets/${GLOSSARY_ID}`}>
-              <span className="sx-card-top">
-                <span className="sx-tag tone-data">Cross-course</span>
-                <span className="label">A to Z</span>
-              </span>
-              <span className="sx-card-title">Glossary</span>
-              <span className="sx-card-text">Every term the lessons define, in the lesson’s own words, with a link to where it first appears.</span>
-            </a>
-          </li>
+          <CourseCard id={GLOSSARY_ID} title="Glossary" text="Every term the lessons define, in the lesson’s own words, with a link to where it first appears." count="A to Z" />
         </ol>
       </section>
     </main>
   )
 }
 
-function Card({ card }: { card: SheetCard }) {
+function Card({ card, n }: { card: SheetCard; n: number }) {
   const practice = card.practice ? findPractice(card.practice) : null
   return (
     <li className="cs-card">
-      <h3>{card.title}</h3>
+      <h3>
+        <span className="cs-card-num tabular" aria-hidden="true">
+          {pad2(n)}
+        </span>
+        {card.title}
+      </h3>
       <div className="cs-body">{card.body}</div>
       {card.rule && <p className="cs-rule">{card.rule}</p>}
       <p className="cs-links">
@@ -116,15 +140,22 @@ function Card({ card }: { card: SheetCard }) {
   )
 }
 
-function SheetHead({ label, title, intro }: { label: string; title: string; intro: string }) {
+/** The sheet's header in its module's tone: folder badge, title, intro, and the print button. */
+function SheetHead({ label, title, intro, tone, icon: Glyph, count }: { label: string; title: string; intro: string; tone: Tone; icon: LucideIcon; count?: string }) {
   return (
-    <header className="cs-head">
-      <div>
-        <p className="label">{label}</p>
+    <header className="cs-head" style={toneStyle(tone)}>
+      <span className="cs-head-badge" aria-hidden="true">
+        <Glyph size={26} strokeWidth={1.75} className="lucide" />
+      </span>
+      <div className="cs-head-text">
+        <p className="micro">{label}</p>
         <h1>{title}</h1>
         <p className="cs-intro">{intro}</p>
       </div>
-      <PrintButton />
+      <div className="cs-head-tools">
+        {count && <span className="chip tabular">{count}</span>}
+        <PrintButton />
+      </div>
     </header>
   )
 }
@@ -134,16 +165,16 @@ export function SheetView({ sheet }: { sheet: Sheet }) {
   useEffect(() => {
     document.title = `${sheet.title} · Cheatsheets · Speech From Scratch`
   }, [sheet])
-  const label = module ? `Cheatsheet · Module ${String(module.number).padStart(2, '0')}` : 'Cheatsheet · across the course'
+  const label = module ? `Cheatsheet · Module ${pad2(module.number)}` : 'Cheatsheet · across the course'
   return (
-    <main id="main" tabIndex={-1} className={`sx-page cs-sheet cs-${sheet.kind} cs-id-${sheet.id}`}>
+    <main id="main" tabIndex={-1} className={`sx-page cs-sheet cs-${sheet.kind} cs-id-${sheet.id}`} style={toneStyle(module?.tone ?? 'sand')}>
       <nav className="crumb cs-crumb" aria-label="Breadcrumb">
         <a href="#/cheatsheets">Cheatsheets</a> / {sheet.title}
       </nav>
-      <SheetHead label={label} title={sheet.title} intro={sheet.intro} />
+      <SheetHead label={label} title={sheet.title} intro={sheet.intro} tone={module?.tone ?? 'sand'} icon={module ? Folder : (COURSE_ICON[sheet.id] ?? Hash)} count={`${sheet.cards.length} cards`} />
       <ol className="cs-cards">
-        {sheet.cards.map(c => (
-          <Card key={c.title} card={c} />
+        {sheet.cards.map((c, i) => (
+          <Card key={c.title} card={c} n={i + 1} />
         ))}
       </ol>
       <footer className="cs-foot">
@@ -194,7 +225,13 @@ export function GlossaryView() {
       <nav className="crumb cs-crumb" aria-label="Breadcrumb">
         <a href="#/cheatsheets">Cheatsheets</a> / Glossary
       </nav>
-      <SheetHead label="Cheatsheet · across the course" title="Glossary" intro="Every term the lessons define, with the sentence that defines it and a link to that step. It grows as lessons are added." />
+      <SheetHead
+        label="Cheatsheet · across the course"
+        title="Glossary"
+        intro="Every term the lessons define, with the sentence that defines it and a link to that step. It grows as lessons are added."
+        tone="sand"
+        icon={BookA}
+      />
       <div className="cs-filter">
         <label className="kit-control-label" htmlFor="cs-filter">
           Filter

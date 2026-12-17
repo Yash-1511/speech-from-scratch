@@ -37,8 +37,8 @@ export function SeeLink({ r, short = false }: { r: StepRef; short?: boolean }) {
       {!short && entry && <span className="sx-see-lesson">{entry.lesson.title}</span>}
       <span className="sx-see-step">
         Step {r.step}: {r.title}
+        <Icon icon={ArrowRight} size={14} />
       </span>
-      <Icon icon={ArrowRight} size={14} />
     </a>
   )
 }

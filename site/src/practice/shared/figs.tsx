@@ -15,7 +15,7 @@ export function HotBlock({ id, choice, right, onChoose, ...block }: IsoBlockProp
   }
   return (
     <g className={`pr-hot${picked ? (right ? ' is-picked-good' : ' is-picked-bad') : ''}`} role="button" tabIndex={0} aria-label={`${block.label ?? id}${block.sublabel ? `, ${block.sublabel}` : ''}`} aria-pressed={picked} onClick={() => onChoose(id)} onKeyDown={onKey}>
-      <IsoBlock {...block} active={block.active || picked} />
+      <IsoBlock {...block} active={block.active || picked} tone={picked && right ? 'green' : block.tone} state={picked && !right ? 'fail' : block.state} />
     </g>
   )
 }

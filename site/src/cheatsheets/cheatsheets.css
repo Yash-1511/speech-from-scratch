@@ -1,31 +1,91 @@
 /* Cheatsheets. Prefix: cs-. */
 .cs-crumb {
-  font-size: 0.85rem;
-  color: var(--ink-soft);
+  font-size: var(--text-small);
+  color: var(--ink-mute);
 }
 
 .cs-crumb a {
   color: var(--ink-soft);
 }
 
+/* An icon badge for a cross-course sheet: sand fill, ink border. */
+.cs-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--tone-ink);
+  background: var(--tone-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 7px;
+}
+
+/* The sheet header takes its module's tone: a pastel panel with an ink outline and a folder badge. */
 .cs-head {
   display: flex;
   align-items: flex-start;
-  justify-content: space-between;
   gap: 16px;
-  margin: 8px 0 18px;
+  margin: 10px 0 18px;
+  padding: 18px 20px;
+  color: var(--ink);
+  background: var(--tone-fill);
+  border: 1.5px solid var(--stroke);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+}
+
+.cs-head-badge {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  color: var(--stroke);
+  background: var(--tone-shade);
+  border: 1.5px solid var(--stroke);
+  border-radius: 12px;
+  box-shadow: var(--pop-shadow);
+}
+
+.cs-head-badge .lucide {
+  fill: var(--tone-fill);
+}
+
+.cs-head-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.cs-head .micro {
+  margin: 0;
+  color: var(--tone-ink);
 }
 
 .cs-head h1 {
-  margin: 4px 0 6px;
+  margin: 2px 0 6px;
   font-size: var(--text-title);
   letter-spacing: -0.02em;
 }
 
 .cs-intro {
   margin: 0;
-  max-width: 720px;
+  max-width: 760px;
+  font-size: var(--text-body);
+  line-height: 1.6;
   color: var(--ink-soft);
+}
+
+.cs-head-tools {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+}
+
+.cs-head-tools .chip {
+  height: 30px;
+  background: var(--bg-raised);
+  color: var(--ink);
 }
 
 .cs-cards {
@@ -41,52 +101,92 @@
   grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
 }
 
+/* One idea per card: a paper panel, its number in the sheet's tone. */
 .cs-card {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding: 14px 16px;
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
 }
 
 .cs-card h3 {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
   margin: 0;
-  font-size: 1rem;
+  font-size: var(--text-lead);
+  line-height: 1.3;
+}
+
+.cs-card-num {
+  flex: none;
+  padding: 1px 6px;
+  font-size: var(--text-micro);
+  font-weight: 800;
+  color: var(--tone-ink);
+  background: var(--tone-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 6px;
+  transform: translateY(-1px);
 }
 
 .cs-body {
-  font-size: 0.9rem;
-  line-height: 1.5;
+  font-size: var(--text-small);
+  line-height: 1.6;
+  color: var(--ink-soft);
+}
+
+.cs-body b,
+.cs-body strong {
+  color: var(--ink);
 }
 
 .cs-rule {
   margin: 0;
-  padding: 4px 8px;
+  padding: 5px 9px;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: var(--text-tiny);
+  font-weight: 600;
   background: var(--code-bg);
-  border-radius: 4px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
   overflow-wrap: anywhere;
 }
 
 .cs-links {
   display: flex;
   flex-wrap: wrap;
-  gap: 4px 14px;
+  align-items: center;
+  gap: 6px 12px;
   margin: auto 0 0;
-  padding-top: 4px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--line);
+}
+
+.cs-links .micro {
+  margin-right: -4px;
 }
 
 .cs-practice {
-  font-size: 0.86rem;
-  color: var(--data-2);
+  display: inline-flex;
+  align-items: center;
+  min-height: 22px;
+  padding: 0 8px;
+  font-size: var(--text-small);
+  font-weight: 700;
+  color: var(--tone-violet-ink);
   text-decoration: none;
+  background: var(--tone-violet-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 7px;
 }
 
 .cs-practice:hover {
-  text-decoration: underline;
+  box-shadow: var(--pop-shadow);
 }
 
 .cs-foot {
@@ -94,8 +194,8 @@
   flex-wrap: wrap;
   gap: 6px 18px;
   margin-top: 18px;
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+  font-size: var(--text-tiny);
+  color: var(--ink-mute);
 }
 
 /* Tables inside cards. */
@@ -173,7 +273,7 @@
   font: inherit;
   color: var(--ink);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
+  border: 1.3px solid var(--line-strong);
   border-radius: var(--radius);
 }
 
@@ -220,9 +320,19 @@
   white-space: nowrap;
 }
 
-@media (max-width: 560px) {
+@media (max-width: 720px) {
   .cs-head {
-    flex-direction: column;
+    flex-wrap: wrap;
+  }
+
+  .cs-head-tools {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .cs-head-badge {
+    display: none;
   }
 
   .cs-cards,
@@ -265,12 +375,25 @@
 
   .cs-print-btn,
   .cs-crumb,
-  .cs-filter {
+  .cs-filter,
+  .cs-head-badge,
+  .cs-head-tools {
     display: none;
   }
 
   .cs-head {
     margin: 0 0 2.5mm;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .cs-card,
+  .cs-card-num,
+  .cs-practice,
+  .sx-see-step {
+    box-shadow: none;
   }
 
   .cs-head .label {

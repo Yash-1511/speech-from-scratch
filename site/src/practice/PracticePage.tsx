@@ -1,7 +1,9 @@
-import { ArrowRight, CircleCheck } from 'lucide-react'
+import { ArrowRight, CircleCheck, Folder } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { findModule, modules } from '../engine/course'
 import { NotFound } from '../engine/NotFound'
+import { toneStyle } from '../engine/tone'
+import type { Tone } from '../engine/types'
 import { Icon } from '../ui/Icon'
 import { KIND_LABEL, findPractice, practice, type PracticeMeta } from './catalog'
 import { shuffled } from './order'
@@ -29,6 +31,12 @@ function useExercise(id: string) {
 
 const VERDICT_TEXT: Record<Verdict, string> = { right: 'Right', partly: 'Partly', wrong: 'Not this one' }
 
+/** Verdicts take the data colours: right is green (kept, correct), partly amber, wrong orange (errors). */
+const VERDICT_TONE: Record<Verdict, Tone> = { right: 'green', partly: 'amber', wrong: 'orange' }
+
+/** One tone per kind of scenario, for its chip. */
+const KIND_TONE: Record<PracticeMeta['kind'], Tone> = { fix: 'orange', spot: 'red', pick: 'violet' }
+
 function status(r: PracticeResult | undefined) {
   if (!r || !r.tried.length) return { cls: 'is-new', text: 'Not tried' }
   if (r.solved) return { cls: 'is-solved', text: r.firstTry ? 'Solved first try' : 'Solved' }
@@ -50,7 +58,7 @@ export function PracticeIndex() {
   return (
     <main id="main" tabIndex={-1} className="sx-page">
       <header className="sx-head">
-        <p className="label">Practice · {practice.length} scenarios · 2 to 4 minutes each</p>
+        <p className="micro">Practice · {practice.length} scenarios · 2 to 4 minutes each</p>
         <h1>Something is broken. Pick a fix and watch what it does.</h1>
         <p className="sx-lede">
           Each scenario is a real kind of failure from building speech models. Read the situation, pick what you would do, and the figure shows the result. Every answer says why it works or
@@ -60,8 +68,8 @@ export function PracticeIndex() {
           <div className="sx-meter" aria-label={`${solved} of ${practice.length} solved`}>
             <span style={{ width: `${(solved / practice.length) * 100}%` }} />
           </div>
-          <span className="label tabular">
-            {solved}/{practice.length} solved
+          <span className="sx-count tabular">
+            {solved} / {practice.length} solved
           </span>
           {Object.keys(progress).length > 0 && (
             <button type="button" className="btn btn-small" onClick={() => resetPractice()}>
@@ -72,9 +80,16 @@ export function PracticeIndex() {
       </header>
 
       {groups().map(({ module: m, items }) => (
-        <section key={m.slug} className="sx-group" aria-labelledby={`pg-${m.slug}`}>
+        <section key={m.slug} className="sx-group" aria-labelledby={`pg-${m.slug}`} style={toneStyle(m.tone)}>
           <h2 id={`pg-${m.slug}`} className="sx-group-title">
-            <span className="tabular">{String(m.number).padStart(2, '0')}</span> {m.title}
+            <span className="sx-num tabular">{String(m.number).padStart(2, '0')}</span>
+            <Icon icon={Folder} className="sx-folder" />
+            {m.title}
+            {items.length > 0 && (
+              <span className="sx-group-note tabular">
+                {items.filter(p => progress[p.id]?.solved).length} of {items.length} solved
+              </span>
+            )}
           </h2>
           {items.length ? (
             <ol className="sx-grid">
@@ -96,15 +111,19 @@ function PracticeCard({ p, result }: { p: PracticeMeta; result: PracticeResult |
   return (
     <li>
       <a className={`card sx-card pr-card ${s.cls}`} href={`#/practice/${p.id}`}>
-        <span className="sx-card-top">
-          <span className="sx-tag">{KIND_LABEL[p.kind]}</span>
-          <span className="label tabular">{p.minutes} min</span>
-        </span>
         <span className="sx-card-title">{p.title}</span>
         <span className="sx-card-text">{p.teaser}</span>
-        <span className={`pr-status ${s.cls}`}>
-          {s.cls === 'is-solved' && <Icon icon={CircleCheck} size={14} />}
-          {s.text}
+        <span className="sx-card-foot">
+          <span className="sx-card-kicker">
+            <span className="sx-tag" style={toneStyle(KIND_TONE[p.kind])}>
+              {KIND_LABEL[p.kind]}
+            </span>
+            <span className="tabular">{p.minutes} min</span>
+          </span>
+          <span className={`pr-status ${s.cls}`}>
+            {s.cls === 'is-solved' && <Icon icon={CircleCheck} size={14} />}
+            {s.text}
+          </span>
         </span>
       </a>
     </li>
@@ -148,9 +167,17 @@ export function PracticeItem({ id }: { id: string }) {
       <div className="pr-title-row">
         <h1>{meta.title}</h1>
         <ul className="chips">
-          <li className="chip">{KIND_LABEL[meta.kind]}</li>
-          <li className="chip">{meta.minutes} min</li>
-          {solved && <li className="chip pr-chip-solved">Solved</li>}
+          <li className="chip" style={toneStyle(KIND_TONE[meta.kind])}>
+            {KIND_LABEL[meta.kind]}
+          </li>
+          <li className="chip" style={toneStyle('sand')}>
+            {meta.minutes} min
+          </li>
+          {solved && (
+            <li className="chip" style={toneStyle('green')}>
+              <Icon icon={CircleCheck} size={14} /> Solved
+            </li>
+          )}
         </ul>
       </div>
 
@@ -158,13 +185,13 @@ export function PracticeItem({ id }: { id: string }) {
         <p className="loading label">Loading…</p>
       ) : (
         <div className="pr-layout">
-          <section className="card pr-figure" aria-label="Figure">
+          <section className="card stage-card pr-figure" aria-label="Figure">
             <ex.Figure choice={choice} onChoose={pick} />
           </section>
 
           <section className="pr-side">
             <div className="card pr-situation">
-              <p className="label">The situation</p>
+              <p className="micro">The situation</p>
               <div className="pr-prose">{ex.situation}</div>
               <p className="pr-ask">{ex.ask}</p>
               <div className="pr-options" role="group" aria-label="Your answer">
@@ -189,8 +216,10 @@ export function PracticeItem({ id }: { id: string }) {
             </div>
 
             {chosen && (
-              <div className={`card pr-feedback v-${chosen.verdict}`} role="status">
-                <p className="pr-verdict">{VERDICT_TEXT[chosen.verdict]}</p>
+              <div className={`card pr-feedback v-${chosen.verdict}`} role="status" style={toneStyle(VERDICT_TONE[chosen.verdict])}>
+                <p className="pr-verdict">
+                  <span className="kind-tag">{VERDICT_TEXT[chosen.verdict]}</span>
+                </p>
                 <div className="pr-prose">{chosen.why}</div>
                 {chosen.see && <SeeLinks refs={chosen.see} />}
               </div>
@@ -198,7 +227,7 @@ export function PracticeItem({ id }: { id: string }) {
 
             {solved && (
               <div className="card pr-debrief">
-                <p className="label">Keep this</p>
+                <p className="micro">Keep this</p>
                 <div className="pr-prose pr-takeaway">{ex.takeaway}</div>
                 <details className="pr-all">
                   <summary>Why each option is right or wrong</summary>
@@ -206,7 +235,10 @@ export function PracticeItem({ id }: { id: string }) {
                     {options.map(o => (
                       <li key={o.id} className={`v-${o.verdict}`}>
                         <p>
-                          <b>{o.label}</b> <span className="pr-mini-verdict">{VERDICT_TEXT[o.verdict]}</span>
+                          <b>{o.label}</b>{' '}
+                          <span className="kind-tag" style={toneStyle(VERDICT_TONE[o.verdict])}>
+                            {VERDICT_TEXT[o.verdict]}
+                          </span>
                         </p>
                         <div className="pr-prose">{o.why}</div>
                       </li>

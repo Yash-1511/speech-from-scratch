@@ -1,6 +1,7 @@
+import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { StepRef } from '../practice/shared/see'
-import type { SourceKey } from '../ui'
+import type { IsoTone, SourceKey } from '../ui'
 
 /**
  * sourced: the number is in docs/research/, from the sources in `src`.
@@ -39,7 +40,10 @@ export interface Station {
   h?: number[]
   /** A count shown above the station per stage, e.g. GPUs. */
   count?: number[]
-  tone?: 'paper' | 'accent' | 'data'
+  /** The block's colour, by the course's tone meanings (docs/DESIGN.md). Sand when left out. */
+  tone?: IsoTone
+  /** Drawn on the block's top, so the name can sit in a pill underneath. */
+  icon?: LucideIcon
 }
 
 export interface Blueprint {

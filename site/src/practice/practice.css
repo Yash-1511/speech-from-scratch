@@ -3,30 +3,43 @@
   position: relative;
 }
 
+/* Where you are with a scenario: plain grey until tried, then an amber or green chip. */
 .pr-status {
-  margin-top: auto;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-mute);
-}
-
-.pr-status.is-solved {
-  color: var(--data-2);
-}
-
-.pr-status.is-solved {
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--ink-mute);
+}
+
+.pr-status.is-tried,
+.pr-status.is-solved {
+  height: 20px;
+  padding: 0 7px;
+  border: 1.1px solid var(--stroke);
+  border-radius: 6px;
 }
 
 .pr-status.is-tried {
-  color: var(--accent);
+  color: var(--tone-amber-ink);
+  background: var(--tone-amber-fill);
+}
+
+.pr-status.is-solved {
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+}
+
+.sx-count {
+  font-size: var(--text-small);
+  font-weight: 700;
 }
 
 .pr-item .crumb {
-  font-size: 0.85rem;
-  color: var(--ink-soft);
+  font-size: var(--text-small);
+  color: var(--ink-mute);
 }
 
 .pr-item .crumb a {
@@ -48,11 +61,6 @@
   letter-spacing: -0.015em;
 }
 
-.pr-chip-solved {
-  color: var(--data-2);
-  border-color: var(--data-2);
-}
-
 .pr-layout {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 400px;
@@ -67,6 +75,7 @@
   flex-direction: column;
   gap: 12px;
   min-height: 360px;
+  padding: 16px;
 }
 
 .pr-side {
@@ -76,8 +85,13 @@
 }
 
 .pr-prose {
-  font-size: 0.95rem;
-  line-height: 1.55;
+  font-size: var(--text-prose);
+  line-height: 1.65;
+}
+
+.pr-prose b {
+  font-weight: 700;
+  background: linear-gradient(transparent 58%, var(--mark) 58%);
 }
 
 .pr-prose p {
@@ -88,13 +102,14 @@
   margin-bottom: 0;
 }
 
-.pr-situation .label {
+.pr-situation .micro {
   margin: 0 0 6px;
 }
 
 .pr-ask {
   margin: 14px 0 10px;
-  font-weight: 600;
+  font-size: var(--text-body);
+  font-weight: 700;
 }
 
 .pr-options {
@@ -107,85 +122,101 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   text-align: left;
-  font-size: 0.92rem;
-  line-height: 1.4;
+  font: inherit;
+  font-size: var(--text-side);
+  font-weight: 600;
+  line-height: 1.45;
+  color: var(--ink);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
+  border: 1.3px solid var(--line-strong);
   border-radius: var(--radius);
+  box-shadow: 0 1.5px 0 var(--line-strong);
   cursor: pointer;
   transition:
     border-color var(--motion-feedback) var(--ease-out),
     background-color var(--motion-feedback) var(--ease-out),
+    box-shadow var(--motion-press) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
 .pr-option:hover {
-  border-color: var(--rule);
+  background: var(--bg-surface-hover);
 }
 
 .pr-option:active {
-  transform: scale(0.99);
+  transform: translate(0, 1.5px);
+  box-shadow: none;
 }
 
+/* The letter key, as a small tone badge. */
 .pr-option-key {
   flex-shrink: 0;
   display: inline-grid;
   place-items: center;
   width: 22px;
   height: 22px;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  border: 1px solid var(--rule-soft);
-  border-radius: 4px;
+  font-size: var(--text-micro);
+  font-weight: 800;
+  color: var(--ink);
+  background: var(--bg-surface);
+  border: 1.2px solid var(--stroke);
+  border-radius: 6px;
 }
 
+/* The pick: inked, on the pop shadow, filled with its verdict's tone. */
 .pr-option.is-chosen {
-  border-color: var(--rule-mid);
-  box-shadow: var(--shadow-sm);
+  border: 1.5px solid var(--stroke);
+  box-shadow: var(--pop-shadow);
 }
 
 .pr-option.is-chosen.v-right,
 .pr-option.was-tried.v-right {
-  background: var(--data-2-tint);
+  background: var(--tone-green-fill);
 }
 
-.pr-option.is-chosen.v-wrong,
+.pr-option.is-chosen.v-right .pr-option-key {
+  color: var(--tone-green-ink);
+  background: var(--tone-green-shade);
+}
+
 .pr-option.is-chosen.v-partly {
-  background: var(--accent-tint);
+  background: var(--tone-amber-fill);
+}
+
+.pr-option.is-chosen.v-wrong {
+  background: var(--tone-orange-fill);
 }
 
 .pr-option.was-tried:not(.v-right) {
-  color: var(--ink-soft);
+  color: var(--ink-mute);
 }
 
 .pr-option.was-tried:not(.v-right) .pr-option-key {
   text-decoration: line-through;
 }
 
+/* Feedback: a 3 px bar in the verdict's tone, like a readout chip. */
 .pr-feedback {
-  border-left: 4px solid var(--accent);
+  box-shadow:
+    inset 4px 0 0 var(--tone-shade),
+    var(--card-shadow);
   animation: reveal var(--motion-enter) var(--ease-out);
 }
 
-.pr-feedback.v-right {
-  border-left-color: var(--data-2);
+[data-theme='dark'] .pr-feedback {
+  box-shadow:
+    inset 4px 0 0 var(--tone-ink),
+    var(--card-shadow);
 }
 
 .pr-feedback .sx-see-list {
-  margin-top: 10px;
+  margin-top: 12px;
 }
 
 .pr-verdict {
-  margin: 0 0 6px;
-  font-weight: 600;
-  font-size: 0.9rem;
-  color: var(--accent-text);
-}
-
-.v-right > .pr-verdict {
-  color: var(--data-2);
+  margin: 0 0 8px;
 }
 
 .pr-debrief {
@@ -194,17 +225,18 @@
   gap: 10px;
 }
 
-.pr-debrief .label {
+.pr-debrief .micro {
   margin: 0;
 }
 
 .pr-takeaway {
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .pr-all summary {
   cursor: pointer;
-  font-size: 0.9rem;
+  font-size: var(--text-small);
+  font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -226,16 +258,6 @@
   color: var(--ink-soft);
 }
 
-.pr-mini-verdict {
-  font-size: var(--text-tiny);
-  font-weight: 600;
-  color: var(--accent-text);
-}
-
-.v-right .pr-mini-verdict {
-  color: var(--data-2);
-}
-
 .pr-nav {
   display: flex;
   flex-wrap: wrap;
@@ -254,17 +276,23 @@
 .pr-verdict-line {
   margin: 0;
   padding: 8px 10px;
-  font-size: 0.88rem;
+  font-size: var(--text-small);
+  font-weight: 600;
+  border: 1px solid var(--line-strong);
   border-radius: var(--radius);
-  background: var(--bg-surface);
+  background: var(--bg-raised);
 }
 
 .pr-verdict-line.is-good {
-  background: var(--data-2-tint);
+  color: var(--tone-green-ink);
+  background: var(--data-ok-fill);
+  border-color: var(--stroke);
 }
 
 .pr-verdict-line.is-bad {
-  background: var(--data-warn-tint);
+  color: var(--tone-orange-ink);
+  background: var(--data-warn-fill);
+  border-color: var(--stroke);
 }
 
 .pr-split {
@@ -278,19 +306,14 @@
   outline: none;
 }
 
-.pr-hot:focus-visible .face-top,
-.pr-hot:hover .face-top {
-  stroke: var(--accent);
-  stroke-width: 2;
+/* A clickable block: its outline thickens on hover and focus. Picked, it turns green (right) or red (wrong) through IsoBlock's tone. */
+.pr-hot:focus-visible .kit-iso-outline,
+.pr-hot:hover .kit-iso-outline {
+  stroke-width: 2.6;
 }
 
-.pr-hot.is-picked-bad .face-top {
-  fill: var(--accent-tint-strong);
-}
-
-.pr-hot.is-picked-good .face-top {
-  fill: var(--data-2-tint);
-  stroke: var(--data-2);
+.pr-hot:focus-visible .kit-iso-top {
+  stroke: var(--focus-ring);
   stroke-width: 2;
 }
 

@@ -1,3 +1,4 @@
+import { AudioLines, Brain, Cpu, FileText, Funnel, GraduationCap, Puzzle } from 'lucide-react'
 import { see } from '../practice/shared/see'
 import type { Blueprint } from './types'
 
@@ -12,13 +13,13 @@ export const modelScale: Blueprint = {
     </p>
   ),
   stations: [
-    { id: 'audio', label: 'Audio', from: 0, sub: ['a folder', 'one download', 'gated sets', 'tens of TB', 'many sources'], h: [0.6, 1, 1.5, 2.2, 3] },
-    { id: 'labeller', label: 'Teacher', from: 3, sub: ['', '', '', 'pseudo-labels', 'per language'], h: [1, 1, 1, 1.4, 1.8], tone: 'accent' },
-    { id: 'filters', label: 'Filters', from: 3, sub: ['', '', '', 'rate, charset, loops', '+ agreement'], h: [1, 1, 1, 1, 1.3] },
-    { id: 'manifest', label: 'Manifest', from: 0, sub: ['JSON lines', 'JSON lines', '+ language tag', '+ α sampling', '+ corpus mix'], h: [0.6, 0.8, 1, 1.3, 1.6] },
-    { id: 'tokenizer', label: 'Tokenizer', from: 0, sub: ['characters', 'characters', 'new pieces', 'shared pieces', 'shared pieces'], h: [0.6, 0.6, 0.9, 1.1, 1.2] },
-    { id: 'model', label: 'Model', from: 0, sub: ['fine-tune', 'small CTC', '0.6B fine-tune', '0.6B TDT', '0.6B and up'], h: [0.8, 1, 1.6, 2, 2.6], tone: 'data' },
-    { id: 'gpus', label: 'GPUs', from: 0, sub: ['1 GPU, hours', '1 RTX 4090', '1 A100 80GB', 'many A100s', '128 A100s'], h: [0.5, 0.5, 0.6, 0.7, 0.8], count: [1, 1, 1, 16, 128] },
+    { id: 'audio', label: 'Audio', from: 0, sub: ['a folder', 'one download', 'gated sets', 'tens of TB', 'many sources'], h: [0.6, 1, 1.5, 2.2, 3], tone: 'amber', icon: AudioLines },
+    { id: 'labeller', label: 'Teacher', from: 3, sub: ['', '', '', 'pseudo-labels', 'per language'], h: [1, 1, 1, 1.4, 1.8], tone: 'teal', icon: GraduationCap },
+    { id: 'filters', label: 'Filters', from: 3, sub: ['', '', '', 'rate, charset, loops', '+ agreement'], h: [1, 1, 1, 1, 1.3], tone: 'orange', icon: Funnel },
+    { id: 'manifest', label: 'Manifest', from: 0, sub: ['JSON lines', 'JSON lines', '+ language tag', '+ α sampling', '+ corpus mix'], h: [0.6, 0.8, 1, 1.3, 1.6], tone: 'green', icon: FileText },
+    { id: 'tokenizer', label: 'Tokenizer', from: 0, sub: ['characters', 'characters', 'new pieces', 'shared pieces', 'shared pieces'], h: [0.6, 0.6, 0.9, 1.1, 1.2], tone: 'violet', icon: Puzzle },
+    { id: 'model', label: 'Model', from: 0, sub: ['fine-tune', 'small CTC', '0.6B fine-tune', '0.6B TDT', '0.6B and up'], h: [0.8, 1, 1.6, 2, 2.6], tone: 'blue', icon: Brain },
+    { id: 'gpus', label: 'GPUs', from: 0, sub: ['1 GPU, hours', '1 RTX 4090', '1 A100 80GB', 'many A100s', '128 A100s'], h: [0.5, 0.5, 0.6, 0.7, 0.8], count: [1, 1, 1, 16, 128], tone: 'pink', icon: Cpu },
   ],
   stages: [
     {
