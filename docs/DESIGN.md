@@ -14,7 +14,7 @@ This file is the source of truth for colour, type and layout. `site/src/styles/t
 
 ## Type
 
-- **Inter** for text and **Google Sans Code** for code, keys and figure numbers, as before the redesign (the maintainer kept the original fonts, 2026-12-18). Both load from Google Fonts in `site/index.html`.
+- **Switzer** (Fontshare, ITF Free Font License: free for commercial web use) for text, **Google Sans Code** for code, keys and figure numbers. Titles and bold are 600, not 700: the maintainer chose a light, even page (2026-12-18). A heading face over Switzer is still being chosen.
 - Sizes (desktop): body 13.5 px / 1.65, step prose 14 px / 1.7, lesson title 30 px / 700, step title 20 px / 700, labels 10.5 px / 600, uppercase, letter-spacing 0.06em.
 - A **key term** in prose (`<b>` in step bodies) gets a marker highlight: `background: linear-gradient(transparent 58%, var(--mark) 58%)`, weight 700.
 
@@ -44,7 +44,7 @@ Light values first, dark after the slash. In dark mode fills drop to deep tints 
 |---|---|---|---|
 | green | `#cfe3b2` / `#1f3b1c` | `#a9cf8a` / `#2a5a26` | `#24521c` / `#b6edba` |
 | blue | `#c9dcf4` / `#16263d` | `#9dbde6` / `#1f3a5f` | `#1f4f8a` / `#b7d7f8` |
-| violet | `#e1d6f3` / `#251d3d` | `#c3b0e6` / `#382b5e` | `#5a43a6` / `#d5caff` |
+| violet | retired: no purple anywhere (maintainer, 2026-12-18). `--tone-violet-*` are aliases of pink. | | |
 | orange | `#fcdcbd` / `#3d2414` | `#f3b98a` / `#5c3520` | `#9a4a1c` / `#ffc8a4` |
 | amber | `#fbe5bd` / `#3a2d10` | `#efc77a` / `#5a4516` | `#7a5208` / `#f6d58f` |
 | red | `#f6cfc7` / `#3d1716` | `#eaa69a` / `#5e2220` | `#8f2a22` / `#ffb1aa` |
@@ -56,21 +56,21 @@ Variables: `--tone-<name>-fill`, `--tone-<name>-shade`, `--tone-<name>-ink`.
 
 ### Roles
 - **Primary action** (Next, active nav, current lesson, current step dot): green fill, ink text, ink border, `--pop-shadow`.
-- **Step kind badge** in the step card: problem red, idea green, predict violet, try blue, case teal, myth orange, check amber, recap sand.
+- **Step kind badge** in the step card: problem red, idea green, predict pink, try blue, case teal, myth orange, check amber, recap sand.
 - **Data colours** keep their meanings and existing names, so lessons need no rename:
   - `--data-1` the signal or main data: blue ink. `--data-1-fill` blue fill.
-  - `--data-2` the companion series: violet ink. `--data-2-fill` / `--data-2-tint`.
+  - `--data-2` the companion series: pink (rose) ink. `--data-2-fill` / `--data-2-tint`.
   - `--data-3` a third series or a baseline: teal ink. `--data-3-fill`.
   - `--data-warn` errors, misses, dropped items: orange ink. `--data-warn-fill` / `--data-warn-tint`.
   - `--data-ok` kept, correct, passed: green ink. `--data-ok-fill`.
-  - `--heat-0..4` spectrogram ramp: paper → amber → orange → rust → deep plum (light); near-black → plum → rust → amber → cream (dark).
+  - `--heat-0..4` spectrogram ramp: paper → amber → orange → rust → deep brown (light); near-black → deep brown → rust → amber → cream (dark).
 - **Accent** (`--accent`, `--accent-solid`, `--accent-tint`, `--accent-text`) stays for links, focus and inline marks: blue ink in light, light blue in dark. Filled primary controls use the green role above.
 
 ### Module tones
 | # | Module | Tone |
 |---|---|---|
 | 01 | Sound | amber |
-| 02 | Text | violet |
+| 02 | Text | teal |
 | 03 | How models learn | green |
 | 04 | Turning sound into text | orange |
 | 05 | Encoders | blue |

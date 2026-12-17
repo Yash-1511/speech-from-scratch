@@ -216,8 +216,8 @@ a.sx-card:hover .sx-card-arrow {
 }
 
 .sx-tag.tone-data {
-  color: var(--tone-violet-ink);
-  background: var(--tone-violet-fill);
+  color: var(--tone-pink-ink);
+  background: var(--tone-pink-fill);
 }
 
 .sx-tag.tone-mute {

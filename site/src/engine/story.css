@@ -102,15 +102,15 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--tone-violet-ink);
+  color: var(--tone-blue-ink);
 }
 
 .mystery.is-open {
   margin-top: 4px;
   padding: 9px 12px;
-  background: color-mix(in srgb, var(--tone-violet-fill) 55%, var(--bg-raised));
-  border: 1px solid color-mix(in srgb, var(--tone-violet-shade) 70%, var(--bg-raised));
-  border-left: 3px solid var(--tone-violet-ink);
+  background: color-mix(in srgb, var(--tone-blue-fill) 55%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--tone-blue-shade) 70%, var(--bg-raised));
+  border-left: 3px solid var(--tone-blue-ink);
   border-radius: var(--radius);
   font-size: var(--text-lead);
   line-height: 1.5;
@@ -123,15 +123,15 @@
 }
 
 .next-chapter {
-  background: color-mix(in srgb, var(--tone-violet-fill) 45%, var(--bg-raised));
-  border-color: color-mix(in srgb, var(--tone-violet-shade) 70%, var(--bg-raised));
+  background: color-mix(in srgb, var(--tone-blue-fill) 45%, var(--bg-raised));
+  border-color: color-mix(in srgb, var(--tone-blue-shade) 70%, var(--bg-raised));
   animation: reveal var(--motion-enter) var(--ease-out);
 }
 
 .next-chapter .card-heading {
   margin: 0 0 4px;
   font-weight: 700;
-  color: var(--tone-violet-ink);
+  color: var(--tone-blue-ink);
 }
 
 .next-chapter .card-heading a {

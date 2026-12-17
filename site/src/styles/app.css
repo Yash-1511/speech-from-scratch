@@ -19,11 +19,16 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+b,
+strong {
+  font-weight: 600;
+}
+
 h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -120,7 +125,7 @@ button {
 /* The small uppercase label: card titles, "Step 3 / 13", "What changed". */
 .micro {
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -187,7 +192,7 @@ button {
 }
 
 .btn-primary {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   background: var(--tone-green-fill);
   border: 1.5px solid var(--stroke);
@@ -279,7 +284,7 @@ button {
   display: flex;
   align-items: center;
   gap: 9px;
-  font-weight: 800;
+  font-weight: 700;
   font-size: 0.9375rem;
   letter-spacing: -0.02em;
   color: var(--ink);
@@ -458,7 +463,7 @@ button {
 }
 
 .crumb a {
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-soft);
   text-decoration: none;
 }
@@ -494,7 +499,7 @@ button {
   height: 24px;
   padding: 0 9px;
   font-size: var(--text-tiny);
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
   color: var(--tone-ink);
   background: var(--tone-fill);
@@ -518,7 +523,7 @@ button {
   height: 26px;
   padding: 0 9px;
   font-size: var(--text-tiny);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   background: var(--bg-raised);
   border: 1.2px solid var(--stroke);
@@ -629,7 +634,7 @@ button {
 
 .stage-hud .kit-readout dt {
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   white-space: nowrap;
@@ -638,7 +643,7 @@ button {
 
 .stage-hud .kit-readout dd {
   font-size: 1rem;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
   white-space: nowrap;
 }
@@ -830,7 +835,7 @@ button {
   width: 24px;
   height: 24px;
   font-size: var(--text-tiny);
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
   background: var(--bg-raised);
@@ -871,7 +876,7 @@ button {
 
 .state-current .stepper-title {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .stepper.is-compact .stepper-title {
@@ -895,7 +900,7 @@ button {
 
 .stepper-caption.is-current {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Checks, myths and predictions carry a small mark in their kind's tone, so the rail shows where the questions are. */
@@ -908,7 +913,7 @@ button {
   height: 8px;
   border-radius: 50%;
   border: 1px solid var(--stroke);
-  background: var(--tone-violet-shade);
+  background: var(--tone-pink-shade);
 }
 
 .stepper-item.mark-check .stepper-num::after {
@@ -933,14 +938,14 @@ button {
   align-items: center;
 }
 
-/* The step's kind as a tone badge: problem red, idea green, predict violet, try blue, case teal, myth orange, check amber, recap sand. */
+/* The step's kind as a tone badge: problem red, idea green, predict pink, try blue, case teal, myth orange, check amber, recap sand. */
 .kind-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   padding: 1px 7px;
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tone-ink, var(--ink-soft));
@@ -966,8 +971,8 @@ button {
 }
 
 .step-choices .btn[aria-pressed='true'] {
-  color: var(--tone-violet-ink);
-  background: var(--tone-violet-fill);
+  color: var(--tone-pink-ink);
+  background: var(--tone-pink-fill);
   border-color: var(--stroke);
 }
 
@@ -1033,7 +1038,7 @@ button {
   place-items: center;
   font-family: var(--font-mono);
   font-size: var(--text-tiny);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink-soft);
   background: var(--bg-surface);
   border: 1px solid var(--line-strong);
@@ -1050,7 +1055,7 @@ button {
 
 .check-choice-note {
   font-size: var(--text-tiny);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--data-warn);
 }
 
@@ -1145,7 +1150,7 @@ button {
 
 .check-verdict {
   margin: 0 0 2px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--success);
 }
 
@@ -1191,7 +1196,7 @@ button {
   gap: 8px;
   margin: 0 0 5px;
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tone-ink);
@@ -1226,7 +1231,7 @@ button {
   place-items: center;
   align-self: center;
   font-size: 0.6875rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--tone-ink);
   background: var(--tone-fill);
@@ -1283,7 +1288,7 @@ button {
 /* The one key term of a step, marked like a highlighter pass. */
 .step-body b,
 .step-body strong {
-  font-weight: 700;
+  font-weight: 600;
   background: linear-gradient(transparent 58%, var(--mark) 58%);
   -webkit-box-decoration-break: clone;
   box-decoration-break: clone;
@@ -1349,7 +1354,7 @@ button {
   margin-bottom: -1px;
   padding: 7px 6px 7px;
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-mute);
@@ -1672,7 +1677,7 @@ button {
   min-width: 0;
   padding: 5px 0;
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.3;
 }
 
@@ -1739,7 +1744,7 @@ button {
 
 .tree-lesson.is-current {
   margin-right: 3px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   background: var(--tone-green-fill);
   border-color: var(--stroke);
@@ -1805,7 +1810,7 @@ button {
 
 .tree-foot-count {
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Drawer (course tree on narrow screens) */
@@ -1935,7 +1940,7 @@ button {
   justify-self: start;
   padding: 1px 6px;
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: 0.05em;
   text-transform: uppercase;
   color: var(--ink-soft);
@@ -1951,7 +1956,7 @@ button {
 }
 
 .search-title {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .search-context {
@@ -1991,7 +1996,7 @@ button {
 .not-found-code {
   padding: 1px 8px;
   font-size: var(--text-micro);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--tone-red-ink);

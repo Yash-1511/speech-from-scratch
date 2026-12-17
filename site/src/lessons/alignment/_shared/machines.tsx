@@ -95,7 +95,7 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
         const [px, py] = project([x + LETTER / 2, y + LETTER / 2, on ? 0.85 : 0.6])
         return (
           <g key={k}>
-            <IsoBox x={x} y={y} z={on ? 0.25 : 0} w={LETTER} d={LETTER} h={0.6} tone={on ? 'green' : 'violet'} round={4} />
+            <IsoBox x={x} y={y} z={on ? 0.25 : 0} w={LETTER} d={LETTER} h={0.6} tone={on ? 'green' : 'pink'} round={4} />
             <text x={px} y={py + 5} textAnchor="middle" className="al-letter-label">
               {c}
             </text>
@@ -245,9 +245,9 @@ export function DecoderMachine({ probs, name, icon, lanes, lm, playing, stepKey,
       <IsoBounds points={[[GRID.x, GRID.y + GRID.d, 0], [GRID.x + GRID.w, GRID.y + GRID.d + 0.9, 0], lm ? [LM.x, LM.y, 1.4] : [DECODER.x, DECODER.y, 1.2], lane(0), [LANE.x + 4.5, LANE.y - 4.5, 0.3], lane(Math.max(1, lanes.length - 1))]} pad={10} />
       {lm && (
         <>
-          <IsoBlock {...LM} tone="violet" icon={BookOpen} />
-          <IsoWire {...lmWire} tone="violet" />
-          <Packets {...lmWire} tone="violet" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
+          <IsoBlock {...LM} tone="pink" icon={BookOpen} />
+          <IsoWire {...lmWire} tone="pink" />
+          <Packets {...lmWire} tone="pink" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
         </>
       )}
       <IsoSpecTile {...GRID} data={probs} label="chances" />
@@ -261,7 +261,7 @@ export function DecoderMachine({ probs, name, icon, lanes, lm, playing, stepKey,
       {lanes.map((l, k) => (
         <LanePill key={k} at={lane(k)} text={l.text} tone={l.dim ? undefined : l.tone} dim={l.dim} />
       ))}
-      {lm && <LanePill at={[LM.x + 0.45, LM.y + 0.45, LM.h + 0.4]} text={lm} tone="violet" />}
+      {lm && <LanePill at={[LM.x + 0.45, LM.y + 0.45, LM.h + 0.4]} text={lm} tone="pink" />}
     </IsoStage>
   )
 }
@@ -317,10 +317,10 @@ export function TransducerMachine({ frame, frames, tokens, written, choice, memo
   return (
     <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
       <IsoBounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, 2], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0]]} pad={12} />
-      <IsoBlock {...T_PRED} tone="violet" sublabel="prediction" dim={!memory} />
-      <IsoWire {...mem} tone="violet" dim={!memory} />
-      {memory && <Packets {...mem} tone="violet" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />}
-      <IsoWire {...back} tone="violet" dashed dim={!memory} />
+      <IsoBlock {...T_PRED} tone="pink" sublabel="prediction" dim={!memory} />
+      <IsoWire {...mem} tone="pink" dim={!memory} />
+      {memory && <Packets {...mem} tone="pink" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />}
+      <IsoWire {...back} tone="pink" dashed dim={!memory} />
       <IsoSpecTile {...T_SPEC} progress={frame / frames} label={`frame ${frame} of ${frames}`} />
       <IsoWire {...audio} tone="orange" />
       <Packets {...audio} tone="orange" shape="square" count={2} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
@@ -357,8 +357,8 @@ export function EncDecMachine({ tokens, written, choice, playing, stepKey, width
   return (
     <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
       <IsoBounds points={[[E_SPEC.x, E_SPEC.y + E_SPEC.d, 0], [E_DEC.x, E_DEC.y - 0.8, 2.2], [E_OUT.x + tokens.length * 0.95 + 0.5, E_OUT.y, 0.6], [E_ENC.x, E_ENC.y, 2.4]]} pad={12} />
-      <IsoWire {...backRoute} tone="violet" dashed />
-      <Packets {...backRoute} tone="violet" count={1} size={3.2} playing={playing} stepKey={stepKey} duration={1600} />
+      <IsoWire {...backRoute} tone="pink" dashed />
+      <Packets {...backRoute} tone="pink" count={1} size={3.2} playing={playing} stepKey={stepKey} duration={1600} />
       <IsoSpecTile {...E_SPEC} label="audio" />
       <IsoWire {...audio} tone="orange" />
       <Packets {...audio} tone="orange" shape="square" count={2} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />

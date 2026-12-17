@@ -25,7 +25,7 @@ const lesson: Lesson = {
     { id: 'window', label: 'Window', value: '—', unit: 'ms', tone: 'blue' },
     { id: 'hop', label: 'Hop', value: '—', unit: 'ms', tone: 'green' },
     { id: 'fps', label: 'Frames / s', value: '—', tone: 'amber' },
-    { id: 'bins', label: 'Bins', value: '—', tone: 'violet' },
+    { id: 'bins', label: 'Bins', value: '—', tone: 'pink' },
   ],
   Stage: SpectrogramStage,
   legend: [

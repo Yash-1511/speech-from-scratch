@@ -173,7 +173,7 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
             <IsoStage width={220} height={250} unit={40} fit pad={12} label={`A speaker playing a ${freq} hertz tone with a swing of ${amp.toFixed(2)}.`}>
               <IsoSpeaker x={0} y={0} size={1.3} tone="amber" playing={playing} label="speaker" labelIcon={Volume2} />
               <IsoGauge at={[0.55, 0.6, 1.9]} dy={-34} value={amp} tone="blue" text={`swing ${amp.toFixed(2)}`} />
-              <IsoBadge at={[0.55, 0.6, 1.9]} dy={-66} value={`${freq} Hz`} tone="violet" />
+              <IsoBadge at={[0.55, 0.6, 1.9]} dy={-66} value={`${freq} Hz`} tone="pink" />
             </IsoStage>
           }
         >
@@ -440,8 +440,8 @@ function NumbersScene({ word, stepIndex, playing }: { word: Float32Array; stepIn
 }
 
 const MODEL_ROWS = [
-  { what: '1 s', s: 1, tone: 'violet' as const },
-  { what: '4 s', s: 4, tone: 'violet' as const },
+  { what: '1 s', s: 1, tone: 'pink' as const },
+  { what: '4 s', s: 4, tone: 'pink' as const },
   { what: '30 s', s: 30, tone: 'blue' as const },
 ]
 

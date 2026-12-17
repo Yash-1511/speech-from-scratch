@@ -30,7 +30,7 @@ export interface IsoCylinderProps {
 }
 
 /** An upright cylinder: datasets, storage, a disk. */
-export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'violet', rings = 0, level, icon: Glyph, label, pill = true, labelIcon, glow = false, dim = false, shadow: castShadow = true }: IsoCylinderProps) {
+export function IsoCylinder({ x, y, z = 0, r = 1, h = 1.4, tone = 'pink', rings = 0, level, icon: Glyph, label, pill = true, labelIcon, glow = false, dim = false, shadow: castShadow = true }: IsoCylinderProps) {
   const { project, unit } = useIso()
   const clip = useId().replace(/:/g, '')
   const rx = Math.SQRT2 * Math.cos(Math.PI / 6) * r * unit
@@ -142,7 +142,7 @@ export function IsoPerson({ x, y, z = 0, tone = 'blue', size = 1, dim = false, g
   )
 }
 
-const CROWD_TONES: IsoTone[] = ['violet', 'blue', 'amber', 'green', 'orange', 'pink']
+const CROWD_TONES: IsoTone[] = ['teal', 'blue', 'amber', 'green', 'orange', 'pink']
 
 export interface IsoCrowdProps {
   /** Back corner of the crowd on the grid. */

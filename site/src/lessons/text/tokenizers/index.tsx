@@ -22,11 +22,11 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'tokens', label: 'Tokens', value: '—', tone: 'blue' },
-    { id: 'vocab', label: 'Vocabulary', value: '—', tone: 'violet' },
+    { id: 'vocab', label: 'Vocabulary', value: '—', tone: 'pink' },
   ],
   legend: [
     { label: 'id or merged piece', tone: 'blue', shape: 'square' },
-    { label: 'Devanagari', tone: 'violet', shape: 'square' },
+    { label: 'Devanagari', tone: 'pink', shape: 'square' },
     { label: 'unknown', tone: 'orange', shape: 'square' },
   ],
   Stage: TokenizersStage,
@@ -195,14 +195,14 @@ repeat until the vocabulary is big enough:
       kind: 'idea',
       body: (
         <>
-          <p>The training text mixes English and Hindi. BPE learned pieces for both in one list: the violet tiles are Devanagari. That matters for speech, because people switch language mid-sentence.</p>
+          <p>The training text mixes English and Hindi. BPE learned pieces for both in one list: the pink tiles are Devanagari. That matters for speech, because people switch language mid-sentence.</p>
           <p>
             It also helps Devanagari: the syllable "हूँ" is three <b>code points</b>, the units text is stored in, and BPE learns to keep them together.
           </p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Latin and violet Devanagari pieces' },
+        { op: '+', text: 'Latin and pink Devanagari pieces' },
         { op: '+', text: 'A mixed Hindi-English sentence' },
       ],
     },
@@ -262,7 +262,7 @@ print([tok.id_to_token(i) for i in ids])`,
           <li>Characters: any word, but 34 tokens for one sentence.</li>
           <li>The myth broke: words gave 7 tokens, but "cats" was an orange unknown.</li>
           <li>BPE: merging the most common pair, again and again, gave blue pieces in between.</li>
-          <li>Scripts: one vocabulary held Latin and violet Devanagari pieces.</li>
+          <li>Scripts: one vocabulary held Latin and pink Devanagari pieces.</li>
         </ul>
       ),
     },

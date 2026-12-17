@@ -28,7 +28,7 @@ const lesson: Lesson = {
   legend: [
     { label: 'the frame asking', tone: 'green', shape: 'square' },
     { label: 'blue · query, shares borrowed', tone: 'blue' },
-    { label: 'violet · key', tone: 'violet' },
+    { label: 'pink · key', tone: 'pink' },
   ],
   Stage: AttentionStage,
   steps: [
@@ -55,7 +55,7 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>Every frame makes a query, the blue bars: what it is looking for. Every frame also makes a key, the violet bars: what it holds.</p>
+          <p>Every frame makes a query, the blue bars: what it is looking for. Every frame also makes a key, the pink bars: what it holds.</p>
           <p>
             Multiply them number by number and add up. That is a <b>dot product</b>, and a big result means a good match. Drag the sliders and compare two "a" frames with an "a" and an "s".
           </p>
@@ -63,7 +63,7 @@ const lesson: Lesson = {
       ),
       aside: { label: 'Good to know', body: "Here the query and key are simply the frame's own features. A trained layer first multiplies the features by learned matrices to make them." },
       changed: [
-        { op: '+', text: 'Blue query bars and violet key bars' },
+        { op: '+', text: 'Blue query bars and pink key bars' },
         { op: '+', text: 'Match score · two frame sliders' },
       ],
     },
@@ -242,7 +242,7 @@ grid = attn.last_weights         # [batch, heads, frames, frames]`,
       kind: 'recap',
       body: (
         <ul>
-          <li>Match: blue query times violet key gave a score; two "a" frames scored high.</li>
+          <li>Match: blue query times pink key gave a score; two "a" frames scored high.</li>
           <li>The myth broke: frame 4's shares went to the "a" frames, near and far.</li>
           <li>Values: after attention, each frame was a blend of its matches.</li>
           <li>Position and heads: one head lit the diagonal, another matched sounds.</li>

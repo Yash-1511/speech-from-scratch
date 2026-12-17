@@ -142,7 +142,7 @@
 }
 
 .kit-stack-part.tone-accent { background: var(--data-1-fill, var(--accent-tint-strong)); color: var(--tone-blue-ink, var(--ink)); }
-.kit-stack-part.tone-data { background: var(--data-2-fill, var(--data-2-tint)); color: var(--tone-violet-ink, var(--ink)); }
+.kit-stack-part.tone-data { background: var(--data-2-fill, var(--data-2-tint)); color: var(--tone-pink-ink, var(--ink)); }
 .kit-stack-part.tone-ink { background: var(--tone-sand-shade, var(--ink-soft)); }
 .kit-stack-part.tone-mute { background: var(--tone-sand-fill, var(--bg-surface-hover)); color: var(--ink-soft); }
 .kit-stack-part.tone-heat { background: var(--tone-amber-fill, var(--heat-2)); color: var(--tone-amber-ink, var(--ink)); }
@@ -614,7 +614,7 @@ button.kit-bar-row:hover {
 }
 
 .kit-stat.tone-data .kit-stat-value {
-  color: var(--tone-violet-ink, var(--data-2));
+  color: var(--tone-pink-ink, var(--data-2));
 }
 
 .kit-stat-label {

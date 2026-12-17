@@ -43,7 +43,7 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
       <div className="ln-scene">
         <Split lean="even" left={<ProblemBench playing={playing} stepKey={stepIndex} />}>
           <Figure label={`${DATA.X.length} points · two numbers each`}>
-            <DecisionMap X={DATA.X} Y={DATA.Y} size={230} label="A scatter of points: a blue disc in the centre, surrounded by a violet ring." />
+            <DecisionMap X={DATA.X} Y={DATA.Y} size={230} label="A scatter of points: a blue disc in the centre, surrounded by a pink ring." />
           </Figure>
         </Split>
       </div>
@@ -60,7 +60,7 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
         <Split
           left={
             <Figure label={`The neuron's answer · ${Math.round(neuronAcc * 100)}% right`}>
-              <DecisionMap fn={neuron} X={DATA.X} Y={DATA.Y} focus={focus} size={155} label="The plane coloured by one neuron's answer. A straight line separates blue from violet." />
+              <DecisionMap fn={neuron} X={DATA.X} Y={DATA.Y} focus={focus} size={155} label="The plane coloured by one neuron's answer. A straight line separates blue from pink." />
             </Figure>
           }
         >
@@ -71,7 +71,7 @@ export function NeuralNetStage({ stepIndex, playing }: StageProps) {
               <Slider label="Bias (b)" min={-3} max={3} step={0.1} value={w.b} onChange={v => setW({ ...w, b: v })} format={v => v.toFixed(1)} />
             </Controls>
           ) : (
-            <p className="ln-verdict">Blue where the sum is above zero, violet below. The border, where the sum is exactly zero, is always a straight line.</p>
+            <p className="ln-verdict">Blue where the sum is above zero, pink below. The border, where the sum is exactly zero, is always a straight line.</p>
           )}
         </Split>
       </div>
@@ -98,11 +98,11 @@ const ASK = { x: 3.2, y: -3.2, w: 1.4, d: 1.4, h: 1 }
 function ProblemBench({ playing, stepKey }: Motion) {
   const route = { from: [STORE.x + 0.9, STORE.y, 0.5] as [number, number, number], to: [ASK.x, ASK.y + 0.7, 0.5] as [number, number, number], elbow: 'x' as const }
   return (
-    <IsoStage width={260} height={250} unit={34} fit pad={12} label="A store of 160 points sends blue and violet packets to a block marked with a question mark: the program we do not have yet.">
+    <IsoStage width={260} height={250} unit={34} fit pad={12} label="A store of 160 points sends blue and pink packets to a block marked with a question mark: the program we do not have yet.">
       <IsoCylinder {...STORE} tone="sand" rings={2} icon={Database} label="160 points" />
       <IsoWire {...route} />
       <Packets {...route} tone="blue" count={2} playing={playing} stepKey={stepKey} duration={1800} />
-      <Packets {...route} tone="violet" count={2} playing={playing} stepKey={stepKey} duration={1800} reverse />
+      <Packets {...route} tone="pink" count={2} playing={playing} stepKey={stepKey} duration={1800} reverse />
       <IsoBlock {...ASK} tone="red" icon={HelpCircle} sublabel="which program?" />
       <IsoBadge at={[ASK.x + 0.7, ASK.y + 0.7, ASK.h]} dy={-26} value="one line? no" tone="red" />
     </IsoStage>

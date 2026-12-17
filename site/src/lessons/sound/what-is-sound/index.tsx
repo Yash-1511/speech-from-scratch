@@ -24,7 +24,7 @@ const lesson: Lesson = {
     { id: 'sr', label: 'Sample rate', value: 16000, unit: 'Hz', tone: 'blue' },
     { id: 'duration', label: 'Shown', value: '—', tone: 'amber' },
     { id: 'samples', label: 'Samples shown', value: '—', tone: 'green' },
-    { id: 'pitch', label: 'Pitch', value: '—', unit: 'Hz', tone: 'violet' },
+    { id: 'pitch', label: 'Pitch', value: '—', unit: 'Hz', tone: 'pink' },
   ],
   legend: [
     { label: 'sound in the air', tone: 'amber', shape: 'dot' },
@@ -174,12 +174,12 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
       short: 'Louder',
       legend: [
         { label: 'the tone', tone: 'blue', shape: 'dot' },
-        { label: 'one wave', tone: 'violet', shape: 'ring' },
+        { label: 'one wave', tone: 'pink', shape: 'ring' },
       ],
       kind: 'try',
       body: (
         <>
-          <p>Many people think a louder sound is also a higher one. Drag only the loudness slider: the blue wave and the speaker's swing gauge grow, but the violet "one wave" marker stays put.</p>
+          <p>Many people think a louder sound is also a higher one. Drag only the loudness slider: the blue wave and the speaker's swing gauge grow, but the pink "one wave" marker stays put.</p>
           <p>
             Now drag the pitch slider. More waves fit in the window and the note sounds higher. Waves per second is the <b>frequency</b>, measured in hertz (Hz).
           </p>
@@ -208,7 +208,7 @@ print(wave[7200:7224])   # 24 numbers between -1 and 1`,
       short: 'Input',
       legend: [
         { label: 'samples', tone: 'blue', shape: 'square' },
-        { label: 'shorter clips', tone: 'violet', shape: 'square' },
+        { label: 'shorter clips', tone: 'pink', shape: 'square' },
       ],
       kind: 'case',
       body: (

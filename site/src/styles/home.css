@@ -164,7 +164,7 @@
 
 .hp-resume-title {
   font-size: var(--text-heading);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.25;
 }
 
@@ -192,7 +192,7 @@
 
 .hp-resume-count {
   font-size: var(--text-small);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* A progress bar in the frame's style: bordered track, green fill. Width by style, or scaleX by --p. */
@@ -365,7 +365,7 @@
 
 .hp-module-title {
   font-size: var(--text-lead);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
 }
 
@@ -419,7 +419,7 @@
   align-items: center;
   gap: 8px;
   font-size: var(--text-side);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
 }
@@ -441,7 +441,7 @@
   width: 20px;
   height: 20px;
   font-size: var(--text-micro);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tone-ink);
   background: var(--tone-fill);
   border: 1.2px solid var(--stroke);
@@ -521,7 +521,7 @@ a.hp-release:hover .hp-release-arrow {
   align-self: flex-start;
   padding: 2px 9px;
   font-size: var(--text-side);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--tone-ink);
   background: var(--tone-fill);
   border: 1.2px solid var(--stroke);

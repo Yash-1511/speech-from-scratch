@@ -216,7 +216,7 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
                   <Icon icon={ChartNoAxesColumn} size={14} />
                   {lesson.level}
                 </li>
-                <li className="chip" style={toneStyle('violet')}>
+                <li className="chip" style={toneStyle('blue')}>
                   <Icon icon={Footprints} size={14} />
                   {total} steps
                 </li>

@@ -6,12 +6,12 @@ export interface ReadoutItem {
   label: string
   value: string | number
   unit?: string
-  /** The chip's bar colour. Defaults by position: blue, amber, green, violet. */
+  /** The chip's bar colour. Defaults by position: blue, amber, green, pink. */
   tone?: Tone
 }
 
 /** Readout tones by position when a readout sets none. */
-export const READOUT_TONES: Tone[] = ['blue', 'amber', 'green', 'violet']
+export const READOUT_TONES: Tone[] = ['blue', 'amber', 'green', 'pink']
 
 /** Format a number with thin-space thousands, e.g. 16000 → "16 000". */
 export function formatNumber(v: number, digits = 0) {

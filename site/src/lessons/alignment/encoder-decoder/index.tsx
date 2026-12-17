@@ -28,7 +28,7 @@ const lesson: Lesson = {
   legend: [
     { label: 'audio, encoder frames', tone: 'orange', shape: 'square' },
     { label: 'decoder, tokens written', tone: 'blue' },
-    { label: 'special tokens, fed back', tone: 'violet' },
+    { label: 'special tokens, fed back', tone: 'pink' },
   ],
   Stage: EncoderDecoderStage,
   steps: [
@@ -122,7 +122,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Before any words, the decoder input holds violet <b>special tokens</b>. In Whisper they set the language, the task (transcribe or translate) and whether to write timestamps <Cite to={['models:W1']} />.
+            Before any words, the decoder input holds pink <b>special tokens</b>. In Whisper they set the language, the task (transcribe or translate) and whether to write timestamps <Cite to={['models:W1']} />.
           </p>
           <p>The names here are shortened. The decoder can also predict the language token itself: that is language detection.</p>
         </>
@@ -226,7 +226,7 @@ while tokens[-1] != END:
       body: (
         <ul>
           <li>The encoder read all 24 frames. The blue decoder wrote one token at a time.</li>
-          <li>Violet special tokens set the language, the task and timestamps.</li>
+          <li>Pink special tokens set the language, the task and timestamps.</li>
           <li>Cross-attention rows stacked into a staircase: a soft alignment nobody taught.</li>
           <li>Over silence it wrote "Thank you very much." until the no-speech check stopped it.</li>
         </ul>

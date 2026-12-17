@@ -15,10 +15,10 @@ export type P2 = [number, number]
 
 /** The DESIGN.md tones. Each has a fill (top), a shade (sides) and an ink (text and strokes on the fill). */
 export type IsoTone = 'green' | 'blue' | 'violet' | 'orange' | 'amber' | 'red' | 'teal' | 'pink' | 'sand'
-/** The first kit's names, still accepted: paper is sand, accent is blue, data is violet. */
+/** The first kit's names, still accepted: paper is sand, accent is blue, data is pink. */
 export type LegacyTone = 'paper' | 'accent' | 'data'
 
-const LEGACY: Record<LegacyTone, IsoTone> = { paper: 'sand', accent: 'blue', data: 'violet' }
+const LEGACY: Record<LegacyTone, IsoTone> = { paper: 'sand', accent: 'blue', data: 'pink' }
 
 /** Class names that set --t-fill, --t-shade, --t-ink and --t-dot for a tone. */
 export function toneClass(tone: IsoTone | LegacyTone) {

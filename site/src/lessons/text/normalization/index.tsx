@@ -21,13 +21,13 @@ const lesson: Lesson = {
     'Why error rates from different normalisers cannot be compared',
   ],
   readouts: [
-    { id: 'rules', label: 'Rules on', value: 0, tone: 'violet' },
+    { id: 'rules', label: 'Rules on', value: 0, tone: 'pink' },
     { id: 'wer', label: 'WER', value: '—', tone: 'orange' },
   ],
   legend: [
     { label: 'reference', tone: 'teal', shape: 'square' },
     { label: 'transcripts', tone: 'blue', shape: 'square' },
-    { label: 'rule on', tone: 'violet', shape: 'square' },
+    { label: 'rule on', tone: 'pink', shape: 'square' },
   ],
   Stage: NormalizationStage,
   steps: [
@@ -66,7 +66,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            <b>Text normalisation</b> rewrites a transcript into one fixed form. Watch the four violet gates light up: spell out abbreviations, write numbers as words, lowercase, remove punctuation.
+            <b>Text normalisation</b> rewrites a transcript into one fixed form. Watch the four pink gates light up: spell out abbreviations, write numbers as words, lowercase, remove punctuation.
           </p>
           <p>Next you run the same four rules on the reference and on all four transcripts. Where will the WER land?</p>
         </>

@@ -63,7 +63,7 @@ export function OverfittingStage({ stepIndex, playing }: StageProps) {
           stepKey={stepIndex}
           width={640}
           height={150}
-          label={scene === 'holdout' ? 'Eight training points teach the model along a blue wire; eighty held-out points check its answers along a violet wire.' : 'Eight training points teach the model along a blue wire.'}
+          label={scene === 'holdout' ? 'Eight training points teach the model along a blue wire; eighty held-out points check its answers along a pink wire.' : 'Eight training points teach the model along a blue wire.'}
         />
         <Figure label={scene !== 'holdout' ? '8 training points · 2 497 weights' : 'The same model, checked on 80 new points'}>
           <CurveFit net={memorised.net} train={memorised.data} showVal={scene === 'holdout' && showVal} label="A wiggly curve that passes through eight training points." />
@@ -275,7 +275,7 @@ function Splits({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
       <Figure label="One dataset, three parts · no recording in more than one">
-        <SplitMachine names={['training · 80%', 'validation · 10%', 'test · 10%']} playing={playing} stepKey={stepKey} height={190} label="One store of recordings pours into three: a big blue training store with 80 percent, a violet validation store with 10 percent and a locked test store with 10 percent." />
+        <SplitMachine names={['training · 80%', 'validation · 10%', 'test · 10%']} playing={playing} stepKey={stepKey} height={190} label="One store of recordings pours into three: a big blue training store with 80 percent, a pink validation store with 10 percent and a locked test store with 10 percent." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Whisper</span>Its makers removed recordings that overlapped with the TED-LIUM 3 test set before training.</li>

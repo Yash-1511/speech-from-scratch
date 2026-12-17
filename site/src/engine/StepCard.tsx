@@ -6,13 +6,13 @@ import type { Step, StepAside, StepKind, Tone } from './types'
 
 export const KIND_LABEL: Record<StepKind, string> = { problem: 'Problem', idea: 'Idea', predict: 'Predict', try: 'Try it', case: 'Case', myth: 'Myth', check: 'Check', recap: 'Recap' }
 
-export const KIND_TONE: Record<StepKind, Tone> = { problem: 'red', idea: 'green', predict: 'violet', try: 'blue', case: 'teal', myth: 'orange', check: 'amber', recap: 'sand' }
+export const KIND_TONE: Record<StepKind, Tone> = { problem: 'red', idea: 'green', predict: 'pink', try: 'blue', case: 'teal', myth: 'orange', check: 'amber', recap: 'sand' }
 
 const ASIDE: Record<StepAside['label'], { icon: LucideIcon; tone: Tone }> = {
   'Good to know': { icon: Lightbulb, tone: 'green' },
   'Watch out': { icon: TriangleAlert, tone: 'orange' },
   Needs: { icon: Link2, tone: 'blue' },
-  So: { icon: CornerDownRight, tone: 'violet' },
+  So: { icon: CornerDownRight, tone: 'blue' },
 }
 
 const OP = { '+': { name: 'add', label: 'Added', tone: 'green' }, '~': { name: 'change', label: 'Changed', tone: 'amber' }, '-': { name: 'remove', label: 'Removed', tone: 'red' } } as const

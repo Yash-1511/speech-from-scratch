@@ -62,7 +62,7 @@ const lesson: Lesson = {
       kind: 'predict',
       body: (
         <>
-          <p>Each pair is two tones, one after the other. On the frequency line, the violet pair 1 (200 → 300 Hz) and the blue pair 2 (4 000 → 4 100 Hz) are the same width: a 100 Hz gap.</p>
+          <p>Each pair is two tones, one after the other. On the frequency line, the pink pair 1 (200 → 300 Hz) and the blue pair 2 (4 000 → 4 100 Hz) are the same width: a 100 Hz gap.</p>
           <p>Will they sound like the same jump?</p>
         </>
       ),
@@ -125,13 +125,13 @@ print(mel_to_hz(hz_to_mel(1000)))          # 1000.0`,
       body: (
         <>
           <p>
-            Space points evenly on the mel scale and put a triangle between each pair of neighbours. Each blue or violet triangle is a <b>mel filter</b>.
+            Space points evenly on the mel scale and put a triangle between each pair of neighbours. Each blue or pink triangle is a <b>mel filter</b>.
           </p>
           <p>The low ones are narrow and close together, the high ones wide. Drag the slider from 20 up to 80, the usual number.</p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Triangle filters, blue and violet' },
+        { op: '+', text: 'Triangle filters, blue and pink' },
         { op: '~', text: 'Rows — → 20' },
       ],
       code: {

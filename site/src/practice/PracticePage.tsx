@@ -35,7 +35,7 @@ const VERDICT_TEXT: Record<Verdict, string> = { right: 'Right', partly: 'Partly'
 const VERDICT_TONE: Record<Verdict, Tone> = { right: 'green', partly: 'amber', wrong: 'orange' }
 
 /** One tone per kind of scenario, for its chip. */
-const KIND_TONE: Record<PracticeMeta['kind'], Tone> = { fix: 'orange', spot: 'red', pick: 'violet' }
+const KIND_TONE: Record<PracticeMeta['kind'], Tone> = { fix: 'orange', spot: 'red', pick: 'pink' }
 
 function status(r: PracticeResult | undefined) {
   if (!r || !r.tried.length) return { cls: 'is-new', text: 'Not tried' }

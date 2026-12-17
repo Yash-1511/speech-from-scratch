@@ -24,13 +24,13 @@ const lesson: Lesson = {
     { id: 'greedy', label: 'Greedy', value: '—', tone: 'orange' },
     { id: 'beam', label: 'Beam search', value: '—', tone: 'blue' },
     { id: 'best', label: 'Right answer', value: '—', tone: 'green' },
-    { id: 'lm', label: 'LM weight', value: '—', tone: 'violet' },
+    { id: 'lm', label: 'LM weight', value: '—', tone: 'pink' },
   ],
   legend: [
     { label: 'the text kept', tone: 'green' },
     { label: 'a wrong text', tone: 'orange' },
     { label: 'dropped', tone: 'sand', shape: 'ring' },
-    { label: 'language model', tone: 'violet', shape: 'square' },
+    { label: 'language model', tone: 'pink', shape: 'square' },
   ],
   Stage: CtcDecodingStage,
   steps: [

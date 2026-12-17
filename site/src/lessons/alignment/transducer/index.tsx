@@ -29,7 +29,7 @@ const lesson: Lesson = {
   legend: [
     { label: 'audio frames', tone: 'orange', shape: 'square' },
     { label: 'joint network, tokens written', tone: 'blue' },
-    { label: 'prediction network, its memory', tone: 'violet' },
+    { label: 'prediction network, its memory', tone: 'pink' },
   ],
   Stage: TransducerStage,
   steps: [

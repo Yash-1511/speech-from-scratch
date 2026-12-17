@@ -25,7 +25,7 @@ const GRID = 72
 
 /**
  * A square map of a two-input classifier. Each pixel is coloured by the
- * model's answer there: stronger blue for "inside" (class 1), stronger violet
+ * model's answer there: stronger blue for "inside" (class 1), stronger pink
  * for "outside" (class 0). The dots are the training points.
  */
 export function DecisionMap({ fn, X, Y, extent = 1.15, focus, boundary = true, version = 0, size = 300, label }: DecisionMapProps) {

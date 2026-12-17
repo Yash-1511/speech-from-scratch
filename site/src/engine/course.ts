@@ -58,7 +58,7 @@ export const modules: ModuleEntry[] = [
     number: 2,
     slug: 'text',
     title: "Text",
-    tone: 'violet',
+    tone: 'teal',
     lessons: [
       { id: 'm02-l01', slug: 'normalization', title: "Text normalization", idea: "\"Dr. Smith paid $5\" has many correct transcripts; pick one written form and stick to it." },
       { id: 'm02-l02', slug: 'tokenizers', title: "Tokenizers", idea: "Characters, words or subword pieces (BPE/SentencePiece); one vocabulary for many scripts." },

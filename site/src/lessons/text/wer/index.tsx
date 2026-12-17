@@ -24,7 +24,7 @@ const lesson: Lesson = {
     { id: 's', label: 'S', value: '—', tone: 'orange' },
     { id: 'd', label: 'D', value: '—', tone: 'orange' },
     { id: 'i', label: 'I', value: '—', tone: 'orange' },
-    { id: 'wer', label: 'WER', value: '—', tone: 'violet' },
+    { id: 'wer', label: 'WER', value: '—', tone: 'pink' },
   ],
   legend: [
     { label: 'reference', tone: 'teal', shape: 'square' },

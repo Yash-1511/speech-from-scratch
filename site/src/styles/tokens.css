@@ -1,6 +1,6 @@
 /*
  * Speech From Scratch design tokens: "Workbench paper" (docs/DESIGN.md).
- * Warm paper surfaces, inked outlines, pastel tones. Inter for text, Google Sans Code for code.
+ * Warm paper surfaces, inked outlines, pastel tones, no purple. Switzer for text, Google Sans Code for code.
  *
  * Tones: each has a fill (pastel), a shade (the darker side of an iso block) and
  * an ink (text and strokes on that fill): --tone-<name>-fill / -shade / -ink.
@@ -10,7 +10,7 @@
  *
  * Figure colours, fixed across the course (tone inks, with fills for areas):
  *   --data-1     the signal or main data: blue.
- *   --data-2     the companion series: violet.
+ *   --data-2     the companion series: pink (rose). Violet is retired.
  *   --data-3     a third series or a baseline: teal.
  *   --data-warn  errors, misses, dropped or wrong items: orange. Never for ordinary data.
  *   --data-ok    kept, correct, passed: green.
@@ -48,9 +48,10 @@
   --tone-blue-fill: #c9dcf4;
   --tone-blue-shade: #9dbde6;
   --tone-blue-ink: #1f4f8a;
-  --tone-violet-fill: #e1d6f3;
-  --tone-violet-shade: #c3b0e6;
-  --tone-violet-ink: #5a43a6;
+  /* Violet is retired (the maintainer: no purple). The names stay as aliases of pink so older code keeps working. */
+  --tone-violet-fill: var(--tone-pink-fill);
+  --tone-violet-shade: var(--tone-pink-shade);
+  --tone-violet-ink: var(--tone-pink-ink);
   --tone-orange-fill: #fcdcbd;
   --tone-orange-shade: #f3b98a;
   --tone-orange-ink: #9a4a1c;
@@ -99,9 +100,9 @@
 
   --data-1: var(--tone-blue-ink);
   --data-1-fill: var(--tone-blue-fill);
-  --data-2: var(--tone-violet-ink);
-  --data-2-fill: var(--tone-violet-fill);
-  --data-2-tint: rgba(90, 67, 166, 0.12);
+  --data-2: var(--tone-pink-ink);
+  --data-2-fill: var(--tone-pink-fill);
+  --data-2-tint: rgba(160, 53, 83, 0.12);
   --data-3: var(--tone-teal-ink);
   --data-3-fill: var(--tone-teal-fill);
   --data-warn: var(--tone-orange-ink);
@@ -115,14 +116,14 @@
   --header-bg: rgba(244, 235, 224, 0.9);
   --shadow-sm: none;
   --shadow-lg: 0 18px 44px -16px rgba(80, 60, 35, 0.35), 0 2px 6px rgba(80, 60, 35, 0.08);
-  /* Spectrogram and heatmap ramp, quiet to loud: paper, amber, orange, rust, deep plum. */
+  /* Spectrogram and heatmap ramp, quiet to loud: paper, amber, orange, rust, deep brown. */
   --heat-0: #f7efe4;
   --heat-1: #f3d496;
   --heat-2: #e8904f;
   --heat-3: #a8432b;
-  --heat-4: #3d1438;
+  --heat-4: #33190e;
   --code-keyword: var(--tone-blue-ink);
-  --code-string: var(--tone-violet-ink);
+  --code-string: var(--tone-green-ink);
   --code-number: var(--tone-teal-ink);
   --code-comment: var(--ink-mute);
 }
@@ -149,9 +150,9 @@
   --tone-blue-fill: #16263d;
   --tone-blue-shade: #1f3a5f;
   --tone-blue-ink: #b7d7f8;
-  --tone-violet-fill: #251d3d;
-  --tone-violet-shade: #382b5e;
-  --tone-violet-ink: #d5caff;
+  --tone-violet-fill: var(--tone-pink-fill);
+  --tone-violet-shade: var(--tone-pink-shade);
+  --tone-violet-ink: var(--tone-pink-ink);
   --tone-orange-fill: #3d2414;
   --tone-orange-shade: #5c3520;
   --tone-orange-ink: #ffc8a4;
@@ -200,9 +201,9 @@
 
   --data-1: var(--tone-blue-ink);
   --data-1-fill: var(--tone-blue-fill);
-  --data-2: var(--tone-violet-ink);
-  --data-2-fill: var(--tone-violet-fill);
-  --data-2-tint: rgba(213, 202, 255, 0.14);
+  --data-2: var(--tone-pink-ink);
+  --data-2-fill: var(--tone-pink-fill);
+  --data-2-tint: rgba(255, 184, 204, 0.14);
   --data-3: var(--tone-teal-ink);
   --data-3-fill: var(--tone-teal-fill);
   --data-warn: var(--tone-orange-ink);
@@ -216,20 +217,20 @@
   --header-bg: rgba(11, 12, 17, 0.88);
   --shadow-sm: none;
   --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  /* Near-black, plum, rust, amber, cream. */
+  /* Near-black, deep brown, rust, amber, cream. */
   --heat-0: #0e1015;
-  --heat-1: #3b1a40;
+  --heat-1: #3a2216;
   --heat-2: #9a3a2a;
   --heat-3: #e6a243;
   --heat-4: #fbefd4;
   --code-keyword: var(--tone-blue-ink);
-  --code-string: var(--tone-violet-ink);
+  --code-string: var(--tone-green-ink);
   --code-number: var(--tone-teal-ink);
   --code-comment: var(--ink-mute);
 }
 
 :root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'Switzer', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Google Sans Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   /*

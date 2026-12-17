@@ -121,7 +121,7 @@ function ToneScene({ rate, caption, playing, stepIndex, compact = false }: { rat
         input={`${fmtHz(TONE)} Hz in`}
         rate={`${fmtHz(rate)} / s · ${(rate / TONE).toFixed(1)} per wave`}
         output={`${Math.round(heard)} Hz out`}
-        outputTone={same ? 'blue' : 'violet'}
+        outputTone={same ? 'blue' : 'pink'}
         playing={playing}
         stepKey={stepIndex}
         height={compact ? 125 : 135}
@@ -222,7 +222,7 @@ function WhistleScene({ rate, idx, setIdx, filtered, setFiltered, playing, stepI
         input="100 → 7 500 Hz"
         rate={`${fmtHz(rate)} / s`}
         output={rate === 16000 || filtered ? `up to ${fmtHz(Math.min(7500, rate / 2))} Hz` : `folds at ${fmtHz(rate / 2)} Hz`}
-        outputTone={rate === 16000 || filtered ? 'blue' : 'violet'}
+        outputTone={rate === 16000 || filtered ? 'blue' : 'pink'}
         filter={filtered}
         playing={playing}
         stepKey={stepIndex}

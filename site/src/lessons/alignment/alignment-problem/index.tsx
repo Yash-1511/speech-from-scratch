@@ -22,12 +22,12 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'frames', label: 'Frames', value: '—', tone: 'orange' },
-    { id: 'letters', label: 'Letters', value: '—', tone: 'violet' },
+    { id: 'letters', label: 'Letters', value: '—', tone: 'pink' },
     { id: 'right', label: 'Frames right', value: '—', unit: '%', tone: 'green' },
   ],
   legend: [
     { label: 'frame of sound', tone: 'blue', shape: 'square' },
-    { label: 'letter', tone: 'violet', shape: 'square' },
+    { label: 'letter', tone: 'pink', shape: 'square' },
     { label: 'right wire', tone: 'green' },
     { label: 'wrong wire', tone: 'orange', shape: 'ring' },
   ],

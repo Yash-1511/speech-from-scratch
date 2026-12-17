@@ -22,7 +22,7 @@ const LANE_Z = { ref: 0.68, hyp: 0.3 }
 /**
  * The normaliser as a machine: the reference (teal) and the transcripts (blue)
  * run side by side through the same row of rule gates, then into the scorer.
- * A gate that is on is violet and lit; off, it is grey and lets text through
+ * A gate that is on is pink and lit; off, it is grey and lets text through
  * unchanged. With `onToggle` each gate is a switch the learner can press.
  */
 export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height = 170, label }: {
@@ -68,7 +68,7 @@ export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height
       <IsoDocument {...docs.hyp} tone="blue" lines={5} pages={3} />
       {gates.map(g => {
         const lit = on.has(g.r.id)
-        const block = <IsoBlock x={g.x} y={g.y} w={g.w} d={g.d} h={g.h} tone={lit ? 'violet' : 'sand'} active={lit} dim={!lit} />
+        const block = <IsoBlock x={g.x} y={g.y} w={g.w} d={g.d} h={g.h} tone={lit ? 'pink' : 'sand'} active={lit} dim={!lit} />
         return (
           <g key={g.r.id}>
             {onToggle ? (
@@ -84,7 +84,7 @@ export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height
       <IsoBlock {...scorer} tone="blue" icon={Scale} sublabel="score" />
       {ins.map((_, k) => link(k))}
       {gates.map(g => (
-        <IsoBadge key={g.r.id} at={[g.x + g.w / 2, g.y + g.d / 2, g.h]} dy={-22} value={RULE_SHORT[g.r.id] ?? g.r.label} tone={on.has(g.r.id) ? 'violet' : undefined} size={11} />
+        <IsoBadge key={g.r.id} at={[g.x + g.w / 2, g.y + g.d / 2, g.h]} dy={-22} value={RULE_SHORT[g.r.id] ?? g.r.label} tone={on.has(g.r.id) ? 'pink' : undefined} size={11} />
       ))}
       <IsoBadge at={[scorer.x + scorer.w / 2, scorer.y + scorer.d / 2, scorer.h]} dy={-24} value={`WER ${wer}`} tone={parseFloat(wer) < 10 ? 'green' : 'orange'} />
     </IsoStage>

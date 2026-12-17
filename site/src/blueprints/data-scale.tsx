@@ -18,7 +18,7 @@ export const dataScale: Blueprint = {
     { id: 'langid', label: 'Language ID', from: 2, sub: ['', '', 'pass 1', 'audio and text', 'audio and text'], h: [1, 1, 0.8, 1, 1.1], tone: 'teal', icon: Languages },
     { id: 'teacher', label: 'Teacher ASR', from: 2, sub: ['', '', 'one model', 'one per language', 'routed by group'], h: [1, 1, 1, 1.4, 1.8], count: [0, 0, 1, 8, 64], tone: 'blue', icon: GraduationCap },
     { id: 'filters', label: 'Filters', from: 2, sub: ['', '', 'rate, charset, loops', '+ agreement', '+ quality set'], h: [1, 1, 0.9, 1.1, 1.3], tone: 'orange', icon: Funnel },
-    { id: 'enrich', label: 'LLM text', from: 3, sub: ['', '', '', 'punctuation', 'punct., ITN'], h: [1, 1, 1, 1, 1.4], tone: 'violet', icon: Sparkles },
+    { id: 'enrich', label: 'LLM text', from: 3, sub: ['', '', '', 'punctuation', 'punct., ITN'], h: [1, 1, 1, 1, 1.4], tone: 'pink', icon: Sparkles },
     { id: 'manifest', label: 'Manifest', from: 0, sub: ['JSON lines', 'JSON lines', '+ lang, source', 'sharded', 'public labels'], h: [0.5, 0.7, 0.9, 1.2, 1.6], tone: 'green', icon: FileText },
   ],
   stages: [

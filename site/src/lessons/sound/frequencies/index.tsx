@@ -20,13 +20,13 @@ const lesson: Lesson = {
     'Why a voice is a stack of related sines',
   ],
   readouts: [
-    { id: 'sines', label: 'Sines', value: '—', tone: 'violet' },
+    { id: 'sines', label: 'Sines', value: '—', tone: 'pink' },
     { id: 'nfft', label: 'FFT size', value: '—', tone: 'green' },
     { id: 'bin', label: 'Bin spacing', value: '—', unit: 'Hz', tone: 'amber' },
   ],
   Stage: FrequenciesStage,
   legend: [
-    { label: 'one sine', tone: 'violet', shape: 'square' },
+    { label: 'one sine', tone: 'pink', shape: 'square' },
     { label: 'the sound, their sum', tone: 'blue', shape: 'square' },
   ],
   steps: [
@@ -82,7 +82,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>The three violet sines are 220, 550 and 1 200 Hz. Add their heights at every moment and you get the blue line: a bumpy shape that looks nothing like a sine.</p>
+          <p>The three pink sines are 220, 550 and 1 200 Hz. Add their heights at every moment and you get the blue line: a bumpy shape that looks nothing like a sine.</p>
           <p>The mathematician Joseph Fourier showed it works the other way too. Any repeating shape can be built from sines, with the right frequencies and amplitudes.</p>
         </>
       ),
@@ -111,7 +111,7 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
         question: 'A sound repeats one bumpy shape again and again. What is that shape made of?',
         choices: ['A few pure sine waves added together', 'One messy wave that cannot be split', 'Random noise'],
         answer: 0,
-        explain: 'Three violet sines at 220, 550 and 1 200 Hz added up to a bumpy blue shape. Fourier showed any repeating shape works this way.',
+        explain: 'Three pink sines at 220, 550 and 1 200 Hz added up to a bumpy blue shape. Fourier showed any repeating shape works this way.',
       },
     },
     {
@@ -120,7 +120,7 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
       kind: 'try',
       body: (
         <>
-          <p>Each slider pair sets one sine's frequency and amplitude: the violet generator grows with it. The blue sum on the ribbon changes shape with every move. Play it after each change.</p>
+          <p>Each slider pair sets one sine's frequency and amplitude: the pink generator grows with it. The blue sum on the ribbon changes shape with every move. Play it after each change.</p>
           <p>Try 200, 400 and 600 Hz. Whole-number multiples of one frequency blend into one note. Unrelated frequencies sound like separate tones heard together.</p>
         </>
       ),
@@ -131,19 +131,19 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
       title: 'Guess what a missing frequency scores',
       short: 'Predict',
       legend: [
-        { label: 'test sine', tone: 'violet', shape: 'dot' },
+        { label: 'test sine', tone: 'pink', shape: 'dot' },
         { label: 'your sound', tone: 'blue', shape: 'square' },
       ],
       kind: 'predict',
       body: (
         <>
-          <p>To find your sines, multiply the sound by a test sine, sample by sample, and average the result. The dashed violet test sine is at 300 Hz, which is not one of your sines.</p>
+          <p>To find your sines, multiply the sound by a test sine, sample by sample, and average the result. The dashed pink test sine is at 300 Hz, which is not one of your sines.</p>
           <p>What will the average come out as?</p>
         </>
       ),
       choices: ['Large', 'Close to zero', 'Exactly 300'],
       changed: [
-        { op: '+', text: 'Dashed violet test sine · 300 Hz' },
+        { op: '+', text: 'Dashed pink test sine · 300 Hz' },
         { op: '-', text: 'Sliders' },
       ],
     },
@@ -151,7 +151,7 @@ wave = sum(a * np.sin(2 * np.pi * f * t) for f, a in parts)`,
       title: 'Only a matching test sine scores high',
       short: 'Test',
       legend: [
-        { label: 'test sine', tone: 'violet', shape: 'dot' },
+        { label: 'test sine', tone: 'pink', shape: 'dot' },
         { label: 'sound and product', tone: 'blue', shape: 'square' },
         { label: 'average', tone: 'green', shape: 'square' },
       ],
@@ -234,7 +234,7 @@ print(freqs[spec.argmax()])                 # the strongest sine`,
       kind: 'recap',
       body: (
         <ul>
-          <li>The myth broke: three violet sines added up to the bumpy blue shape.</li>
+          <li>The myth broke: three pink sines added up to the bumpy blue shape.</li>
           <li>Sine: the blue point's height drew a wave with a frequency and an amplitude.</li>
           <li>Test: at 300 Hz the average was near zero; on one of your sines it jumped.</li>
           <li>FFT: each sine you built became one blue peak.</li>

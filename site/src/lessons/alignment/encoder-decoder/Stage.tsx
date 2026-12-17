@@ -146,7 +146,7 @@ function Prompt({ opts, setOpts }: { opts: PromptOptions; setOpts: (o: PromptOpt
   useEffect(() => setReadouts({ step: '—', out: '—', frames: N_FRAMES }), [setReadouts])
   return (
     <div className="ln-scene">
-      <Figure label="The prompt: violet special tokens, not words, before any text">
+      <Figure label="The prompt: pink special tokens, not words, before any text">
         <TokenRow tokens={toTokens(p)} showIndex label={`The prompt: ${p.join(' ')}.`} />
       </Figure>
       <div className="ln-row">

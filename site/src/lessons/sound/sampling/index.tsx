@@ -22,7 +22,7 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'sr', label: 'Sample rate', value: 1200, unit: 'Hz', tone: 'blue' },
-    { id: 'nyquist', label: 'Nyquist', value: 600, unit: 'Hz', tone: 'violet' },
+    { id: 'nyquist', label: 'Nyquist', value: 600, unit: 'Hz', tone: 'pink' },
     { id: 'bits', label: 'Bit depth', value: '—', tone: 'amber' },
     { id: 'levels', label: 'Levels', value: '—', tone: 'green' },
   ],
@@ -30,7 +30,7 @@ const lesson: Lesson = {
   legend: [
     { label: 'sound in', tone: 'amber', shape: 'dot' },
     { label: 'samples', tone: 'blue', shape: 'square' },
-    { label: 'a different tone comes out', tone: 'violet', shape: 'ring' },
+    { label: 'a different tone comes out', tone: 'pink', shape: 'ring' },
   ],
   steps: [
     {
@@ -40,13 +40,13 @@ const lesson: Lesson = {
       body: (
         <>
           <p>The dashed grey line is a 1 000 Hz tone, easier to follow than your hello. The blue dots measure it 1 200 times a second. Played back, the dots give a 200 Hz tone.</p>
-          <p>Look at the dots alone. They sit on the fast wave, but they fit the slow violet wave just as well. The computer keeps only the dots, so it plays the slow one.</p>
+          <p>Look at the dots alone. They sit on the fast wave, but they fit the slow pink wave just as well. The computer keeps only the dots, so it plays the slow one.</p>
         </>
       ),
       changed: [
         { op: '+', text: 'Dashed tone · 1 000 Hz' },
         { op: '+', text: 'Blue dots · 1 200 a second' },
-        { op: '+', text: 'Violet line · what the dots describe, 200 Hz' },
+        { op: '+', text: 'Pink line · what the dots describe, 200 Hz' },
       ],
     },
     {
@@ -84,7 +84,7 @@ const lesson: Lesson = {
         <>
           <p>Drag the slider down from 16 000 Hz and watch: the line stays smooth and blue while there are more than two dots per wave. No blur at all.</p>
           <p>
-            Below two it turns violet: not a rougher tone but a slower, different one. This is <b>aliasing</b>, one tone posing as another.
+            Below two it turns pink: not a rougher tone but a slower, different one. This is <b>aliasing</b>, one tone posing as another.
           </p>
         </>
       ),
@@ -93,14 +93,14 @@ const lesson: Lesson = {
     {
       title: 'Half the sample rate is the limit',
       short: 'Nyquist',
-      legend: [{ label: 'folds back', tone: 'violet', shape: 'square' }],
+      legend: [{ label: 'folds back', tone: 'pink', shape: 'square' }],
       kind: 'try',
       body: (
         <>
           <p>
-            Half the sample rate is the <b>Nyquist frequency</b>, the dashed blue marker. Tones below it come out as they went in, along the blue line. Tones in the violet band fold back below it.
+            Half the sample rate is the <b>Nyquist frequency</b>, the dashed blue marker. Tones below it come out as they went in, along the blue line. Tones in the pink band fold back below it.
           </p>
-          <p>Drag the tone past the marker and watch the violet dot turn round and go down. Then change the sample rate and watch the fold move.</p>
+          <p>Drag the tone past the marker and watch the pink dot turn round and go down. Then change the sample rate and watch the fold move.</p>
         </>
       ),
       changed: [
@@ -244,7 +244,7 @@ wave8 = resample(wave16, 16000, 8000)       # loses everything above 4 kHz`,
       kind: 'recap',
       body: (
         <ul>
-          <li>The myth broke: at 1 200 Hz the tone did not blur. It came back as a violet 200 Hz wave.</li>
+          <li>The myth broke: at 1 200 Hz the tone did not blur. It came back as a pink 200 Hz wave.</li>
           <li>Limit: above two dots per wave the line stayed blue.</li>
           <li>Filter: the whistle stopped instead of folding.</li>
           <li>Bits: each bit doubled the levels and made the hiss about 6 dB quieter.</li>

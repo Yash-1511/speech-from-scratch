@@ -125,7 +125,7 @@
 }
 
 .txt-cards .is-on {
-  background: var(--tone-violet-fill);
+  background: var(--tone-pink-fill);
   box-shadow: var(--pop-shadow);
 }
 

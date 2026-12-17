@@ -10,7 +10,7 @@
 /* Tones. Every toned part carries .kit-tone .kit-t-<name> and paints from these four. */
 .kit-t-green { --t-fill: var(--tone-green-fill, #cfe3b2); --t-shade: var(--tone-green-shade, #a9cf8a); --t-ink: var(--tone-green-ink, #24521c); }
 .kit-t-blue { --t-fill: var(--tone-blue-fill, #c9dcf4); --t-shade: var(--tone-blue-shade, #9dbde6); --t-ink: var(--tone-blue-ink, #1f4f8a); }
-.kit-t-violet { --t-fill: var(--tone-violet-fill, #e1d6f3); --t-shade: var(--tone-violet-shade, #c3b0e6); --t-ink: var(--tone-violet-ink, #5a43a6); }
+.kit-t-violet { --t-fill: var(--tone-pink-fill); --t-shade: var(--tone-pink-shade); --t-ink: var(--tone-pink-ink); }
 .kit-t-orange { --t-fill: var(--tone-orange-fill, #fcdcbd); --t-shade: var(--tone-orange-shade, #f3b98a); --t-ink: var(--tone-orange-ink, #9a4a1c); }
 .kit-t-amber { --t-fill: var(--tone-amber-fill, #fbe5bd); --t-shade: var(--tone-amber-shade, #efc77a); --t-ink: var(--tone-amber-ink, #7a5208); }
 .kit-t-red { --t-fill: var(--tone-red-fill, #f6cfc7); --t-shade: var(--tone-red-shade, #eaa69a); --t-ink: var(--tone-red-ink, #8f2a22); }
@@ -651,7 +651,7 @@ button.kit-frame {
 }
 
 .tone-data .kit-token-text {
-  color: var(--tone-violet-ink, var(--ink));
+  color: var(--tone-pink-ink, var(--ink));
   background: var(--data-2-fill, var(--data-2-tint));
 }
 

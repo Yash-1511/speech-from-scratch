@@ -22,12 +22,12 @@ const lesson: Lesson = {
   readouts: [
     { id: 'w', label: 'Weight w', value: '—', tone: 'blue' },
     { id: 'loss', label: 'Loss', value: '—', tone: 'orange' },
-    { id: 'slope', label: 'Slope', value: '—', tone: 'violet' },
+    { id: 'slope', label: 'Slope', value: '—', tone: 'pink' },
     { id: 'lr', label: 'Learning rate', value: '—', tone: 'green' },
   ],
   legend: [
     { label: 'blue · the weight and its steps', tone: 'blue' },
-    { label: 'violet · points, the slope', tone: 'violet' },
+    { label: 'pink · points, the slope', tone: 'pink' },
     { label: 'loss valley', tone: 'sand', shape: 'square' },
   ],
   Stage: TrainingLoopStage,
@@ -38,7 +38,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>This is the network from the last lesson, with random weights. Its blue and violet map has nothing to do with the points, and it would make no more sense of your hello. How does it get to a map that fits?</p>
+          <p>This is the network from the last lesson, with random weights. Its blue and pink map has nothing to do with the points, and it would make no more sense of your hello. How does it get to a map that fits?</p>
           <p>
             <b>Training</b> fixes it with the four stations of the loop machine: guess, measure, find the slopes, nudge, then round again. This lesson walks through each one.
           </p>
@@ -82,9 +82,9 @@ print(loss.item())                    # about 0.7 for random weights`,
       kind: 'try',
       body: (
         <>
-          <p>Shrink the problem to one weight, w. On the left it sets how steep the blue line through the violet points is.</p>
+          <p>Shrink the problem to one weight, w. On the left it sets how steep the blue line through the pink points is.</p>
           <p>
-            On the right, the grey curve is the loss for every w: a valley. The violet line shows the <b>slope</b> at your spot, which way is uphill. Drag w and watch it tilt.
+            On the right, the grey curve is the loss for every w: a valley. The pink line shows the <b>slope</b> at your spot, which way is uphill. Drag w and watch it tilt.
           </p>
         </>
       ),
@@ -193,13 +193,13 @@ for step in range(10):
           <p>
             A real network has many weights: this one has 180. <b>Backpropagation</b> computes a slope for each of them in one pass, from the output back to the input. In PyTorch it is <code>loss.backward()</code>.
           </p>
-          <p>Thick lines are weights where a nudge changes the loss most. Blue means make it smaller, violet bigger. Switch to Weight to compare.</p>
+          <p>Thick lines are weights where a nudge changes the loss most. Blue means make it smaller, pink bigger. Switch to Weight to compare.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'All the slopes together are called the gradient.' },
       legend: [
         { label: 'blue · make this weight smaller', tone: 'blue' },
-        { label: 'violet · make it bigger', tone: 'violet' },
+        { label: 'pink · make it bigger', tone: 'pink' },
         { label: 'neuron', tone: 'sand', shape: 'square' },
       ],
       changed: [
@@ -266,7 +266,7 @@ for step in (0, 500, 1000, 25000, 50000):
       body: (
         <ul>
           <li>Loss: one number; a confident wrong answer cost the most.</li>
-          <li>Slope: the violet line showed which way was uphill.</li>
+          <li>Slope: the pink line showed which way was uphill.</li>
           <li>The myth broke: at 0.9 each step landed higher. A good rate reached the bottom in a few.</li>
           <li>Backprop: one pass gave all 180 weights a slope.</li>
           <li>Schedule: real runs warm up, then slow down.</li>

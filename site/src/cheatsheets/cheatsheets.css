@@ -178,9 +178,9 @@
   padding: 0 8px;
   font-size: var(--text-small);
   font-weight: 700;
-  color: var(--tone-violet-ink);
+  color: var(--tone-pink-ink);
   text-decoration: none;
-  background: var(--tone-violet-fill);
+  background: var(--tone-pink-fill);
   border: 1.2px solid var(--stroke);
   border-radius: 7px;
 }

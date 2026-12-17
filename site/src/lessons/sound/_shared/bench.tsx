@@ -73,7 +73,7 @@ export function SamplerLine({ input, rate, output, outputTone = 'blue', filter, 
   input: string
   rate: string
   output: string
-  /** Blue when the sound came back as it went in, violet when it turned into another one. */
+  /** Blue when the sound came back as it went in, pink when it turned into another one. */
   outputTone?: IsoTone
   /** Leave out for no filter; false draws it switched off. */
   filter?: boolean

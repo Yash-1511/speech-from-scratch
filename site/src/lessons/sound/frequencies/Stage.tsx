@@ -164,9 +164,9 @@ function AddScene({ parts, stepIndex, playing }: { parts: SinePart[]; stepIndex:
   const sum = sumPoints(parts.slice(0, shown), 300).map(([, v]) => v / total)
   return (
     <div className="snd-scene">
-      <Mixer parts={parts} shown={shown} sum={sum} playing={playing} stepKey={stepIndex} label={`Three violet sine generators, at ${parts.map(p => p.freq).join(', ')} hertz, feed a blue adder. ${shown} of them are on; the adder prints their sum on a ribbon.`} />
+      <Mixer parts={parts} shown={shown} sum={sum} playing={playing} stepKey={stepIndex} label={`Three pink sine generators, at ${parts.map(p => p.freq).join(', ')} hertz, feed a blue adder. ${shown} of them are on; the adder prints their sum on a ribbon.`} />
       <Figure label={`Their sum, sample by sample · ${shown} of ${parts.length} added`} caption="At every moment, add the heights. The result looks nothing like a sine, yet it is only three sines.">
-        <LinePlot x={[0, VIEW]} y={[-total, total]} height={140} series={[...parts.slice(0, shown).map(p => ({ points: sinePoints(p, 300), tone: 'data' as const, width: 1 })), { points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2.2 }]} xTicks={msTicks} label="The violet sines added so far, faint, and their blue sum." />
+        <LinePlot x={[0, VIEW]} y={[-total, total]} height={140} series={[...parts.slice(0, shown).map(p => ({ points: sinePoints(p, 300), tone: 'data' as const, width: 1 })), { points: sumPoints(parts.slice(0, shown)), tone: 'accent', width: 2.2 }]} xTicks={msTicks} label="The pink sines added so far, faint, and their blue sum." />
       </Figure>
     </div>
   )
@@ -227,7 +227,7 @@ function ProbeScene({ parts, probe, setProbe, stepIndex, playing }: { parts: Sin
       <ProbeMachine match={!!match} sound={curve(signal, 0, VIEW, 300).map(([, v]) => v / total)} probe={probe} score={setProbe ? score : undefined} max={peak} playing={playing} stepKey={stepIndex} />
       {!setProbe && (
         <Figure label={`Your sound and a ${probe} Hz test sine · 20 ms`}>
-          <LinePlot x={[0, VIEW]} y={[-total, total]} height={150} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} xTicks={msTicks} label="Your sound, and a dashed violet test sine." />
+          <LinePlot x={[0, VIEW]} y={[-total, total]} height={150} series={[{ points: curve(signal, 0, VIEW, 600), tone: 'ink', width: 1.6 }, { points: curve(t => test(t) * total * 0.6, 0, VIEW, 600), tone: 'data', width: 1.4, dash: '4 3' }]} xTicks={msTicks} label="Your sound, and a dashed pink test sine." />
         </Figure>
       )}
       {setProbe && (

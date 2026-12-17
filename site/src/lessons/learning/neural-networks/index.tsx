@@ -27,7 +27,7 @@ const lesson: Lesson = {
   ],
   legend: [
     { label: 'blue · inside, or a weight that pushes up', tone: 'blue' },
-    { label: 'violet · ring, or pushes down', tone: 'violet' },
+    { label: 'pink · ring, or pushes down', tone: 'pink' },
     { label: 'neuron', tone: 'sand', shape: 'square' },
   ],
   Stage: NeuralNetStage,
@@ -38,11 +38,11 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>Here are 160 points. The blue ones sit in the middle, the violet ones in a ring around them. Try to split them with one straight line: you cannot.</p>
+          <p>Here are 160 points. The blue ones sit in the middle, the pink ones in a ring around them. Try to split them with one straight line: you cannot.</p>
           <p>Points on a page are easier to see than the numbers of your hello, so we start here. What kind of program can draw a border that wraps around the middle?</p>
         </>
       ),
-      changed: [{ op: '+', text: '160 points · blue disc, violet ring' }],
+      changed: [{ op: '+', text: '160 points · blue disc, pink ring' }],
     },
     {
       title: 'Two numbers in, one number out',
@@ -70,7 +70,7 @@ const lesson: Lesson = {
           <p>
             A neuron multiplies each input by a weight, adds the results, then adds one more number, the bias. This is a <b>weighted sum</b>.
           </p>
-          <p>A squash turns the sum into a number between 0 and 1. Above zero means blue, below zero violet. In the map, the border where the sum is zero is always a straight line.</p>
+          <p>A squash turns the sum into a number between 0 and 1. Above zero means blue, below zero pink. In the map, the border where the sum is zero is always a straight line.</p>
         </>
       ),
       changed: [

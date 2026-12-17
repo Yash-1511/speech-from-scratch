@@ -308,7 +308,7 @@ export interface IsoDocumentProps extends ObjectProps {
 }
 
 /** A transcript or a page of text lying on the floor. */
-export function IsoDocument({ x, y, z = 0, size = 1, tone = 'violet', label, pill, labelIcon, lines = 6, highlight = [], pages = 1 }: IsoDocumentProps) {
+export function IsoDocument({ x, y, z = 0, size = 1, tone = 'pink', label, pill, labelIcon, lines = 6, highlight = [], pages = 1 }: IsoDocumentProps) {
   const { project } = useIso()
   const s = size
   const w = 1.5 * s
@@ -475,7 +475,7 @@ export interface IsoTokenTrayProps extends Omit<ObjectProps, 'size'> {
 const TRAY_STEP = 0.95
 
 /** A tray of tokens laid along x, each a small tile with its text on top. */
-export function IsoTokenTray({ x, y, z = 0, tone = 'violet', label, pill, labelIcon, tokens, active = -1, dimFrom }: IsoTokenTrayProps) {
+export function IsoTokenTray({ x, y, z = 0, tone = 'pink', label, pill, labelIcon, tokens, active = -1, dimFrom }: IsoTokenTrayProps) {
   const { project, unit } = useIso()
   const W = tokens.length * TRAY_STEP + 0.35
   const D = 1.2

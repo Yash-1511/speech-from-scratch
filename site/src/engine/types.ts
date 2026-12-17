@@ -31,7 +31,7 @@ export interface StepChange {
   text: ReactNode
 }
 
-/** A colour family from docs/DESIGN.md: fill, shade and ink variables `--tone-<name>-*`. */
+/** A colour family from docs/DESIGN.md: fill, shade and ink variables `--tone-<name>-*`. 'violet' is retired and draws as pink. */
 export type Tone = 'green' | 'blue' | 'violet' | 'orange' | 'amber' | 'red' | 'teal' | 'pink' | 'sand'
 
 /** One key of the legend drawn bottom-left in the stage card. */
@@ -112,7 +112,7 @@ export interface Readout {
   label: string
   value: string | number
   unit?: string
-  /** The chip's bar colour. Defaults by position: blue, amber, green, violet. */
+  /** The chip's bar colour. Defaults by position: blue, amber, green, pink. */
   tone?: Tone
 }
 

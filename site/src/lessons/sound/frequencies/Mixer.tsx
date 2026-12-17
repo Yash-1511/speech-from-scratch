@@ -6,7 +6,7 @@ const GAP = 1.9
 const gen = (x: number, y: number, amp: number) => ({ x, y, w: 1.1, d: 1.1, h: 0.3 + 0.9 * amp })
 
 /**
- * Sines in, one sound out: a column of violet generators, each as tall as its
+ * Sines in, one sound out: a column of pink generators, each as tall as its
  * amplitude, feeds the blue Σ block, which prints their sum on a ribbon. With
  * `split` the machine runs backwards: the ribbon feeds the green FFT block,
  * which finds each sine again and sends it to its own generator.
@@ -38,13 +38,13 @@ export function Mixer({ parts, shown = parts.length, split = false, found, sum, 
     // Out of the FFT along one bus, then up into each generator.
     return { from: [hubOut[0], hubOut[1], z] as Point3, to: boxAnchor(g, 'in', 0.3), elbow: 'x' as const }
   })
-  const wires = routes.map((r, k) => <IsoWire key={k} {...r} tone="violet" dim={!on(k)} />)
-  const packets = routes.map((r, k) => (on(k) ? <Packets key={k} {...r} tone="violet" count={2} playing={playing} stepKey={stepKey} duration={1600} /> : null))
+  const wires = routes.map((r, k) => <IsoWire key={k} {...r} tone="pink" dim={!on(k)} />)
+  const packets = routes.map((r, k) => (on(k) ? <Packets key={k} {...r} tone="pink" count={2} playing={playing} stepKey={stepKey} duration={1600} /> : null))
   return (
     <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
       {split && <IsoWaveRibbon {...ribbon} samples={Array.from(sum)} label="your sound" />}
       {gens.map((g, k) => (
-        <IsoBlock key={k} {...g} tone="violet" icon={AudioWaveform} active={on(k)} dim={!on(k)} />
+        <IsoBlock key={k} {...g} tone="pink" icon={AudioWaveform} active={on(k)} dim={!on(k)} />
       ))}
       <IsoBlock {...hub} tone={split ? 'green' : 'blue'} icon={split ? ScanSearch : Sigma} sublabel={split ? 'FFT' : 'add'} />
       {!split && <IsoWaveRibbon {...ribbon} samples={Array.from(sum)} label="the sum" />}
@@ -55,14 +55,14 @@ export function Mixer({ parts, shown = parts.length, split = false, found, sum, 
       {gens.map((g, k) => {
         const f = split ? found?.[k] : parts[k]
         const text = f ? `${Math.round(f.freq)} Hz · ${f.amp.toFixed(2)}` : 'searching…'
-        return <IsoBadge key={k} at={split ? [g.x + g.w / 2, g.y + g.d / 2, g.h] : [g.x, g.y + g.d, g.h / 2]} dx={split ? 0 : -66} dy={split ? -24 : 0} value={text} tone={on(k) ? 'violet' : undefined} size={11} />
+        return <IsoBadge key={k} at={split ? [g.x + g.w / 2, g.y + g.d / 2, g.h] : [g.x, g.y + g.d, g.h / 2]} dx={split ? 0 : -66} dy={split ? -24 : 0} value={text} tone={on(k) ? 'pink' : undefined} size={11} />
       })}
     </IsoStage>
   )
 }
 
 /**
- * The test for one frequency as a machine: your sound and a violet test sine
+ * The test for one frequency as a machine: your sound and a pink test sine
  * go into the × block; their product drains into a green tank whose level is
  * the average. `score` undefined shows the tank closed, for the predict step.
  */
@@ -87,9 +87,9 @@ export function ProbeMachine({ sound, probe, score, max, match = false, playing,
   const level = score === undefined ? 0 : Math.min(1, score / max)
   return (
     <IsoStage width={640} height={height} unit={30} fit pad={8} label={score === undefined ? `Your sound and a ${probe} hertz test sine go into a multiplier. The tank of the average is still closed.` : `Your sound and a ${probe} hertz test sine are multiplied; the average of the product, ${score.toFixed(2)}, fills the green tank.`}>
-      <IsoWire {...testIn} tone="violet" />
-      <Packets {...testIn} tone="violet" count={2} playing={playing} stepKey={stepKey} duration={1400} />
-      <IsoBlock {...test} tone="violet" icon={AudioWaveform} active />
+      <IsoWire {...testIn} tone="pink" />
+      <Packets {...testIn} tone="pink" count={2} playing={playing} stepKey={stepKey} duration={1400} />
+      <IsoBlock {...test} tone="pink" icon={AudioWaveform} active />
       <IsoWaveRibbon {...ribbon} samples={Array.from(sound)} label="your sound" />
       <IsoBlock {...mult} tone="blue" icon={X} sublabel="multiply" />
       <IsoCylinder {...tank} tone="green" level={level} label="average" glow={match} />
@@ -97,7 +97,7 @@ export function ProbeMachine({ sound, probe, score, max, match = false, playing,
       <Packets {...soundIn} tone="blue" shape="square" count={3} size={3.6} playing={playing} stepKey={stepKey} duration={1400} />
       <IsoWire {...product} tone="blue" />
       <Packets {...product} tone="blue" shape="square" count={3} size={3.6} playing={playing} stepKey={stepKey} duration={1400} />
-      <IsoBadge at={[test.x + test.w / 2, test.y + test.d / 2, test.h]} dy={-22} value={`test ${probe} Hz`} tone="violet" />
+      <IsoBadge at={[test.x + test.w / 2, test.y + test.d / 2, test.h]} dy={-22} value={`test ${probe} Hz`} tone="pink" />
       <IsoBadge at={[tank.x, tank.y, tank.h]} dy={-30} value={score === undefined ? 'average ?' : `${match ? 'match' : 'no match'} · ${score.toFixed(2)}`} tone={match ? 'green' : undefined} />
     </IsoStage>
   )

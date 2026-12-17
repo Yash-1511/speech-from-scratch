@@ -24,7 +24,7 @@ export function WerMachine({ c, n, playing, stepKey, height = 150, label }: { c:
     <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
       <IsoDocument {...REF_DOC} tone="teal" lines={4} />
       <IsoDocument {...HYP_DOC} tone="blue" lines={4} />
-      <IsoBlock {...ALIGN} tone="violet" icon={GitCompareArrows} sublabel="align" active />
+      <IsoBlock {...ALIGN} tone="pink" icon={GitCompareArrows} sublabel="align" active />
       {bins.map(b => (
         <IsoCylinder key={b.key} x={b.x} y={b.y} r={b.r} h={b.h} tone="orange" glow={b.count > 0} dim={b.count === 0} label={b.what} />
       ))}

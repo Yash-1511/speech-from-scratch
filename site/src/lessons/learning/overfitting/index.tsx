@@ -22,13 +22,13 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'train', label: 'Training loss', value: '—', tone: 'blue' },
-    { id: 'val', label: 'Validation loss', value: '—', tone: 'violet' },
+    { id: 'val', label: 'Validation loss', value: '—', tone: 'pink' },
     { id: 'points', label: 'Training points', value: '—', tone: 'green' },
     { id: 'weights', label: 'Weights', value: '—', tone: 'amber' },
   ],
   legend: [
     { label: 'training points, the model, training loss', tone: 'blue' },
-    { label: 'held-out points, validation loss', tone: 'violet', shape: 'ring' },
+    { label: 'held-out points, validation loss', tone: 'pink', shape: 'ring' },
   ],
   Stage: OverfittingStage,
   steps: [
@@ -65,13 +65,13 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Keep some examples away from training: the hollow violet points. They are the <b>validation set</b>. Switch them off and on.
+            Keep some examples away from training: the hollow pink points. They are the <b>validation set</b>. Switch them off and on.
           </p>
           <p>The curve misses many of them by a lot, and the validation loss is many times the training loss. The model learned the noise in its 8 points.</p>
         </>
       ),
       changed: [
-        { op: '+', text: '80 hollow violet validation points' },
+        { op: '+', text: '80 hollow pink validation points' },
         { op: '~', text: 'Validation loss — → many times the training loss' },
       ],
     },
@@ -81,9 +81,9 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>Press Train and watch both losses: blue for training, violet for validation. At first both fall, as the model learns the real shape.</p>
+          <p>Press Train and watch both losses: blue for training, pink for validation. At first both fall, as the model learns the real shape.</p>
           <p>
-            Then the blue line keeps falling while the violet one climbs. From there on the model is memorising, not learning. That is <b>overfitting</b>.
+            Then the blue line keeps falling while the pink one climbs. From there on the model is memorising, not learning. That is <b>overfitting</b>.
           </p>
         </>
       ),
@@ -111,7 +111,7 @@ const lesson: Lesson = {
         question: 'While a model trains, which loss tells you whether it works on new data?',
         choices: ['The validation loss', 'The training loss', 'Either, they move together'],
         answer: 0,
-        explain: 'The blue training loss kept falling while the violet validation loss climbed. Only held-out data shows memorising.',
+        explain: 'The blue training loss kept falling while the pink validation loss climbed. Only held-out data shows memorising.',
       },
     },
     {
@@ -120,7 +120,7 @@ const lesson: Lesson = {
       kind: 'predict',
       body: (
         <>
-          <p>Here is the 8-point model again, with a wide gap between the blue and violet losses. Next you get two sliders: training points, from 8 to 80, and neurons per layer, from 48 down to 2.</p>
+          <p>Here is the 8-point model again, with a wide gap between the blue and pink losses. Next you get two sliders: training points, from 8 to 80, and neurons per layer, from 48 down to 2.</p>
           <p>Which one closes the gap more?</p>
         </>
       ),
@@ -151,7 +151,7 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>The violet validation loss has a lowest point, marked "stop here". Save the model there and you keep the smooth curve. Switch to the last step to see what later training did.</p>
+          <p>The pink validation loss has a lowest point, marked "stop here". Save the model there and you keep the smooth curve. Switch to the last step to see what later training did.</p>
           <p>
             This is <b>early stopping</b>. Real trainers check the validation set every few hundred steps and keep the best checkpoint.
           </p>
@@ -204,7 +204,7 @@ const lesson: Lesson = {
       kind: 'case',
       legend: [
         { label: 'training set', tone: 'blue' },
-        { label: 'validation set', tone: 'violet' },
+        { label: 'validation set', tone: 'pink' },
         { label: 'test set, locked', tone: 'sand', shape: 'square' },
       ],
       body: (
@@ -231,7 +231,7 @@ const lesson: Lesson = {
       kind: 'recap',
       body: (
         <ul>
-          <li>Perfect fit: the blue curve hit all 8 points and still missed the violet ones.</li>
+          <li>Perfect fit: the blue curve hit all 8 points and still missed the pink ones.</li>
           <li>The myth broke: training loss kept falling while validation loss climbed.</li>
           <li>Data: more points closed the gap more than fewer neurons.</li>
           <li>Fixes: stop at the lowest validation loss, or add weight decay.</li>

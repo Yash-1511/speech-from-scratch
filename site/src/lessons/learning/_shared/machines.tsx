@@ -16,8 +16,8 @@ function place(l: number, j: number, n: number, gap: number): [number, number] {
   return [l * A + k * gap, -l * A + k * gap]
 }
 
-/** Blue for "blue" (a positive value), violet for "violet" (a negative one). */
-export const signTone = (v: number): IsoTone => (v >= 0 ? 'blue' : 'violet')
+/** Blue for "blue" (a positive value), pink for "pink" (a negative one). */
+export const signTone = (v: number): IsoTone => (v >= 0 ? 'blue' : 'pink')
 
 export interface NetMachineProps {
   net: Net
@@ -43,7 +43,7 @@ export interface NetMachineProps {
 
 /**
  * A small network as a machine on the bench: every neuron is a cube, every weight
- * a line on the floor (blue pushes up, violet pushes down, thicker is bigger), and
+ * a line on the floor (blue pushes up, pink pushes down, thicker is bigger), and
  * packets carry the numbers from the inputs on the left to the output on the right.
  */
 export function NetMachine({ width = 640, height = 300, label, ...rest }: NetMachineProps) {
@@ -156,7 +156,7 @@ const OUT = { x: 10.4, y: -7.2, w: 1, d: 1, h: 0.7 }
 /**
  * One neuron as a machine: x and y each go through their weight into the Σ block,
  * the bias drops in from above, the squash turns the sum into 0 to 1, and the
- * lamp on the right lights blue or violet.
+ * lamp on the right lights blue or pink.
  */
 export function NeuronMachine({ w1, w2, b, x, y, playing, stepKey, width = 640, height = 230, label }: { w1: number; w2: number; b: number; x: number; y: number; playing: boolean; stepKey: unknown; width?: number; height?: number; label: string }) {
   const sum = w1 * x + w2 * y + b
@@ -198,7 +198,7 @@ export function NeuronMachine({ w1, w2, b, x, y, playing, stepKey, width = 640, 
       <IsoBadge at={[Y_IN.x + 1.9, Y_IN.y + 0.45, 0.3]} dy={-14} value={`× ${w2.toFixed(1)}`} size={11} />
       <IsoBadge at={[(sx + qx) / 2 + 0.3, (sy + qy) / 2 + 0.3, 0.45]} dy={-22} value={`sum ${sum.toFixed(2)}`} tone={tone} />
       <IsoBadge at={[qx + 1.5, qy - 0.9, 0.45]} dy={22} value={`squash ${p.toFixed(2)}`} tone={tone} />
-      <IsoBadge at={[OUT.x + 0.5, OUT.y + 0.5, OUT.h]} dy={-24} value={sum >= 0 ? 'blue' : 'violet'} tone={tone} />
+      <IsoBadge at={[OUT.x + 0.5, OUT.y + 0.5, OUT.h]} dy={-24} value={sum >= 0 ? 'blue' : 'pink'} tone={tone} />
     </IsoStage>
   )
 }
@@ -238,10 +238,10 @@ export function SpeechMachine({ playing, stepKey, active = -1, letter = 0, heigh
       <IsoTokenTray {...TRAY} active={letter} label="letters" />
       <IsoWire {...inRoute} tone="blue" />
       <Packets {...inRoute} tone="blue" shape="square" count={3} size={3.6} playing={playing} stepKey={stepKey} duration={1500} />
-      <IsoWire {...outRoute} tone="violet" />
-      <Packets {...outRoute} tone="violet" count={3} size={3.6} playing={playing} stepKey={stepKey} duration={1500} />
+      <IsoWire {...outRoute} tone="pink" />
+      <Packets {...outRoute} tone="pink" count={3} size={3.6} playing={playing} stepKey={stepKey} duration={1500} />
       <IsoBadge at={[FRAME.x + FRAME.w / 2, FRAME.y + FRAME.d / 2, 0.3]} dy={-30} value="80 numbers" tone="blue" />
-      <IsoBadge at={[TRAY.x + 4.4, TRAY.y, 0.6]} dx={30} dy={-34} value="a score per letter" tone="violet" />
+      <IsoBadge at={[TRAY.x + 4.4, TRAY.y, 0.6]} dx={30} dy={-34} value="a score per letter" tone="pink" />
     </IsoStage>
   )
 }
@@ -249,7 +249,7 @@ export function SpeechMachine({ playing, stepKey, active = -1, letter = 0, heigh
 const LOOP_STATIONS = [
   { name: '1 guess', icon: Network, tone: 'green' as IsoTone, x: 0, y: 0 },
   { name: '2 measure', icon: Gauge, tone: 'orange' as IsoTone, x: 4, y: 0 },
-  { name: '3 slopes', icon: TrendingDown, tone: 'violet' as IsoTone, x: 4, y: 4 },
+  { name: '3 slopes', icon: TrendingDown, tone: 'pink' as IsoTone, x: 4, y: 4 },
   { name: '4 nudge', icon: SlidersHorizontal, tone: 'blue' as IsoTone, x: 0, y: 4 },
 ]
 const STATION = 1.4
@@ -318,7 +318,7 @@ const CHECK_STORE = { x: 6.6, y: -6.2, r: 0.95, h: 1.2 }
 /**
  * Training with a check: the training points teach the model (blue), and the
  * held-out points, which never reach the training wire, check its answers
- * (violet). Leave `check` out to show training alone.
+ * (pink). Leave `check` out to show training alone.
  */
 export function HoldoutMachine({ trainLabel, checkLabel, trainLoss, valLoss, playing, stepKey, width = 300, height = 250, label }: { trainLabel: string; checkLabel?: string; trainLoss?: string; valLoss?: string; playing: boolean; stepKey: unknown; width?: number; height?: number; label: string }) {
   const learn = { from: [TRAIN_STORE.x + TRAIN_STORE.r, TRAIN_STORE.y, 0.5] as Point3, to: IsoModel.anchor(LEARNER, 'in'), elbow: 'x' as const }
@@ -331,13 +331,13 @@ export function HoldoutMachine({ trainLabel, checkLabel, trainLoss, valLoss, pla
       <IsoModel {...LEARNER} tone="sand" active={2} label="model" />
       {checkLabel && (
         <>
-          <IsoWire {...check} tone="violet" dashed />
-          <Packets {...check} tone="violet" count={3} size={3.8} playing={playing} stepKey={stepKey} duration={1600} />
-          <IsoCylinder {...CHECK_STORE} tone="violet" rings={2} level={0.7} icon={Lock} label={checkLabel} />
+          <IsoWire {...check} tone="pink" dashed />
+          <Packets {...check} tone="pink" count={3} size={3.8} playing={playing} stepKey={stepKey} duration={1600} />
+          <IsoCylinder {...CHECK_STORE} tone="pink" rings={2} level={0.7} icon={Lock} label={checkLabel} />
         </>
       )}
       {trainLoss && <IsoBadge at={[LEARNER.x + 0.9, LEARNER.y + 0.9, 1.4]} dy={-28} value={trainLoss} tone="blue" size={11} />}
-      {valLoss && <IsoBadge at={[CHECK_STORE.x, CHECK_STORE.y, CHECK_STORE.h]} dy={-26} value={valLoss} tone="violet" size={11} />}
+      {valLoss && <IsoBadge at={[CHECK_STORE.x, CHECK_STORE.y, CHECK_STORE.h]} dy={-26} value={valLoss} tone="pink" size={11} />}
     </IsoStage>
   )
 }
@@ -345,7 +345,7 @@ export function HoldoutMachine({ trainLabel, checkLabel, trainLoss, valLoss, pla
 const ALL = { x: 0, y: 0, r: 1.2, h: 1.6 }
 const PARTS = [
   { x: 3.8, y: -3.2, r: 1.05, h: 1.5, tone: 'blue' as IsoTone, icon: Database },
-  { x: 6.6, y: -6.0, r: 0.6, h: 0.9, tone: 'violet' as IsoTone, icon: Check },
+  { x: 6.6, y: -6.0, r: 0.6, h: 0.9, tone: 'pink' as IsoTone, icon: Check },
   { x: 8.8, y: -8.2, r: 0.6, h: 0.9, tone: 'sand' as IsoTone, icon: Lock },
 ]
 

@@ -55,14 +55,14 @@ const ROUTES: { from: Point3; to: Point3; tone: IsoTone; shape?: 'dot' | 'square
   { from: IsoTalker.anchor(TALKER, 'out'), to: IsoMicrophone.anchor(MIC, 'in'), tone: 'amber' },
   { from: IsoMicrophone.anchor(MIC, 'out'), to: IsoWaveRibbon.anchor(RIBBON, 'in'), tone: 'blue', count: 4 },
   { from: IsoWaveRibbon.anchor(RIBBON, 'out'), to: IsoSpecTile.anchor(SPEC, 'in'), tone: 'blue' },
-  { from: IsoSpecTile.anchor(SPEC, 'out'), to: IsoModel.anchor(MODEL, 'in'), tone: 'violet', shape: 'square' },
+  { from: IsoSpecTile.anchor(SPEC, 'out'), to: IsoModel.anchor(MODEL, 'in'), tone: 'pink', shape: 'square' },
   { from: IsoModel.anchor(MODEL, 'out'), to: IsoDocument.anchor(DOC, 'in'), tone: 'green' },
 ]
 
 const LEGEND = [
   { label: 'sound in the air', tone: 'amber' as const },
   { label: 'samples', tone: 'blue' as const },
-  { label: 'features', tone: 'violet' as const, shape: 'square' as const },
+  { label: 'features', tone: 'pink' as const, shape: 'square' as const },
   { label: 'text', tone: 'green' as const },
 ]
 

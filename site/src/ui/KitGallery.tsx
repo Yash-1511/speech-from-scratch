@@ -68,7 +68,7 @@ import {
   type Point3,
 } from '.'
 
-const TONES: IsoTone[] = ['green', 'blue', 'violet', 'orange', 'amber', 'red', 'teal', 'pink', 'sand']
+const TONES: IsoTone[] = ['green', 'blue', 'orange', 'amber', 'red', 'teal', 'pink', 'sand']
 
 const SR = 16000
 const VOWEL = vowel({ vowel: 'a', f0: 140, duration: 0.6, sampleRate: SR })
@@ -95,7 +95,7 @@ const DOC = { x: 13.2, y: -8.4, pages: 2 }
 const ROUTES: { from: Point3; to: Point3; tone: IsoTone; shape?: 'dot' | 'square'; count?: number }[] = [
   { from: IsoTalker.anchor(TALKER, 'out'), to: IsoMicrophone.anchor(MIC, 'in'), tone: 'amber' },
   { from: IsoMicrophone.anchor(MIC, 'out'), to: IsoWaveRibbon.anchor(RIBBON, 'in'), tone: 'blue', count: 4 },
-  { from: IsoWaveRibbon.anchor(RIBBON, 'out'), to: IsoModel.anchor(MODEL, 'in'), tone: 'violet', shape: 'square' },
+  { from: IsoWaveRibbon.anchor(RIBBON, 'out'), to: IsoModel.anchor(MODEL, 'in'), tone: 'pink', shape: 'square' },
   { from: IsoModel.anchor(MODEL, 'out'), to: IsoDocument.anchor(DOC, 'in'), tone: 'green' },
 ]
 
@@ -206,7 +206,7 @@ export default function KitGallery() {
       <div className="kit-gallery-grid">
         <Card title="IsoCylinder" note="rings · level · icon">
           <Solo label="Two cylinders: a dataset with rings and a store two-thirds full.">
-            <IsoCylinder x={0} y={0} r={1} h={1.5} tone="violet" rings={2} icon={Database} label="dataset" />
+            <IsoCylinder x={0} y={0} r={1} h={1.5} tone="pink" rings={2} icon={Database} label="dataset" />
             <IsoCylinder x={2.6} y={-2.6} r={0.9} h={1.6} tone="teal" level={0.66} label="66% full" />
           </Solo>
         </Card>

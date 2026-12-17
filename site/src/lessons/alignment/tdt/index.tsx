@@ -24,7 +24,7 @@ const lesson: Lesson = {
     { id: 'rnnt', label: 'RNN-T steps', value: '—', tone: 'orange' },
     { id: 'tdt', label: 'TDT steps', value: '—', tone: 'blue' },
     { id: 'saved', label: 'Fewer by', value: '—', tone: 'green' },
-    { id: 'max', label: 'Longest skip', value: '—', tone: 'violet' },
+    { id: 'max', label: 'Longest skip', value: '—', tone: 'pink' },
   ],
   legend: [
     { label: 'write step, tokens written', tone: 'blue' },
