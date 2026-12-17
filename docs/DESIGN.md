@@ -28,7 +28,7 @@ This file is the source of truth for colour, type and layout. `site/src/styles/t
 | `--bg-surface` inset, chip | `#f6eee3` | `#171a21` |
 | `--bg-surface-hover` | `#efe5d8` | `#1e222b` |
 | `--canvas` stage background | `#f7efe4` | `#0e1015` |
-| `--canvas-grid` iso grid lines | `rgba(80,60,35,0.10)` | `rgba(255,255,255,0.05)` |
+| `--canvas-grid` iso grid lines | `rgba(80,60,35,0.10)` | `rgba(255,255,255,0.032)` |
 | `--ink` | `#1d1b18` | `#f2f3f5` |
 | `--ink-soft` | `#34302b` | `#c9ccd3` |
 | `--ink-mute` | `#6f6961` (≥4.5:1 on panel) | `#8f95a1` |
@@ -84,7 +84,7 @@ The tone shows on the module's folder icon in the course tree, its badge on the 
 
 ## Shape and depth
 - `--radius` 10 px for controls and chips, `--radius-lg` 14 px for panels.
-- `--pop-shadow: 1.5px 2.5px 0 var(--ink)` for pressable things and figure badges. Pressed: translate(1px, 1.5px) and the shadow halves.
+- `--pop-shadow: 1.5px 2.5px 0 var(--pop-ink)` for pressable things and figure badges; `--pop-ink` is the ink in light and `rgba(0,0,0,0.55)` in dark. Pressed: translate(1px, 1.5px) and the shadow halves.
 - `--card-shadow`: light `inset 0 1px 0 #ffffffa6, 0 1px 0 #503c230f, 0 10px 22px -16px #503c2359`; dark `inset 0 1px 0 rgba(255,255,255,0.035), 0 18px 40px -30px rgba(0,0,0,0.8)`.
 - Outlines: panels 1 px `--line`; controls 1.3 px `--line-strong`; primary controls and figure parts 1.5 px `--stroke`.
 
