@@ -20,9 +20,14 @@ const lesson: Lesson = {
     'Why adding GPUs stops paying off at some point',
   ],
   readouts: [
-    { id: 'gpus', label: 'GPUs', value: 1 },
-    { id: 'epoch', label: 'Time per epoch', value: '6.0 min' },
-    { id: 'cost', label: 'Cost per epoch', value: '$0.03' },
+    { id: 'gpus', label: 'GPUs', value: 1, tone: 'green' },
+    { id: 'epoch', label: 'Time per epoch', value: '6.0 min', tone: 'blue' },
+    { id: 'cost', label: 'Cost per epoch', value: '$0.03', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'clips to each GPU', tone: 'blue', shape: 'square' },
+    { label: 'gradients swapped', tone: 'violet', shape: 'dot' },
+    { label: 'one tone per GPU', tone: 'amber', shape: 'ring' },
   ],
   Stage: MultiGpuStage,
   steps: [
@@ -48,7 +53,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            In <b>data parallel</b> training, every GPU gets a full copy of the model: the four blocks. The copies start with the same weights and the same optimiser state.
+            In <b>data parallel</b> training, every GPU gets a full copy of the model: the four cards. The copies start with the same weights and the same optimiser state.
           </p>
           <p>This only works if the whole model and its training state fit on one GPU, as in the last lesson.</p>
         </>
@@ -64,7 +69,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>Each GPU gets a different slice of the data. With 4 GPUs and a batch of 8 clips, the arrows hand each one 2 clips.</p>
+          <p>Each GPU gets a different slice of the data. With 4 GPUs and a batch of 8 clips, the blue wires hand each one 2 clips.</p>
           <p>All four run their forward and backward passes at the same time. In sfs every GPU gets a whole batch of its own, so one step covers 4 times as much audio.</p>
         </>
       ),
@@ -184,11 +189,11 @@ optimizer.step()`,
       kind: 'case',
       body: (
         <>
-          <p>Each violet square is one GPU. NVIDIA trained Parakeet v3 for 150 000 steps on 128 A100 GPUs, then fine-tuned it for 5 000 steps on 4.</p>
+          <p>Each violet box is one GPU. NVIDIA trained Parakeet v3 for 150 000 steps on 128 A100 GPUs, then fine-tuned it for 5 000 steps on 4.</p>
           <p>NVIDIA has not published how long that took <Cite to={['models:P1', 'models:P7']} />.</p>
         </>
       ),
-      changed: [{ op: '+', text: '128 violet squares · one per A100' }],
+      changed: [{ op: '+', text: '128 violet boxes · one per A100' }],
     },
     {
       title: 'One command in sfs',
@@ -202,7 +207,7 @@ optimizer.step()`,
           <p>sfs reads them, gives each rank every N-th batch, and wraps the model in DistributedDataParallel. Nothing else in the config changes.</p>
         </>
       ),
-      changed: [{ op: '+', text: 'Ranks 0 to 3, linked by arrows' }],
+      changed: [{ op: '+', text: 'Ranks 0 to 3, linked in a ring' }],
       code: {
         language: 'text',
         title: 'Shell',

@@ -96,3 +96,14 @@ export function speedPerturb(wave: Float32Array, factor: number) {
   }
   return out
 }
+
+/** The features shrunk to a small grid for an iso tile: [time][frequency], 0..1 over ±2.5 σ. */
+export function tileData(spec: SpectrogramData, cols = 28, rows = 14): number[][] {
+  return Array.from({ length: cols }, (_, c) => {
+    const t = Math.min(spec.nFrames - 1, Math.floor(((c + 0.5) * spec.nFrames) / cols))
+    return Array.from({ length: rows }, (_, r) => {
+      const b = Math.min(spec.nBins - 1, Math.floor(((r + 0.5) * spec.nBins) / rows))
+      return Math.max(0, Math.min(1, (spec.data[t][b] + 2.5) / 5))
+    })
+  })
+}

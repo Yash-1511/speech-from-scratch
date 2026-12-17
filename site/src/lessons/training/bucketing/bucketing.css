@@ -1,7 +1,7 @@
 /* Styles used only by the bucketing lesson. */
 .bk-batches {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 6px 12px;
 }
 

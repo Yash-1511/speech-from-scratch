@@ -2,7 +2,14 @@ import type { ReactNode } from 'react'
 import '../../data/_shared/shared.css'
 import './case.css'
 
-export { Bars, Chips, Scene, Source, Stat, StatRow, fmt, type BarItem } from '../../data/_shared/charts'
+import { Scene as KitScene } from '../../data/_shared/charts'
+
+export { Bars, Chips, Source, Stat, StatRow, fmt, type BarItem } from '../../data/_shared/charts'
+
+/** The kit scene with tighter spacing, so a case study's numbers fit beside its machine. */
+export function Scene({ children }: { children: ReactNode }) {
+  return <KitScene className="cs-scene">{children}</KitScene>
+}
 
 /** A horizontal bar split into parts, for data mixes. */
 export function Stacked({ parts, label }: { parts: { label: string; value: number; tone: 'ink' | 'accent' | 'data' | 'mute'; text: string }[]; label: string }) {

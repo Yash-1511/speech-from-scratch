@@ -1,10 +1,11 @@
 /* Shared by the case-study lessons (m08). */
 .cs-stack {
   display: flex;
-  height: 30px;
+  height: 28px;
   overflow: hidden;
   border-radius: var(--radius);
-  border: 1px solid var(--rule-soft);
+  border: 1.5px solid var(--stroke);
+  box-shadow: var(--pop-shadow);
 }
 
 .cs-stack-part {
@@ -13,27 +14,27 @@
 }
 
 .cs-stack-part + .cs-stack-part {
-  border-left: 2px solid var(--bg);
+  border-left: 1.5px solid var(--stroke);
 }
 
 .cs-stack-part.tone-ink,
 .cs-swatch.tone-ink {
-  background: var(--ink-soft);
+  background: var(--tone-sand-shade);
 }
 
 .cs-stack-part.tone-accent,
 .cs-swatch.tone-accent {
-  background: var(--accent);
+  background: var(--tone-blue-fill);
 }
 
 .cs-stack-part.tone-data,
 .cs-swatch.tone-data {
-  background: var(--data-2);
+  background: var(--tone-violet-fill);
 }
 
 .cs-stack-part.tone-mute,
 .cs-swatch.tone-mute {
-  background: var(--rule-soft);
+  background: var(--tone-sand-fill);
 }
 
 .cs-legend {
@@ -62,7 +63,8 @@
   width: 12px;
   height: 12px;
   margin-top: 3px;
-  border-radius: 2px;
+  border: 1.3px solid var(--stroke);
+  border-radius: 3px;
 }
 
 .cs-timeline {
@@ -83,15 +85,15 @@
   padding: 10px 12px;
   font-size: 0.84rem;
   line-height: 1.4;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
-  border-top: 3px solid var(--rule-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
 }
 
 .cs-timeline li.is-active {
-  border-color: var(--accent);
-  background: var(--accent-tint);
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+  box-shadow: var(--pop-shadow);
 }
 
 .cs-timeline button {
@@ -140,5 +142,61 @@
 }
 
 .cs-grid td.cs-on {
-  background: var(--accent-tint-strong);
+  background: var(--tone-green-fill);
+}
+
+/* A table that must fit under a machine: small type, thin rows. */
+.cs-dense .dm-table {
+  font-size: 0.72rem;
+  line-height: 1.25;
+}
+
+.cs-dense .dm-table th,
+.cs-dense .dm-table td {
+  padding: 1px 6px;
+}
+
+.cs-dense .dm-mark {
+  padding-block: 0;
+}
+
+.cs-dense .dm-bar-note {
+  display: none;
+}
+
+/* Case-study scenes carry a machine as well as their numbers: tighter spacing everywhere. */
+.cs-scene {
+  gap: 8px;
+}
+
+.cs-scene .kit-stats {
+  gap: 8px;
+}
+
+.cs-scene .kit-stat {
+  padding: 4px 9px;
+}
+
+.cs-scene .kit-stat-value {
+  font-size: 1.05rem;
+}
+
+.cs-scene .kit-stat-label {
+  font-size: 0.74rem;
+  line-height: 1.25;
+}
+
+.cs-scene .cs-timeline li {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+  line-height: 1.3;
+}
+
+.cs-scene .dm-card {
+  padding: 5px 9px;
+  font-size: 0.78rem;
+}
+
+.cs-scene .kit-bar-row {
+  padding-block: 1px;
 }

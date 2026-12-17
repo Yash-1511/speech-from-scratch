@@ -20,9 +20,16 @@ const lesson: Lesson = {
     'How to make a run fit: batch, clip length, model size, precision',
   ],
   readouts: [
-    { id: 'params', label: 'Parameters', value: '108.79 M' },
-    { id: 'total', label: 'Memory needed', value: '—' },
-    { id: 'gpu', label: 'GPU', value: '24 GB' },
+    { id: 'params', label: 'Parameters', value: '108.79 M', tone: 'violet' },
+    { id: 'total', label: 'Memory needed', value: '—', tone: 'red' },
+    { id: 'gpu', label: 'GPU', value: '24 GB', tone: 'green' },
+  ],
+  legend: [
+    { label: 'weights', tone: 'sand', shape: 'square' },
+    { label: 'gradients', tone: 'amber', shape: 'square' },
+    { label: 'AdamW state', tone: 'violet', shape: 'square' },
+    { label: 'activations', tone: 'blue', shape: 'square' },
+    { label: 'over capacity', tone: 'red', shape: 'ring' },
   ],
   Stage: MemoryStage,
   steps: [
@@ -76,7 +83,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            The training loop from module 3 computes a <b>gradient</b> for every weight: which way to nudge it. That is one more number per weight, the grey part.
+            The training loop from module 3 computes a <b>gradient</b> for every weight: which way to nudge it. That is one more number per weight, the amber block.
           </p>
           <p>Now 8 bytes per parameter.</p>
         </>

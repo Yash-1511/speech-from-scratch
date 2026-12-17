@@ -19,8 +19,14 @@ const lesson: Lesson = {
     'What you can infer, and the risk of building on an API',
   ],
   readouts: [
-    { id: 'perclip', label: 'Per-clip average', value: '—', unit: '%' },
-    { id: 'corpus', label: 'Corpus WER', value: '—', unit: '%' },
+    { id: 'perclip', label: 'Per-clip average', value: '—', unit: '%', tone: 'blue' },
+    { id: 'corpus', label: 'Corpus WER', value: '—', unit: '%', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'your audio, text out', tone: 'blue', shape: 'dot' },
+    { label: 'open weights', tone: 'violet', shape: 'square' },
+    { label: 'API only, closed box', tone: 'sand', shape: 'square' },
+    { label: 'wrong word', tone: 'red', shape: 'square' },
   ],
   Stage: ClosedModelsStage,
   steps: [
@@ -142,7 +148,7 @@ corpus = sum(e for _, e in clips) / sum(w for w, _ in clips)
       kind: 'try',
       body: (
         <>
-          <p>The Open ASR Leaderboard also scores API models on the same test sets: the fairest view of a closed model you can get. Grey bars are API only, violet bars open weights.</p>
+          <p>The Open ASR Leaderboard also scores API models on the same test sets: the fairest view of a closed model you can get. Sand bars are API only, violet bars open weights.</p>
           <p>Switch between them. In English the top three are closed, and an open model is fourth.</p>
         </>
       ),
@@ -203,7 +209,7 @@ corpus = sum(e for _, e in clips) / sum(w for w, _ in clips)
         <ul>
           <li>Grid: Scribe's row said no to five of six questions.</li>
           <li>The myth broke: one two-word clip doubled the per-clip average; corpus WER barely moved.</li>
-          <li>Leaderboard: the top three in English were grey, API only.</li>
+          <li>Leaderboard: the top three in English were sand, API only.</li>
           <li>Shutdown: API models stop on a date their maker picks; downloaded weights keep working.</li>
         </ul>
       ),

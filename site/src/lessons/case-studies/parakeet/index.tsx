@@ -20,9 +20,14 @@ const lesson: Lesson = {
     'Why model-card WER differs from today’s leaderboard',
   ],
   readouts: [
-    { id: 'rate', label: 'Encoder frames / s', value: '—' },
-    { id: 'frames', label: 'Frames in 10 s', value: '—' },
-    { id: 'pairs', label: 'Attention pairs', value: '—' },
+    { id: 'rate', label: 'Encoder frames / s', value: '—', tone: 'amber' },
+    { id: 'frames', label: 'Frames in 10 s', value: '—', tone: 'blue' },
+    { id: 'pairs', label: 'Attention pairs', value: '—', tone: 'violet' },
+  ],
+  legend: [
+    { label: 'Parakeet, FastConformer', tone: 'blue', shape: 'square' },
+    { label: 'TDT decoder', tone: 'violet', shape: 'square' },
+    { label: 'downsampling', tone: 'amber', shape: 'square' },
   ],
   Stage: ParakeetStage,
   steps: [
@@ -33,7 +38,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            How does Parakeet v3 transcribe 6 322 seconds of audio per second of compute, when Whisper large-v3 manages 471? That number is <b>RTFx</b>. The blue bars are Parakeet, the grey ones Whisper.
+            How does Parakeet v3 transcribe 6 322 seconds of audio per second of compute, when Whisper large-v3 manages 471? That number is <b>RTFx</b>. The blue bars are Parakeet, the sand ones Whisper.
           </p>
           <p>About 13 times faster, on the same leaderboard. Two design choices help explain it.</p>
         </>
@@ -164,7 +169,7 @@ const lesson: Lesson = {
       ),
       changed: [
         { op: '-', text: 'Hours bars' },
-        { op: '+', text: 'Timelines · v3 and the English-only v2' },
+        { op: '+', text: 'Training machine and v3 timeline' },
       ],
     },
     {
@@ -187,7 +192,7 @@ const lesson: Lesson = {
         <>
           <p>One SentencePiece tokenizer (module 2) with 8 192 pieces serves all 25 European languages, the violet chips.</p>
           <p>
-            Now look at the amber row: Indian languages. Parakeet v3 covers none of them <Cite to={['models:P1']} />. Lesson 3 of this module picks up that thread.
+            Now look at the orange row: Indian languages. Parakeet v3 covers none of them <Cite to={['models:P1']} />. Lesson 3 of this module picks up that thread.
           </p>
         </>
       ),

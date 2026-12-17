@@ -1,0 +1,150 @@
+/* Figures shared by the module 07 and 08 lessons. Prefix tr-. */
+.tr-scene {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.tr-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  align-items: start;
+}
+
+.tr-row.is-4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tr-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.8fr);
+  gap: 14px;
+  align-items: center;
+}
+
+.tr-split.is-even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.tr-split > * {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .tr-row.is-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .tr-split,
+  .tr-split.is-even {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tr-pick {
+  padding: 4px;
+  border: 1.5px solid transparent;
+  border-radius: var(--radius);
+  transition: border-color var(--motion-feedback, 0.2s) ease, box-shadow var(--motion-feedback, 0.2s) ease;
+}
+
+.tr-pick.is-active {
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
+  box-shadow: var(--pop-shadow);
+}
+
+.tr-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tr-cards li {
+  padding: 6px 9px;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
+  border-radius: var(--radius);
+  box-shadow: var(--pop-shadow);
+  transition: background var(--motion-feedback, 0.2s) ease;
+}
+
+.tr-cards li.is-active {
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+}
+
+.tr-cards li.is-wrong {
+  color: var(--tone-orange-ink);
+  background: var(--tone-orange-fill);
+}
+
+.tr-cards .label {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.tr-cards .num {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.tr-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.kit-btn.tr-right {
+  color: var(--tone-green-ink);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
+}
+
+.kit-btn.tr-wrong {
+  color: var(--tone-orange-ink);
+  background: var(--tone-orange-fill);
+  border-color: var(--stroke);
+}
+
+/* Four sliders on one row. */
+.tr-tight .kit-slider {
+  min-width: 120px;
+}
+
+/* A figure with its buttons stacked on the right. */
+.tr-side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 12px;
+  align-items: center;
+}
+
+.tr-buttons.is-column {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.tr-split.is-wide-right {
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+}

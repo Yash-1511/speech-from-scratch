@@ -20,9 +20,15 @@ const lesson: Lesson = {
     'What each fix costs',
   ],
   readouts: [
-    { id: 'old', label: 'Old languages', value: '—' },
-    { id: 'fresh', label: 'New language', value: '—' },
-    { id: 'step', label: 'Fine-tuning step', value: 0 },
+    { id: 'old', label: 'Old languages', value: '—', tone: 'violet' },
+    { id: 'fresh', label: 'New language', value: '—', tone: 'blue' },
+    { id: 'step', label: 'Fine-tuning step', value: 0, tone: 'teal' },
+  ],
+  legend: [
+    { label: 'new language D', tone: 'blue', shape: 'square' },
+    { label: 'language C', tone: 'violet', shape: 'square' },
+    { label: 'A and B', tone: 'sand', shape: 'square' },
+    { label: 'shared encoder', tone: 'teal', shape: 'ring' },
   ],
   Stage: FineTuningStage,
   steps: [
@@ -32,7 +38,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>This model knows languages A, B and C well. The blue bar, D, sits near 33%: with three classes, that is guessing. Can it learn D and keep the other three?</p>
+          <p>This model knows languages A, B and C well. The blue bar and gauge, D, sit near 33%: with three classes, that is guessing. Can it learn D and keep the other three?</p>
           <p>
             Training it further on D's data is <b>fine-tuning</b>. It starts from trained weights, so it is far cheaper than training from scratch.
           </p>

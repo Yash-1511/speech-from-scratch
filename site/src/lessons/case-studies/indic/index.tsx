@@ -20,8 +20,13 @@ const lesson: Lesson = {
     'How to read Indian-language WER numbers fairly',
   ],
   readouts: [
-    { id: 'wer', label: 'Hindi WER', value: '—' },
-    { id: 'latency', label: 'Chunk', value: '—', unit: 'ms' },
+    { id: 'wer', label: 'Hindi WER', value: '—', tone: 'blue' },
+    { id: 'latency', label: 'Chunk', value: '—', unit: 'ms', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'Devanagari, Hindi output', tone: 'blue', shape: 'square' },
+    { label: 'Latin, open models, AI4Bharat', tone: 'violet', shape: 'square' },
+    { label: 'not covered', tone: 'orange', shape: 'ring' },
   ],
   Stage: IndicStage,
   steps: [
@@ -48,7 +53,7 @@ const lesson: Lesson = {
       kind: 'case',
       body: (
         <>
-          <p>The violet chips are Parakeet v3's 25 European languages. The amber chips are twelve Indian languages it does not cover, so the leaderboard has no Hindi score for it.</p>
+          <p>The violet chips are Parakeet v3's 25 European languages. The orange chips are twelve Indian languages it does not cover, so the leaderboard has no Hindi score for it.</p>
           <p>Whisper does try Hindi. The blue bar, large-v3, scores 29.86 WER: about three words wrong in every ten.</p>
         </>
       ),
@@ -64,7 +69,7 @@ const lesson: Lesson = {
       kind: 'case',
       body: (
         <>
-          <p>The grey bars are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
+          <p>The sand bars are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
           <p>
             The violet bars are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
           </p>
@@ -175,10 +180,15 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2: every model on the same two test sets with the same rules. Violet bars are open weights, grey are API only, blue is IndicConformer.</p>
+          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2: every model on the same two test sets with the same rules. Violet bars are open weights, sand are API only, blue is IndicConformer.</p>
           <p>Toggle to open weights only. Numbers a company publishes for itself do not belong next to these.</p>
         </>
       ),
+      legend: [
+        { label: 'open weights', tone: 'violet', shape: 'square' },
+        { label: 'API only', tone: 'sand', shape: 'square' },
+        { label: 'IndicConformer', tone: 'blue', shape: 'square' },
+      ],
       changed: [
         { op: '-', text: 'Sarvam cards' },
         { op: '+', text: 'Hindi leaderboard · 14 models' },
@@ -209,7 +219,7 @@ const lesson: Lesson = {
       body: (
         <ul>
           <li>Scripts: ten writing systems, and blue and violet words mixed in one sentence.</li>
-          <li>Gap: Parakeet v3's amber chips, no Indian language; Whisper large-v3 scored 29.86.</li>
+          <li>Gap: Parakeet v3's orange chips, no Indian language; Whisper large-v3 scored 29.86.</li>
           <li>Data: AI4Bharat's violet bars dwarfed the few hours of Hindi elsewhere.</li>
           <li>Nemotron: told the language with 1.12 s chunks, 6.81; detecting it at 80 ms, 11.47.</li>
           <li>Leaderboard: IndicConformer led the open models at 8.78.</li>

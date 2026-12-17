@@ -20,9 +20,14 @@ const lesson: Lesson = {
     'How a pretrained encoder is then fine-tuned with transcripts',
   ],
   readouts: [
-    { id: 'hidden', label: 'Frames hidden', value: '—', unit: '%' },
-    { id: 'acc', label: 'Guessed right', value: '—', unit: '%' },
-    { id: 'codes', label: 'Codebook size', value: 16 },
+    { id: 'hidden', label: 'Frames hidden', value: '—', unit: '%', tone: 'blue' },
+    { id: 'acc', label: 'Guessed right', value: '—', unit: '%', tone: 'green' },
+    { id: 'codes', label: 'Codebook size', value: 16, tone: 'violet' },
+  ],
+  legend: [
+    { label: 'audio features', tone: 'blue', shape: 'square' },
+    { label: 'codes', tone: 'violet', shape: 'dot' },
+    { label: 'audio with no text', tone: 'sand', shape: 'square' },
   ],
   Stage: PretrainingStage,
   steps: [
@@ -32,13 +37,13 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>Each square is 1 000 hours of VoxPopuli parliament speech. The two blue squares have transcripts: 1.8 thousand hours. The 400 grey squares have none <Cite to={['datasets:D5']} />.</p>
-          <p>Everything you have built so far needed a transcript for every clip, like the words of your hello. Is the grey 99% useless?</p>
+          <p>Each box is 1 000 hours of VoxPopuli parliament speech. The two blue boxes have transcripts: 1.8 thousand hours. The 400 sand boxes have none <Cite to={['datasets:D5']} />.</p>
+          <p>Everything you have built so far needed a transcript for every clip, like the words of your hello. Is the sand 99% useless?</p>
         </>
       ),
       changed: [
-        { op: '+', text: '2 blue squares · 1.8K h with text' },
-        { op: '+', text: '400 grey squares · 400K h without' },
+        { op: '+', text: '2 blue boxes · 1.8K h with text' },
+        { op: '+', text: '400 sand boxes · 400K h without' },
       ],
     },
     {
@@ -47,7 +52,7 @@ const lesson: Lesson = {
       kind: 'myth',
       body: (
         <>
-          <p>A common belief: a model learns by comparing what it wrote with the right text. With no text there is nothing to compare against, so the 400 grey squares teach it nothing.</p>
+          <p>A common belief: a model learns by comparing what it wrote with the right text. With no text there is nothing to compare against, so the 400 sand boxes teach it nothing.</p>
           <p>The next step finds an answer key inside the audio itself.</p>
         </>
       ),
@@ -118,13 +123,13 @@ codes = (z @ book.T).argmax(dim=1)       # one code per frame`,
       kind: 'try',
       body: (
         <>
-          <p>Drag Span length up. Violet codes are right guesses, amber ones are wrong. Press New mask a few times, since one mask is luck.</p>
+          <p>Drag Span length up. Violet codes are right guesses, orange ones are wrong. Press New mask a few times, since one mask is luck.</p>
           <p>On average the guesser gets worse as spans grow. Copying neighbours stops working, so a real encoder has to learn how speech goes.</p>
         </>
       ),
       aside: { label: 'Watch out', body: 'Compare with the commonest-code and random baselines below. Beating them is the bar, not 100%.' },
       changed: [
-        { op: '+', text: 'Guesses · violet right, amber wrong' },
+        { op: '+', text: 'Guesses · violet right, orange wrong' },
         { op: '+', text: 'Sliders · start chance, span length' },
       ],
     },
@@ -164,7 +169,7 @@ codes = (z @ book.T).argmax(dim=1)       # one code per frame`,
       kind: 'idea',
       body: (
         <>
-          <p>After pretraining, the code predictor is thrown away. In stage 2 the blue block becomes a small CTC head, and the model trains on the transcribed audio.</p>
+          <p>After pretraining, the code predictor is thrown away. In stage 2 the amber code head becomes a small green CTC head, and the model trains on the transcribed audio.</p>
           <p>The encoder already knows how speech sounds. The small labelled set only has to teach it letters.</p>
         </>
       ),

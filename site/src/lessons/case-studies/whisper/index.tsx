@@ -20,9 +20,14 @@ const lesson: Lesson = {
     'How Whisper scores on today’s English and Hindi leaderboards',
   ],
   readouts: [
-    { id: 'params', label: 'Parameters', value: '—', unit: 'M' },
-    { id: 'layers', label: 'Layers', value: '—' },
-    { id: 'width', label: 'Width', value: '—' },
+    { id: 'params', label: 'Parameters', value: '—', unit: 'M', tone: 'blue' },
+    { id: 'layers', label: 'Layers', value: '—', tone: 'violet' },
+    { id: 'width', label: 'Width', value: '—', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'audio in', tone: 'sand', shape: 'square' },
+    { label: 'encoder', tone: 'violet', shape: 'square' },
+    { label: 'decoder, text', tone: 'blue', shape: 'square' },
   ],
   Stage: WhisperStage,
   steps: [
@@ -32,11 +37,15 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>How small is a 960-hour training set next to 680 000 hours? The violet bar is LibriSpeech's carefully transcribed audiobooks. The blue bar is the web audio OpenAI collected for Whisper, about 700 times more.</p>
+          <p>How small is a 960-hour training set next to 680 000 hours? The violet pile and bar are LibriSpeech's carefully transcribed audiobooks. The blue ones are the web audio OpenAI collected for Whisper, about 700 times more.</p>
           <p>Switch the axis to Log to see both bars at once. Whisper takes the same journey as your hello, with far more examples.</p>
         </>
       ),
       aside: { label: 'Good to know', body: <>Both numbers are published: <Cite bare to={['models:W1', 'datasets:D1']} />.</> },
+      legend: [
+        { label: 'LibriSpeech', tone: 'violet', shape: 'square' },
+        { label: 'Whisper web audio', tone: 'blue', shape: 'square' },
+      ],
       changed: [
         { op: '+', text: 'Hours bars · 960 h and 680 000 h' },
         { op: '+', text: 'Axis switch · linear / log' },
@@ -51,10 +60,15 @@ const lesson: Lesson = {
           <p>
             The transcripts were found on the web, not written for training. Labels like these are called <b>weak supervision</b>: mostly right, gathered at scale.
           </p>
-          <p>The top bar splits the 680 000 hours into three jobs: English transcription in grey, 96 other languages in violet, and translation into English in blue.</p>
+          <p>The top bar splits the 680 000 hours into three jobs: English transcription in sand, 96 other languages in violet, and translation into English in blue.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'large-v3 later trained on 1 million weakly labelled hours plus 4 million labelled by large-v2: the lower bar.' },
+      legend: [
+        { label: 'English ASR', tone: 'sand', shape: 'square' },
+        { label: 'other languages', tone: 'violet', shape: 'square' },
+        { label: 'translation', tone: 'blue', shape: 'square' },
+      ],
       changed: [
         { op: '-', text: 'Hours bars' },
         { op: '+', text: 'Task split of 680 000 h · large-v3 mix' },
@@ -71,6 +85,10 @@ const lesson: Lesson = {
         </>
       ),
       aside: { label: 'Watch out', body: 'The example rows are made up. The seven steps are from the Whisper paper.' },
+      legend: [
+        { label: 'filter on', tone: 'green', shape: 'square' },
+        { label: 'kept examples', tone: 'blue', shape: 'dot' },
+      ],
       changed: [
         { op: '-', text: 'Task bars' },
         { op: '+', text: 'Nine example transcripts · keep or drop' },

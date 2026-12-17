@@ -19,9 +19,14 @@ const lesson: Lesson = {
     'Why augmentation is only used in training',
   ],
   readouts: [
-    { id: 'masked', label: 'Cells masked', value: 0, unit: '%' },
-    { id: 'snr', label: 'Noise SNR', value: '—' },
-    { id: 'speed', label: 'Speed', value: '1.0×' },
+    { id: 'masked', label: 'Cells masked', value: 0, unit: '%', tone: 'violet' },
+    { id: 'snr', label: 'Noise SNR', value: '—', tone: 'orange' },
+    { id: 'speed', label: 'Speed', value: '1.0×', tone: 'amber' },
+  ],
+  legend: [
+    { label: 'clean clip', tone: 'blue', shape: 'dot' },
+    { label: 'augmented clip', tone: 'violet', shape: 'dot' },
+    { label: 'station off', tone: 'sand', shape: 'ring' },
   ],
   Stage: AugmentationStage,
   steps: [
@@ -34,7 +39,7 @@ const lesson: Lesson = {
           <p>
             Press Play. In 50 passes over the data, the model sees this exact picture 50 times. Each pass is an <b>epoch</b>. Will it learn speech, or just this picture?
           </p>
-          <p>Training clips are often clean, like this one. Your hello on a phone is not: real users talk over noise, on cheap microphones, fast or slow.</p>
+          <p>Every station on the line is off, so blue packets reach the model unchanged. Your hello on a phone is not clean: real users talk over noise, on cheap microphones, fast or slow.</p>
         </>
       ),
       changed: [{ op: '+', text: 'One clean clip · normalised log-mel' }],
@@ -128,11 +133,11 @@ masked = spec_augment(feats, lengths, cfg)   # feats: [batch, time, 80]`,
       kind: 'predict',
       body: (
         <>
-          <p>Noise is added to the sound itself. On the right, white noise is mixed in so quietly it barely shows.</p>
-          <p>Turn it up until it is as loud as the speech. Where will it show first: in the bright speech, or in the dark gaps?</p>
+          <p>Noise is added to the sound itself: the orange noise station is on. On the right, white noise is mixed in so quietly it barely shows.</p>
+          <p>Turn it up until it is as loud as the speech. Where will it show first: in the loud speech, or in the quiet gaps?</p>
         </>
       ),
-      choices: ['In the bright speech', 'In the dark gaps', 'Evenly everywhere'],
+      choices: ['In the loud speech', 'In the quiet gaps', 'Evenly everywhere'],
       changed: [
         { op: '+', text: 'Original and changed, side by side' },
         { op: '~', text: 'Noise SNR — → 30 dB' },
@@ -147,7 +152,7 @@ masked = spec_augment(feats, lengths, cfg)   # feats: [batch, time, 80]`,
           <p>
             Drag the slider down. Noise loudness is the <b>signal-to-noise ratio</b> (SNR), in decibels: 20 dB is quiet noise, 0 dB is as loud as the speech.
           </p>
-          <p>The dark gaps light up first, because the speech there is quietest. Listen at 0 dB.</p>
+          <p>The quiet gaps fill in first, because no speech is there to cover the noise. Listen at 0 dB.</p>
         </>
       ),
       aside: { label: 'So', body: 'Mixing noise in at a random SNR teaches the model to ignore it.' },
@@ -238,7 +243,7 @@ fast = speed_perturb(wave, factor=1.1)   # 10% shorter, a little higher`,
       body: (
         <ul>
           <li>The myth broke: bands and stripes made it use everything.</li>
-          <li>Lower SNR filled the dark gaps first.</li>
+          <li>Lower SNR filled the quiet gaps first.</li>
           <li>Epochs 1 to 3 each looked different.</li>
         </ul>
       ),

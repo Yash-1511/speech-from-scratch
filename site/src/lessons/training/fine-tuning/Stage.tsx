@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, Segmented, Slider, Toggle, useReducedMotion, usePlayhead, Legend, LinePlot, Verdicts, type PlotSeries } from '../../../ui'
+import { Lock } from 'lucide-react'
+import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoGauge, IsoModel, IsoStage, IsoWire, Packets, Segmented, Slider, Toggle, toneClass, useReducedMotion, usePlayhead, Legend, LinePlot, type IsoTone, type PlotSeries } from '../../../ui'
+import { LineMachine } from '../_shared/line'
 import { LANGS, fineTune, makeData, predict, pretrain, type FineTuneOptions, type Model, type Point } from '../_shared/finetune'
-import '../../encoders/_shared/figures.css'
+import '../_shared/training.css'
 import './finetune.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -14,6 +16,8 @@ const STEPS = 300
 const HIGH = 2
 const LOW = 0.2
 const TONES = ['ink', 'mute', 'data', 'accent'] as const
+/** The same languages in the machine: A and B sand, C violet, D blue, as in the chart lines. */
+const ISO_TONES: IsoTone[] = ['sand', 'sand', 'violet', 'blue']
 
 const NAIVE: FineTuneOptions = { replay: 0, lr: HIGH, freezeEncoder: false, steps: STEPS }
 const FIXES: Record<'replay' | 'lowlr' | 'frozen', FineTuneOptions> = {
@@ -72,50 +76,95 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
     setReadouts({ old: pct(showRun ? oldNow : oldBefore), fresh: pct(showRun ? freshNow : before[3]), step: showRun ? stepNow : 0 })
   }, [showRun, oldNow, oldBefore, freshNow, before, stepNow, setReadouts])
 
-  // The myth leans on A, B and C sitting high before anything changes.
-  if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} />
-  if (scene === 'data') return <Languages world={world} />
-  if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} />
-  if (scene === 'case') return <Case />
-
+  const machine = (height: number, width = 640) => (
+    <HeadsMachine acc={showRun ? now : before} opts={opts} training={showRun && scene !== 'why' && scene !== 'check-why'} playing={playing} stepKey={stepIndex} width={width} height={height} />
+  )
   const chart = (
-    <Figure label={`Accuracy on held-out test points while fine-tuning on D · ${describe(opts)}`} caption={scene === 'try' ? undefined : 'Each line is one language. A, B and C were learned first. D is new.'}>
+    <Figure label={`Test accuracy while training on D · ${describe(opts)}`}>
       <AccuracyChart history={visible} />
       <Legend items={LANGS.map((l, i) => ({ label: `Language ${l}`, tone: TONES[i] }))} />
     </Figure>
   )
-  const verdicts = (
-    <Verdicts
-      items={[
-        { label: 'Old languages, average', text: <span className={`fx-big${oldNow < oldBefore - 0.05 ? ' is-accent' : ''}`}>{pct(oldBefore)} → {pct(oldNow)}</span> },
-        { label: 'New language D', text: <span className="fx-big">{pct(before[3])} → {pct(now[3])}</span> },
-      ]}
-    />
-  )
+
+  // The myth leans on A, B and C sitting high before anything changes.
+  if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} machine={machine(230, 360)} />
+  if (scene === 'data') return <Languages world={world} machine={machine(96)} />
+  if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} machine={machine(220, 360)} />
+  if (scene === 'case') return <Case playing={playing} stepKey={stepIndex} />
 
   if (scene === 'try' || scene === 'check-fixes')
     return (
-      <div className="fx-scene">
-        {chart}
-        {verdicts}
-        <Controls>
-          <Slider label="Old data mixed in" min={0} max={75} step={25} value={replay} onChange={setReplay} unit="%" />
-          <Segmented label="Learning rate" value={lr} onChange={setLr} options={[{ value: 'high', label: `high · ${HIGH}` }, { value: 'low', label: `low · ${LOW}` }]} />
-          <Toggle label="Freeze the encoder" checked={frozen} onChange={setFrozen} />
-        </Controls>
+      <div className="tr-scene">
+        <div className="tr-split is-even">
+          {machine(200, 340)}
+          {chart}
+        </div>
+        <div className="tr-tight">
+          <Controls>
+            <Slider label="Old data mixed in" min={0} max={75} step={25} value={replay} onChange={setReplay} unit="%" />
+            <Segmented label="Learning rate" value={lr} onChange={setLr} options={[{ value: 'high', label: `high · ${HIGH}` }, { value: 'low', label: `low · ${LOW}` }]} />
+            <Toggle label="Freeze encoder" checked={frozen} onChange={setFrozen} />
+          </Controls>
+        </div>
       </div>
     )
-  if (scene === 'recap') return <Recap chart={chart} />
+  if (scene === 'recap') return <Recap chart={chart} machine={machine(240, 340)} />
   return (
-    <div className="fx-scene">
-      {chart}
-      {verdicts}
+    <div className="tr-scene">
+      <div className="tr-split is-even">
+        {machine(240, 340)}
+        {chart}
+      </div>
       {fix && (
         <Controls>
           <Toggle label="Compare: fine-tune on D alone, no fix" checked={compare} onChange={setCompare} />
         </Controls>
       )}
     </div>
+  )
+}
+
+/** The piles stand in a column on the left, the heads in a column on the right, the encoder between. */
+const A = 1.6
+const pileAt = (i: number) => ({ x: i * A, y: i * A })
+const headAt = (i: number) => ({ x: 6.4 + i * A - 0.5, y: -6.4 + i * A - 0.5, w: 1, d: 1, h: 0.6 })
+const ENC = { x: 4.1, y: -1.9, layers: 4, w: 2.2, d: 2.2 }
+
+/**
+ * The fine-tuning toy as a machine: four piles of data (A, B, C and the new D)
+ * feed one shared encoder, which feeds one small head per language. A gauge
+ * beside each head is its accuracy. Packets show whose data is training now;
+ * a frozen encoder carries a lock and lets nothing change it.
+ */
+function HeadsMachine({ acc, opts, training, playing, stepKey, width = 640, height = 170 }: { acc: number[]; opts: FineTuneOptions; training: boolean; playing: boolean; stepKey: unknown; width?: number; height?: number }) {
+  const feeding = (i: number) => training && (i === 3 || opts.replay > 0)
+  const ins = LANGS.map((_, i) => ({ from: IsoCylinder.anchor({ ...pileAt(i), r: 0.55, h: 0.9 }, 'out'), to: IsoModel.anchor(ENC, 'in') }))
+  const outs = LANGS.map((_, i) => ({ from: IsoModel.anchor(ENC, 'out'), to: IsoBlock.anchor(headAt(i), 'in') }))
+  const last = headAt(3)
+  return (
+    <IsoStage width={width} height={height} unit={20} fit pad={8} label={`Four data piles feed one shared encoder and four heads. Accuracy: ${LANGS.map((l, i) => `${l} ${pct(acc[i])}`).join(', ')}.${opts.freezeEncoder ? ' The encoder is frozen.' : ''}`}>
+      <IsoBounds points={[[-0.6, 0.6, 1.8], [3 * A - 0.6, 3 * A + 0.6, 0], [headAt(0).x + 1, headAt(0).y, 1.6], [last.x + 1, last.y + 1, 0], [last.x + 4.4, last.y - 4.4, 0], [ENC.x, ENC.y, 3.4]]} pad={10} />
+      {LANGS.map((l, i) => (
+        <IsoCylinder key={l} {...pileAt(i)} r={0.55} h={0.9} tone={ISO_TONES[i]} level={0.8} glow={feeding(i)} dim={training && !feeding(i)} />
+      ))}
+      {ins.map((r, i) => (
+        <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} arrow="none" />
+      ))}
+      <IsoModel {...ENC} tone={opts.freezeEncoder ? 'sand' : 'teal'} active={training && !opts.freezeEncoder ? 3 : -1} label="shared encoder" />
+      {outs.map((r, i) => (
+        <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} />
+      ))}
+      {LANGS.map((l, i) => (
+        <IsoBlock key={l} {...headAt(i)} tone={ISO_TONES[i]} label={l} active={training && i === 3} />
+      ))}
+      {ins.map((r, i) => feeding(i) && <Packets key={i} {...r} tone={ISO_TONES[i]} count={2} size={3.6} playing={playing} stepKey={stepKey} duration={opts.lr < 1 ? 2600 : 1400} />)}
+      {outs.map((r, i) => feeding(i) && <Packets key={i} {...r} tone={ISO_TONES[i]} count={2} size={3.6} playing={playing} stepKey={stepKey} duration={opts.lr < 1 ? 2600 : 1400} />)}
+      {LANGS.map((l, i) => (
+        <IsoGauge key={l} at={[headAt(i).x + 1, headAt(i).y, 0.6]} dx={44} dy={-2} value={acc[i]} tone={acc[i] > 0.75 ? 'green' : acc[i] > 0.5 ? 'amber' : 'red'} text={pct(acc[i])} />
+      ))}
+      {opts.freezeEncoder && <IsoBadge at={[ENC.x + 1.1, ENC.y + 1.1, 2.2]} dy={-14} value="frozen" icon={Lock} />}
+      {training && !opts.freezeEncoder && <IsoBadge at={[ENC.x + 1.1, ENC.y + 1.1, 2.2]} dy={-14} value={`lr ${opts.lr}`} tone="teal" />}
+    </IsoStage>
   )
 }
 
@@ -135,8 +184,8 @@ function AccuracyChart({ history }: { history: { step: number; acc: number[] }[]
   return (
     <LinePlot
       frame
-      width={640}
-      height={210}
+      width={360}
+      height={196}
       series={series}
       xLabel="fine-tuning steps"
       yLabel="accuracy %"
@@ -150,16 +199,17 @@ function AccuracyChart({ history }: { history: { step: number; acc: number[] }[]
   )
 }
 
-function Problem({ acc }: { acc: number[] }) {
+function Problem({ acc, machine }: { acc: number[]; machine: ReactNode }) {
   return (
-    <div className="fx-scene">
-      <Figure label="A small model, trained on languages A, B and C" caption="Accuracy on test points it has never seen. D is new, so the model guesses: three classes, chance is 33%.">
+    <div className="tr-split is-even">
+      {machine}
+      <Figure label="Accuracy on test points never seen · chance is 33%">
         <div className="ft-bars">
           {LANGS.map((l, i) => (
             <div key={l} className="ft-bar">
               <span className="label">Language {l}</span>
               <div className="ft-track">
-                <div className={`ft-fill tone-${TONES[i]}`} style={{ width: `${acc[i] * 100}%` }} />
+                <div className={`ft-fill ${toneClass(ISO_TONES[i])}`} style={{ width: `${acc[i] * 100}%` }} />
               </div>
               <span className="tabular">{pct(acc[i])}</span>
             </div>
@@ -194,11 +244,12 @@ function Scatter({ points, wrong, title }: { points: Point[]; wrong?: (p: Point)
   )
 }
 
-function Languages({ world }: { world: NonNullable<typeof cache> }) {
+function Languages({ world, machine }: { world: NonNullable<typeof cache>; machine: ReactNode }) {
   const [classes, setClasses] = useState(true)
   return (
-    <div className="fx-scene">
-      <Figure label="The same sounds, sorted 3 ways by each language" caption="Every dot is a sound. Its colour is the class it belongs to in that language. The inputs overlap, the labels differ.">
+    <div className="tr-scene">
+      {machine}
+      <Figure label="The same sounds, sorted 3 ways by each language · colour = class">
         <div className={`ft-scatters${classes ? '' : ' is-plain'}`}>
           {LANGS.map((l, i) => (
             <Scatter key={l} points={world.test.filter(p => p.lang === i)} title={`Language ${l}${i === 3 ? ' · new' : ''}`} />
@@ -212,13 +263,14 @@ function Languages({ world }: { world: NonNullable<typeof cache> }) {
   )
 }
 
-function Why({ world, after }: { world: NonNullable<typeof cache>; after: Model }) {
+function Why({ world, after, machine }: { world: NonNullable<typeof cache>; after: Model; machine: ReactNode }) {
   const a = world.test.filter(p => p.lang === 2)
   const wrongBefore = a.filter(p => predict(world.base, p) !== p.cls).length
   const wrongAfter = a.filter(p => predict(after, p) !== p.cls).length
   return (
-    <div className="fx-scene">
-      <Figure label="Language C, before and after fine-tuning on D" caption="Crosses are mistakes. C's own head never changed. The shared encoder under it did.">
+    <div className="tr-split is-even">
+      {machine}
+      <Figure label="Language C, before and after fine-tuning on D" caption="Crosses are mistakes. C's head never changed; the shared encoder under it did.">
         <div className="ft-scatters ft-two">
           <Scatter points={a} wrong={p => predict(world.base, p) !== p.cls} title={`Before · ${wrongBefore} wrong`} />
           <Scatter points={a} wrong={p => predict(after, p) !== p.cls} title={`After · ${wrongAfter} wrong`} />
@@ -228,37 +280,52 @@ function Why({ world, after }: { world: NonNullable<typeof cache>; after: Model 
   )
 }
 
-function Case() {
+function Case({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
-    <div className="fx-scene">
-      <Verdicts
-        items={[
-          { label: 'Parakeet v3', text: '600M parameters, 25 European languages, no Indian language' },
-          { label: 'Tokenizer', text: 'One 8 192-piece tokenizer for all 25 languages' },
-          { label: 'sfs-indic plan', text: 'Fine-tune Parakeet v3 on Indian languages, with new tokens for their scripts' },
+    <div className="tr-scene">
+      <LineMachine
+        stations={[
+          { kind: 'cyl', label: '25 European languages', tone: 'sand', level: 0.9, w: 1.5, h: 1.2 },
+          { kind: 'model', label: 'Parakeet v3 · 600M', tone: 'teal', layers: 4, on: true, w: 1.8, d: 1.8 },
+          { kind: 'tray', label: '8 192 pieces', tone: 'sand', tokens: ['▁the', 'ung', '▁de'] },
+          { kind: 'block', label: 'new Indic head', tone: 'blue', on: true, badge: '0 Indic pieces today', badgeTone: 'red' },
         ]}
+        legs={[{ tone: 'blue', packets: 2 }, { tone: 'blue', packets: 2 }, { tone: 'blue', dashed: true }]}
+        step={3.4}
+        playing={playing}
+        stepKey={stepKey}
+        height={170}
+        label="Parakeet v3 knows 25 European languages through one 8 192-piece tokenizer with no Indic script; sfs-indic adds a new head for Indian languages."
       />
+      <ul className="tr-cards">
+        <li><span className="label">Parakeet v3</span>600M parameters, 25 European languages, no Indian language.</li>
+        <li><span className="label">Tokenizer</span>One 8 192-piece tokenizer for all 25 languages.</li>
+        <li className="is-active"><span className="label">sfs-indic plan</span>Fine-tune it on Indian languages, with new tokens for their scripts.</li>
+      </ul>
       <p className="kit-hint">Sources: <Cite bare to={['models:P1', 'models:P7']} />. The course scanned every piece of its tokenizer: none is in an Indian script.</p>
     </div>
   )
 }
 
-function Recap({ chart }: { chart: ReactNode }) {
+function Recap({ chart, machine }: { chart: ReactNode; machine: ReactNode }) {
   const rows = [
-    { label: 'Mix in old data', text: 'Keeps the old languages in every batch. Costs extra compute.' },
-    { label: 'Lower learning rate', text: 'Smaller steps, less drift. The new language learns more slowly.' },
-    { label: 'Freeze the encoder', text: 'The shared part cannot move. Only the new head learns, from the features it already has.' },
+    { label: 'Mix in old data', text: 'Costs compute.' },
+    { label: 'Lower learning rate', text: 'D learns slower.' },
+    { label: 'Freeze the encoder', text: 'Less flexible.' },
   ]
   return (
-    <div className="fx-scene">
-      {chart}
-      <ol className="fx-steps">
+    <div className="tr-scene">
+      <div className="tr-split is-even">
+        {machine}
+        {chart}
+      </div>
+      <ul className="tr-cards">
         {rows.map(r => (
           <li key={r.label}>
             <span className="label">{r.label}</span> {r.text}
           </li>
         ))}
-      </ol>
+      </ul>
     </div>
   )
 }

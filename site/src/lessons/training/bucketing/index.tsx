@@ -19,9 +19,14 @@ const lesson: Lesson = {
     'Why batches are sized by seconds, not by count',
   ],
   readouts: [
-    { id: 'waste', label: 'Padding', value: 0, unit: '%' },
-    { id: 'batches', label: 'Batches', value: 12 },
-    { id: 'compute', label: 'Seconds computed', value: 0, unit: 's' },
+    { id: 'waste', label: 'Padding', value: 0, unit: '%', tone: 'orange' },
+    { id: 'batches', label: 'Batches', value: 12, tone: 'amber' },
+    { id: 'compute', label: 'Seconds computed', value: 0, unit: 's', tone: 'green' },
+  ],
+  legend: [
+    { label: 'real audio', tone: 'blue', shape: 'square' },
+    { label: 'padding', tone: 'sand', shape: 'ring' },
+    { label: 'clips from the pile', tone: 'violet', shape: 'dot' },
   ],
   Stage: BucketingStage,
   steps: [
@@ -33,13 +38,13 @@ const lesson: Lesson = {
         <>
           <p>This batch holds 8 clips, one row each, one cell per second. A short clip like your hello would be one short row. How many cells are real audio? A GPU needs the batch as one rectangle, so every row must be as long as the longest.</p>
           <p>
-            The dashed grey cells are <b>padding</b>: zeros filling the shorter clips. The model still computes on them.
+            The dashed cells, and the bare sand of the tray, are <b>padding</b>: zeros filling the shorter clips. The model still computes on them.
           </p>
         </>
       ),
       changed: [
         { op: '+', text: 'One batch · 8 clips' },
-        { op: '+', text: 'Violet real audio, dashed padding' },
+        { op: '+', text: 'Blue real audio, dashed padding' },
       ],
       code: {
         language: 'python',

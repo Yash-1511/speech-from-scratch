@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, Segmented, Slider, Toggle, formatNumber, useReducedMotion, usePlayhead, CellGrid, StackBar, Verdicts, type BarPart, type Cell } from '../../../ui'
+import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoGpu, IsoModel, IsoStage, IsoWire, Packets, Segmented, Slider, Toggle, formatNumber, toneClass, useIso, useReducedMotion, usePlayhead, CellGrid, StackBar, type BarPart, type Cell, type IsoTone } from '../../../ui'
 import { formatParams } from '../../encoders/_shared/params'
 import { GPUS, SIZES, fmtGb, gb, memory, type GpuName, type MemSize } from '../_shared/memory'
-import '../../encoders/_shared/figures.css'
+import '../_shared/training.css'
 import './memory.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -14,14 +14,86 @@ type Scene = (typeof SCENES)[number]
 const BUILD: Record<Scene, number> = { problem: 4, myth: 4, weights: 1, grads: 2, optimizer: 3, activations: 4, 'check-biggest': 4, try: 4, guess: 4, bf16: 4, code: 4, 'check-bf16': 4, recap: 4 }
 const CLIP_S = 15
 
-function parts(m: ReturnType<typeof memory>, upTo = 4): BarPart[] {
-  const all: BarPart[] = [
-    { id: 'w', label: 'Weights', value: m.weights, tone: 'ink' },
-    { id: 'g', label: 'Gradients', value: m.grads, tone: 'mute' },
-    { id: 'o', label: 'AdamW state', value: m.optimizer, tone: 'data' },
-    { id: 'a', label: 'Activations', value: m.activations, tone: 'accent' },
-  ]
-  return all.slice(0, upTo)
+type Mem = ReturnType<typeof memory>
+
+/** The four things on the GPU, bottom to top, with the same tone in the bar and in the column. */
+const KINDS: { id: string; label: string; key: 'weights' | 'grads' | 'optimizer' | 'activations'; bar: BarPart['tone']; iso: IsoTone }[] = [
+  { id: 'w', label: 'Weights', key: 'weights', bar: 'ink', iso: 'sand' },
+  { id: 'g', label: 'Gradients', key: 'grads', bar: 'heat', iso: 'amber' },
+  { id: 'o', label: 'AdamW state', key: 'optimizer', bar: 'data', iso: 'violet' },
+  { id: 'a', label: 'Activations', key: 'activations', bar: 'accent', iso: 'blue' },
+]
+
+function parts(m: Mem, upTo = 4): BarPart[] {
+  return KINDS.slice(0, upTo).map(k => ({ id: k.id, label: k.label, value: m[k.key], tone: k.bar }))
+}
+
+const MODEL = { x: 0, y: 0, layers: 4, w: 1.8, d: 1.8 }
+const CARD = { x: 3.4, y: -3.8 }
+/** The memory column stands on the card; the dashed frame is the card's capacity. */
+const COL = { x: 3.6, y: -4.6, w: 1.9, d: 1.9 }
+const CAP_H = 2.4
+const MAX_H = 3.6
+
+/** The dashed outline of the capacity, as a box frame around the column. */
+function CapFrame({ over }: { over: boolean }) {
+  const { project } = useIso()
+  const { x, y, w, d } = COL
+  const z0 = 0.95
+  const z1 = z0 + CAP_H
+  const ring = (z: number) => [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]].map(p => project(p as [number, number, number]).join(',')).join(' ')
+  const posts = [[x, y + d], [x + w, y + d], [x + w, y]].map(([a, b], i) => {
+    const [x1, y1] = project([a, b, z0])
+    const [x2, y2] = project([a, b, z1])
+    return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} />
+  })
+  return (
+    <g className={`mem-cap ${toneClass(over ? 'red' : 'green')}`}>
+      <polygon points={ring(z1)} />
+      {posts}
+    </g>
+  )
+}
+
+/**
+ * The GPU as a machine: the model on the left sends its numbers over the wire
+ * into the GPU's memory, drawn as a column of blocks on the card, one block per
+ * kind of number, as tall as the gigabytes it needs. The dashed frame is the
+ * card's capacity; whatever pokes above it is red and the run fails.
+ */
+function MemoryRig({ m, upTo = 4, cap, newest, playing, stepKey, width = 640, height = 200, empty = false, title }: { m: Mem; upTo?: number; cap: number; newest?: number; playing: boolean; stepKey: unknown; width?: number; height?: number; empty?: boolean; title: string }) {
+  const kinds = empty ? [] : KINDS.slice(0, upTo)
+  const total = kinds.reduce((s, k) => s + m[k.key], 0)
+  // Far below the capacity the blocks would be slivers: magnify them and drop the capacity frame.
+  const zoom = !empty && total < cap / 4
+  const per = zoom ? (CAP_H * 0.7) / total : CAP_H / cap
+  const over = total > cap
+  let z = 0.95
+  const blocks: ReactNode[] = []
+  kinds.forEach((k, i) => {
+    const want = Math.max(0.08, m[k.key] * per)
+    const h = Math.min(want, 0.95 + MAX_H - z)
+    if (h <= 0.02) return
+    const top = 0.95 + CAP_H
+    // The part of a block that fits keeps its colour; whatever pokes above the capacity turns red.
+    const fits = Math.max(0, Math.min(h, top - z))
+    if (fits > 0.02) blocks.push(<IsoBlock key={k.id} {...COL} z={z} h={fits} tone={k.iso} active={i === newest && fits === h} shadow={false} />)
+    if (h - fits > 0.02) blocks.push(<IsoBlock key={`${k.id}-over`} {...COL} z={z + fits} h={h - fits} tone={k.iso} state="fail" shadow={false} />)
+    z += h
+  })
+  const route = { from: IsoModel.anchor(MODEL, 'out'), to: IsoGpu.anchor(CARD, 'in'), elbow: 'x' as const }
+  return (
+    <IsoStage width={width} height={height} unit={20} fit pad={8} label={`${title}: ${kinds.map(k => `${k.label} ${fmtGb(m[k.key])}`).join(', ') || 'nothing yet'}, against ${fmtGb(cap)} of GPU memory.`}>
+      <IsoBounds points={[[MODEL.x - 0.4, MODEL.y + MODEL.d, 0], [MODEL.x, MODEL.y, 3], [COL.x + COL.w, COL.y, 0.95 + MAX_H + 0.9], [CARD.x + 2.3, CARD.y + 0.4, 0], [COL.x + COL.w + 1.6, COL.y + COL.d, 0]]} pad={12} />
+      <IsoModel {...MODEL} tone="sand" active={playing && !empty ? 3 : -1} label={title} />
+      <IsoWire {...route} tone="blue" />
+      {!empty && <Packets {...route} tone="blue" shape="square" count={3} size={4} playing={playing} stepKey={stepKey} duration={1500} />}
+      <IsoGpu {...CARD} busy={!empty && !over} label={`${Math.round(gb(cap))} GB GPU`} />
+      {blocks}
+      {!zoom && <CapFrame over={over} />}
+      <IsoBadge at={[COL.x + COL.w, COL.y, 0.95 + Math.min(z - 0.95, MAX_H)]} dx={34} dy={-6} value={empty ? 'empty' : over ? `${fmtGb(total)} · out of memory` : zoom ? `${fmtGb(total)} of ${fmtGb(cap)} · zoomed in` : `${fmtGb(total)} · fits`} tone={empty ? undefined : over ? 'red' : 'green'} />
+    </IsoStage>
+  )
 }
 
 export function MemoryStage({ stepIndex, playing }: StageProps) {
@@ -53,128 +125,89 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
   const bar = (
     <StackBar parts={shown} capacity={cap} format={fmtGb} capacityLabel={`${Math.round(gb(cap))} GB GPU`} label={`GPU memory: ${shown.map(p => `${p.label} ${fmtGb(p.value)}`).join(', ')}.`} />
   )
+  const rig = { m, cap, playing, stepKey: stepIndex }
 
   // The myth leans on the out-of-memory bar: a big model must be what overflows.
-  if (scene === 'problem' || scene === 'myth') return <Problem bar={bar} total={total} cap={cap} started={started || scene === 'myth'} onStart={() => setStarted(true)} />
+  if (scene === 'problem' || scene === 'myth') return <Problem rig={rig} bar={bar} total={total} started={started || scene === 'myth'} onStart={() => setStarted(true)} />
   if (building)
     return (
-      <Build scene={scene} m={m} bar={bar}>
-        <Controls>
-          <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
-        </Controls>
-      </Build>
+      <div className="tr-scene">
+        <div className="tr-split">
+          <MemoryRig {...rig} upTo={BUILD[scene]} newest={BUILD[scene] - 1} title={`sfs ${size} · ${formatParams(m.params)}`} width={360} height={200} />
+          <Controls>
+            <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
+          </Controls>
+        </div>
+        <Figure label={`${formatNumber(m.params)} parameters × ${BUILD[scene] === 1 ? 4 : BUILD[scene] === 2 ? 8 : 16} bytes = ${fmtGb(total)}`}>{bar}</Figure>
+      </div>
     )
   if (scene === 'activations' || scene === 'check-biggest' || scene === 'guess')
     return (
-      <Activations m={m} bar={bar}>
-        {scene !== 'guess' && (
-          <Controls>
-            <Slider label={`Clips of ${CLIP_S} s in the batch`} min={1} max={40} value={clips} onChange={setClips} />
-          </Controls>
-        )}
-      </Activations>
+      <div className="tr-scene">
+        <div className="tr-split">
+          <MemoryRig {...rig} newest={3} title={`sfs base · ${m.clips} clips`} width={360} height={200} />
+          {scene !== 'guess' && (
+            <Controls>
+              <Slider label={`Clips of ${CLIP_S} s`} min={1} max={40} value={clips} onChange={setClips} />
+            </Controls>
+          )}
+        </div>
+        <Figure label={`sfs base · ${m.clips} clips of ${CLIP_S} s · ${m.frames} frames each · fp32`}>{bar}</Figure>
+      </div>
     )
   if (scene === 'try')
     return (
-      <div className="fx-scene">
-        <Figure label={`sfs ${size} · ${formatParams(m.params)} parameters · ${m.clips} clips of ${clipSeconds} s · ${bf16 ? 'bf16 mixed precision' : 'fp32'}`}>{bar}</Figure>
-        <Verdicts
-          items={[
-            { label: `Total ${fmtGb(total)}`, text: total > cap ? 'No: out of memory. Shrink something, or try bf16.' : `Fits, with ${fmtGb(cap - total)} to spare.` },
-          ]}
-        />
-        <Controls>
-          <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
-          <Segmented label="GPU" value={gpu} onChange={setGpu} options={(Object.keys(GPUS) as GpuName[]).map(k => ({ value: k, label: GPUS[k].label }))} />
-          <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
-          <Slider label="Audio per batch" min={30} max={600} step={30} value={batchSeconds} onChange={setBatchSeconds} unit="s" />
-          <Slider label="Clip length" min={5} max={30} value={clipSeconds} onChange={setClipSeconds} unit="s" />
-        </Controls>
+      <div className="tr-scene">
+        <div className="tr-split is-even">
+          <MemoryRig {...rig} title={`sfs ${size} · ${m.clips} × ${clipSeconds} s`} width={340} height={130} />
+          <Controls>
+            <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
+            <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
+          </Controls>
+        </div>
+        <div className="tr-tight">
+          <Controls>
+            <Segmented label="GPU" value={gpu} onChange={setGpu} options={(Object.keys(GPUS) as GpuName[]).map(k => ({ value: k, label: `${GPUS[k].gb} GB` }))} />
+            <Slider label="Audio per batch" min={30} max={600} step={30} value={batchSeconds} onChange={setBatchSeconds} unit="s" />
+            <Slider label="Clip length" min={5} max={30} value={clipSeconds} onChange={setClipSeconds} unit="s" />
+          </Controls>
+        </div>
+        <Figure label={`sfs ${size} · ${formatParams(m.params)} parameters · ${bf16 ? 'bf16 mixed precision' : 'fp32'}`}>{bar}</Figure>
       </div>
     )
-  if (scene === 'bf16') return <Bf16 bar={bar} bf16={bf16} setBf16={setBf16} m={m} />
+  if (scene === 'bf16') return <Bf16 rig={rig} bar={bar} bf16={bf16} setBf16={setBf16} />
   if (scene === 'code' || scene === 'check-bf16') return <Code />
   return <Recap stepIndex={stepIndex} playing={playing} />
 }
 
-function Problem({ bar, total, cap, started, onStart }: { bar: ReactNode; total: number; cap: number; started: boolean; onStart: () => void }) {
+interface Rig {
+  m: Mem
+  cap: number
+  playing: boolean
+  stepKey: unknown
+}
+
+function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNode; total: number; started: boolean; onStart: () => void }) {
+  const title = 'sfs base · 6 min per batch'
   if (!started)
     return (
-      <div className="fx-scene">
-        <Figure label="Training sfs base · 6 minutes of audio per batch · fp32 · on an RTX 4090" caption="Nothing is on the GPU yet. Start training to load the model and fill the bar.">
-          <StackBar parts={[]} capacity={cap} format={fmtGb} capacityLabel={`${Math.round(gb(cap))} GB GPU`} label={`GPU memory: empty, ${fmtGb(cap)} available.`} />
-        </Figure>
-        <pre className="mem-error is-idle">$ python train.py --model base --batch-seconds 360</pre>
-        <Controls>
+      <div className="tr-scene">
+        <MemoryRig {...rig} empty title={title} height={170} />
+        <div className="tr-side">
+          <pre className="mem-error is-idle">$ python train.py --model base --batch-seconds 360</pre>
           <button type="button" className="kit-btn" onClick={onStart}>
             Start training
           </button>
-        </Controls>
+        </div>
       </div>
     )
   return (
-    <div className="fx-scene">
-      <Figure label="Training sfs base · 6 minutes of audio per batch · fp32 · on an RTX 4090" caption="The run stops before the first step with an out-of-memory error.">
-        {bar}
-      </Figure>
-      <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory.</pre>
-      <p className="kit-hint">Needed: {fmtGb(total)}. The GPU has {fmtGb(cap)}.</p>
+    <div className="tr-scene">
+      <MemoryRig {...rig} title={title} height={135} />
+      <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory. Needed {fmtGb(total)}, the RTX 4090 has {fmtGb(rig.cap)}.</pre>
+      {bar}
     </div>
   )
-}
-
-const BUILD_TEXT = {
-  weights: { title: 'Weights', rule: '4 bytes per parameter in fp32' },
-  grads: { title: 'Gradients', rule: 'one per weight: another 4 bytes each' },
-  optimizer: { title: 'AdamW state', rule: 'two running averages per weight: 8 more bytes' },
-}
-
-function Build({ scene, m, bar, children }: { scene: 'weights' | 'grads' | 'optimizer'; m: ReturnType<typeof memory>; bar: ReactNode; children: ReactNode }) {
-  const t = BUILD_TEXT[scene]
-  const perParam = scene === 'weights' ? 4 : scene === 'grads' ? 8 : 16
-  return (
-    <div className="fx-scene">
-      <Figure label={`${formatNumber(m.params)} parameters`}>{bar}</Figure>
-      {children}
-      <Verdicts
-        items={[
-          { label: t.title, text: t.rule },
-          { label: 'Bytes per parameter so far', text: <span className="fx-big">{perParam}</span> },
-          { label: 'Total so far', text: <span className="fx-big">{fmtGb(m.params * perParam)}</span> },
-        ]}
-      />
-    </div>
-  )
-}
-
-function Activations({ m, bar, children }: { m: ReturnType<typeof memory>; bar: ReactNode; children: ReactNode }) {
-  const c = SIZES.base
-  return (
-    <div className="fx-scene">
-      <Figure label={`sfs base · ${m.clips} clips of ${CLIP_S} s · fp32`} caption="Activations dwarf everything else. They grow with batch size, clip length and depth.">
-        {bar}
-      </Figure>
-      {children}
-      <Verdicts
-        items={[
-          { label: 'Per clip, per block', text: `51 × ${c.d} values per frame + 7 × ${c.heads} per pair of frames` },
-          { label: 'Frames per clip', text: `${m.frames} (15 s at 25 per second)` },
-          { label: 'Activations', text: <span className="fx-big is-accent">{fmtGb(m.activations)}</span> },
-        ]}
-      />
-    </div>
-  )
-}
-
-/** The bits of a float32, and the same number cut to bf16 and fp16. */
-function bitsOf(x: number) {
-  const f = new Float32Array([x])
-  const u = new Uint32Array(f.buffer)[0]
-  const fp32 = u.toString(2).padStart(32, '0')
-  // bf16 keeps the top 16 bits of fp32, rounded to nearest.
-  const bfU = ((u + 0x7fff + ((u >>> 16) & 1)) >>> 16) << 16
-  const bf = new Float32Array(new Uint32Array([bfU >>> 0]).buffer)[0]
-  return { fp32, bf16: (bfU >>> 16).toString(2).padStart(16, '0'), bfValue: bf, fp32Value: f[0] }
 }
 
 const FORMATS = [
@@ -183,34 +216,29 @@ const FORMATS = [
   { name: 'bf16', exp: 8, man: 7, max: '3.4 × 10³⁸' },
 ]
 
-function Bf16({ bar, bf16, setBf16, m }: { bar: ReactNode; bf16: boolean; setBf16: (b: boolean) => void; m: ReturnType<typeof memory> }) {
-  const b = bitsOf(0.1)
+function Bf16({ rig, bar, bf16, setBf16 }: { rig: Rig; bar: ReactNode; bf16: boolean; setBf16: (b: boolean) => void }) {
   const row = (f: (typeof FORMATS)[number]): Cell[] => [
-    { tone: 'accent', text: 's' },
+    { tone: 'accent' },
     ...Array.from({ length: f.exp }, (): Cell => ({ tone: 'data', text: 'e' })),
     ...Array.from({ length: f.man }, (): Cell => ({ value: 0.25, text: '' })),
   ]
   return (
-    <div className="fx-scene">
-      <Figure label="Bits per number · s = sign · e = exponent (range) · plain = mantissa (precision)">
-        <div className="mem-formats">
-          {FORMATS.map(f => (
-            <div key={f.name} className="mem-format">
-              <span className="label">{f.name}</span>
-              <CellGrid cells={[row(f)]} cellW={14} cellH={18} label={`${f.name}: 1 sign bit, ${f.exp} exponent bits, ${f.man} mantissa bits.`} />
-              <span className="kit-hint">largest {f.max}</span>
-            </div>
-          ))}
-        </div>
-      </Figure>
-      <p className="kit-hint">
-        0.1 in fp32 is {b.fp32Value.toPrecision(9)}. In bf16 it becomes {b.bfValue.toPrecision(6)}: less precise, same range as fp32.
-      </p>
-      <Figure label={`sfs base · 24 clips of 15 s · ${bf16 ? 'bf16 mixed precision' : 'fp32'}`}>{bar}</Figure>
-      <Controls>
-        <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
-        <p className="kit-hint">Activations: {fmtGb(m.activations)}. The weights, gradients and AdamW state stay in fp32.</p>
-      </Controls>
+    <div className="tr-scene">
+      <div className="tr-split is-even">
+        <MemoryRig {...rig} newest={3} title={bf16 ? 'bf16 mixed' : 'fp32'} width={340} height={150} />
+        <Figure label="Bits · blue sign · violet exponent · plain mantissa">
+          <div className="mem-formats">
+            {FORMATS.map(f => (
+              <div key={f.name} className="mem-format">
+                <span className="label">{f.name}</span>
+                <CellGrid cells={[row(f)]} cellW={6.5} cellH={13} label={`${f.name}: 1 sign bit, ${f.exp} exponent bits, ${f.man} mantissa bits. Largest ${f.max}.`} />
+              </div>
+            ))}
+          </div>
+          <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
+        </Figure>
+      </div>
+      {bar}
     </div>
   )
 }
@@ -223,7 +251,7 @@ function Code() {
     { size: 'large', label: 'large (≈ Parakeet size)' },
   ]
   return (
-    <div className="fx-scene">
+    <div className="tr-scene">
       <Figure label="2 minutes of audio per batch, 15 s clips · fp32 → bf16 mixed">
         <div className="mem-table">
           {rows.map(r => {
@@ -253,18 +281,12 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const on = reduced ? true : t > 0.5
   const m = memory({ size: 'base', batchSeconds: 360, clipSeconds: 15, bf16: on })
-  const p = parts(m)
   return (
-    <div className="fx-scene">
+    <div className="tr-scene">
+      <MemoryRig m={m} cap={24e9} newest={3} playing={playing} stepKey={stepIndex} title={on ? 'bf16 mixed' : 'fp32'} height={170} />
       <Figure label={`sfs base · 6 min of audio per batch · ${on ? 'bf16 mixed precision' : 'fp32'}`}>
-        <StackBar parts={p} capacity={24e9} format={fmtGb} capacityLabel="24 GB GPU" label="GPU memory with and without bf16." />
+        <StackBar parts={parts(m)} capacity={24e9} format={fmtGb} capacityLabel="24 GB GPU" label="GPU memory with and without bf16." />
       </Figure>
-      <ol className="fx-steps">
-        <li><span className="label">Weights</span> 4 bytes per parameter.</li>
-        <li><span className="label">Gradients</span> 4 more.</li>
-        <li><span className="label">AdamW</span> 8 more.</li>
-        <li className={on ? 'is-active' : ''}><span className="label">Activations</span> The biggest part. bf16 cuts them by about a third.</li>
-      </ol>
     </div>
   )
 }

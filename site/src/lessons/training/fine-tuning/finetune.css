@@ -2,7 +2,7 @@
 .ft-bars {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 5px;
 }
 
 .ft-bar {
@@ -13,22 +13,19 @@
 }
 
 .ft-track {
-  height: 14px;
-  background: var(--bg);
-  border: 1px solid var(--rule-soft);
+  height: 16px;
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
   overflow: hidden;
 }
 
 .ft-fill {
   height: 100%;
+  background: var(--t-fill);
+  border-right: 1.5px solid var(--stroke);
   transition: width 300ms ease;
 }
-
-.ft-fill.tone-accent { background: var(--accent); }
-.ft-fill.tone-data { background: var(--data-2); }
-.ft-fill.tone-ink { background: var(--ink); }
-.ft-fill.tone-mute { background: var(--ink-mute); }
 
 .ft-scatters {
   display: grid;
@@ -37,7 +34,7 @@
 }
 
 .ft-scatters.ft-two {
-  grid-template-columns: repeat(2, minmax(0, 220px));
+  grid-template-columns: repeat(2, minmax(0, 160px));
   justify-content: center;
 }
 
@@ -50,11 +47,13 @@
   display: block;
   width: 100%;
   height: auto;
+  max-height: 130px;
 }
 
 .ft-disk {
-  fill: none;
-  stroke: var(--rule-soft);
+  fill: var(--bg-raised);
+  stroke: var(--stroke);
+  stroke-width: 1.2;
 }
 
 .ft-dot.tone-accent { fill: var(--accent); }

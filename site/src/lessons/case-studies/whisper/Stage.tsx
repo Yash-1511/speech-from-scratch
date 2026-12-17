@@ -1,8 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, IsoArrow, IsoBlock, IsoStage, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion } from '../../../ui'
+import { AudioLines, Filter } from 'lucide-react'
+import { Cite, Controls, Figure, IsoBadge, IsoBounds, IsoCylinder, IsoModel, IsoStage, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
+import { LineMachine, type Leg, type Station } from '../../training/_shared/line'
+import '../../training/_shared/training.css'
 import { Bars, Scene, Source, Stacked, Stat, StatRow, Timeline, fmt } from '../_shared/case'
+import { Piles } from '../_shared/piles'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['scale', 'mix', 'cleaning', 'architecture', 'prompt', 'sizes', 'check-prompt', 'training', 'predict', 'results', 'check-turbo', 'recap'] as const
@@ -61,12 +65,14 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   if (scene === 'scale') {
     return (
       <Scene>
-        <Figure label="Hours of labelled training audio" caption="Whisper's training set is about 700 times LibriSpeech's 960 training hours.">
+        <div className="tr-split is-even">
+        <Piles small={{ hours: 960, label: 'LibriSpeech · 960 h', tone: 'violet' }} big={{ hours: 680000, label: 'Whisper · 680 000 h', tone: 'blue' }} />
+        <Figure label="Hours of labelled training audio">
           <Bars
             scale={scale}
             min={100}
             max={680000}
-            labelWidth={150}
+            labelWidth={110}
             items={[
               { label: 'LibriSpeech', note: 'train 960 h', value: 960, text: '960 h', tone: 'data' },
               { label: 'Whisper (2022)', note: 'web audio + transcripts', value: 680000, text: '680 000 h', tone: 'accent' },
@@ -74,6 +80,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             label="LibriSpeech 960 hours against Whisper's 680 thousand hours."
           />
         </Figure>
+        </div>
         <Controls>
           <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'linear', label: 'Linear' }, { value: 'log', label: 'Log' }]} />
         </Controls>
@@ -85,7 +92,10 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   if (scene === 'mix') {
     return (
       <Scene>
-        <Figure label="Whisper v1 and v2 · 680 000 h by task" caption="English speech recognition is the largest part. Translation pairs are non-English audio with English text.">
+        <div className="tr-split is-wide-right">
+        <MixPile />
+        <div>
+        <Figure label="Whisper v1 and v2 · 680 000 h by task">
           <Stacked
             parts={[
               { label: 'English ASR', value: 438000, tone: 'ink', text: '≈438 000 h (by subtraction)' },
@@ -104,6 +114,8 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             label="large-v3 trained on 1 million weakly labelled hours and 4 million pseudo-labelled hours."
           />
         </Figure>
+        </div>
+        </div>
         <Source><Cite bare to={['models:W1', 'models:W3']} /></Source>
       </Scene>
     )
@@ -112,14 +124,18 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   if (scene === 'cleaning') {
     return (
       <Scene>
-        <Controls>
-          <Slider label="Apply cleaning steps 1 to" min={1} max={7} value={cleanUpTo} onChange={setCleanUpTo} format={v => `step ${v}`} />
-        </Controls>
-        <p className="dm-card" aria-live="polite">
-          <span className="label">Step {cleanUpTo}</span>
-          {CLEAN_STEPS[cleanUpTo - 1]}
-        </p>
-        <div className="dm-table-wrap">
+        <div className="tr-split is-even">
+          <CleanLine upTo={cleanUpTo} kept={WEB.filter(w => !(w.step > 0 && w.step <= cleanUpTo)).length} playing={playing} stepKey={stepIndex} />
+          <div>
+          <Controls>
+            <Slider label="Apply cleaning steps 1 to" min={1} max={7} value={cleanUpTo} onChange={setCleanUpTo} format={v => `step ${v}`} />
+          </Controls>
+          <p className="kit-hint" aria-live="polite">
+            <b>Step {cleanUpTo}:</b> {CLEAN_STEPS[cleanUpTo - 1]}
+          </p>
+          </div>
+        </div>
+        <div className="dm-table-wrap cs-dense">
           <table className="dm-table cs-tight">
             <thead>
               <tr>
@@ -175,15 +191,12 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           <Segmented label="Task token" value={task} onChange={setTask} options={[{ value: 'transcribe', label: 'Transcribe' }, { value: 'translate', label: 'Translate' }]} />
           <Toggle label="Timestamps" checked={stamps} onChange={setStamps} />
         </Controls>
-        <Figure label="What the decoder is given before it writes" caption="Special tokens at the start of the decoder's input choose the language, the task and whether to write timestamps.">
-          <TokenRow tokens={[...tokens, { text: '…text…', tone: 'default' }]} label="The decoder prompt: start, language, task, timestamps, then the text." />
-        </Figure>
-        <p className="dm-card" aria-live="polite">
-          <span className="label">Result</span>
-          {out}
+        <WhisperLine active={4} prompt={`${lang === 'detect' ? '?' : lang} · ${task}`} playing={playing} stepKey={stepIndex} height={98} />
+        <TokenRow tokens={[...tokens, { text: '…text…', tone: 'default' }]} label="The decoder prompt: start, language, task, timestamps, then the text." />
+        <p className="kit-hint" aria-live="polite">
+          <b>Result:</b> {out}
           {stamps && ' Timestamp tokens mark where each phrase starts and ends.'}
         </p>
-        <p className="kit-hint">The token names here are simplified. One model does all of these jobs, chosen by the prompt.</p>
         <Source><Cite bare to={['models:W1']} /> §2.3, Fig. 1</Source>
       </Scene>
     )
@@ -193,17 +206,19 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
     const s = SIZES[size]
     return (
       <Scene>
-        <Controls>
-          <Slider label="Model size" min={0} max={SIZES.length - 1} value={size} onChange={setSize} format={i => SIZES[i].name} />
-        </Controls>
-        <Figure label="Parameters, in millions">
-          <Bars max={1550} labelWidth={90} items={SIZES.map((z, i) => ({ key: z.name, label: z.name, value: z.params, text: `${fmt(z.params)}M`, tone: i === size ? 'accent' : 'mute' }))} label="Parameters of each Whisper size from 39 million to 1550 million." />
-        </Figure>
-        <StatRow>
-          <Stat value={s.layers} label="encoder and decoder layers" />
-          <Stat value={s.width} label="width of each layer" />
-          <Stat value={s.heads} label="attention heads" />
-        </StatRow>
+        <div className="tr-split is-even">
+          <div>
+            <SizeShelf pick={size} />
+            <Controls>
+              <Slider label={`Model size · ${s.heads} heads`} min={0} max={SIZES.length - 1} value={size} onChange={setSize} format={i => SIZES[i].name} />
+            </Controls>
+          </div>
+          <Figure label="Parameters, in millions">
+            <div className="cs-compact">
+              <Bars max={1550} labelWidth={60} items={SIZES.map((z, i) => ({ key: z.name, label: z.name, value: z.params, text: `${fmt(z.params)}M`, tone: i === size ? 'accent' : 'mute' }))} label="Parameters of each Whisper size from 39 million to 1550 million." />
+            </div>
+          </Figure>
+        </div>
         {s.name === 'turbo' && (
           <p className="dm-card" aria-live="polite">
             turbo is large-v3 with the decoder cut from 32 layers to 4, then fine-tuned. It runs about 8 times faster than large in about 6 GB of GPU memory. It was not trained for translation.
@@ -217,10 +232,9 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   if (scene === 'training') {
     return (
       <Scene>
+        <TrainLine playing={playing} stepKey={stepIndex} />
         <StatRow>
-          <Stat value="256" label="30-second segments per batch" />
           <Stat value="2^20" label="updates, about 2 to 3 passes over the data" tone="data" />
-          <Stat value="AdamW · FP16" label="optimiser and number format" />
           <Stat value="none" label="data augmentation in the original models" />
         </StatRow>
         <Timeline
@@ -230,10 +244,6 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
             { when: 'turbo', title: 'Faster', text: 'large-v3 with 4 decoder layers, 809M parameters.' },
           ]}
         />
-        <p className="dm-card is-bad">
-          <span className="label">Not published</span>
-          The GPU type and the GPU-hours used to train Whisper.
-        </p>
       </Scene>
     )
   }
@@ -260,7 +270,9 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
           </Controls>
         )}
         <Figure label={`Open ASR Leaderboard v1.18.2 · ${tab === 'en' ? 'English average WER' : 'Hindi average WER'} · lower is better`}>
-          <Bars max={tab === 'en' ? 10 : 45} labelWidth={200} format={v => v.toFixed(2)} items={tab === 'en' ? en : hi} label="Word error rates on the Open ASR Leaderboard." />
+          <div className="cs-compact">
+            <Bars max={tab === 'en' ? 10 : 45} labelWidth={200} format={v => v.toFixed(2)} items={tab === 'en' ? en : hi} label="Word error rates on the Open ASR Leaderboard." />
+          </div>
         </Figure>
         <p className="kit-hint">
           {tab === 'en'
@@ -274,7 +286,7 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
 
   return (
     <Scene>
-      <Architecture stepIndex={stepIndex} playing={playing} />
+      <Architecture stepIndex={stepIndex} playing={playing} height={130} />
       <StatRow>
         <Stat value="680k h" label="weakly labelled web audio" tone="accent" />
         <Stat value="1 decoder" label="many tasks, picked by prompt tokens" />
@@ -284,30 +296,106 @@ export function WhisperStage({ stepIndex, playing }: StageProps) {
   )
 }
 
-const STATIONS = [
-  { label: 'Audio', sub: '30 s, 16 kHz' },
-  { label: 'Log-mel', sub: '3 000 × 80' },
-  { label: 'Conv ×2', sub: 'stride 2' },
-  { label: 'Encoder', sub: '1 500 frames' },
-  { label: 'Decoder', sub: 'writes tokens' },
-]
+const STATIONS = ['audio', 'log-mel', 'conv', 'encoder', 'decoder', 'text'] as const
 
-function Architecture({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+/**
+ * Whisper as a machine: 30 s of audio becomes log-mel features, two
+ * convolutions halve the frames, the violet encoder reads them and the blue
+ * decoder writes tokens, starting from its prompt.
+ */
+function WhisperLine({ active = -1, prompt, playing, stepKey, height = 140 }: { active?: number; prompt?: string; playing: boolean; stepKey: unknown; height?: number }) {
+  const on = (i: number) => active < 0 || i === active
+  const stations: Station[] = [
+    { kind: 'cyl', label: '30 s · 16 kHz', tone: 'sand', icon: AudioLines, level: 0.7, w: 1.4, h: 1.1 },
+    { kind: 'spec', label: '3 000 × 80', w: 2, d: 1.2 },
+    { kind: 'block', label: 'conv ×2', tone: 'amber', icon: Filter, on: active === 2, badge: active === 2 ? 'stride 2' : undefined, badgeTone: 'amber' },
+    { kind: 'model', label: 'encoder', tone: 'violet', layers: 4, on: on(3), w: 1.8, d: 1.8, badge: active === 3 ? '1 500 frames' : undefined, badgeTone: 'violet' },
+    { kind: 'model', label: 'decoder', tone: 'blue', layers: 4, on: on(4), w: 1.8, d: 1.8, badge: prompt, badgeTone: 'blue' },
+    { kind: 'doc', label: 'text', tone: 'blue', on: on(5) },
+  ]
+  const legs: Leg[] = stations.slice(1).map((_, k) => ({ tone: k >= 3 ? 'blue' : 'violet', packets: active < 0 || k + 1 === active ? 2 : false, shape: k >= 3 ? 'dot' : 'square' }))
+  return <LineMachine stations={stations} legs={legs} step={2.9} playing={playing} stepKey={stepKey} height={height} label="Whisper: audio, log-mel features, two convolutions, the violet encoder, the blue decoder, then text." />
+}
+
+function Architecture({ stepIndex, playing, height = 150 }: { stepIndex: number; playing: boolean; height?: number }) {
   const reduced = useReducedMotion()
-  const t = usePlayhead({ key: stepIndex, playing, duration: 5000, loop: true })
-  const active = reduced ? -1 : Math.floor(t * STATIONS.length)
-  const GAP = 3.2
-  const SIZE = 2.4
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
+  const active = reduced ? -1 : Math.min(STATIONS.length - 1, Math.floor(t * STATIONS.length))
   return (
-    <Figure label="Whisper · encoder-decoder Transformer" caption="25 ms windows every 10 ms give 3 000 frames for 30 s. The second convolution has stride 2, so the encoder sees 1 500. large-v3 uses 128 mel bins instead of 80.">
-      <IsoStage width={680} height={150} unit={22} origin={[62, 48]} label="Audio, log-mel features, two convolutions, encoder, decoder.">
-        {STATIONS.slice(1).map((_, i) => (
-          <IsoArrow key={i} from={[i * GAP + SIZE, -i * GAP + 0.3, 0.5]} to={[(i + 1) * GAP + 0.3, -(i + 1) * GAP + SIZE, 0.5]} active={i + 1 === active} />
-        ))}
-        {STATIONS.map((s, i) => (
-          <IsoBlock key={s.label} x={i * GAP} y={-i * GAP} w={SIZE} d={SIZE} h={i >= 3 ? 1.6 : 1} label={s.label} sublabel={s.sub} active={i === active} tone={i === 4 ? 'accent' : i === 3 ? 'data' : 'paper'} />
-        ))}
-      </IsoStage>
+    <Figure label={`Whisper · encoder-decoder Transformer${active >= 0 ? ` · ${STATIONS[active]}` : ''}`} caption="25 ms windows every 10 ms give 3 000 frames for 30 s. The second convolution has stride 2, so the encoder sees 1 500. large-v3 uses 128 mel bins instead of 80.">
+      <WhisperLine active={active} playing={playing} stepKey={stepIndex} height={height} />
     </Figure>
+  )
+}
+
+/** The 680 000 hours as one pile in three bands, heights to scale. */
+function MixPile() {
+  const bands: { h: number; tone: IsoTone }[] = [
+    { h: 438, tone: 'sand' },
+    { h: 117, tone: 'violet' },
+    { h: 125, tone: 'blue' },
+  ]
+  const k = 2.4 / 680
+  let z = 0
+  return (
+    <IsoStage width={300} height={200} unit={20} fit pad={8} label="One pile of 680 thousand hours in three bands: English transcription, other languages, translation.">
+      <IsoBounds points={[[-1.6, 1.6, 0], [-1.6, -1.6, 3.2], [1.6, -1.6, 3.2], [1.6, 1.6, 0]]} pad={10} />
+      {bands.map(b => {
+        const at = z
+        z += b.h * k
+        return <IsoCylinder key={b.tone} x={0} y={0} z={at} r={1.5} h={b.h * k} tone={b.tone} level={1} shadow={at === 0} />
+      })}
+      <IsoBadge at={[0, 0, 2.4]} dy={-18} value="680 000 h" tone="blue" />
+    </IsoStage>
+  )
+}
+
+/** The cleaning pipeline: the web pile, seven filters, and the clean pile. Filters past the slider are off. */
+function CleanLine({ upTo, kept, playing, stepKey }: { upTo: number; kept: number; playing: boolean; stepKey: unknown }) {
+  const stations: Station[] = [
+    { kind: 'cyl', label: 'web', tone: 'sand', level: 0.9, w: 1.2, h: 1 },
+    ...Array.from({ length: 7 }, (_, i): Station => ({ kind: 'block', label: String(i + 1), tone: i + 1 <= upTo ? 'green' : 'sand', dim: i + 1 > upTo, on: i + 1 === upTo, w: 1, d: 1, h: 0.6 })),
+    { kind: 'cyl', label: `${kept} of ${WEB.length} kept`, tone: 'blue', level: kept / WEB.length, w: 1.2, h: 1 },
+  ]
+  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i < upTo ? 'blue' : undefined, packets: i === upTo - 1 || i === upTo ? 1 : false }))
+  return <LineMachine stations={stations} legs={legs} step={1.7} width={320} height={120} playing={playing} stepKey={stepKey} label={`Web transcripts pass cleaning filters 1 to ${upTo}; ${kept} of ${WEB.length} examples are kept.`} />
+}
+
+/** The six sizes side by side: one slab per four layers, wider for a wider model. */
+function SizeShelf({ pick }: { pick: number }) {
+  const at = (i: number) => i * 2.6
+  return (
+    <IsoStage width={340} height={190} unit={20} fit pad={8} label={`Six Whisper sizes as stacks of layers; ${SIZES[pick].name} is picked.`}>
+      <IsoBounds points={[[0, 1.6, 0], [0, 0, 5.6], [at(5) + 1.8, -at(5), 5.6], [at(5) + 1.8, -at(5) + 1.6, 0]]} pad={12} />
+      {SIZES.map((z, i) => {
+        const w = 0.6 + (z.width / 1280) * 1.2
+        const layers = Math.max(1, Math.round(parseInt(z.layers, 10) / 4))
+        return (
+          <g key={z.name} opacity={i === pick ? 1 : 0.55}>
+            <IsoModel x={at(i)} y={-at(i)} w={w} d={w} layers={layers} layerH={0.22} gap={0.1} tone={i === pick ? 'blue' : 'sand'} active={i === pick ? layers - 1 : -1} label={z.name} />
+          </g>
+        )
+      })}
+      <IsoBadge at={[at(pick) + 0.6, -at(pick) + 0.6, 0.32 * Math.max(1, Math.round(parseInt(SIZES[pick].layers, 10) / 4))]} dy={-18} value={`${fmt(SIZES[pick].params)}M`} tone="blue" />
+    </IsoStage>
+  )
+}
+
+/** Training: the web pile feeds the GPUs, which train the model. What the GPUs cost was never published. */
+function TrainLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
+  return (
+    <LineMachine
+      stations={[
+        { kind: 'cyl', label: '680 000 h', tone: 'blue', icon: AudioLines, level: 0.9, w: 1.5, h: 1.2 },
+        { kind: 'gpu', label: 'GPUs', on: true, badge: 'GPU-hours: not published', badgeTone: 'red' },
+        { kind: 'model', label: 'Whisper', tone: 'violet', layers: 4, on: true, w: 1.8, d: 1.8, badge: 'AdamW · FP16', badgeTone: 'violet' },
+      ]}
+      legs={[{ tone: 'blue', packets: 3, shape: 'square', label: '256 × 30 s' }, { tone: 'violet', packets: 2 }]}
+      step={3.6}
+      playing={playing}
+      stepKey={stepKey}
+      height={78}
+      label="680 thousand hours feed GPUs in batches of 256 thirty-second segments; the GPU-hours were not published."
+    />
   )
 }
