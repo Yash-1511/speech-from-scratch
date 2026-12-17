@@ -1,19 +1,21 @@
-/* Top navigation: Learn · Practice · Cheatsheets · Blueprints. */
+/* Top navigation: Learn · Practice · Cheatsheets · Blueprints. The current section is a green pill. */
 .top-nav {
   display: flex;
-  gap: 2px;
-  margin-left: 14px;
+  gap: 4px;
+  margin-left: 18px;
 }
 
 .top-nav-link {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 6px 10px;
+  gap: 7px;
+  height: 32px;
+  padding: 0 14px;
   font-size: var(--text-side);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink-soft);
   text-decoration: none;
+  border: 1.5px solid transparent;
   border-radius: var(--radius);
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -22,17 +24,23 @@
 
 .top-nav-link:hover {
   color: var(--ink);
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
 }
 
 .top-nav-link[aria-current='page'] {
-  color: var(--accent-text);
-  background: var(--accent-tint);
+  color: var(--ink);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
+  box-shadow: var(--pop-shadow);
 }
 
-@media (max-width: 1180px) {
+@media (max-width: 1366px) {
   .top-nav {
-    margin-left: 4px;
+    margin-left: 8px;
+  }
+
+  .top-nav-link {
+    padding: 0 10px;
   }
 }
 
@@ -42,13 +50,14 @@
     height: auto;
     min-height: var(--header-h);
     padding-top: 8px;
-    padding-bottom: 6px;
+    padding-bottom: 8px;
   }
 
   .top-nav {
     order: 10;
     width: 100%;
     margin: 0;
+    padding: 2px 3px 4px 0;
     overflow-x: auto;
   }
 }

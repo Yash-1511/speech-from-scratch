@@ -9,7 +9,7 @@ export function NotFound({ path }: { path: string }) {
   return (
     <main id="main" tabIndex={-1} className="not-found">
       <div className="card">
-        <p className="label">404 · no such page</p>
+        <p className="not-found-code">404 · no such page</p>
         <h1>Nothing at this address</h1>
         <p>
           There is no lesson at <code>#/{path}</code>. It can be a typo, or a lesson that moved.

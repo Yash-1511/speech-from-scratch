@@ -3,7 +3,7 @@
  * change both together. Lesson content lives in src/lessons/<module>/<lesson>/
  * and is found by import.meta.glob, so adding a lesson never edits this file.
  */
-import type { Lesson } from './types'
+import type { Lesson, Tone } from './types'
 
 export interface LessonEntry {
   id: string
@@ -18,6 +18,8 @@ export interface ModuleEntry {
   number: number
   slug: string
   title: string
+  /** The module's colour (docs/DESIGN.md): its folder in the course tree, its home badge and cheatsheet header. */
+  tone: Tone
   lessons: LessonEntry[]
 }
 
@@ -42,6 +44,7 @@ export const modules: ModuleEntry[] = [
     number: 1,
     slug: 'sound',
     title: "Sound",
+    tone: 'amber',
     lessons: [
       { id: 'm01-l01', slug: 'what-is-sound', title: "What sound is", idea: "Sound is air pressure changing over time; a microphone turns it into a list of numbers." },
       { id: 'm01-l02', slug: 'sampling', title: "Sampling and bit depth", idea: "How often you measure (sample rate) and how finely (bit depth) decide what you can keep. Nyquist." },
@@ -55,6 +58,7 @@ export const modules: ModuleEntry[] = [
     number: 2,
     slug: 'text',
     title: "Text",
+    tone: 'violet',
     lessons: [
       { id: 'm02-l01', slug: 'normalization', title: "Text normalization", idea: "\"Dr. Smith paid $5\" has many correct transcripts; pick one written form and stick to it." },
       { id: 'm02-l02', slug: 'tokenizers', title: "Tokenizers", idea: "Characters, words or subword pieces (BPE/SentencePiece); one vocabulary for many scripts." },
@@ -66,6 +70,7 @@ export const modules: ModuleEntry[] = [
     number: 3,
     slug: 'learning',
     title: "How models learn",
+    tone: 'green',
     lessons: [
       { id: 'm03-l01', slug: 'neural-networks', title: "A neural network in one picture", idea: "Numbers in, weighted sums and bends, numbers out." },
       { id: 'm03-l02', slug: 'training-loop', title: "The training loop", idea: "Guess, measure the loss, nudge every weight downhill, repeat." },
@@ -78,6 +83,7 @@ export const modules: ModuleEntry[] = [
     number: 4,
     slug: 'alignment',
     title: "Turning sound into text",
+    tone: 'orange',
     lessons: [
       { id: 'm04-l01', slug: 'alignment-problem', title: "The alignment problem", idea: "400 audio frames, 12 letters, and nobody says which frame is which letter." },
       { id: 'm04-l02', slug: 'ctc', title: "CTC", idea: "Predict a letter or a blank for every frame, then merge repeats and drop blanks." },
@@ -92,6 +98,7 @@ export const modules: ModuleEntry[] = [
     number: 5,
     slug: 'encoders',
     title: "Encoders",
+    tone: 'blue',
     lessons: [
       { id: 'm05-l01', slug: 'subsampling', title: "Convolutional subsampling", idea: "100 frames a second is too many; strided convolutions shrink it 4–8×." },
       { id: 'm05-l02', slug: 'transformer-encoder', title: "The Transformer encoder", idea: "Self-attention plus feed-forward, stacked." },
@@ -104,6 +111,7 @@ export const modules: ModuleEntry[] = [
     number: 6,
     slug: 'data',
     title: "Data at scale",
+    tone: 'teal',
     lessons: [
       { id: 'm06-l01', slug: 'datasets', title: "The open dataset landscape", idea: "What exists, in which languages, how many hours, under which licence." },
       { id: 'm06-l02', slug: 'manifests', title: "Manifests and data loading", idea: "One JSON line per utterance: path, duration, text." },
@@ -118,6 +126,7 @@ export const modules: ModuleEntry[] = [
     number: 7,
     slug: 'training',
     title: "Training at scale",
+    tone: 'pink',
     lessons: [
       { id: 'm07-l01', slug: 'augmentation', title: "SpecAugment and noise", idea: "Blank out bands of time and frequency so the model can't lean on any one of them." },
       { id: 'm07-l02', slug: 'bucketing', title: "Batching by length", idea: "Pad less by putting similar-length clips together." },
@@ -132,6 +141,7 @@ export const modules: ModuleEntry[] = [
     number: 8,
     slug: 'case-studies',
     title: "How the labs did it",
+    tone: 'red',
     lessons: [
       { id: 'm08-l01', slug: 'whisper', title: "OpenAI Whisper", idea: "680k hours of weakly labelled web audio and one multitask decoder." },
       { id: 'm08-l02', slug: 'parakeet', title: "NVIDIA Parakeet", idea: "FastConformer + TDT trained on open pseudo-labelled data (Granary)." },
@@ -144,6 +154,7 @@ export const modules: ModuleEntry[] = [
     number: 9,
     slug: 'build',
     title: "Build your model",
+    tone: 'sand',
     lessons: [
       { id: 'm09-l01', slug: 'build-tiny', title: "Build sfs-tiny", idea: "Train a Conformer-CTC from scratch with the `sfs` package." },
       { id: 'm09-l02', slug: 'runpod', title: "Train on a rented GPU", idea: "RunPod from zero: pick a GPU, mount data, train, download weights." },
@@ -157,6 +168,7 @@ export const modules: ModuleEntry[] = [
     number: 10,
     slug: 'ship',
     title: "Ship it",
+    tone: 'green',
     lessons: [
       { id: 'm10-l01', slug: 'streaming', title: "Streaming recognition", idea: "Cache what you've heard, emit text with a fixed delay." },
       { id: 'm10-l02', slug: 'quantization', title: "Smaller and faster", idea: "int8 shrinks the model, ONNX speeds it up: measure both, because one does not imply the other." },

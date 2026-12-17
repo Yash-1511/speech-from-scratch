@@ -32,9 +32,10 @@ export function Header({ onSearch, onOpenTree }: HeaderProps) {
         </button>
       )}
       <a href="#/" className="logo" aria-label="Speech From Scratch, home">
-        <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true">
-          <rect width="32" height="32" rx="6" className="logo-bg" />
-          <path d="M4 16h3l2-7 3 14 3-18 3 20 3-14 2 5h5" className="logo-wave" />
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <rect x="3" y="4" width="27" height="26" rx="7" className="logo-shadow" />
+          <rect x="1.5" y="1.5" width="27" height="26" rx="7" className="logo-bg" />
+          <path d="M6 15h2.5l2-5.5 3 11 3-14 3 15 2.5-9 1.5 2.5h2.5" className="logo-wave" />
         </svg>
         <span>
           Speech <span className="logo-accent">From Scratch</span>
@@ -54,10 +55,10 @@ export function Header({ onSearch, onOpenTree }: HeaderProps) {
         <span className="search-btn-text">Search the course</span>
         <kbd>{isMac ? '⌘K' : 'Ctrl K'}</kbd>
       </button>
-      <button type="button" className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
+      <button type="button" className="icon-btn icon-btn-boxed" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
         <Icon icon={theme === 'dark' ? Sun : Moon} />
       </button>
-      <a className="icon-btn" href={maintainerUrl} target="_blank" rel="noreferrer" aria-label={`GitHub: ${maintainerHandle}`} title={`GitHub: ${maintainerHandle}`}>
+      <a className="icon-btn icon-btn-boxed" href={maintainerUrl} target="_blank" rel="noreferrer" aria-label={`GitHub: ${maintainerHandle}`} title={`GitHub: ${maintainerHandle}`}>
         <GitHubMark />
       </a>
     </header>

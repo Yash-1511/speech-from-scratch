@@ -13,7 +13,7 @@ body {
   margin: 0;
   font-family: var(--font-sans);
   font-size: var(--text-body);
-  line-height: 1.55;
+  line-height: 1.65;
   color: var(--ink);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
@@ -23,9 +23,9 @@ h1,
 h2,
 h3 {
   margin: 0;
-  font-weight: 600;
+  font-weight: 700;
   line-height: 1.2;
-  letter-spacing: -0.015em;
+  letter-spacing: -0.02em;
   color: var(--ink);
 }
 
@@ -49,7 +49,7 @@ pre {
 }
 
 code {
-  font-size: 0.88em;
+  font-size: 0.92em;
   background: var(--code-bg);
   padding: 0.1em 0.35em;
   border-radius: 4px;
@@ -57,15 +57,17 @@ code {
 
 kbd {
   display: inline-block;
-  min-width: 1.6em;
-  padding: 0 0.35em;
-  font-size: 0.72rem;
-  line-height: 1.5;
+  min-width: 1.7em;
+  padding: 0 0.4em;
+  font-size: 0.7rem;
+  font-weight: 600;
+  line-height: 1.55;
   text-align: center;
   color: var(--ink-soft);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-mid);
-  border-radius: 4px;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 5px;
 }
 
 :focus-visible {
@@ -115,80 +117,102 @@ button {
   color: var(--ink-soft);
 }
 
+/* The small uppercase label: card titles, "Step 3 / 13", "What changed". */
+.micro {
+  font-size: var(--text-micro);
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }
 
-/* Panels stand off the page by tone alone. */
+/* Panels: paper with a hairline and a soft shadow. Only pressable things cast the hard one. */
 .card {
   background: var(--bg-raised);
+  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
   padding: 16px;
 }
 
-/* Buttons: one filled primary, one quiet secondary. */
+/* Buttons: a bordered secondary, the green primary, and .btn-pop for an inked secondary. */
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 0.5em;
-  min-height: 38px;
+  min-height: 36px;
   padding: 0 14px;
   font-size: var(--text-side);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   text-decoration: none;
   background: var(--bg-raised);
-  border: 1px solid var(--rule-mid);
+  border: 1.3px solid var(--line-strong);
   border-radius: var(--radius);
+  box-shadow: 0 1.5px 0 var(--line-strong);
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     border-color var(--motion-feedback) var(--ease-out),
+    box-shadow var(--motion-press) var(--ease-out),
     transform var(--motion-press) var(--ease-out);
 }
 
 .btn:hover:not(:disabled) {
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
 }
 
 .btn:active:not(:disabled) {
-  transform: scale(0.97);
+  transform: translate(0, 1.5px);
+  box-shadow: none;
 }
 
 .btn:disabled {
   cursor: not-allowed;
   color: var(--ink-mute);
-  border-color: var(--rule-soft);
+  border-color: var(--line);
   background: transparent;
-}
-
-.btn-primary {
-  color: var(--accent-ink);
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  box-shadow: var(--shadow-sm);
-}
-
-.btn-primary:hover:not(:disabled) {
-  background: var(--accent-solid-hover);
-  border-color: var(--accent-solid-hover);
-}
-
-.btn-primary:disabled {
   box-shadow: none;
 }
 
+.btn-pop {
+  border: 1.5px solid var(--stroke);
+  box-shadow: var(--pop-shadow);
+}
+
+.btn-primary {
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--tone-green-fill);
+  border: 1.5px solid var(--stroke);
+  box-shadow: var(--pop-shadow);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--tone-green-shade);
+}
+
+.btn-pop:active:not(:disabled),
+.btn-primary:active:not(:disabled) {
+  transform: translate(1px, 1.5px);
+  box-shadow: var(--pop-shadow-pressed);
+}
+
 .btn-small {
-  min-height: 32px;
-  padding: 0 10px;
+  min-height: 30px;
+  padding: 0 11px;
   font-size: var(--text-small);
 }
 
 .btn[aria-pressed='true'] {
-  color: var(--accent-text);
-  background: var(--accent-tint-strong);
-  border-color: transparent;
+  color: var(--tone-blue-ink);
+  background: var(--tone-blue-fill);
 }
 
 .lucide {
@@ -205,22 +229,35 @@ button {
 .icon-btn {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 34px;
+  height: 34px;
   font-size: 1rem;
   color: var(--ink-soft);
   background: transparent;
-  border: 1px solid transparent;
+  border: 1.3px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
-    color var(--motion-feedback) var(--ease-out);
+    color var(--motion-feedback) var(--ease-out),
+    transform var(--motion-press) var(--ease-out);
 }
 
 .icon-btn:hover {
   color: var(--ink);
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
+}
+
+.icon-btn-boxed {
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-color: var(--line-strong);
+  box-shadow: 0 1.5px 0 var(--line-strong);
+}
+
+.icon-btn-boxed:active {
+  transform: translateY(1.5px);
+  box-shadow: none;
 }
 
 /* Header */
@@ -235,57 +272,69 @@ button {
   padding: 0 16px;
   background: var(--header-bg);
   backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .logo {
   display: flex;
   align-items: center;
-  gap: 10px;
-  font-weight: 600;
-  font-size: 0.95rem;
-  letter-spacing: -0.01em;
+  gap: 9px;
+  font-weight: 800;
+  font-size: 0.9375rem;
+  letter-spacing: -0.02em;
   color: var(--ink);
   text-decoration: none;
+  white-space: nowrap;
+}
+
+.logo-shadow {
+  fill: var(--pop-ink);
 }
 
 .logo-bg {
-  fill: var(--ink);
+  fill: var(--tone-green-fill);
+  stroke: var(--stroke);
+  stroke-width: 2;
 }
 
 .logo-wave {
   fill: none;
-  stroke: var(--accent);
-  stroke-width: 2.4;
+  stroke: var(--ink);
+  stroke-width: 2.2;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
 .logo-accent {
-  color: var(--accent);
+  color: var(--tone-green-ink);
 }
 
 .header-spacer {
   flex: 1;
 }
 
+/* Search reads as a field: a box to type in, with its shortcut at the end. */
 .search-btn {
   display: flex;
   align-items: center;
   gap: 8px;
-  height: 36px;
-  min-width: 220px;
-  padding: 0 6px 0 10px;
-  color: var(--ink-soft);
+  height: 34px;
+  min-width: 270px;
+  padding: 0 6px 0 11px;
+  color: var(--ink-mute);
   background: var(--bg-raised);
-  border: 0;
+  border: 1.3px solid var(--line-strong);
   border-radius: var(--radius);
-  cursor: pointer;
-  transition: color var(--motion-feedback) var(--ease-out);
+  box-shadow: inset 0 1.5px 0 var(--paper-rule);
+  cursor: text;
+  transition:
+    color var(--motion-feedback) var(--ease-out),
+    border-color var(--motion-feedback) var(--ease-out);
 }
 
 .search-btn:hover {
-  color: var(--ink);
+  color: var(--ink-soft);
+  border-color: var(--ink-mute);
 }
 
 .search-btn-text {
@@ -298,26 +347,21 @@ button {
   display: none;
 }
 
-/* Lesson layout: tree | stage | side */
+/* Lesson layout: tree | stage column | step column */
 /*
- * Columns size to their content: the tree and the step panel are as tall as
- * what they hold and stick under the header. Only the stage panel fills the
- * window, because the figure grows into it.
+ * On a desktop window every column is exactly the window under the header:
+ * the tree with its progress card at the foot, the stage column with the
+ * figure growing into what the header and step rail leave, and the step
+ * column with the step card on top and the tabs card at the foot.
  */
 .lesson-layout {
   --pane-top: calc(var(--header-h) + 12px);
   --pane-max: calc(100dvh - var(--header-h) - 24px);
   display: grid;
-  grid-template-columns: 256px minmax(0, 1fr) 352px;
-  gap: 12px;
+  grid-template-columns: 252px minmax(0, 1fr) 360px;
+  gap: 14px;
   padding: 12px;
   align-items: start;
-}
-
-.pane-tree,
-.pane-stage {
-  background: var(--bg-raised);
-  border-radius: var(--radius-lg);
 }
 
 .pane-tree,
@@ -330,7 +374,8 @@ button {
 }
 
 .pane-tree {
-  padding: 8px;
+  display: flex;
+  flex-direction: column;
 }
 
 .pane-side {
@@ -339,19 +384,12 @@ button {
   gap: 12px;
   font-size: var(--text-side);
   line-height: 1.6;
+  /* Room for the hard shadows at the edge of the column. */
+  padding: 0 3px 3px 0;
 }
 
 .pane-side > * {
   flex-shrink: 0;
-}
-
-/* The code panel gives way first when the window is short: it scrolls inside itself, under a step card that never moves. */
-.pane-side > .code-slot {
-  flex-shrink: 1;
-  min-height: 132px;
-  overflow: auto;
-  scrollbar-width: thin;
-  border-radius: var(--radius-lg);
 }
 
 .pane-stage {
@@ -359,16 +397,14 @@ button {
   flex-direction: column;
   gap: 12px;
   min-width: 0;
-  padding: 14px 16px 10px;
 }
 
-/*
- * Desktop with room to spare: the stage panel is exactly the window under the
- * header. The figure takes what the lesson header, readouts and step rail
- * leave, and is centred in it; a figure taller than that scrolls inside the
- * panel rather than the page.
- */
 @media (min-width: 861px) and (min-height: 640px) {
+  .pane-tree,
+  .pane-side {
+    height: var(--pane-max);
+  }
+
   .pane-stage {
     position: sticky;
     top: var(--pane-top);
@@ -399,7 +435,8 @@ button {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 4px;
+  padding: 2px 4px 0;
 }
 
 .lesson-head > * {
@@ -416,10 +453,12 @@ button {
 
 .crumb {
   margin: 0;
-  font-size: var(--text-tiny);
+  font-size: var(--text-small);
+  color: var(--ink-soft);
 }
 
 .crumb a {
+  font-weight: 700;
   color: var(--ink-soft);
   text-decoration: none;
 }
@@ -435,32 +474,43 @@ button {
   gap: 6px 14px;
 }
 
+.lesson-title-row h1 {
+  line-height: 1.15;
+}
+
 .chips {
   display: flex;
-  gap: 10px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Facts about the lesson: plain text with an icon, no filled pill on the filled panel. */
+/* Facts about the lesson: tone pills with an ink border. */
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
+  height: 24px;
+  padding: 0 9px;
   font-size: var(--text-tiny);
-  color: var(--ink-mute);
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--tone-ink);
+  background: var(--tone-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 8px;
 }
 
 .lesson-tools {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   margin-left: auto;
 }
 
-/* Small outlined buttons in the title row that open a popover on demand. */
+/* A small bordered button in the title row that opens a popover on demand (Quick review). */
 .tool-chip {
   display: inline-flex;
   align-items: center;
@@ -468,91 +518,146 @@ button {
   height: 26px;
   padding: 0 9px;
   font-size: var(--text-tiny);
-  font-weight: 500;
-  color: var(--ink-soft);
-  border: 1px solid var(--rule-mid);
-  border-radius: 999px;
+  font-weight: 700;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border: 1.2px solid var(--stroke);
+  border-radius: 8px;
+  box-shadow: var(--pop-shadow);
   cursor: pointer;
   list-style: none;
-  transition:
-    color var(--motion-feedback) var(--ease-out),
-    border-color var(--motion-feedback) var(--ease-out);
-}
-
-.tool-chip::-webkit-details-marker {
-  display: none;
-}
-
-@media (hover: hover) {
-  .tool-chip:hover {
-    color: var(--ink);
-  }
 }
 
 .tool-chip-count {
   color: var(--ink-mute);
 }
 
-.learn-disclosure[open] > .tool-chip,
 .qr-open[aria-expanded='true'] {
-  color: var(--accent-text);
-}
-
-.learn-disclosure[open] > .tool-chip {
-  border-color: var(--accent);
+  color: var(--tone-blue-ink);
 }
 
 /* Opens under its button, over the stage, so nothing on the page moves. */
 .popover {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   right: 0;
   z-index: 10;
   width: min(380px, 80vw);
-  padding: 12px;
+  padding: 14px;
   font-size: var(--text-small);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-mid);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 3px 4px 0 var(--pop-ink);
   transform-origin: top right;
   animation: popover-in var(--motion-enter) var(--ease-out);
 }
 
 .lesson-summary {
-  max-width: 72ch;
-  font-size: var(--text-side);
+  max-width: 80ch;
+  font-size: var(--text-small);
   color: var(--ink-soft);
 }
 
-/* Inside the stage panel the card is flat: the panel already gives it a surface. */
+/* Stage card: the paper canvas with an isometric grid, readouts and buttons on top, the legend at the foot. */
 .stage-card {
+  position: relative;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 8px;
   padding: 0;
-  background: none;
-  border-radius: 0;
+  background: var(--canvas);
+  overflow: hidden;
 }
 
-.stage-top {
+/* The grid is a mask over a flat fill, so its lines take --canvas-grid in either theme. */
+.stage-card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--canvas-grid);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / 28px 14px repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / 28px 14px repeat;
+  pointer-events: none;
+}
+
+.stage-card > * {
+  position: relative;
+}
+
+.stage-hud {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 12px 12px 0;
 }
 
 .stage-buttons {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
+  padding: 0 3px 3px 0;
+}
+
+/* Readout chips: label over value, a bar in the readout's tone; the value takes the tone's ink when it changed this step. */
+.stage-hud .kit-readouts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.stage-hud .kit-readout {
+  --bar: var(--tone-shade);
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 82px;
+  padding: 5px 11px 6px 12px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow:
+    inset 3px 0 0 var(--bar),
+    0 1px 0 var(--paper-rule);
+  transition: background-color var(--motion-feedback) var(--ease-out);
+}
+
+[data-theme='dark'] .stage-hud .kit-readout {
+  --bar: var(--tone-ink);
+}
+
+.stage-hud .kit-readout dt {
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  color: var(--ink-mute);
+}
+
+.stage-hud .kit-readout dd {
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.stage-hud .kit-readout.is-changed dd {
+  color: var(--tone-ink);
+}
+
+.stage-hud .kit-readout-unit {
+  font-size: var(--text-tiny);
+  font-weight: 500;
 }
 
 .stage {
   position: relative;
-  min-height: 320px;
+  min-height: 300px;
   display: flex;
   flex-direction: column;
+  padding: 0 14px 12px;
 }
 
 .stage-figure {
@@ -571,7 +676,7 @@ button {
 
 .stage-cover {
   position: absolute;
-  inset: 0;
+  inset: 0 14px 12px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -579,27 +684,78 @@ button {
   gap: 10px;
   padding: 24px;
   text-align: center;
-  color: var(--ink-mute);
-  border: 1px dashed var(--rule-mid);
+  color: var(--ink-soft);
+  background: var(--bg-raised);
+  border: 1.5px dashed var(--line-strong);
   border-radius: var(--radius-lg);
 }
 
 .stage-cover p {
-  max-width: 32ch;
+  max-width: 34ch;
   margin: 0;
   font-size: var(--text-small);
+}
+
+.stage-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: -4px 0 0;
+  padding: 0 14px 12px;
+  list-style: none;
+  font-size: var(--text-tiny);
+  color: var(--ink-soft);
+}
+
+.stage-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legend-mark {
+  width: 10px;
+  height: 10px;
+  background: var(--tone-fill);
+  border: 1.3px solid var(--stroke);
+  border-radius: 50%;
+}
+
+.legend-mark.is-square {
+  border-radius: 2px;
+}
+
+.legend-mark.is-ring {
+  background: transparent;
+  border: 2.5px solid var(--tone-ink);
 }
 
 .loading {
   padding: 40px;
 }
 
-/* Stepper */
+/* Step rail: its own card under the stage. */
+.rail-card {
+  flex-shrink: 0;
+  padding: 10px 14px 8px;
+}
+
+.rail-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 6px;
+}
+
+.rail-count {
+  font-size: var(--text-tiny);
+  font-weight: 600;
+  color: var(--ink-mute);
+}
+
 .stepper {
   position: relative;
-  flex-shrink: 0;
-  border-top: 1px solid var(--rule-soft);
-  padding-top: 6px;
 }
 
 .stepper-list {
@@ -616,34 +772,26 @@ button {
   min-width: 0;
 }
 
-/* The connector to the previous node: a grey track, with an accent fill that grows in as the learner advances. */
-.stepper-item::before,
-.stepper-item::after {
+/* The connector to the previous node: a hairline track, thick ink between steps the learner has reached. */
+.stepper-item::before {
   content: '';
   position: absolute;
-  top: 14px;
+  top: 15px;
   left: calc(-50% + 12px);
   right: calc(50% + 12px);
-  height: 2px;
-  border-radius: 1px;
-  background: var(--rule-mid);
+  height: 1.5px;
+  margin-top: -0.75px;
+  background: var(--line-strong);
 }
 
-.stepper-item::after {
-  background: var(--accent-solid);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform var(--motion-drawer) var(--ease-out);
+.stepper-item.is-joined::before {
+  height: 3px;
+  margin-top: -1.5px;
+  background: var(--stroke);
 }
 
-.stepper-item:first-child::before,
-.stepper-item:first-child::after {
+.stepper-item:first-child::before {
   display: none;
-}
-
-.stepper-item.state-visited::after,
-.stepper-item.state-current::after {
-  transform: scaleX(1);
 }
 
 .stepper-item button {
@@ -652,9 +800,9 @@ button {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   width: 100%;
-  padding: 3px 2px;
+  padding: 3px 2px 2px;
   background: none;
   border: 0;
   border-radius: var(--radius);
@@ -667,7 +815,7 @@ button {
 
 @media (hover: hover) {
   .stepper-item button:hover .stepper-num {
-    border-color: var(--ink-mute);
+    border-color: var(--stroke);
   }
 
   .stepper-item button:hover .stepper-title {
@@ -682,11 +830,11 @@ button {
   width: 24px;
   height: 24px;
   font-size: var(--text-tiny);
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-mid);
+  border: 1.3px solid var(--line-strong);
   border-radius: 50%;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -696,33 +844,34 @@ button {
 }
 
 .state-visited .stepper-num {
-  color: var(--accent-text);
-  background: var(--accent-tint);
-  border-color: transparent;
+  color: var(--ink);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
 }
 
 .state-current .stepper-num {
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  color: var(--accent-ink);
+  color: var(--ink);
+  background: var(--tone-green-fill);
+  border: 1.5px solid var(--stroke);
+  box-shadow: 1px 1.5px 0 var(--pop-ink);
 }
 
+/* Two lines at most; Stepper switches to one caption when a label needs more or a word is too long. */
 .stepper-title {
   display: block;
   max-width: 100%;
+  height: 2.5em;
   font-size: var(--text-tiny);
   line-height: 1.25;
   color: var(--ink-soft);
   text-align: center;
-  white-space: nowrap;
   overflow: hidden;
-  text-overflow: ellipsis;
   transition: color var(--motion-feedback) var(--ease-out);
 }
 
 .state-current .stepper-title {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .stepper.is-compact .stepper-title {
@@ -732,7 +881,7 @@ button {
 /* One label for the whole rail when the columns are too narrow: the current step, or the one under the pointer or focus. */
 .stepper-caption {
   position: absolute;
-  bottom: 3px;
+  top: 34px;
   left: 0;
   max-width: 100%;
   font-size: var(--text-tiny);
@@ -746,28 +895,28 @@ button {
 
 .stepper-caption.is-current {
   color: var(--ink);
-  font-weight: 600;
+  font-weight: 700;
 }
 
-/* Checks, myths and predictions carry a small dot, so the rail shows where the questions are. */
+/* Checks, myths and predictions carry a small mark in their kind's tone, so the rail shows where the questions are. */
 .stepper-item[class*='mark-'] .stepper-num::after {
   content: '';
   position: absolute;
-  top: -2px;
-  right: -2px;
-  width: 7px;
-  height: 7px;
+  top: -3px;
+  right: -3px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  background: var(--ink-mute);
-  box-shadow: 0 0 0 2px var(--bg-raised);
+  border: 1px solid var(--stroke);
+  background: var(--tone-violet-shade);
 }
 
 .stepper-item.mark-check .stepper-num::after {
-  background: var(--accent-solid);
+  background: var(--tone-amber-shade);
 }
 
 .stepper-item.mark-myth .stepper-num::after {
-  background: var(--warn);
+  background: var(--tone-orange-shade);
 }
 
 /* Step card */
@@ -775,6 +924,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  padding: 12px 14px 10px;
 }
 
 .step-meta {
@@ -783,16 +933,20 @@ button {
   align-items: center;
 }
 
+/* The step's kind as a tone badge: problem red, idea green, predict violet, try blue, case teal, myth orange, check amber, recap sand. */
 .kind-tag {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  /* The one small all-caps tag style on the site. Every kind looks the same: the accent belongs to the current step. */
+  padding: 1px 7px;
   font-size: var(--text-micro);
-  font-weight: 600;
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--tone-ink, var(--ink-soft));
+  background: var(--tone-fill, var(--bg-surface));
+  border: 1.2px solid var(--stroke);
+  border-radius: 6px;
 }
 
 .step-guess-echo {
@@ -802,8 +956,7 @@ button {
 }
 
 .step-content.is-predict .step-body {
-  font-size: var(--text-body);
-  font-weight: 500;
+  font-weight: 600;
 }
 
 .step-choices {
@@ -813,19 +966,19 @@ button {
 }
 
 .step-choices .btn[aria-pressed='true'] {
-  color: var(--accent-text);
-  background: var(--accent-tint-strong);
-  border-color: var(--accent);
+  color: var(--tone-violet-ink);
+  background: var(--tone-violet-fill);
+  border-color: var(--stroke);
 }
 
 /* Myth: the wrong idea reads as a quote someone holds, not as the course's own claim. */
 .step-content.is-myth .step-body {
   padding-left: 12px;
-  border-left: 2px solid var(--rule-mid);
+  border-left: 3px solid var(--tone-orange-shade);
   color: var(--ink-soft);
 }
 
-/* Check: a question answered from memory. Quiet states only: amber for "not quite", green for right. */
+/* Check: a question answered from memory. Wrong turns orange, right turns green. */
 .check {
   display: flex;
   flex-direction: column;
@@ -833,8 +986,8 @@ button {
 }
 
 .check-question {
-  font-size: var(--text-body);
-  font-weight: 500;
+  font-size: var(--text-prose);
+  font-weight: 600;
 }
 
 .check-question p:last-child {
@@ -844,7 +997,7 @@ button {
 .check-choices {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
 .check-choice {
@@ -852,14 +1005,15 @@ button {
   align-items: center;
   gap: 10px;
   width: 100%;
-  min-height: 40px;
-  padding: 8px 12px 8px 8px;
+  min-height: 36px;
+  padding: 6px 12px 6px 8px;
   text-align: left;
   font-size: var(--text-side);
   color: var(--ink);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-mid);
+  border: 1.3px solid var(--line-strong);
   border-radius: var(--radius);
+  box-shadow: 0 1.5px 0 var(--line-strong);
   cursor: pointer;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -868,7 +1022,8 @@ button {
 }
 
 .check-choice:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: translateY(1.5px);
+  box-shadow: none;
 }
 
 .check-key {
@@ -878,9 +1033,10 @@ button {
   place-items: center;
   font-family: var(--font-mono);
   font-size: var(--text-tiny);
-  font-weight: 600;
+  font-weight: 700;
   color: var(--ink-soft);
   background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
   border-radius: 6px;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
@@ -894,47 +1050,54 @@ button {
 
 .check-choice-note {
   font-size: var(--text-tiny);
-  font-weight: 500;
+  font-weight: 700;
   color: var(--data-warn);
 }
 
 .check-choice.is-selected {
-  border-color: var(--accent);
-  background: var(--accent-tint);
+  background: var(--tone-blue-fill);
+  border-color: var(--stroke);
+  box-shadow: var(--pop-shadow);
 }
 
 .check-choice.is-selected .check-key {
-  color: var(--accent-ink);
-  background: var(--accent-solid);
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-color: var(--stroke);
 }
 
 .check-choice.is-wrong {
   cursor: default;
   color: var(--ink-soft);
-  border-color: transparent;
+  border-color: var(--tone-orange-shade);
   background: var(--data-warn-tint);
+  box-shadow: none;
 }
 
 .check-choice.is-wrong .check-key {
   color: var(--data-warn);
   background: transparent;
+  border-color: transparent;
 }
 
 .check-choice.is-right {
   cursor: default;
-  border-color: transparent;
-  background: var(--success-tint);
+  border-color: var(--stroke);
+  background: var(--tone-green-fill);
+  box-shadow: none;
 }
 
 .check-choice.is-right .check-key {
-  color: var(--success);
-  background: transparent;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-color: var(--stroke);
 }
 
 .check-choice:disabled:not(.is-right):not(.is-wrong) {
   cursor: default;
   color: var(--ink-mute);
-  border-color: var(--rule-soft);
+  border-color: var(--line);
+  box-shadow: none;
 }
 
 .check-actions {
@@ -955,7 +1118,7 @@ button {
   gap: 4px;
   padding: 0;
   font-size: var(--text-small);
-  color: var(--ink-mute);
+  color: var(--ink-soft);
   background: none;
   border: 0;
   cursor: pointer;
@@ -968,9 +1131,10 @@ button {
 }
 
 .check-explain {
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-radius: var(--radius);
   background: var(--success-tint);
+  border: 1px solid var(--tone-green-shade);
   font-size: var(--text-side);
   animation: reveal var(--motion-feedback) var(--ease-out);
 }
@@ -981,12 +1145,13 @@ button {
 
 .check-verdict {
   margin: 0 0 2px;
-  font-weight: 600;
+  font-weight: 700;
   color: var(--success);
 }
 
 .check-explain.is-revealed {
   background: var(--bg-surface);
+  border-color: var(--line-strong);
 }
 
 .check-explain.is-revealed .check-verdict {
@@ -995,27 +1160,41 @@ button {
 
 @media (hover: hover) and (pointer: fine) {
   .check-choice.is-idle:hover {
-    background: var(--bg-surface);
+    background: var(--bg-surface-hover);
   }
 }
 
+/* The aside: a tinted callout with an icon tile; its tone comes from the label. */
 .step-aside {
-  padding: 8px 12px;
+  padding: 8px 11px 9px;
+  font-size: var(--text-small);
+  line-height: 1.55;
+  background: color-mix(in srgb, var(--tone-fill) 50%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--tone-shade) 70%, var(--bg-raised));
   border-radius: var(--radius);
-  background: var(--accent-tint);
 }
 
-.step-aside.is-warn {
-  background: var(--warn-tint);
+.step-aside-icon {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  color: var(--ink);
+  background: var(--tone-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 6px;
 }
 
 .step-aside-label {
-  margin: 0 0 2px;
-  font-size: 0.6875rem;
-  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 5px;
+  font-size: var(--text-micro);
+  font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--ink-soft);
+  color: var(--tone-ink);
 }
 
 .step-aside-body p:last-child {
@@ -1023,12 +1202,12 @@ button {
 }
 
 .step-changed ul {
-  margin: 4px 0 0;
+  margin: 6px 0 0;
   padding: 0;
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
 }
 
 .step-changed li {
@@ -1036,31 +1215,23 @@ button {
   align-items: baseline;
   gap: 8px;
   font-size: var(--text-small);
+  line-height: 1.5;
 }
 
+/* A small tone square per change: + green, ~ amber, − red. */
 .step-op {
-  flex: 0 0 16px;
-  height: 16px;
+  flex: 0 0 15px;
+  height: 15px;
   display: inline-grid;
   place-items: center;
-  font-family: var(--font-mono);
-  font-size: 0.75rem;
-  font-weight: 700;
+  align-self: center;
+  font-size: 0.6875rem;
+  font-weight: 800;
   line-height: 1;
-  color: var(--ink-soft);
-}
-
-.step-op.op-add {
-  color: var(--success);
-}
-
-.step-op.op-change {
-  color: var(--warn);
-}
-
-.code-slot pre {
-  /* Lines × line height + the pre's padding, so the panel matches the lesson's longest snippet. */
-  min-height: calc(var(--code-lines) * 1.6em + 16px);
+  color: var(--tone-ink);
+  background: var(--tone-fill);
+  border: 1px solid var(--stroke);
+  border-radius: 4px;
 }
 
 /* Replays on every step (the element is keyed by step), so the new text slides in instead of swapping. */
@@ -1100,6 +1271,8 @@ button {
 }
 
 .step-body {
+  font-size: var(--text-prose);
+  line-height: 1.55;
   color: var(--ink);
 }
 
@@ -1107,11 +1280,20 @@ button {
   margin-bottom: 0;
 }
 
+/* The one key term of a step, marked like a highlighter pass. */
+.step-body b,
+.step-body strong {
+  font-weight: 700;
+  background: linear-gradient(transparent 58%, var(--mark) 58%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 .step-nav {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 10px;
+  padding: 0 2px 3px 0;
 }
 
 .step-nav .btn-primary {
@@ -1132,8 +1314,98 @@ button {
   color: var(--ink-mute);
 }
 
-.learn-popover {
-  width: min(320px, 80vw);
+.key-hint kbd {
+  font-size: 0.65rem;
+}
+
+/* The tabs card at the foot of the step column: "You'll learn" and the step's code. */
+.pane-side > .lesson-tabs {
+  flex: 0 1 auto;
+  /* It gives way first, down to its tab bar, so a lesson with long steps still fits a short window. */
+  min-height: 40px;
+  margin-top: auto;
+}
+
+.lesson-tabs {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  overflow: hidden;
+  /* Without it Chrome counts the hidden panel's overflow toward the column's scroll height, and the column scrolls. */
+  contain: paint;
+}
+
+.lesson-tabs-bar {
+  display: flex;
+  gap: 4px;
+  padding: 6px 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.lesson-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: -1px;
+  padding: 7px 6px 7px;
+  font-size: var(--text-micro);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-mute);
+  background: none;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  cursor: pointer;
+}
+
+.lesson-tab:hover {
+  color: var(--ink);
+}
+
+.lesson-tab[aria-selected='true'] {
+  color: var(--ink);
+  border-bottom-color: var(--stroke);
+}
+
+.lesson-tab-count {
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-mute);
+}
+
+.lesson-tabs-body {
+  display: grid;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 10px 14px 12px;
+}
+
+.lesson-tabs-body > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+/* As tall as the lesson's longest snippet: lines × the code's line height + the pre's padding. */
+.lesson-tabs-spacer {
+  height: calc(var(--code-lines) * 1.6em + 16px);
+  font-size: 0.8rem;
+}
+
+.lesson-tabs-panel.is-hidden {
+  visibility: hidden;
+}
+
+.lesson-tabs .kit-code {
+  margin: -10px -14px -12px;
+  background: none;
+  border-radius: 0;
+}
+
+.lesson-tabs .kit-code-head {
+  display: none;
 }
 
 .checklist {
@@ -1142,7 +1414,9 @@ button {
   list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
+  font-size: var(--text-small);
+  line-height: 1.5;
 }
 
 .checklist li {
@@ -1154,12 +1428,12 @@ button {
 .checklist .check {
   flex: 0 0 16px;
   height: 16px;
-  margin-top: 3px;
+  margin-top: 1px;
   display: grid;
   place-items: center;
-  font-size: 0.68rem;
-  border: 1px solid var(--rule-mid);
+  border: 1.3px solid var(--line-strong);
   border-radius: 4px;
+  background: var(--bg-raised);
   transition: background-color var(--motion-feedback) var(--ease-out);
 }
 
@@ -1168,9 +1442,9 @@ button {
 }
 
 .checklist li.is-done .check {
-  background: var(--accent-solid);
-  border-color: var(--accent-solid);
-  color: var(--accent-ink);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
+  color: var(--ink);
 }
 
 .build-card p:last-child {
@@ -1192,7 +1466,7 @@ button {
 .check-summary > .check-summary-sub {
   margin-top: 10px;
   font-size: var(--text-small);
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink-soft);
 }
 
@@ -1278,7 +1552,7 @@ button {
 
 .qr-close:hover {
   color: var(--ink);
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
 }
 
 .qr-close:active {
@@ -1310,64 +1584,56 @@ button {
   padding: 32px;
 }
 
+.soon-card .kind-tag {
+  background: var(--tone-sand-fill);
+  color: var(--tone-sand-ink);
+}
+
 .soon-idea {
   font-size: var(--text-heading);
-  font-weight: 500;
+  font-weight: 600;
   max-width: 40ch;
 }
 
-/* Course tree */
+/* Course tree: module folders in their tones, the open module's lessons on a tree line, progress at the foot. */
 .tree {
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 6px 0;
+  min-height: 0;
   font-size: var(--text-side);
 }
 
-.tree-head,
-.tree-foot {
+.tree-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 0 8px;
+  padding: 4px 8px 2px;
 }
 
-.tree-foot {
-  padding-top: 10px;
-  border-top: 1px solid var(--rule-soft);
-}
-
-.tree-bar {
-  flex: 1;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bg-surface);
-  overflow: hidden;
-}
-
-.tree-bar span {
-  display: block;
-  height: 100%;
-  background: var(--accent-solid);
-  transition: width var(--motion-enter) var(--ease-out);
+.tree-modules {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 0 4px 4px 0;
 }
 
 .tree-modules,
 .tree-lessons {
   margin: 0;
-  padding: 0;
   list-style: none;
 }
 
 .tree-module {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   width: 100%;
-  min-height: 34px;
-  padding: 0 8px;
+  min-height: 32px;
+  padding: 0 6px;
   text-align: left;
   background: none;
   border: 0;
@@ -1377,51 +1643,90 @@ button {
 }
 
 .tree-module:hover {
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
 }
 
-.tree-chevron,
+.tree-chevron {
+  color: var(--ink-mute);
+}
+
+/* Lucide draws with fill="none"; CSS fills the folder with the module's tone and keeps the ink outline. */
 .tree-folder {
-  color: var(--ink-soft);
+  color: var(--stroke);
+  fill: var(--tone-fill);
+}
+
+.tree-module.is-current .tree-folder {
+  fill: var(--tone-shade);
 }
 
 .tree-num {
-  font-size: var(--text-tiny);
+  font-size: var(--text-small);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink-mute);
 }
 
 .tree-title {
   flex: 1;
-  font-weight: 500;
-}
-
-.tree-module.is-current .tree-title {
-  font-weight: 600;
+  min-width: 0;
+  padding: 5px 0;
+  font-size: var(--text-small);
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .tree-count {
   font-size: var(--text-tiny);
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
   color: var(--ink-mute);
 }
 
 .tree-lessons {
-  margin: 2px 0 6px 20px;
-  border-left: 1px solid var(--rule-soft);
-  padding-left: 6px;
+  position: relative;
+  margin: 2px 0 8px 19px;
+  padding: 0 0 0 12px;
+}
+
+/* The tree line: one rule down the open module, with a short tick into each lesson. */
+.tree-lessons::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 15px;
+  left: 0;
+  width: 1.5px;
+  background: var(--line-strong);
+}
+
+.tree-lessons li {
+  position: relative;
+  padding: 1px 0;
+}
+
+.tree-lessons li::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: -12px;
+  width: 9px;
+  height: 1.5px;
+  background: var(--line-strong);
 }
 
 .tree-lesson {
   display: flex;
   align-items: center;
-  gap: 8px;
-  min-height: 32px;
-  padding: 4px 8px;
+  gap: 7px;
+  min-height: 28px;
+  padding: 3px 8px;
   font-size: var(--text-small);
+  line-height: 1.35;
   color: var(--ink-soft);
   text-decoration: none;
-  border-radius: var(--radius);
+  border: 1.5px solid transparent;
+  border-radius: 8px;
   transition:
     background-color var(--motion-feedback) var(--ease-out),
     color var(--motion-feedback) var(--ease-out);
@@ -1429,17 +1734,20 @@ button {
 
 .tree-lesson:hover {
   color: var(--ink);
-  background: var(--bg-surface);
+  background: var(--bg-surface-hover);
 }
 
 .tree-lesson.is-current {
+  margin-right: 3px;
+  font-weight: 700;
   color: var(--ink);
-  background: var(--accent-tint);
-  font-weight: 600;
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
+  box-shadow: var(--pop-shadow);
 }
 
 .tree-lesson.is-soon {
-  color: var(--ink-soft);
+  color: var(--ink-mute);
 }
 
 .tree-lesson-title {
@@ -1450,17 +1758,54 @@ button {
   color: var(--ink-mute);
 }
 
-.tree-icon.state-started,
-.tree-icon.state-complete,
+.tree-icon.state-started {
+  color: var(--ink-soft);
+}
+
+.tree-icon.state-complete {
+  color: var(--tone-green-ink);
+}
+
 .tree-lesson.is-current .tree-icon {
-  color: var(--accent);
+  color: var(--ink);
 }
 
 .tree-soon {
   font-size: var(--text-micro);
   color: var(--ink-mute);
-  border-radius: 999px;
-  padding: 0 6px;
+}
+
+.tree-foot {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-shrink: 0;
+  padding: 11px 14px;
+  background: var(--bg-raised);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--card-shadow);
+}
+
+.tree-bar {
+  flex: 1;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  overflow: hidden;
+}
+
+.tree-bar span {
+  display: block;
+  height: 100%;
+  background: var(--tone-green-shade);
+  transition: width var(--motion-enter) var(--ease-out);
+}
+
+.tree-foot-count {
+  font-size: var(--text-small);
+  font-weight: 700;
 }
 
 /* Drawer (course tree on narrow screens) */
@@ -1492,11 +1837,12 @@ button {
   top: 0;
   bottom: 0;
   left: 0;
-  width: min(340px, 88vw);
-  overflow: auto;
-  padding: 56px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  width: min(330px, 88vw);
+  padding: 52px 10px 12px;
   background: var(--bg);
-  border-right: 1px solid var(--rule-soft);
+  border-right: 1.5px solid var(--stroke);
   box-shadow: var(--shadow-lg);
   transform: translateX(-100%);
   transition: transform var(--motion-drawer) var(--ease-drawer);
@@ -1508,7 +1854,7 @@ button {
 
 .drawer-close {
   position: absolute;
-  top: 8px;
+  top: 10px;
   right: 10px;
 }
 
@@ -1527,9 +1873,9 @@ button {
 .search {
   width: min(640px, 100%);
   background: var(--bg-raised);
-  border: 1px solid var(--rule-soft);
+  border: 1.5px solid var(--stroke);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-lg);
+  box-shadow: 3px 5px 0 var(--pop-ink);
   overflow: hidden;
   animation: modal-in var(--motion-drawer) var(--ease-drawer);
 }
@@ -1539,7 +1885,7 @@ button {
   align-items: center;
   gap: 10px;
   padding: 0 14px;
-  border-bottom: 1px solid var(--rule-soft);
+  border-bottom: 1px solid var(--line);
 }
 
 .search-input-row input {
@@ -1552,6 +1898,10 @@ button {
   border: 0;
 }
 
+.search-input-row input::placeholder {
+  color: var(--ink-mute);
+}
+
 .search-input-row input:focus {
   outline: none;
 }
@@ -1559,37 +1909,53 @@ button {
 .search-results {
   max-height: 50vh;
   margin: 0;
-  padding: 6px;
+  padding: 8px;
   overflow: auto;
   list-style: none;
 }
 
 .search-results li[role='option'] {
   display: grid;
-  grid-template-columns: 56px 1fr;
+  grid-template-columns: 76px 1fr;
   gap: 0 10px;
-  padding: 8px 10px;
+  padding: 7px 10px;
+  border: 1.5px solid transparent;
   border-radius: var(--radius);
   cursor: pointer;
 }
 
 .search-results li.is-active {
-  background: var(--accent-tint-strong);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
 }
 
 .search-kind {
   grid-row: span 2;
   align-self: center;
-  font-size: var(--text-tiny);
-  color: var(--ink-mute);
+  justify-self: start;
+  padding: 1px 6px;
+  font-size: var(--text-micro);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-soft);
+  background: var(--bg-surface);
+  border: 1px solid var(--line-strong);
+  border-radius: 6px;
+}
+
+.search-results li.is-active .search-kind {
+  color: var(--ink);
+  background: var(--bg-raised);
+  border-color: var(--stroke);
 }
 
 .search-title {
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .search-context {
-  font-size: 0.84rem;
+  font-size: var(--text-small);
   color: var(--ink-soft);
   overflow: hidden;
   white-space: nowrap;
@@ -1602,7 +1968,7 @@ button {
 }
 
 .not-found {
-  max-width: 560px;
+  max-width: 580px;
   margin: 10vh auto;
   padding: 0 20px;
 }
@@ -1613,6 +1979,25 @@ button {
   align-items: flex-start;
   gap: 12px;
   padding: 28px;
+  background: var(--canvas);
+  border: 1.5px solid var(--stroke);
+  box-shadow: 3px 5px 0 var(--pop-ink);
+}
+
+.not-found .card > * {
+  margin: 0;
+}
+
+.not-found-code {
+  padding: 1px 8px;
+  font-size: var(--text-micro);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone-red-ink);
+  background: var(--tone-red-fill);
+  border: 1.2px solid var(--stroke);
+  border-radius: 6px;
 }
 
 /* Motion */
@@ -1638,9 +2023,31 @@ button {
 }
 
 /* Responsive */
+@media (max-width: 1366px) {
+  .lesson-layout {
+    grid-template-columns: 228px minmax(0, 1fr) 356px;
+    gap: 12px;
+  }
+
+  /* Icon-only, so a lesson's readouts keep one row beside them. */
+  .stage-buttons .btn:has(.btn-label) {
+    width: 32px;
+    padding: 0;
+  }
+
+  .stage-buttons .btn-label {
+    display: none;
+  }
+
+  .stage-hud .kit-readout {
+    min-width: 0;
+    padding: 5px 9px 6px 11px;
+  }
+}
+
 @media (max-width: 1180px) {
   .lesson-layout {
-    grid-template-columns: minmax(0, 1fr) 340px;
+    grid-template-columns: minmax(0, 1fr) 330px;
   }
 
   .pane-tree {
@@ -1665,44 +2072,77 @@ button {
     overflow: visible;
   }
 
+  .pane-side > .lesson-tabs {
+    margin-top: 0;
+  }
+
+  .lesson-tabs-body {
+    max-height: 60vh;
+  }
+
   .stage {
     min-height: 0;
   }
 
   .search-btn {
     min-width: 0;
+    width: 34px;
+    padding: 0;
+    justify-content: center;
+    cursor: pointer;
   }
 
   .search-btn-text,
   .search-btn kbd {
     display: none;
   }
+
+  .lesson-tools {
+    margin-left: 0;
+  }
 }
 
 @media (max-width: 560px) {
-  .stage-top {
-    flex-direction: column;
+  .stage-hud {
+    flex-direction: column-reverse;
     align-items: stretch;
   }
 
-  .pane-stage {
-    padding: 10px;
+  .stage-buttons {
+    justify-content: flex-end;
   }
 
-  .pane-stage .lesson-head h1 {
+  .stage-hud .kit-readouts {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .stage-hud .kit-readout {
+    min-width: 0;
+  }
+
+  .stage {
+    padding: 0 8px 10px;
+  }
+
+  .lesson-head h1 {
     font-size: 1.5rem;
+  }
+
+  .lesson-tools {
+    flex-wrap: wrap;
   }
 }
 
 @media (max-width: 480px) {
   .site-header {
-    gap: 4px;
+    gap: 6px;
     padding-left: 10px;
     padding-right: 10px;
   }
 
   .logo > span {
-    font-size: 0.92rem;
+    font-size: 0.875rem;
   }
 
   .key-hint {
@@ -1719,7 +2159,9 @@ button {
     scroll-behavior: auto !important;
   }
 
-  .btn:active:not(:disabled) {
+  .btn:active:not(:disabled),
+  .btn-pop:active:not(:disabled),
+  .btn-primary:active:not(:disabled) {
     transform: none;
   }
 }

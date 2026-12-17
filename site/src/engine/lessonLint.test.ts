@@ -20,15 +20,14 @@ const CHECK_SPACING = 6
 // Check placement problems fail the lint rather than print a warning.
 const STRICT_CHECKS = true
 
-// The step rail at a 1280px window is a 592px list of equal columns that shrink
+// The step rail at a 1280px window is a 618px list of equal columns that shrink
 // to fit, so any number of steps fits. Short labels show when they all fit their
 // columns; otherwise one caption spans the rail with the full title of the current
-// step, so a title must fit the whole rail. The budget assumes 574px, for when a
-// tall figure gives the stage panel a scrollbar. Widths are Inter 12px semibold
-// (the current step), measured in the browser; the estimate can be 1px short.
-const RAIL_WIDTH = 574 - 1
-const charWidth = (c: string) => (c === ' ' ? 3 : /[ijlI.,'·]/.test(c) ? 3.5 : /[tfr/()1-]/.test(c) ? 4.8 : /[mwMW%→]/.test(c) ? 11 : /[A-Z0-9&+×]/.test(c) ? 8 : 7.2)
-const railLabelWidth = (s: string) => [...s].reduce((w, c) => w + charWidth(c), 0)
+// step, so a title must fit the whole rail. The budget assumes 610px, for when a
+// tall figure gives the stage panel a scrollbar. The caption is JetBrains Mono
+// 11.5px, 6.9px a character (measured in the browser).
+const RAIL_WIDTH = 610 - 1
+const railLabelWidth = (s: string) => [...s].length * 6.9
 
 const html = (node: ReactNode) => renderToStaticMarkup(createElement(Fragment, null, node))
 const text = (markup: string) => markup.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ')

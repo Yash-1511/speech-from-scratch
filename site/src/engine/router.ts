@@ -5,10 +5,12 @@ import { useSyncExternalStore } from 'react'
  *   #/                                 home
  *   #/<module-slug>/<lesson-slug>/<n>  lesson at step n (1-based)
  *   #/practice, #/practice/<id>        practice exercises (also cheatsheets, blueprints)
+ *   #/kit                              every figure-kit part, for authors and review
  * Hash routing keeps the build plain static files: no server rewrites needed.
  */
 export type Route =
   | { name: 'home' }
+  | { name: 'kit' }
   | { name: 'module'; module: string }
   | { name: 'lesson'; module: string; lesson: string; step: number }
   | { name: 'section'; section: Section; id: string | null }
@@ -21,6 +23,7 @@ const isSection = (s: string): s is Section => (SECTIONS as readonly string[]).i
 export function parseHash(hash: string): Route {
   const path = hash.replace(/^#/, '').replace(/^\/+|\/+$/g, '')
   if (!path) return { name: 'home' }
+  if (path === 'kit') return { name: 'kit' }
   const parts = path.split('/')
   if (isSection(parts[0]) && parts.length <= 2) return { name: 'section', section: parts[0], id: parts[1] ?? null }
   if (parts.length === 1) return { name: 'module', module: parts[0] }

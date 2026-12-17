@@ -16,6 +16,8 @@ const sectionPages = {
   blueprints: lazy(() => import('./blueprints/BlueprintsPage')),
 }
 
+const KitGallery = lazy(() => import('./ui/KitGallery'))
+
 export function App() {
   const route = useRoute()
   const [searchOpen, setSearchOpen] = useState(false)
@@ -51,7 +53,13 @@ export function App() {
         <SectionPage id={route.id} />
       </Suspense>
     )
-  } else page = <NotFound path={route.name === 'notFound' ? route.path : window.location.hash.replace(/^#\/?/, '')} />
+  } else if (route.name === 'kit')
+    page = (
+      <Suspense fallback={<p className="loading label">Loading…</p>}>
+        <KitGallery />
+      </Suspense>
+    )
+  else page = <NotFound path={route.name === 'notFound' ? route.path : window.location.hash.replace(/^#\/?/, '')} />
 
   return (
     <div className={`app route-${route.name}`}>

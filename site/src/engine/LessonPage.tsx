@@ -1,10 +1,9 @@
-import { ArrowRight, BrainCircuit, Check, ChartNoAxesColumn, Clock, List, NotebookPen, Pause, Play, RotateCcw, Target } from 'lucide-react'
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
-import { CodePanel } from '../ui/CodePanel'
+import { ArrowRight, BrainCircuit, ChartNoAxesColumn, Clock, Footprints, NotebookPen, Pause, Play, RotateCcw } from 'lucide-react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useReducedMotion } from '../ui/hooks'
 import { FigureScale } from '../ui/fit'
 import { Icon } from '../ui/Icon'
-import { Readouts } from '../ui/Readouts'
+import { READOUT_TONES, Readouts } from '../ui/Readouts'
 import { freshAttempt, pickChoice, submitChoice, type CheckAttempt } from './Check'
 import { CheckSummary } from './CheckSummary'
 import { checkKey, recordCheck } from './checks'
@@ -13,12 +12,15 @@ import { CourseTree } from './CourseTree'
 import { QuickReview } from './QuickReview'
 import { Inline } from './inline'
 import { isTypingTarget, useWindowKeys } from './keys'
+import { Legend } from './Legend'
+import { LessonTabs } from './LessonTabs'
 import { learnedCount, markVisited, useProgress } from './progress'
 import { ReadoutsContext } from './readouts'
 import { navigate } from './router'
 import { StepCard } from './StepCard'
 import { Stepper } from './Stepper'
 import { Journey, Mystery, NextChapter } from './Story'
+import { toneStyle } from './tone'
 import type { Lesson, Readout } from './types'
 
 interface LessonPageProps {
@@ -104,7 +106,8 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
     setSeen(readouts)
     setReadoutValues(lesson.readouts ?? [])
   }
-  const shownReadouts = readouts.filter(r => r.value !== '' && r.value !== '—')
+  // Tones follow the lesson's list, not what is shown, so a chip keeps its colour when another hides.
+  const shownReadouts = readouts.map((r, i) => ({ ...r, tone: r.tone ?? READOUT_TONES[i % READOUT_TONES.length] })).filter(r => r.value !== '' && r.value !== '—')
   const changedReadouts = seen ? shownReadouts.filter(r => seen.find(s => s.id === r.id)?.value !== r.value).map(r => r.id) : []
   const [guesses, setGuesses] = useState<Record<number, string>>({})
   // Check answers last for this visit only; the stored history keeps first tries for review and the recap.
@@ -184,6 +187,7 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
   const paneRef = useRef<HTMLElement>(null)
   const figRef = useRef<HTMLDivElement>(null)
   const figureScale = useFitFigure(paneRef, figRef, `${index}-${replay}`)
+  const legend = current.legend ?? lesson.legend ?? []
 
   return (
     <>
@@ -201,39 +205,38 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
           </div>
           <div className="lesson-title-row">
             <h1>{lesson.title}</h1>
-            <ul className="chips" aria-label="About this lesson">
-              <li className="chip">
-                <Icon icon={Clock} size={14} />
-                {lesson.minutes} min
-              </li>
-              <li className="chip">
-                <Icon icon={ChartNoAxesColumn} size={14} />
-                {lesson.level}
-              </li>
-              <li className="chip">
-                <Icon icon={List} size={14} />
-                {total} steps
-              </li>
-            </ul>
             <div className="lesson-tools">
               <QuickReview lessonId={lesson.id} />
-              <LearnDisclosure items={lesson.youWillLearn} learned={learned} />
+              <ul className="chips" aria-label="About this lesson">
+                <li className="chip" style={toneStyle('amber')}>
+                  <Icon icon={Clock} size={14} />
+                  {lesson.minutes} min
+                </li>
+                <li className="chip" style={toneStyle('green')}>
+                  <Icon icon={ChartNoAxesColumn} size={14} />
+                  {lesson.level}
+                </li>
+                <li className="chip" style={toneStyle('violet')}>
+                  <Icon icon={Footprints} size={14} />
+                  {total} steps
+                </li>
+              </ul>
             </div>
           </div>
           {lesson.mystery ? <Mystery text={lesson.mystery} first={index === 0} answered={isRecap} /> : <p className={`lesson-summary${index > 0 ? ' is-quiet' : ''}`} title={index > 0 ? lesson.summary : undefined}>{lesson.summary}</p>}
         </header>
 
         <section className="card stage-card" aria-label="Interactive figure">
-          <div className="stage-top">
+          <div className="stage-hud">
             {/* Readouts can give a check's answer away, so they hide with the figure. */}
             {shownReadouts.length > 0 && !covered ? <Readouts items={shownReadouts} highlight={changedReadouts} /> : <span />}
             <div className="stage-buttons">
-              <button type="button" className="btn btn-small" onClick={doReplay}>
-                <Icon icon={RotateCcw} /> Replay
+              <button type="button" className="btn btn-small btn-pop" onClick={doReplay} aria-label="Replay" title="Replay (R)">
+                <Icon icon={RotateCcw} /> <span className="btn-label">Replay</span>
               </button>
               <button
                 type="button"
-                className="btn btn-small"
+                className="btn btn-small btn-pop"
                 onClick={() => setPaused(p => !p)}
                 aria-pressed={paused}
                 disabled={reduced}
@@ -243,11 +246,11 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
                   'Motion reduced'
                 ) : paused ? (
                   <>
-                    <Icon icon={Play} /> Play
+                    <Icon icon={Play} /> <span className="btn-label">Play</span>
                   </>
                 ) : (
                   <>
-                    <Icon icon={Pause} /> Pause
+                    <Icon icon={Pause} /> <span className="btn-label">Pause</span>
                   </>
                 )}
               </button>
@@ -268,8 +271,18 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
               </div>
             )}
           </div>
-          <Stepper steps={lesson.steps} current={index} visited={progress?.visited ?? []} onSelect={go} />
+          {legend.length > 0 && !covered && <Legend items={legend} />}
         </section>
+
+        <div className="card rail-card">
+          <div className="rail-head">
+            <span className="micro">In this lesson</span>
+            <span className="rail-count tabular">
+              Step {index + 1} of {total}
+            </span>
+          </div>
+          <Stepper steps={lesson.steps} current={index} visited={progress?.visited ?? []} onSelect={go} />
+        </div>
       </main>
 
       <aside className="pane pane-side" aria-label="Step details">
@@ -292,11 +305,7 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
 
         {isRecap && <CheckSummary lesson={lesson} stepHref={i => lessonHref(module.slug, entry.slug, i + 1)} />}
 
-        {current.code && (
-          <div className="code-slot" style={{ '--code-lines': codeLines } as CSSProperties}>
-            <CodePanel source={current.code.source} language={current.code.language} highlight={current.code.highlight} title={current.code.title} />
-          </div>
-        )}
+        {!isRecap && <LessonTabs key={index} youWillLearn={lesson.youWillLearn} learned={learned} code={current.code} codeLines={codeLines} />}
 
         {isRecap && (
           <section className="card build-card" aria-label="Build it">
@@ -400,57 +409,6 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
   }, [paneRef, figRef, key])
 
   return scale
-}
-
-/** "You will learn" as a small button in the title row; the list opens over the stage, so nothing below it moves. */
-function LearnDisclosure({ items, learned }: { items: string[]; learned: number }) {
-  const ref = useRef<HTMLDetailsElement>(null)
-  useDismiss(ref)
-  return (
-    <details ref={ref} className="learn-disclosure">
-      <summary className="tool-chip">
-        <Icon icon={Target} size={14} />
-        You will learn
-        <span className="tabular tool-chip-count">
-          {learned}/{items.length}
-        </span>
-      </summary>
-      <div className="popover learn-popover">
-        <ul className="checklist">
-          {items.map((item, i) => (
-            <li key={i} className={i < learned ? 'is-done' : ''}>
-              <span className="check" aria-hidden="true">
-                {i < learned && <Icon icon={Check} size={14} />}
-              </span>
-              <span>{item}</span>
-              {i < learned && <span className="sr-only">(covered)</span>}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </details>
-  )
-}
-
-/** Close an open <details> popover on Escape or a click outside it. */
-function useDismiss(ref: RefObject<HTMLDetailsElement | null>) {
-  useEffect(() => {
-    const onPointer = (e: PointerEvent) => {
-      if (ref.current?.open && !ref.current.contains(e.target as Node)) ref.current.open = false
-    }
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && ref.current?.open) {
-        ref.current.open = false
-        ref.current.querySelector('summary')?.focus()
-      }
-    }
-    document.addEventListener('pointerdown', onPointer)
-    document.addEventListener('keydown', onKey)
-    return () => {
-      document.removeEventListener('pointerdown', onPointer)
-      document.removeEventListener('keydown', onKey)
-    }
-  }, [ref])
 }
 
 function ComingSoon({ lessonRef }: { lessonRef: LessonRef }) {

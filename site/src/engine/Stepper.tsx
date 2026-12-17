@@ -10,10 +10,11 @@ interface StepperProps {
 }
 
 /**
- * Numbered steps along the bottom of the stage, all on one line. When every
- * short label fits its column the labels show; when one doesn't, the labels
- * hide and a single caption names the current step, or the one under the
- * pointer or focus, clamped so it never runs off either end.
+ * Numbered steps in the rail card under the stage, all on one line. When every
+ * short label fits its column (in two lines at most, no word split) the labels
+ * show; when one doesn't, the labels hide and a single caption names the
+ * current step, or the one under the pointer or focus, clamped so it never
+ * runs off either end.
  */
 export function Stepper({ steps, current, visited, onSelect }: StepperProps) {
   const listRef = useRef<HTMLOListElement>(null)
@@ -30,7 +31,7 @@ export function Stepper({ steps, current, visited, onSelect }: StepperProps) {
     if (!list) return
     const measure = () => {
       const titles = [...list.querySelectorAll<HTMLElement>('.stepper-title')]
-      setCompact(titles.some(t => t.scrollWidth > t.clientWidth))
+      setCompact(titles.some(t => t.scrollWidth > t.clientWidth || t.scrollHeight > t.clientHeight))
       setWidth(list.clientWidth)
     }
     measure()
@@ -56,8 +57,10 @@ export function Stepper({ steps, current, visited, onSelect }: StepperProps) {
           const state = i === current ? 'current' : visited.includes(i) ? 'visited' : 'new'
           const marked = s.kind === 'check' || s.kind === 'myth' || s.kind === 'predict'
           const kind = marked && !s.title.startsWith(KIND_LABEL[s.kind]) ? `, ${KIND_LABEL[s.kind]}` : ''
+          // The thick line joins two steps the learner has both reached.
+          const joined = i > 0 && state !== 'new' && (i - 1 === current || visited.includes(i - 1))
           return (
-            <li key={i} className={`stepper-item state-${state}${marked ? ` mark-${s.kind}` : ''}`}>
+            <li key={i} className={`stepper-item state-${state}${joined ? ' is-joined' : ''}${marked ? ` mark-${s.kind}` : ''}`}>
               <button
                 type="button"
                 onClick={() => onSelect(i)}

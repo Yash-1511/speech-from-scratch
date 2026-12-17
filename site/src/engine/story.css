@@ -34,43 +34,45 @@
   color: var(--ink-mute);
 }
 
-/* A short rule joins each stage to the one before it. */
+/* A short rule joins each stage to the one before it; ink once the recording has passed. */
 .journey li + li::before {
   content: '';
   width: 10px;
-  height: 1px;
+  height: 1.5px;
   margin: 0 4px;
-  background: var(--rule-mid);
+  background: var(--line-strong);
 }
 
 .journey li.is-past + li::before,
 .journey li.is-here::before {
-  background: var(--accent);
+  height: 2px;
+  background: var(--stroke);
 }
 
 .journey-dot {
-  width: 7px;
-  height: 7px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
-  border: 1.5px solid var(--rule-mid);
+  background: var(--bg-raised);
+  border: 1.2px solid var(--line-strong);
 }
 
 .journey li.is-past .journey-dot {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--tone-green-fill);
+  border-color: var(--stroke);
 }
 
 .journey li.is-here {
-  color: var(--accent-text);
-  font-weight: 600;
+  color: var(--ink);
+  font-weight: 700;
 }
 
 .journey li.is-here .journey-dot {
-  width: 9px;
-  height: 9px;
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: 0 0 0 3px var(--accent-tint-strong);
+  width: 11px;
+  height: 11px;
+  background: var(--tone-green-fill);
+  border: 1.5px solid var(--stroke);
+  box-shadow: 1px 1.5px 0 var(--pop-ink);
 }
 
 .journey-note {
@@ -79,9 +81,9 @@
 }
 
 .mystery {
-  max-width: 72ch;
-  font-size: var(--text-side);
-  line-height: 1.5;
+  max-width: 80ch;
+  font-size: var(--text-small);
+  line-height: 1.55;
   color: var(--ink-soft);
   text-wrap: pretty;
 }
@@ -96,33 +98,40 @@
 
 .mystery-label {
   margin-right: 4px;
-  font-size: var(--text-tiny);
-  font-weight: 600;
-  color: var(--accent-text);
+  font-size: var(--text-micro);
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--tone-violet-ink);
 }
 
 .mystery.is-open {
-  padding: 8px 12px;
-  border-left: 2px solid var(--accent);
-  background: var(--accent-tint);
-  border-radius: 0 var(--radius) var(--radius) 0;
+  margin-top: 4px;
+  padding: 9px 12px;
+  background: color-mix(in srgb, var(--tone-violet-fill) 55%, var(--bg-raised));
+  border: 1px solid color-mix(in srgb, var(--tone-violet-shade) 70%, var(--bg-raised));
+  border-left: 3px solid var(--tone-violet-ink);
+  border-radius: var(--radius);
   font-size: var(--text-lead);
-  line-height: 1.45;
+  line-height: 1.5;
   animation: reveal var(--motion-enter) var(--ease-out);
 }
 
 .mystery.is-open .mystery-text {
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
 }
 
 .next-chapter {
+  background: color-mix(in srgb, var(--tone-violet-fill) 45%, var(--bg-raised));
+  border-color: color-mix(in srgb, var(--tone-violet-shade) 70%, var(--bg-raised));
   animation: reveal var(--motion-enter) var(--ease-out);
 }
 
 .next-chapter .card-heading {
   margin: 0 0 4px;
-  color: var(--accent-text);
+  font-weight: 700;
+  color: var(--tone-violet-ink);
 }
 
 .next-chapter .card-heading a {
@@ -131,7 +140,7 @@
 
 .next-chapter-question {
   margin: 0;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
   text-wrap: pretty;
 }
@@ -156,6 +165,11 @@
 }
 
 .pane-side:has(> .step-card.is-recap) {
+  gap: 6px;
+}
+
+.step-card.is-recap,
+.step-card.is-recap .step-content {
   gap: 8px;
 }
 
@@ -163,7 +177,12 @@
 .pane-side > .next-chapter,
 .pane-side > .check-summary,
 .pane-side > .build-card {
-  padding: 10px 14px;
+  padding: 9px 14px;
+  font-size: var(--text-small);
+}
+
+.build-card {
+  background: color-mix(in srgb, var(--tone-sand-fill) 55%, var(--bg-raised));
 }
 
 .build-card svg {

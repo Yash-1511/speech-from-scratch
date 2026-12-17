@@ -1,157 +1,258 @@
 /*
- * Speech From Scratch design tokens.
- * Neutral grey surfaces, one blue accent, Inter + Google Sans Code.
- * Figures draw from the same blue family, so the whole site reads as one system.
- * Filled controls (primary buttons, the current step dot, active pills, badges) use
- * --accent-solid with white --accent-ink; --accent and --accent-text are for blue
- * text, icons, links, focus and figure marks.
+ * Speech From Scratch design tokens: "Workbench paper" (docs/DESIGN.md).
+ * Warm paper surfaces, inked outlines, pastel tones, one mono face (JetBrains Mono).
  *
- * Figure colours, fixed across the course:
- *   --data-1     the signal or main data: waveforms, the model's answer, the thing the text is about.
- *                Same value as --accent; figures may use either.
- *   --data-2     the companion series: a second input, the target vs the output, "the other class".
- *   --data-3     a third series, used rarely: a reference line or a baseline next to 1 and 2.
- *   --data-warn  errors, misses, dropped or wrong items. Never for ordinary data.
- *   --heat-0..4  spectrograms and heatmaps, quiet (page) to loud.
+ * Tones: each has a fill (pastel), a shade (the darker side of an iso block) and
+ * an ink (text and strokes on that fill): --tone-<name>-fill / -shade / -ink.
+ * Modules own one tone each (course.ts). Filled primary controls (Next, active
+ * nav, current lesson, current step) use the green tone with an ink border and
+ * --pop-shadow.
  *
- * Every colour has a light and a dark value. Components use only these variables.
- * Three grey surfaces, the same in both themes: page (--bg) → panel (--bg-raised)
- * → control or inset (--bg-surface). Panels are told apart by tone alone, with no
- * border or shadow; --bg-surface-hover is only for the pressed/hover state of a
- * control already on --bg-surface. Text uses three greys: ink, ink-soft, ink-mute.
+ * Figure colours, fixed across the course (tone inks, with fills for areas):
+ *   --data-1     the signal or main data: blue.
+ *   --data-2     the companion series: violet.
+ *   --data-3     a third series or a baseline: teal.
+ *   --data-warn  errors, misses, dropped or wrong items: orange. Never for ordinary data.
+ *   --data-ok    kept, correct, passed: green.
+ *   --heat-0..4  spectrograms and heatmaps, quiet to loud.
+ *
+ * Older names stay as aliases so lessons keep working: --rule (figure axes and
+ * marks, = --stroke), --rule-mid (= --line-strong), --rule-soft (hairlines),
+ * --accent* (links, focus, inline marks), --info/--warn/--success.
+ *
+ * Contrast (WCAG): every tone ink on its fill and on --bg-raised is at least
+ * 4.5:1 in both themes, and so are --ink-mute on every surface. Two values
+ * differ from DESIGN.md to get there: light --ink-mute #68625a (was #6f6961,
+ * 4.36:1 on --bg-surface-hover) and light pink ink #a03553 (was #a83a58, 4.49:1).
  */
 :root,
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f1f1f3;
-  --bg-raised: #ffffff;
-  --bg-surface: #f1f1f3;
-  --bg-surface-hover: #e7e7ea;
-  --ink: #18181b;
-  --ink-soft: #52525b;
-  /* 4.7:1 on --bg and --bg-surface, 5.3:1 on --bg-raised. */
-  --ink-mute: #6b6b74;
-  /* Strong line for figure axes and marks, never panel borders. */
-  --rule: #18181b;
-  --rule-soft: rgba(24, 24, 27, 0.08);
-  /* Outlines that must read as a control: inputs, secondary buttons, toggles. */
-  --rule-mid: rgba(24, 24, 27, 0.16);
-  --paper-rule: rgba(24, 24, 27, 0.035);
-  --accent: #1d5ee8;
-  --accent-hover: #164fc4;
-  /* Filled controls. White on --accent-solid is 5.5:1, on the hover 7.1:1. */
-  --accent-solid: #1d5ee8;
-  --accent-solid-hover: #164fc4;
+  --bg: #f4ebe0;
+  --bg-raised: #f9f2e8;
+  --bg-surface: #f6eee3;
+  --bg-surface-hover: #efe5d8;
+  --canvas: #f7efe4;
+  --canvas-grid: rgba(80, 60, 35, 0.1);
+  --ink: #1d1b18;
+  --ink-soft: #34302b;
+  --ink-mute: #68625a;
+  --line: #ddd3c5;
+  --line-strong: #c6bbac;
+  --stroke: #1d1b18;
+  --mark: #cfe3b2;
+
+  --tone-green-fill: #cfe3b2;
+  --tone-green-shade: #a9cf8a;
+  --tone-green-ink: #24521c;
+  --tone-blue-fill: #c9dcf4;
+  --tone-blue-shade: #9dbde6;
+  --tone-blue-ink: #1f4f8a;
+  --tone-violet-fill: #e1d6f3;
+  --tone-violet-shade: #c3b0e6;
+  --tone-violet-ink: #5a43a6;
+  --tone-orange-fill: #fcdcbd;
+  --tone-orange-shade: #f3b98a;
+  --tone-orange-ink: #9a4a1c;
+  --tone-amber-fill: #fbe5bd;
+  --tone-amber-shade: #efc77a;
+  --tone-amber-ink: #7a5208;
+  --tone-red-fill: #f6cfc7;
+  --tone-red-shade: #eaa69a;
+  --tone-red-ink: #8f2a22;
+  --tone-teal-fill: #cdeae5;
+  --tone-teal-shade: #94d1c7;
+  --tone-teal-ink: #1d7066;
+  --tone-pink-fill: #f6d3df;
+  --tone-pink-shade: #e9a9bf;
+  --tone-pink-ink: #a03553;
+  --tone-sand-fill: #efe3d0;
+  --tone-sand-shade: #dccbb0;
+  --tone-sand-ink: #5c564e;
+
+  /* The hard offset shadow of pressable things and figure badges (DESIGN.md "Shape and depth"). */
+  --pop-ink: var(--stroke);
+  --pop-shadow: 1.5px 2.5px 0 var(--pop-ink);
+  --pop-shadow-pressed: 0.75px 1.25px 0 var(--pop-ink);
+  --card-shadow: inset 0 1px 0 #ffffffa6, 0 1px 0 #503c230f, 0 10px 22px -16px #503c2359;
+
+  --rule: var(--stroke);
+  --rule-soft: rgba(80, 60, 35, 0.12);
+  --rule-mid: var(--line-strong);
+  --paper-rule: rgba(80, 60, 35, 0.05);
+  --accent: #1f4f8a;
+  --accent-hover: #173d6c;
+  /* Filled blue, for lesson marks that need one. White on it is 8.4:1. Filled controls use the green tone. */
+  --accent-solid: #1f4f8a;
+  --accent-solid-hover: #173d6c;
   --accent-ink: #ffffff;
-  --accent-tint: rgba(29, 94, 232, 0.08);
-  --accent-tint-strong: rgba(29, 94, 232, 0.14);
-  /* Accent-coloured text on --accent-tint. */
-  --accent-text: #164fc4;
-  --focus-ring: #1d5ee8;
-  --info: #2e6a8e;
-  --info-tint: rgba(46, 106, 142, 0.09);
-  --warn: #8a5a00;
-  --warn-tint: rgba(176, 120, 10, 0.1);
-  --success: #3a7046;
-  --success-tint: rgba(58, 112, 70, 0.1);
-  /* Figure colours (meanings in the header comment; never for UI chrome). */
-  --data-1: #1d5ee8;
-  --data-2: #6d3fc0;
-  --data-2-tint: rgba(109, 63, 192, 0.1);
-  --data-3: #0e7490;
-  --data-warn: #965f00;
-  --data-warn-tint: rgba(176, 120, 10, 0.12);
+  --accent-tint: rgba(31, 79, 138, 0.09);
+  --accent-tint-strong: rgba(31, 79, 138, 0.16);
+  --accent-text: #1f4f8a;
+  --focus-ring: #1f4f8a;
+  --info: var(--tone-blue-ink);
+  --info-tint: rgba(31, 79, 138, 0.09);
+  --warn: var(--tone-amber-ink);
+  --warn-tint: rgba(239, 199, 122, 0.32);
+  --success: var(--tone-green-ink);
+  --success-tint: rgba(169, 207, 138, 0.32);
+
+  --data-1: var(--tone-blue-ink);
+  --data-1-fill: var(--tone-blue-fill);
+  --data-2: var(--tone-violet-ink);
+  --data-2-fill: var(--tone-violet-fill);
+  --data-2-tint: rgba(90, 67, 166, 0.12);
+  --data-3: var(--tone-teal-ink);
+  --data-3-fill: var(--tone-teal-fill);
+  --data-warn: var(--tone-orange-ink);
+  --data-warn-fill: var(--tone-orange-fill);
+  --data-warn-tint: rgba(154, 74, 28, 0.12);
+  --data-ok: var(--tone-green-ink);
+  --data-ok-fill: var(--tone-green-fill);
+
   --code-bg: var(--bg-surface);
-  --overlay-bg: rgba(24, 24, 27, 0.35);
-  --header-bg: rgba(241, 241, 243, 0.88);
+  --overlay-bg: rgba(45, 34, 20, 0.32);
+  --header-bg: rgba(244, 235, 224, 0.9);
   --shadow-sm: none;
-  --shadow-lg: 0 18px 44px -16px rgba(24, 24, 27, 0.22), 0 2px 6px rgba(24, 24, 27, 0.05);
-  /* Spectrogram and heatmap colour ramp, low to high energy. */
-  --heat-0: #fafafa;
-  --heat-1: #d3e2fb;
-  --heat-2: #6f9ef0;
-  --heat-3: #1d4fc4;
-  --heat-4: #0b1a3d;
-  /* Syntax colours for CodePanel. */
-  --code-keyword: #164fc4;
-  --code-string: #6d3fc0;
-  --code-number: #0e7490;
-  --code-comment: #6b6b73;
+  --shadow-lg: 0 18px 44px -16px rgba(80, 60, 35, 0.35), 0 2px 6px rgba(80, 60, 35, 0.08);
+  /* Spectrogram and heatmap ramp, quiet to loud: paper, amber, orange, rust, deep plum. */
+  --heat-0: #f7efe4;
+  --heat-1: #f3d496;
+  --heat-2: #e8904f;
+  --heat-3: #a8432b;
+  --heat-4: #3d1438;
+  --code-keyword: var(--tone-blue-ink);
+  --code-string: var(--tone-violet-ink);
+  --code-number: var(--tone-teal-ink);
+  --code-comment: var(--ink-mute);
 }
 
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111113;
-  --bg-raised: #1a1a1d;
-  --bg-surface: #252529;
-  --bg-surface-hover: #2e2e33;
-  --ink: #ececee;
-  --ink-soft: #b4b4bb;
-  --ink-mute: #8b8b93;
-  --rule: #ececee;
+  --bg: #0b0c11;
+  --bg-raised: #111318;
+  --bg-surface: #171a21;
+  --bg-surface-hover: #1e222b;
+  --canvas: #0e1015;
+  --canvas-grid: rgba(255, 255, 255, 0.05);
+  --ink: #f2f3f5;
+  --ink-soft: #c9ccd3;
+  --ink-mute: #8f95a1;
+  --line: #23262d;
+  --line-strong: #343844;
+  --stroke: #e8e9ec;
+  --mark: rgba(98, 210, 111, 0.28);
+
+  --tone-green-fill: #1f3b1c;
+  --tone-green-shade: #2a5a26;
+  --tone-green-ink: #b6edba;
+  --tone-blue-fill: #16263d;
+  --tone-blue-shade: #1f3a5f;
+  --tone-blue-ink: #b7d7f8;
+  --tone-violet-fill: #251d3d;
+  --tone-violet-shade: #382b5e;
+  --tone-violet-ink: #d5caff;
+  --tone-orange-fill: #3d2414;
+  --tone-orange-shade: #5c3520;
+  --tone-orange-ink: #ffc8a4;
+  --tone-amber-fill: #3a2d10;
+  --tone-amber-shade: #5a4516;
+  --tone-amber-ink: #f6d58f;
+  --tone-red-fill: #3d1716;
+  --tone-red-shade: #5e2220;
+  --tone-red-ink: #ffb1aa;
+  --tone-teal-fill: #12302d;
+  --tone-teal-shade: #1d4a45;
+  --tone-teal-ink: #a8e6dc;
+  --tone-pink-fill: #3b1828;
+  --tone-pink-shade: #5a2540;
+  --tone-pink-ink: #ffb8cc;
+  --tone-sand-fill: #24211c;
+  --tone-sand-shade: #34302a;
+  --tone-sand-ink: #d8d2c8;
+
+  --pop-ink: var(--stroke);
+  --pop-shadow: 1.5px 2.5px 0 var(--pop-ink);
+  --pop-shadow-pressed: 0.75px 1.25px 0 var(--pop-ink);
+  --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035), 0 18px 40px -30px rgba(0, 0, 0, 0.8);
+
+  --rule: var(--stroke);
   --rule-soft: rgba(255, 255, 255, 0.07);
-  --rule-mid: rgba(255, 255, 255, 0.14);
+  --rule-mid: var(--line-strong);
   --paper-rule: rgba(255, 255, 255, 0.03);
-  --accent: #6ea8ff;
-  --accent-hover: #93bfff;
-  /* Filled controls: a deeper blue so white text holds. White on it is 5.2:1, on the hover 4.7:1. */
+  --accent: #9cc8f6;
+  --accent-hover: #c2ddfa;
+  /* White on it is 5.2:1. */
   --accent-solid: #2563eb;
   --accent-solid-hover: #2f6bf0;
   --accent-ink: #ffffff;
-  --accent-tint: rgba(110, 168, 255, 0.12);
-  --accent-tint-strong: rgba(110, 168, 255, 0.2);
-  --accent-text: #93bfff;
-  --focus-ring: #6ea8ff;
-  --info: #79b4d6;
-  --info-tint: rgba(121, 180, 214, 0.12);
-  --warn: #e0b25e;
-  --warn-tint: rgba(224, 178, 94, 0.12);
-  --success: #86c08f;
-  --success-tint: rgba(134, 192, 143, 0.12);
-  --data-1: #6ea8ff;
-  --data-2: #b39dff;
-  --data-2-tint: rgba(179, 157, 255, 0.14);
-  --data-3: #5ccbe0;
-  --data-warn: #f0b54d;
-  --data-warn-tint: rgba(240, 181, 77, 0.14);
+  --accent-tint: rgba(156, 200, 246, 0.12);
+  --accent-tint-strong: rgba(156, 200, 246, 0.2);
+  --accent-text: #b7d7f8;
+  --focus-ring: #9cc8f6;
+  --info: var(--tone-blue-ink);
+  --info-tint: rgba(156, 200, 246, 0.12);
+  --warn: var(--tone-amber-ink);
+  --warn-tint: rgba(246, 213, 143, 0.12);
+  --success: var(--tone-green-ink);
+  --success-tint: rgba(182, 237, 186, 0.12);
+
+  --data-1: var(--tone-blue-ink);
+  --data-1-fill: var(--tone-blue-fill);
+  --data-2: var(--tone-violet-ink);
+  --data-2-fill: var(--tone-violet-fill);
+  --data-2-tint: rgba(213, 202, 255, 0.14);
+  --data-3: var(--tone-teal-ink);
+  --data-3-fill: var(--tone-teal-fill);
+  --data-warn: var(--tone-orange-ink);
+  --data-warn-fill: var(--tone-orange-fill);
+  --data-warn-tint: rgba(255, 200, 164, 0.14);
+  --data-ok: var(--tone-green-ink);
+  --data-ok-fill: var(--tone-green-fill);
+
   --code-bg: var(--bg-surface);
   --overlay-bg: rgba(0, 0, 0, 0.6);
-  --header-bg: rgba(17, 17, 19, 0.88);
+  --header-bg: rgba(11, 12, 17, 0.88);
   --shadow-sm: none;
-  --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.04);
-  --heat-0: #111113;
-  --heat-1: #10224a;
-  --heat-2: #2160dc;
-  --heat-3: #6ea8ff;
-  --heat-4: #e3eeff;
-  --code-keyword: #6ea8ff;
-  --code-string: #b39dff;
-  --code-number: #5ccbe0;
-  --code-comment: #8b8b93;
+  --shadow-lg: 0 24px 56px -18px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  /* Near-black, plum, rust, amber, cream. */
+  --heat-0: #0e1015;
+  --heat-1: #3b1a40;
+  --heat-2: #9a3a2a;
+  --heat-3: #e6a243;
+  --heat-4: #fbefd4;
+  --code-keyword: var(--tone-blue-ink);
+  --code-string: var(--tone-violet-ink);
+  --code-number: var(--tone-teal-ink);
+  --code-comment: var(--ink-mute);
 }
 
 :root {
-  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'Google Sans Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  /* One face for everything; the name stays so existing rules keep working. */
+  --font-sans: var(--font-mono);
 
   /*
-   * Type scale. One display size for the home hero, then headings that stay
-   * close to the body so the figure, not the type, carries the page.
+   * Type scale (desktop). Mono runs wide, so sizes sit a little under a
+   * proportional face's: body 13.5 px, step prose 14 px, lesson title 30 px,
+   * step title 20 px, labels 10.5 px uppercase.
    */
-  --text-display: clamp(1.875rem, 3.2vw, 2.5rem);
-  --text-title: 1.625rem;
+  --text-display: clamp(1.75rem, 3vw, 2.375rem);
+  --text-title: 1.875rem;
   --text-heading: 1.25rem;
-  --text-step: 1.0625rem;
-  --text-lead: 1rem;
-  --text-body: 0.9375rem;
+  --text-step: 1.25rem;
+  /* 13.5 px, not DESIGN.md's 14: mono runs wide, and the longest step must leave the tabs card room at 1280×800. */
+  --text-prose: 0.84375rem;
+  --text-lead: 0.9375rem;
+  --text-body: 0.84375rem;
   /* Side panels (course tree, step panel) read one step smaller than the stage. */
-  --text-side: 0.875rem;
-  --text-small: 0.8125rem;
-  --text-tiny: 0.75rem;
-  --text-micro: 0.6875rem;
+  --text-side: 0.8125rem;
+  --text-small: 0.78125rem;
+  --text-tiny: 0.71875rem;
+  --text-micro: 0.65625rem;
 
-  --radius: 8px;
-  --radius-lg: 12px;
+  --radius: 10px;
+  --radius-lg: 14px;
 
   --motion-press: 160ms;
   --motion-feedback: 180ms;
@@ -161,5 +262,5 @@
   --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
 
-  --header-h: 52px;
+  --header-h: 54px;
 }

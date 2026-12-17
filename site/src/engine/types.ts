@@ -31,6 +31,17 @@ export interface StepChange {
   text: ReactNode
 }
 
+/** A colour family from docs/DESIGN.md: fill, shade and ink variables `--tone-<name>-*`. */
+export type Tone = 'green' | 'blue' | 'violet' | 'orange' | 'amber' | 'red' | 'teal' | 'pink' | 'sand'
+
+/** One key of the legend drawn bottom-left in the stage card. */
+export interface LegendItem {
+  label: string
+  tone: Tone
+  /** How the mark is drawn, so the legend does not rely on colour alone. Defaults to 'dot'. */
+  shape?: 'dot' | 'square' | 'ring'
+}
+
 export interface StepCode {
   /** 'python' gets syntax colours; 'text' is shown as-is (use it for pseudocode). */
   language: 'python' | 'text'
@@ -82,6 +93,8 @@ export interface Step {
   code?: StepCode
   /** Only on a `check` step: the question, its answers and the explanation. */
   check?: StepCheck
+  /** The stage legend for this step; replaces the lesson's `legend`. An empty list hides it. */
+  legend?: LegendItem[]
 }
 
 /** What the engine passes to a lesson's Stage. */
@@ -99,6 +112,8 @@ export interface Readout {
   label: string
   value: string | number
   unit?: string
+  /** The chip's bar colour. Defaults by position: blue, amber, green, violet. */
+  tone?: Tone
 }
 
 export type Level = 'beginner' | 'intermediate' | 'advanced'
@@ -133,6 +148,8 @@ export interface Lesson {
    * for example when a slider moves.
    */
   readouts?: Readout[]
+  /** Keys for the figure's colours, drawn bottom-left in the stage card. A step's `legend` replaces it. */
+  legend?: LegendItem[]
   /** Repo path of the matching notebook, e.g. `notebooks/m01-l04-spectrograms.ipynb`. */
   notebook: string
 }

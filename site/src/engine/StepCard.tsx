@@ -1,9 +1,21 @@
-import { ArrowLeft, ArrowRight, Eye } from 'lucide-react'
+import { ArrowLeft, ArrowRight, CornerDownRight, Eye, Lightbulb, Link2, TriangleAlert, type LucideIcon } from 'lucide-react'
 import { Icon } from '../ui/Icon'
 import { CheckQuestion, freshAttempt, type CheckAttempt } from './Check'
-import type { Step, StepKind } from './types'
+import { toneStyle } from './tone'
+import type { Step, StepAside, StepKind, Tone } from './types'
 
 export const KIND_LABEL: Record<StepKind, string> = { problem: 'Problem', idea: 'Idea', predict: 'Predict', try: 'Try it', case: 'Case', myth: 'Myth', check: 'Check', recap: 'Recap' }
+
+export const KIND_TONE: Record<StepKind, Tone> = { problem: 'red', idea: 'green', predict: 'violet', try: 'blue', case: 'teal', myth: 'orange', check: 'amber', recap: 'sand' }
+
+const ASIDE: Record<StepAside['label'], { icon: LucideIcon; tone: Tone }> = {
+  'Good to know': { icon: Lightbulb, tone: 'green' },
+  'Watch out': { icon: TriangleAlert, tone: 'orange' },
+  Needs: { icon: Link2, tone: 'blue' },
+  So: { icon: CornerDownRight, tone: 'violet' },
+}
+
+const OP = { '+': { name: 'add', label: 'Added', tone: 'green' }, '~': { name: 'change', label: 'Changed', tone: 'amber' }, '-': { name: 'remove', label: 'Removed', tone: 'red' } } as const
 
 interface StepCardProps {
   /** Every step of the lesson: the text area is as tall as the longest one, so Back and Next never move. */
@@ -35,9 +47,11 @@ export function StepCard({ steps, index, onBack, onNext, nextLabel, nextDisabled
   return (
     <section className={`card step-card is-${step.kind}`} aria-labelledby="step-title" aria-live="polite">
       <div className="step-meta">
-        <span className="kind-tag">{KIND_LABEL[step.kind]}</span>
-        <span className="label tabular">
+        <span className="micro tabular">
           Step {index + 1} / {steps.length}
+        </span>
+        <span className="kind-tag" style={toneStyle(KIND_TONE[step.kind])}>
+          {KIND_LABEL[step.kind]}
         </span>
       </div>
       {/* Every step, at its tallest, is laid out invisibly in the same grid cell as the current one, so the cell takes the longest step's height.
@@ -101,18 +115,23 @@ function StepContent({ step, titleId, echo, guess, onGuess, attempt, onAttempt, 
       )}
       {step.check && <CheckQuestion check={step.check} attempt={attempt ?? freshAttempt} onChange={a => onAttempt?.(a)} onFirstAnswer={r => onFirstAnswer?.(r)} />}
       {step.aside && (
-        <aside className={`step-aside${step.aside.label === 'Watch out' ? ' is-warn' : ''}`}>
-          <p className="step-aside-label">{step.aside.label}</p>
+        <aside className="step-aside" style={toneStyle(ASIDE[step.aside.label].tone)}>
+          <p className="step-aside-label">
+            <span className="step-aside-icon" aria-hidden="true">
+              <Icon icon={ASIDE[step.aside.label].icon} size={14} />
+            </span>
+            {step.aside.label}
+          </p>
           <div className="step-aside-body">{step.aside.body}</div>
         </aside>
       )}
       {step.changed && step.changed.length > 0 && (
         <div className="step-changed">
-          <p className="step-aside-label">What changed</p>
+          <p className="micro">What changed</p>
           <ul>
             {step.changed.map((c, i) => (
               <li key={i}>
-                <span className={`step-op op-${c.op === '+' ? 'add' : c.op === '~' ? 'change' : 'remove'}`} aria-label={c.op === '+' ? 'Added' : c.op === '~' ? 'Changed' : 'Removed'}>
+                <span className={`step-op op-${OP[c.op].name}`} style={toneStyle(OP[c.op].tone)} aria-label={OP[c.op].label}>
                   {c.op === '-' ? '−' : c.op}
                 </span>
                 <span>{c.text}</span>

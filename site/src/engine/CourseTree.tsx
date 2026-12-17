@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Icon } from '../ui/Icon'
 import { isAvailable, lessonHref, modules } from './course'
 import { useProgress } from './progress'
+import { toneStyle } from './tone'
 
 interface CourseTreeProps {
   currentModule?: string
@@ -11,7 +12,7 @@ interface CourseTreeProps {
   onNavigate?: () => void
 }
 
-/** Modules and lessons in order, with progress counts. Only the current module starts open. */
+/** Modules and lessons in order, with progress counts. Only the current module starts open. Progress sits at the foot. */
 export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseTreeProps) {
   const progress = useProgress()
   const [open, setOpen] = useState<Set<string>>(() => new Set(currentModule ? [currentModule] : [modules[0].slug]))
@@ -35,8 +36,8 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
   return (
     <nav className="tree" aria-label="Course">
       <div className="tree-head">
-        <span className="label">Course</span>
-        <span className="label tabular">{totalLessons} lessons</span>
+        <span className="micro">Course</span>
+        <span className="micro tabular">{totalLessons} lessons</span>
       </div>
       <ul className="tree-modules">
         {modules.map(m => {
@@ -44,11 +45,11 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
           const done = m.lessons.filter(l => progress[l.id]?.completed).length
           const panelId = `tree-${m.slug}`
           return (
-            <li key={m.slug}>
+            <li key={m.slug} style={toneStyle(m.tone)}>
               <button type="button" className={`tree-module${m.slug === currentModule ? ' is-current' : ''}`} aria-expanded={isOpen} aria-controls={panelId} onClick={() => toggle(m.slug)}>
                 <Icon icon={isOpen ? ChevronDown : ChevronRight} size={14} className="tree-chevron" />
-                <Icon icon={isOpen ? FolderOpen : Folder} size={14} className="tree-folder" />
-                <span className="tree-num">{String(m.number).padStart(2, '0')}</span>
+                <Icon icon={isOpen ? FolderOpen : Folder} size={16} className="tree-folder" />
+                <span className="tree-num">{String(m.number).padStart(2, '0')}.</span>
                 <span className="tree-title">{m.title}</span>
                 <span className="tree-count tabular" aria-label={`${done} of ${m.lessons.length} lessons complete`}>
                   {done}/{m.lessons.length}
@@ -69,7 +70,7 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
                           aria-current={current ? 'page' : undefined}
                           onClick={onNavigate}
                         >
-                          <Icon icon={state === 'complete' ? CircleCheck : state === 'started' ? FileText : File} size={14} className={`tree-icon state-${state}`} />
+                          <Icon icon={current || state === 'complete' ? CircleCheck : state === 'started' ? FileText : File} size={14} className={`tree-icon state-${state}`} />
                           <span className="tree-lesson-title">{l.title}</span>
                           {!available && <span className="tree-soon">soon</span>}
                           {state === 'complete' && <span className="sr-only">(complete)</span>}
@@ -84,12 +85,12 @@ export function CourseTree({ currentModule, currentLesson, onNavigate }: CourseT
         })}
       </ul>
       <div className="tree-foot">
-        <span className="label">Progress</span>
+        <span className="micro">Progress</span>
         <span className="tree-bar" aria-hidden="true">
           <span style={{ width: `${(doneLessons / totalLessons) * 100}%` }} />
         </span>
-        <span className="label tabular">
-          {doneLessons}/{totalLessons}
+        <span className="tree-foot-count tabular">
+          {doneLessons} / {totalLessons}
         </span>
       </div>
     </nav>
