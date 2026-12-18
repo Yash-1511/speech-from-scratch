@@ -84,10 +84,15 @@ export function MultiGpuStage({ stepIndex, playing }: StageProps) {
 }
 
 
-const GAP = 6.6
-const BACK = 1.3
-const PILE = { x: -GAP - 1.6, y: GAP + 1.45 - BACK, r: 0.9, h: 1.2 }
-const gpuAt = (i: number) => ({ x: i * GAP, y: -i * GAP })
+/** The four GPUs sit in a 2 x 2 square on a node; the data pile stands back-left and a bus runs between the rows. */
+const SIZE = 1.5
+const CARD = { w: 2.3 * SIZE, d: 0.38 * SIZE, h: 0.9 * SIZE }
+const COLX = 5.6
+const ROWY = 4.6
+const BUS = (ROWY + CARD.d) / 2
+const PILE = { x: -4.6, y: BUS, r: 1, h: 1.4 }
+const SOLO = 2.2
+const gpuAt = (i: number, n = 4) => (n === 1 ? { x: 0, y: BUS - (0.38 * SOLO) / 2 } : { x: (i % 2) * COLX, y: Math.floor(i / 2) * ROWY })
 
 interface FarmProps {
   n: number
@@ -102,6 +107,10 @@ interface FarmProps {
   /** Tint each GPU's pill with its own tone. */
   tinted?: boolean
   note?: string
+  /** Draw the batch pile and its bus (default true). */
+  pile?: boolean
+  /** Put the note in the middle of the square instead of under the pile. */
+  noteInside?: boolean
   playing: boolean
   stepKey: unknown
   width?: number
@@ -110,39 +119,54 @@ interface FarmProps {
 }
 
 /**
- * Data-parallel training as a machine: the data pile on the left feeds a bus
- * that runs behind a row of GPUs and drops into each one, its slice of the
- * batch. Arches over the GPUs join neighbours: the ring that carries the
- * gradients during the all-reduce. What each GPU holds is in its own pill.
+ * Data-parallel training as a machine: four big GPU cards on a node, the data
+ * pile back-left feeding a bus that runs between the rows and drops into each
+ * card, its slice of the batch. Arches between neighbours join them in a ring:
+ * the all-reduce. What each GPU holds is in its own pill.
  */
-function Farm({ n, feed = false, ring = false, badge, active = -1, tinted = false, note, playing, stepKey, width = 640, height = 190, label }: FarmProps) {
+function Farm({ n, feed = false, ring = false, badge, active = -1, tinted = false, note, pile = true, noteInside = false, playing, stepKey, width = 640, height = 190, label }: FarmProps) {
   const shown = Math.min(n, 4)
-  const gpus = Array.from({ length: shown }, (_, i) => gpuAt(i))
-  const last = gpuAt(Math.max(shown, 4) - 1)
-  const top = (g: { x: number; y: number }): Point3 => IsoGpu.anchor(g, 'top')
+  const size = shown === 1 ? SOLO : SIZE
+  const card = { w: 2.3 * size, d: 0.38 * size, h: 0.9 * size }
+  const gpus = Array.from({ length: shown }, (_, i) => gpuAt(i, shown))
+  const top = (g: { x: number; y: number }): Point3 => IsoGpu.anchor({ ...g, size }, 'top')
   const route = (points: Point3[]) => ({ from: points[0], to: points[points.length - 1], points })
-  const feeds = gpus.map(g => route([IsoCylinder.anchor(PILE, 'out'), [g.x + 1.15 - BACK, g.y + 0.19 - BACK, 0.6], [g.x + 1.15, g.y, 0.6]]))
-  const rings = gpus.slice(1).map((g, i) => {
-    const a = top(gpus[i])
-    const b = top(g)
-    return route([a, [a[0], a[1], 1.8], [b[0], b[1], 1.8], b])
+  const z = card.h * 0.55
+  const feeds = gpus.map(g => {
+    const start = IsoCylinder.anchor(PILE, 'out')
+    if (shown === 1) return route([start, [g.x, BUS, z]])
+    const bx = g.x + card.w / 2
+    return route([start, [bx, BUS, z], [bx, g.y < BUS ? g.y + card.d : g.y, z]])
   })
+  const order = shown === 4 ? [0, 1, 3, 2] : Array.from({ length: shown }, (_, i) => i)
+  const rings = order.slice(0, shown === 4 ? 4 : shown - 1).map((k, j) => {
+    const p = top(gpus[k])
+    const q = top(gpus[order[(j + 1) % shown]])
+    return route([p, [p[0], p[1], card.h + 1.5], [q[0], q[1], card.h + 1.5], q])
+  })
+  const far = shown === 1 ? gpuAt(0, 1) : gpuAt(3, 4)
+  const bounds: Point3[] = [
+    [0, shown === 1 ? far.y : 0, card.h + 2.2],
+    [far.x + card.w, far.y + card.d, 0],
+    [0, far.y + card.d, 0],
+    [far.x + card.w, shown === 1 ? far.y : 0, 0],
+    ...(pile ? ([[PILE.x - PILE.r - 0.4, PILE.y + PILE.r + 1.2, 0], [PILE.x + PILE.r, PILE.y - PILE.r, PILE.h + 1.2]] as Point3[]) : []),
+  ]
+  const mid: Point3 = shown === 1 ? [card.w / 2, BUS, 0] : [COLX / 2 + card.w / 2, BUS, 0]
   return (
-    <FitStage bounds={[[PILE.x - 3.6, PILE.y + 3.6, 0], [PILE.x + 1, PILE.y + 3.4, 0], [PILE.x - 1, PILE.y - 1, PILE.h + 1.2], [last.x + 3.6, last.y - 1.2, 2.4], [last.x + 3.6, last.y + 0.6, 0], [0, 0.6, 0], [0, 0, 2.4]]} width={width} height={height} unit={10} label={label}>
-      <IsoCylinder {...PILE} tone="pink" level={0.8} rings={2} icon={Database} />
-      <IsoBadge at={[PILE.x, PILE.y, PILE.h]} dy={-18} value="the batch" tone="pink" />
-      {feeds.map((f, i) => (
-        <IsoWire key={i} {...f} tone={feed ? 'blue' : undefined} dim={!feed} arrow={feed ? 'end' : 'none'} />
-      ))}
+    <FitStage bounds={bounds} width={width} height={height} unit={28} label={label}>
+      {pile && <IsoCylinder {...PILE} tone="pink" level={0.8} rings={2} icon={Database} />}
+      {pile && <IsoBadge at={[PILE.x, PILE.y, PILE.h]} dy={-18} value="the batch" tone="pink" />}
+      {pile && feeds.map((f, i) => <IsoWire key={i} {...f} tone={feed ? 'blue' : undefined} dim={!feed} arrow={feed ? 'end' : 'none'} />)}
       {gpus.map((g, i) => (
-        <IsoGpu key={i} {...g} tone={tinted ? GPU_TONES[i % 4] : 'green'} busy={i === active || (active < 0 && playing && (feed || ring))} label={badge?.(i) ?? `GPU ${i}`} />
+        <IsoGpu key={i} {...g} size={size} tone={tinted ? GPU_TONES[i % 4] : 'green'} busy={i === active || (active < 0 && playing && (feed || ring))} label={badge?.(i) ?? `GPU ${i}`} />
       ))}
       {rings.map((r, i) => (
         <IsoWire key={i} {...r} tone={ring ? 'pink' : undefined} dim={!ring} arrow="both" />
       ))}
-      {feed && feeds.map((f, i) => <Packets key={i} {...f} tone="blue" shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />)}
-      {ring && rings.map((r, i) => <Packets key={i} {...r} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} reverse={i % 2 === 1} />)}
-      {note && <IsoBadge at={[PILE.x, PILE.y + 0.9, 0]} dy={28} value={note} tone="pink" />}
+      {pile && feed && feeds.map((f, i) => <Packets key={i} {...f} tone="blue" shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />)}
+      {ring && rings.map((r, i) => <Packets key={i} {...r} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} />)}
+      {note && (noteInside ? <IsoBadge at={[mid[0], 0, card.h + 2.4]} dy={-14} value={note} tone="pink" /> : <IsoBadge at={[PILE.x, PILE.y + PILE.r, 0]} dy={30} value={note} tone="pink" />)}
     </FitStage>
   )
 }
@@ -152,7 +176,7 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const [epochs, setEpochs] = useState(100)
   return (
     <div className="tr-scene">
-      <Farm n={1} feed badge={() => `${fmtTime(one.hours)} per epoch`} note={`${epochs} epochs = ${fmtTime(one.hours * epochs)}`} playing={playing} stepKey={stepKey} height={146} label={`One GPU works through ${DATA_HOURS} hours of audio: ${fmtTime(one.hours)} per epoch, ${fmtTime(one.hours * epochs)} for ${epochs} epochs.`} />
+      <Farm n={1} feed badge={() => `${fmtTime(one.hours)} per epoch`} note={`${epochs} epochs = ${fmtTime(one.hours * epochs)}`} playing={playing} stepKey={stepKey} height={300} label={`One GPU works through ${DATA_HOURS} hours of audio: ${fmtTime(one.hours)} per epoch, ${fmtTime(one.hours * epochs)} for ${epochs} epochs.`} />
       <Controls>
         <Slider label="Epochs" min={10} max={200} step={10} value={epochs} onChange={setEpochs} />
       </Controls>
@@ -178,7 +202,7 @@ function Copies({ split, stepIndex, playing }: { split: boolean; stepIndex: numb
   return (
     <div className="tr-scene">
       <Figure label={split ? 'A batch of 8 clips, split 2 per GPU' : '4 GPUs, each with a full copy of the model'} caption={split ? 'Every GPU runs the same model on different clips. In sfs each takes every 4th batch, starting at its own number, its rank.' : 'The copies start identical: same weights, same optimiser state.'}>
-        <Farm n={4} feed={split} active={active} badge={i => (narrow ? `GPU ${i}` : split ? `GPU ${i} · ${2 * i + 1}–${2 * i + 2}` : `GPU ${i} · copy`)} note={split ? '8 clips, 2 per GPU' : `${formatParams(PARAMS)} weights each`} tinted playing={playing} stepKey={stepIndex} height={220} label={split ? 'The batch pile sends two clips to each of four GPUs.' : 'Four GPUs in a row, each holding the same copy of the model.'} />
+        <Farm n={4} feed={split} active={active} badge={i => (narrow ? `GPU ${i}` : split ? `GPU ${i} · ${2 * i + 1}–${2 * i + 2}` : `GPU ${i} · copy`)} note={split ? '8 clips, 2 per GPU' : `${formatParams(PARAMS)} weights each`} tinted playing={playing} stepKey={stepIndex} height={340} label={split ? 'The batch pile sends two clips to each of four GPUs.' : 'Four GPUs in a row, each holding the same copy of the model.'} />
       </Figure>
     </div>
   )
@@ -195,16 +219,15 @@ function Grads({ average, seed, onNew, stepIndex, playing }: { average: boolean;
   const fmt = (g: [number, number]) => `${g[0].toFixed(2)}, ${g[1].toFixed(2)}`
   return (
     <div className="tr-scene">
-      <Farm n={4} ring={average} tinted note={average ? `all: ${fmt(mean)}` : '4 gradients'} playing={playing} stepKey={stepIndex} height={112} label={average ? 'The four GPUs swap gradients around the ring and all end with the same average.' : 'Each GPU holds a different gradient from its own four points.'} />
       <div className="mg-grads">
-        <div>
-        <GradChart shards={shards} mean={mean} full={full} average={average} k={k} />
+        <Farm n={4} ring={average} tinted pile={false} noteInside note={average ? `all: ${fmt(mean)}` : '4 gradients'} badge={i => `GPU ${i} · w ${shards[i][0].toFixed(2)}`} playing={playing} stepKey={stepIndex} width={400} height={330} label={average ? 'The four GPUs swap gradients around the ring and all end with the same average.' : 'Each GPU holds a different gradient from its own four points.'} />
+        <div className="mg-side">
+          <GradChart shards={shards} mean={mean} full={full} average={average} k={k} />
           {onNew && (
             <button type="button" className="kit-btn" onClick={onNew}>
               New points
             </button>
           )}
-        </div>
         <table className="mg-table">
           <thead>
             <tr>
@@ -239,6 +262,7 @@ function Grads({ average, seed, onNew, stepIndex, playing }: { average: boolean;
             )}
           </tbody>
         </table>
+        </div>
       </div>
     </div>
   )
@@ -286,12 +310,13 @@ function Try({ gpus, setGpus, link, setLink, playing, stepKey }: { gpus: number;
   const share = e.hours ? e.comm / e.hours : 0
   return (
     <div className="tr-scene">
-      <Farm n={gpus} feed ring={gpus > 1} note={`${gpus} GPU${gpus > 1 ? 's' : ''} · ${Math.round(share * 100)}% swapping`} playing={playing} stepKey={stepKey} height={120} label={`${gpus} GPUs; ${Math.round(share * 100)} percent of each epoch goes to averaging gradients.`} />
+      <div className="mg-grads">
+      <Farm n={gpus} feed ring={gpus > 1} note={`${gpus} GPU${gpus > 1 ? 's' : ''} · ${Math.round(share * 100)}% swapping`} playing={playing} stepKey={stepKey} width={400} height={300} label={`${gpus} GPUs; ${Math.round(share * 100)} percent of each epoch goes to averaging gradients.`} />
       <Figure label={`Time per epoch · sfs small (${formatParams(PARAMS)}) · ${DATA_HOURS} h of audio · both axes logarithmic`}>
         <LinePlot
           frame
-          width={540}
-          height={90}
+          width={380}
+          height={230}
           series={[
             { id: 'ideal', points: ideal, tone: 'mute', dash: '6 4' },
             { id: 'real', points: real, tone: 'accent' },
@@ -309,6 +334,7 @@ function Try({ gpus, setGpus, link, setLink, playing, stepKey }: { gpus: number;
         />
         <Legend items={[{ label: 'Compute only', tone: 'mute', dashed: true }, { label: 'With gradient averaging', tone: 'accent' }]} />
       </Figure>
+      </div>
       <div className="tr-tight">
         <Controls>
           <Slider label="GPUs" min={0} max={COUNTS.length - 1} value={COUNTS.indexOf(gpus)} onChange={i => setGpus(COUNTS[i])} format={i => String(COUNTS[i])} />
@@ -332,7 +358,7 @@ function Case() {
   return (
     <div className="tr-scene">
       <Figure label="Parakeet v3, stage 1 · 128 A100 GPUs, one pink box each">
-        <FitStage bounds={[[...at(0, 0), 0.8], [...at(0, 8), 0], [...at(16, 0), 0.8], [...at(20, 8), 0], [...at(20, 2), 0.8]]} width={640} height={200} unit={16} label="128 pink boxes in 8 rows of 16, one per A100 GPU, and 4 green boxes for stage 2.">
+        <FitStage bounds={[[...at(0, 0), 0.8], [...at(0, 8), 0], [...at(16, 0), 0.8], [...at(20, 8), 0], [...at(20, 2), 0.8]]} width={640} height={340} unit={16} label="128 pink boxes in 8 rows of 16, one per A100 GPU, and 4 green boxes for stage 2.">
           {boxes}
           {[0, 1, 2, 3].map(i => {
             const [x, y] = two(i)
@@ -353,7 +379,7 @@ function Code({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="tr-scene">
       <Figure label="torchrun · one process per GPU" caption="torchrun sets RANK and WORLD_SIZE for each process. sfs reads them, splits the batches and wraps the model in DistributedDataParallel.">
-        <Farm n={4} feed ring badge={i => `rank ${i}`} tinted playing={playing} stepKey={stepKey} height={210} label="torchrun starts four processes, rank 0 to 3, one per GPU, linked in a ring." />
+        <Farm n={4} feed ring badge={i => `rank ${i}`} tinted playing={playing} stepKey={stepKey} height={340} label="torchrun starts four processes, rank 0 to 3, one per GPU, linked in a ring." />
       </Figure>
     </div>
   )
@@ -372,7 +398,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const phase = reduced ? 3 : Math.min(3, Math.floor(t * 4))
   return (
     <div className="tr-scene">
-      <Farm n={4} feed={phase === 1} ring={phase === 2} badge={() => RECAP[phase].label.toLowerCase()} tinted={phase < 2} playing={playing} stepKey={`${stepIndex}-${phase}`} height={200} label={`Data parallel training, phase ${phase + 1} of 4: ${RECAP[phase].text}`} />
+      <Farm n={4} feed={phase === 1} ring={phase === 2} badge={() => RECAP[phase].label.toLowerCase()} tinted={phase < 2} playing={playing} stepKey={`${stepIndex}-${phase}`} height={280} label={`Data parallel training, phase ${phase + 1} of 4: ${RECAP[phase].text}`} />
       <ul className="tr-cards">
         {RECAP.map((s, i) => (
           <li key={s.label} className={i === phase ? 'is-active' : ''}>

@@ -90,11 +90,80 @@
 }
 
 .bl-tight .kit-bar-track {
-  height: 10px;
+  height: 12px;
 }
 
 .bl-table th,
 .bl-table td {
   padding: 1px 9px;
   font-size: 0.76rem;
+}
+
+.bl-shares {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.bl-share {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) 150px;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.9rem;
+}
+
+.bl-share-name {
+  font-weight: 600;
+}
+
+.bl-share-track {
+  position: relative;
+  height: 30px;
+}
+
+.bl-share-ghost,
+.bl-share-solid {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  min-width: 3px;
+  border-radius: 3px;
+  transition: width 300ms ease;
+}
+
+.bl-share-ghost {
+  background: var(--t-fill);
+  border: 1.5px dashed var(--t-ink);
+  opacity: 0.55;
+}
+
+.bl-share-solid {
+  height: 70%;
+  top: 15%;
+  background: var(--t-dot);
+  border: 1.5px solid var(--stroke);
+}
+
+.bl-share-value {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.bl-share.is-on .bl-share-name,
+.bl-share.is-on .bl-share-value {
+  color: var(--t-ink);
+}
+
+.bl-numbers {
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
+.bl-numbers summary {
+  cursor: pointer;
+  color: var(--ink-soft);
 }

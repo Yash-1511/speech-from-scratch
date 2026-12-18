@@ -2,7 +2,7 @@
 .ft-bars {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 14px;
 }
 
 .ft-bar {
@@ -13,7 +13,7 @@
 }
 
 .ft-track {
-  height: 16px;
+  height: 28px;
   background: var(--bg-raised);
   border: 1.5px solid var(--stroke);
   border-radius: var(--radius);
@@ -47,7 +47,11 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 92px;
+  max-height: 120px;
+}
+
+.ft-two .ft-scatter svg {
+  max-height: 190px;
 }
 
 .ft-disk {

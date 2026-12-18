@@ -29,18 +29,19 @@ function parts(m: Mem, upTo = 4): BarPart[] {
   return KINDS.slice(0, upTo).map(k => ({ id: k.id, label: k.label, value: m[k.key], tone: k.bar }))
 }
 
-const MODEL = { x: -3, y: 3, layers: 4, w: 1.8, d: 1.8 }
-const CARD = { x: 5.4, y: -5.8 }
+const MODEL = { x: -2.85, y: 2.65, layers: 5, w: 3, d: 3 }
+const CARD = { x: 1.2, y: -0.2, size: 1.4 }
 /** The memory column stands on the card; the dashed frame is the card's capacity. */
-const COL = { x: 5.6, y: -6.6, w: 1.9, d: 1.9 }
-const CAP_H = 2.4
-const MAX_H = 3.6
+const COL = { x: 1.3, y: -0.7, w: 3, d: 1.4 }
+const Z0 = 1.26
+const CAP_H = 3
+const MAX_H = 4.4
 
 /** The dashed outline of the capacity, as a box frame around the column. */
 function CapFrame({ over }: { over: boolean }) {
   const { project } = useIso()
   const { x, y, w, d } = COL
-  const z0 = 0.95
+  const z0 = Z0
   const z1 = z0 + CAP_H
   const ring = (z: number) => [[x, y, z], [x + w, y, z], [x + w, y + d, z], [x, y + d, z]].map(p => project(p as [number, number, number]).join(',')).join(' ')
   const posts = [[x, y + d], [x + w, y + d], [x + w, y]].map(([a, b], i) => {
@@ -69,13 +70,13 @@ function MemoryRig({ m, upTo = 4, cap, newest, playing, stepKey, width = 640, he
   const zoom = !empty && total < cap / 4
   const per = zoom ? (CAP_H * 0.7) / total : CAP_H / cap
   const over = total > cap
-  let z = 0.95
+  let z = Z0
   const blocks: ReactNode[] = []
   kinds.forEach((k, i) => {
     const want = Math.max(0.08, m[k.key] * per)
-    const h = Math.min(want, 0.95 + MAX_H - z)
+    const h = Math.min(want, Z0 + MAX_H - z)
     if (h <= 0.02) return
-    const top = 0.95 + CAP_H
+    const top = Z0 + CAP_H
     // The part of a block that fits keeps its colour; whatever pokes above the capacity turns red.
     const fits = Math.max(0, Math.min(h, top - z))
     if (fits > 0.02) blocks.push(<IsoBlock key={k.id} {...COL} z={z} h={fits} tone={k.iso} active={i === newest && fits === h} shadow={false} />)
@@ -84,14 +85,14 @@ function MemoryRig({ m, upTo = 4, cap, newest, playing, stepKey, width = 640, he
   })
   const route = { from: IsoModel.anchor(MODEL, 'out'), to: IsoGpu.anchor(CARD, 'in') }
   return (
-    <FitStage bounds={[[MODEL.x - 2.6, MODEL.y + MODEL.d + 2.2, 0], [MODEL.x, MODEL.y, 3], [COL.x + COL.w, COL.y, 0.95 + MAX_H + 2.2], [CARD.x + 2.3, CARD.y + 0.4, 0], [COL.x + COL.w + 1.6, COL.y + COL.d, 0], [COL.x + COL.w + 3, COL.y - 3, 0.95 + MAX_H]]} width={width} height={height} unit={14} label={`${title}: ${kinds.map(k => `${k.label} ${fmtGb(m[k.key])}`).join(', ') || 'nothing yet'}, against ${fmtGb(cap)} of GPU memory.`}>
+    <FitStage bounds={[[MODEL.x - 0.4, MODEL.y + MODEL.d + 1.4, 0], [MODEL.x, MODEL.y, 3.4], [COL.x + COL.w, COL.y, Z0 + MAX_H + 2.4], [COL.x, COL.y, Z0 + MAX_H + 2.4], [COL.x + COL.w + 1, COL.y + COL.d + 1, 0]]} width={width} height={height} unit={22} label={`${title}: ${kinds.map(k => `${k.label} ${fmtGb(m[k.key])}`).join(', ') || 'nothing yet'}, against ${fmtGb(cap)} of GPU memory.`}>
       <IsoModel {...MODEL} tone="sand" active={playing && !empty ? 3 : -1} label={title} />
       <IsoWire {...route} tone="blue" />
       {!empty && <Packets {...route} tone="blue" shape="square" count={3} size={4} playing={playing} stepKey={stepKey} duration={1500} />}
       <IsoGpu {...CARD} busy={!empty && !over} label={`${Math.round(gb(cap))} GB`} />
       {blocks}
       {!zoom && <CapFrame over={over} />}
-      <IsoBadge at={[COL.x + COL.w / 2, COL.y + COL.d / 2, Math.max(z, 0.95 + CAP_H)]} dy={-18} value={empty ? 'empty' : over ? `${fmtGb(total)} · out of memory` : zoom ? `${fmtGb(total)} · zoomed in` : `${fmtGb(total)} · fits`} tone={empty ? undefined : over ? 'red' : 'green'} />
+      <IsoBadge at={[COL.x + COL.w / 2, COL.y + COL.d / 2, Math.max(z, Z0 + CAP_H)]} dy={-18} value={empty ? 'empty' : over ? `${fmtGb(total)} · out of memory` : zoom ? `${fmtGb(total)} · zoomed in` : `${fmtGb(total)} · fits`} tone={empty ? undefined : over ? 'red' : 'green'} />
     </FitStage>
   )
 }
@@ -133,7 +134,7 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="tr-scene">
         <div className="tr-split">
-          <MemoryRig {...rig} upTo={BUILD[scene]} newest={BUILD[scene] - 1} title={`sfs ${size}`} width={360} height={200} />
+          <MemoryRig {...rig} upTo={BUILD[scene]} newest={BUILD[scene] - 1} title={`sfs ${size}`} width={400} height={300} />
           <Controls>
             <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
           </Controls>
@@ -145,7 +146,7 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="tr-scene">
         <div className="tr-split">
-          <MemoryRig {...rig} newest={3} title={`sfs base`} width={360} height={200} />
+          <MemoryRig {...rig} newest={3} title={`sfs base`} width={400} height={300} />
           {scene !== 'guess' && (
             <Controls>
               <Slider label={`Clips of ${CLIP_S} s`} min={1} max={40} value={clips} onChange={setClips} />
@@ -159,7 +160,7 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="tr-scene">
         <div className="tr-split is-even">
-          <MemoryRig {...rig} title={`sfs ${size}`} width={340} height={130} />
+          <MemoryRig {...rig} title={`sfs ${size}`} width={340} height={250} />
           <Controls>
             <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
             <Toggle label="bf16 mixed precision" checked={bf16} onChange={setBf16} />
@@ -192,7 +193,7 @@ function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNo
   if (!started)
     return (
       <div className="tr-scene">
-        <MemoryRig {...rig} empty title={title} width={640} height={250} />
+        <MemoryRig {...rig} empty title={title} width={640} height={330} />
         <div className="mem-start">
           <pre className="mem-error is-idle">$ python train.py --model base --batch-seconds 360</pre>
           <button type="button" className="kit-btn" onClick={onStart}>
@@ -203,7 +204,7 @@ function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNo
     )
   return (
     <div className="tr-scene">
-      <MemoryRig {...rig} title={title} width={640} height={178} />
+      <MemoryRig {...rig} title={title} width={640} height={260} />
       <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory. Needed {fmtGb(total)}, the RTX 4090 has {fmtGb(rig.cap)}.</pre>
       {bar}
     </div>
@@ -225,7 +226,7 @@ function Bf16({ rig, bar, bf16, setBf16 }: { rig: Rig; bar: ReactNode; bf16: boo
   return (
     <div className="tr-scene">
       <div className="tr-split is-even">
-        <MemoryRig {...rig} newest={3} title={bf16 ? 'bf16 mixed' : 'fp32'} width={340} height={150} />
+        <MemoryRig {...rig} newest={3} title={bf16 ? 'bf16 mixed' : 'fp32'} width={340} height={260} />
         <Figure label="Bits · blue sign · pink exponent · plain mantissa">
           <div className="mem-formats">
             {FORMATS.map(f => (
@@ -283,7 +284,7 @@ function Recap({ stepIndex, playing }: { stepIndex: number; playing: boolean }) 
   const m = memory({ size: 'base', batchSeconds: 360, clipSeconds: 15, bf16: on })
   return (
     <div className="tr-scene">
-      <MemoryRig m={m} cap={24e9} newest={3} playing={playing} stepKey={stepIndex} title={on ? 'bf16 mixed' : 'fp32'} height={215} />
+      <MemoryRig m={m} cap={24e9} newest={3} playing={playing} stepKey={stepIndex} title={on ? 'bf16 mixed' : 'fp32'} height={270} />
       <Figure label={`sfs base · 6 min of audio per batch · ${on ? 'bf16 mixed precision' : 'fp32'}`}>
         <StackBar parts={parts(m)} capacity={24e9} format={fmtGb} capacityLabel="24 GB GPU" label="GPU memory with and without bf16." />
       </Figure>

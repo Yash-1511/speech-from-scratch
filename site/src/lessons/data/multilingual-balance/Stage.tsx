@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { Dices } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoWire, Packets, Segmented, Slider, boxAnchor, seededRandom, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
+import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoWire, Packets, Segmented, Slider, boxAnchor, seededRandom, toneClass, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
 import { Bars, Scene, Source, fmt } from '../_shared/charts'
 import { CV27 } from '../datasets/datasets'
 import { FitStage, pillReach, usePillFont } from '../_shared/machines'
@@ -162,7 +162,7 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
     const guess = scene === 'guess' || scene === 'myth'
     return (
       <Scene>
-        <Sampler shares={shares} knob={`α = ${a}`} {...live} height={88} label={`The sampler at alpha ${a}: packets on each wire are that language's share of the batch.`} />
+        <Sampler shares={shares} knob={`α = ${a}`} {...live} height={190} label={`The sampler at alpha ${a}: packets on each wire are that language's share of the batch.`} />
         <div className="dm-split bl-tight">
           <Figure label={scene === 'natural' ? 'Share of each batch · alpha = 1' : 'Share of each batch · alpha = 0'}>
             <Bars max={scene === 'natural' ? 1 : 0.2} labelWidth={80} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language." />
@@ -184,33 +184,39 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
   }
 
   if (scene === 'formula') {
+    const natural = sampleShares(HOURS, 1)
+    const hi = CV27.findIndex(c => c.locale === 'hi')
     return (
       <Scene>
-        <Figure label="Temperature sampling: p = n^α / Σ n^α, with α = 0.5 · the shares add up to 100%">
-          <div className="dm-table-wrap">
-            <table className="dm-table bl-table">
-              <thead>
-                <tr>
-                  <th>Language</th>
-                  <th>Hours n</th>
-                  <th>Share at alpha 1</th>
-                  <th>n ^ 0.5</th>
-                  <th>Share at alpha 0.5</th>
-                </tr>
-              </thead>
-              <tbody>
-                {CV27.map((c, i) => (
-                  <tr key={c.locale} className={c.locale === 'hi' ? 'is-active' : undefined}>
-                    <td>{c.name}</td>
-                    <td className="num">{fmt(c.validated, 1)}</td>
-                    <td className="num">{pct(c.validated / TOTAL)}</td>
-                    <td className="num">{Math.sqrt(c.validated).toFixed(2)}</td>
-                    <td className="num">{pct(shares[i])}</td>
+        <Figure label="Temperature sampling: p = n^α / Σ n^α · share of each batch, α = 1 (pale) and α = 0.5 (solid)">
+          <ShareChart natural={natural} tempered={shares} highlight={hi} />
+          <details className="bl-numbers">
+            <summary>The numbers</summary>
+            <div className="dm-table-wrap">
+              <table className="dm-table bl-table">
+                <thead>
+                  <tr>
+                    <th>Language</th>
+                    <th>Hours n</th>
+                    <th>Share at alpha 1</th>
+                    <th>n ^ 0.5</th>
+                    <th>Share at alpha 0.5</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {CV27.map((c, i) => (
+                    <tr key={c.locale} className={c.locale === 'hi' ? 'is-active' : undefined}>
+                      <td>{c.name}</td>
+                      <td className="num">{fmt(c.validated, 1)}</td>
+                      <td className="num">{pct(c.validated / TOTAL)}</td>
+                      <td className="num">{Math.sqrt(c.validated).toFixed(2)}</td>
+                      <td className="num">{pct(shares[i])}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
         </Figure>
       </Scene>
     )
@@ -305,6 +311,30 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
         </div>
       </Figure>
     </Scene>
+  )
+}
+
+/** Each language's share of a batch at alpha 1 (pale bar behind) and at the chosen alpha (solid bar in front), drawn to the same scale. */
+function ShareChart({ natural, tempered, highlight }: { natural: number[]; tempered: number[]; highlight: number }) {
+  const top = Math.max(...natural, ...tempered)
+  return (
+    <div className="bl-shares">
+      {CV27.map((c, i) => {
+        const tone = c.locale === 'en' ? 'sand' : c.locale === 'hi' ? 'blue' : 'pink'
+        return (
+          <div key={c.locale} className={`bl-share ${toneClass(tone)}${i === highlight ? ' is-on' : ''}`}>
+            <span className="bl-share-name">{c.name}</span>
+            <span className="bl-share-track">
+              <span className="bl-share-ghost" style={{ width: `${(natural[i] / top) * 100}%` }} />
+              <span className="bl-share-solid" style={{ width: `${(tempered[i] / top) * 100}%` }} />
+            </span>
+            <span className="bl-share-value">
+              {pct(natural[i])} → {pct(tempered[i])}
+            </span>
+          </div>
+        )
+      })}
+    </div>
   )
 }
 

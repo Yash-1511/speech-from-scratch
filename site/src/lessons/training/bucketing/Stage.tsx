@@ -2,7 +2,7 @@ import { ArrowDownUp, Shuffle, Layers } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Bars, CellGrid, Controls, Figure, IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoGauge, IsoGpu, IsoWire, Packets, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, type Cell, type Point3 } from '../../../ui'
+import { Bars, CellGrid, Controls, Figure, IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoGauge, IsoGpu, IsoWire, Packets, Segmented, Slider, formatNumber, toneClass, useIso, useReducedMotion, usePlayhead, type Cell, type Point3 } from '../../../ui'
 import { FitStage } from '../_shared/line'
 import { clipPool, makeBatches, paddedSeconds, paddingFraction, type Strategy } from '../_shared/batching'
 import '../_shared/training.css'
@@ -46,64 +46,87 @@ function BatchGrid({ batch, durations, title, cellW = 8, cols, active = false }:
   )
 }
 
-/** One cube per second of audio: seconds run left to right on screen, one row per clip. */
-const S = 0.34
-const ROW = 0.46
-const PILE_AT = -15
-const SAMPLER_AT = -7.5
-const GPU_AT = 27
+/**
+ * The scene is laid out in screen terms: D runs along the screen (one unit per
+ * second of audio), Q runs down it. `grid(D, Q)` gives the iso grid point.
+ */
+const grid = (d: number, q: number): [number, number] => [(q + d) / 2, (q - d) / 2]
+/** The tray always holds 20 s: the longest clip in the pool. */
+const TRAY = 20
+const TRAY_Q = 3
+const ROW_Q = 1.5
+
+/** The batch tray: a sand floor with a thick front edge, drawn in screen terms. */
+function TrayFloor({ rows }: { rows: number }) {
+  const { project } = useIso()
+  const q1 = TRAY_Q + rows * ROW_Q + 0.5
+  const corner = (d: number, q: number, z = 0) => project([...grid(d, q), z] as Point3)
+  const poly = (ps: [number, number][]) => ps.map(p => p.join(',')).join(' ')
+  const top = [corner(-0.6, TRAY_Q - 0.5), corner(TRAY + 0.6, TRAY_Q - 0.5), corner(TRAY + 0.6, q1), corner(-0.6, q1)]
+  const lip = (a: [number, number], b: [number, number], dz: number): [number, number][] => [a, b, [b[0], b[1] + dz], [a[0], a[1] + dz]]
+  return (
+    <g className={toneClass('sand')}>
+      <polygon points={poly(lip(top[3], top[2], 8))} className="bk-floor-side" />
+      <polygon points={poly(lip(top[2], top[1], 8))} className="bk-floor-side" />
+      <polygon points={poly(top)} className="bk-floor" />
+    </g>
+  )
+}
 
 /**
  * The batching machine: the pile of clips, the sampler that groups them, the
- * batch on its tray, one cube per second (blue cubes are real audio, flat sand
- * tiles are padding up to the longest clip), and the GPU, whose gauge shows the
- * useful share. Everything stands on one row that reads left to right.
+ * batch on its tray (one cube per second: blue cubes are real audio, flat sand
+ * tiles are padding up to the longest clip, one row per clip) and the GPU, whose
+ * gauge shows the useful share. The tray is the hero; the pile, sampler and GPU
+ * stand along the back.
  */
-function BatchMachine({ batch, durations, strategy, playing, stepKey, height = 150, note }: { batch: number[]; durations: number[]; strategy: Strategy; playing: boolean; stepKey: unknown; height?: number; note?: string }) {
+function BatchMachine({ batch, durations, strategy, playing, stepKey, height = 240, note }: { batch: number[]; durations: number[]; strategy: Strategy; playing: boolean; stepKey: unknown; height?: number; note?: string }) {
   const n = Math.max(batch.length, 1)
   const longest = Math.ceil(Math.max(...batch.map(i => durations[i])))
   const useful = 1 - paddingFraction([batch], durations)
   // Batches sized by seconds can hold many clips; squeeze the rows to keep the tray the same depth.
-  const row = Math.min(ROW, (8 * ROW) / n)
-  const mid = ((n - 1) * row) / 2
-  const at = (s: number, k: number): [number, number] => [s * S + k * row, -s * S + k * row]
-  const atRow = (s: number): [number, number] => [s * S + mid, -s * S + mid]
-  const [px, py] = atRow(PILE_AT)
-  const [sx, sy] = atRow(SAMPLER_AT)
-  const [gx, gy] = atRow(GPU_AT)
-  const pile = { x: px, y: py, r: 0.8, h: 1.1 }
-  const sampler = { x: sx - 0.65, y: sy - 0.65, w: 1.3, d: 1.3, h: 0.8 }
-  const gpu = { x: gx - 1.15, y: gy - 0.19 }
-  const z = 0.35
-  const legs: { from: Point3; to: Point3 }[] = [
-    { from: [px, py, z], to: [sx, sy, z] },
-    { from: [sx, sy, z], to: [...atRow(-1), z] },
-    { from: [...atRow(longest + 0.5), z], to: [gx - 1.2, gy, z] },
+  const rq = Math.min(ROW_Q, (8 * ROW_Q) / n)
+  const at = (sec: number, k: number): [number, number] => grid(sec, TRAY_Q + k * rq + rq / 2)
+  const [px, py] = grid(2.5, -2)
+  const [sx, sy] = grid(10, -2)
+  const [gx, gy] = grid(22, -2)
+  const pile = { x: px, y: py, r: 1, h: 1.3 }
+  const sampler = { x: sx - 0.8, y: sy - 0.8, w: 1.6, d: 1.6, h: 1 }
+  const gpu = { x: gx - 1.15 * 1.3, y: gy - 0.19 * 1.3 }
+  const z = 0.4
+  const mid = TRAY_Q + (8 * ROW_Q) / 2
+  const legs: { from: Point3; to: Point3; points?: Point3[] }[] = [
+    { from: [...grid(4, -2), z], to: [...grid(8, -2), z] },
+    { from: [...grid(10, -0.8), z], to: [...grid(10, TRAY_Q - 0.3), z] },
+    { from: [...grid(TRAY + 0.8, mid), z], to: [...grid(TRAY + 0.8, 0.4), z] },
   ]
   const cubes = batch.flatMap((i, k) =>
     Array.from({ length: longest }, (_, sec) => {
-      const [x, y] = at(sec, k)
+      const [x, y] = at(sec + 0.5, k)
       const real = sec < Math.ceil(durations[i])
-      return <IsoBox key={`${k}-${sec}`} x={x} y={y} w={S * 0.82} d={row * 0.82} h={real ? 0.3 : 0.06} tone={real ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />
+      return <IsoBox key={`${k}-${sec}`} x={x - 0.23} y={y - 0.23} w={0.46} d={0.46} h={real ? 0.5 : 0.08} tone={real ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />
     }),
   )
   const name = STRATEGIES.find(s => s.value === strategy)?.label ?? strategy
   const label = `${name} batching: ${n} clips, the longest ${longest} s, ${Math.round(useful * 100)}% of the GPU's work is real audio.`
+  const bounds: Point3[] = [[...grid(-1, -3), 0], [...grid(-1, -3), 3.2], [...grid(TRAY + 3.5, -3), 3.2], [...grid(TRAY + 3.5, TRAY_Q + 8 * ROW_Q + 3.4), 0], [...grid(-1, TRAY_Q + 8 * ROW_Q + 3.4), 0]]
   return (
-    <FitStage bounds={[[px - 0.9, py + 0.9, 0], [px - 0.9, py - 0.9, 2.2], [gx + 1.2, gy, 2.2], [gx + 1.2, gy + 0.4, 0], [...at(0, n), 0], [...at(longest, -1), 0.4]]} width={640} height={height} unit={13} label={label}>
+    <FitStage bounds={bounds} width={640} height={height} unit={26} label={label}>
       <IsoCylinder {...pile} tone="pink" level={0.8} />
       <IsoBlock {...sampler} tone="amber" icon={ICONS[strategy]} active />
+      <IsoGpu {...gpu} size={1.3} busy={playing} />
+      <TrayFloor rows={8} />
       {legs.map((l, i) => (
         <IsoWire key={i} {...l} tone={i === 0 ? 'pink' : 'blue'} />
       ))}
       {cubes}
-      <IsoGpu {...gpu} busy={playing} />
       {legs.map((l, i) => (
         <Packets key={i} {...l} tone={i === 0 ? 'pink' : 'blue'} shape={i === 2 ? 'square' : 'dot'} count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />
       ))}
-      <IsoBadge at={[px, py, 0]} dy={26} value={`${POOL} clips`} tone="pink" />
+      <IsoBadge at={[px, py, 0]} dy={30} value={`${POOL} clips`} tone="pink" />
       <IsoBadge at={[sx, sy, sampler.h]} dy={-18} value={note ? `${name} · ${note}` : name} tone="amber" />
-      <IsoGauge at={[gx, gy, 0.9]} dy={-20} value={useful} text={`GPU · ${Math.round(useful * 100)}% real`} />
+      <IsoGauge at={[gx, gy, 1.2]} dy={-20} value={useful} text={`GPU · ${Math.round(useful * 100)}% real`} />
+      <IsoBadge at={[...grid(TRAY / 2, TRAY_Q + 8 * ROW_Q + 0.5), 0]} dy={24} value={`${Math.round(useful * 100)}% real · ${100 - Math.round(useful * 100)}% padding`} tone="amber" size={13} />
     </FitStage>
   )
 }
@@ -149,7 +172,7 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'try' || scene === 'myth')
     return (
       <div className="tr-scene">
-        <BatchMachine {...line} batch={batches[current]} strategy={view.s} note={`batch ${current + 1} of ${batches.length}`} height={132} />
+        <BatchMachine {...line} batch={batches[current]} strategy={view.s} note={`batch ${current + 1} of ${batches.length}`} height={230} />
         <Grids batches={batches} durations={durations} current={current} name="Batch" />
         {scene === 'try' && (
           <Controls>
@@ -165,7 +188,7 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'seconds' || scene === 'check-seconds')
     return (
       <div className="tr-scene">
-        <BatchMachine {...line} batch={batches[current]} strategy="bucket" note={`${batches[current].length} clips · ≤ ${batchSeconds} s`} height={160} />
+        <BatchMachine {...line} batch={batches[current]} strategy="bucket" note={`${batches[current].length} clips · ≤ ${batchSeconds} s`} height={220} />
         <div className="bk-batches bk-few">
           {batches.slice(0, SHOWN).map((b, i) => (
             <BatchGrid key={i} batch={b} durations={durations} title={`${b.length} clips`} cellW={4} cols={20} active={i === current} />
@@ -193,8 +216,8 @@ function Grids({ batches, durations, current, name }: { batches: number[][]; dur
 function Problem({ durations, batch, playing, stepKey }: { durations: number[]; batch: number[]; playing: boolean; stepKey: unknown }) {
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={batch} strategy="random" playing={playing} stepKey={stepKey} note={`longest ${Math.max(...batch.map(i => durations[i]))} s`} height={150} />
-      <BatchGrid batch={batch} durations={durations} title={`One batch of 8 random clips: ${batch.map(i => durations[i]).join(', ')} s`} cellW={8} />
+      <BatchMachine durations={durations} batch={batch} strategy="random" playing={playing} stepKey={stepKey} note={`longest ${Math.max(...batch.map(i => durations[i]))} s`} height={185} />
+      <BatchGrid batch={batch} durations={durations} title={`One batch of 8 random clips: ${batch.map(i => durations[i]).join(', ')} s`} cellW={5} />
     </div>
   )
 }
@@ -207,7 +230,7 @@ function Waste({ durations, batches, playing, stepKey }: { durations: number[]; 
   const realShown = batches.slice(0, shown).flat().reduce((s, i) => s + durations[i], 0)
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={batches[shown - 1]} strategy="random" playing={playing} stepKey={stepKey} note={`real ${formatNumber(Math.round(realShown))} s · padding ${formatNumber(Math.round(padded - realShown))} s`} height={160} />
+      <BatchMachine durations={durations} batch={batches[shown - 1]} strategy="random" playing={playing} stepKey={stepKey} note={`real ${formatNumber(Math.round(realShown))} s · padding ${formatNumber(Math.round(padded - realShown))} s`} height={215} />
       <div className="bk-batches">
         {batches.map((b, i) => (
           <div key={i} style={{ opacity: i < shown ? 1 : 0.2 }}>
@@ -228,7 +251,7 @@ function Epochs({ durations, playing, stepKey }: { durations: number[]; playing:
   const row = (bs: number[][]) => bs.map((b, i): Cell => ({ value: mean(b) / 20, text: `${Math.round(mean(b))}`, tone: i === current ? 'accent' : 'heat' }))
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={bucket[current]} strategy="bucket" note={`epoch ${epoch + 1} · batch ${current + 1}`} playing={playing} stepKey={stepKey} height={150} />
+      <BatchMachine durations={durations} batch={bucket[current]} strategy="bucket" note={`epoch ${epoch + 1} · batch ${current + 1}`} playing={playing} stepKey={stepKey} height={220} />
       <Figure label={`Batch order in epoch ${epoch + 1} · number = average clip length in seconds`}>
         <div className="bk-order">
           <span className="label">Sorted</span>
@@ -268,7 +291,7 @@ function Recap({ durations, playing, stepKey }: { durations: number[]; playing: 
   const current = reduced ? 0 : Math.min(batches.length - 1, Math.floor(((t * 3) % 1) * batches.length))
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={batches[current]} strategy={s.value} note={`${Math.round(paddingFraction(batches, durations) * 100)}% padding`} playing={playing} stepKey={stepKey} height={136} />
+      <BatchMachine durations={durations} batch={batches[current]} strategy={s.value} note={`${Math.round(paddingFraction(batches, durations) * 100)}% padding`} playing={playing} stepKey={stepKey} height={210} />
       <Grids batches={batches} durations={durations} current={current} name={s.label} />
       <ul className="tr-cards">
         {['Lots of padding', 'Tight, same order', 'Tight, new order'].map((text, i) => (

@@ -3,7 +3,7 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { AudioLines, Dices, EyeOff, FileText, Lock, Target } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBox, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBlock, IsoBox, IsoPlatform, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead } from '../../../ui'
 import { SR, utterance } from '../../encoders/_shared/sounds'
 import { normalizedLogMel, tileData } from '../_shared/augment'
 import { FitStage, LineMachine, type Leg, type Station } from '../_shared/line'
@@ -151,25 +151,29 @@ function PretrainLine({ feats, stage, tokens, note, height = 160, playing, stepK
 }
 
 function Problem() {
-  // 400 boxes, 1 000 hours each: 40 across and 10 deep, rows running left to right on screen. The two with transcripts stand apart, in blue.
-  const at = (c: number, r: number): [number, number] => [c * 0.5 + r * 0.5, -c * 0.5 + r * 0.5]
+  // 400 boxes, 1 000 hours each, as a 20 x 20 block on a big platform. The two with transcripts stand on a small platform in front, in blue.
+  const P = 0.5
+  const side = 20 * P
   const boxes: ReactNode[] = []
-  for (let r = 0; r < 10; r++)
-    for (let c = 39; c >= 0; c--) {
-      const [x, y] = at(c, r)
-      boxes.push(<IsoBox key={`${r}-${c}`} x={x} y={y} w={0.38} d={0.38} h={0.22} tone="sand" round={1} shadow={false} edge={false} />)
+  for (let sum = 0; sum < 39; sum++)
+    for (let c = 0; c < 20; c++) {
+      const r = sum - c
+      if (r < 0 || r > 19) continue
+      boxes.push(<IsoBox key={`${r}-${c}`} x={0.3 + c * P} y={0.3 + r * P} w={0.4} d={0.4} h={0.3} tone="sand" round={1} shadow={false} edge={false} />)
     }
-  const blue = [at(-5, 4.5), at(-4, 4.5)]
+  const small = { x: 7.4, y: side + 1.9, w: 2.8, d: 1.7 }
   return (
     <div className="tr-scene">
       <Figure label="VoxPopuli · one box = 1 000 hours" caption={<>The same European Parliament recordings: a little has transcripts, most has none. Source: <Cite bare to={['datasets:D5']} />.</>}>
-        <FitStage bounds={[[...at(-9, 4.5), 0], [...at(0, 0), 0.6], [...at(40, 0), 0.6], [...at(40, 10), 0], [...at(0, 10), 0]]} width={640} height={210} unit={13} label="Two blue boxes of transcribed audio beside 400 sand boxes of audio with no text.">
-          {blue.map(([x, y], k) => (
-            <IsoBox key={k} x={x} y={y} w={0.38} d={0.38} h={0.22} tone="blue" round={1} shadow={false} edge={false} />
-          ))}
+        <FitStage bounds={[[0, 0, 1.6], [side + 0.6, 0, 0], [0, side + 0.6, 0], [side + 0.6, side + 0.6, 0], [small.x, small.y + small.d + 0.4, 0], [small.x + small.w, small.y + small.d + 0.4, 2.4]]} width={640} height={340} unit={24} label="Two blue boxes of transcribed audio on a small platform in front of 400 sand boxes of audio with no text.">
+          <IsoPlatform x={0} y={0} w={side + 0.6} d={side + 0.6} h={0.3} tone="sand" />
           {boxes}
-          <IsoBadge at={[...blue[0], 0.3]} dy={-20} value="1.8K h with text" tone="blue" />
-          <IsoBadge at={[...at(20, 0), 0.3]} dy={-18} value="400K h, no text" />
+          <IsoBadge at={[side / 2 + 0.3, side / 2 + 0.3, 0.6]} dy={-6} value="400K h, no text" size={14} />
+          <IsoPlatform {...small} h={0.3} tone="blue" />
+          {[0, 1].map(k => (
+            <IsoBlock key={k} x={small.x + 0.35 + k * 1.2} y={small.y + 0.35} w={0.95} d={0.95} h={0.9} tone="blue" active />
+          ))}
+          <IsoBadge at={[small.x + small.w / 2, small.y + small.d / 2, 1.3]} dy={-16} value="1.8K h with text" tone="blue" size={13} />
         </FitStage>
       </Figure>
     </div>

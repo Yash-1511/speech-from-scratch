@@ -333,15 +333,15 @@ function BoxLine({ vendor, open = false, note, noteTone, price, disk = false, he
 /** Each clip as a shelf of words, one cube per word, the wrong ones red; shelves stack upwards, the pill is the clip's own WER. */
 function ClipRows({ clips, short }: { clips: { words: number; errors: number }[]; short: boolean }) {
   const W = 0.5
-  const Z = 1.7
+  const Z = 2.3
   const n = clips.length
   const cubes: ReactNode[] = []
   clips.forEach((c, i) => {
     const z = (n - 1 - i) * Z
-    for (let k = c.words - 1; k >= 0; k--) cubes.push(<IsoBox key={`${i}-${k}`} x={k * W} y={-k * W} z={z} w={0.38} d={0.38} h={0.32} tone={k < c.errors ? 'red' : short && i === n - 1 ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />)
+    for (let k = c.words - 1; k >= 0; k--) cubes.push(<IsoBox key={`${i}-${k}`} x={k * W} y={-k * W} z={z} w={0.44} d={0.44} h={0.6} tone={k < c.errors ? 'red' : short && i === n - 1 ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />)
   })
   return (
-    <FitStage bounds={[[0, 0.4, 0], [0, 0, (n - 1) * Z + 0.4], [33 * W, -33 * W, (n - 1) * Z + 0.4], [33 * W, -33 * W + 0.4, 0]]} width={640} height={200} unit={15} label={`${n} clips as shelves of words, the wrong words red.`}>
+    <FitStage bounds={[[0, 0.4, 0], [0, 0, (n - 1) * Z + 0.4], [33 * W, -33 * W, (n - 1) * Z + 0.4], [33 * W, -33 * W + 0.4, 0]]} width={640} height={290} unit={15} label={`${n} clips as shelves of words, the wrong words red.`}>
       {cubes}
       {clips.map((c, i) => (
         <IsoBadge key={i} at={[31 * W, -31 * W, (n - 1 - i) * Z + 0.2]} dx={18} value={`${((c.errors / c.words) * 100).toFixed(1)}%`} tone={short && i === n - 1 ? 'blue' : undefined} size={12} />

@@ -46,3 +46,17 @@
 .bk-order .kit-cell-text {
   font-size: 12px;
 }
+
+.bk-floor {
+  fill: var(--t-fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+.bk-floor-side {
+  fill: var(--t-shade);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}

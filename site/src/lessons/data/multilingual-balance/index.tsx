@@ -133,11 +133,11 @@ const lesson: Lesson = {
           <p>
             Natural drowns Telugu, equal wears it out. Raise each language's hours to a power α between 0 and 1, then turn the results into shares. This is <b>temperature sampling</b>.
           </p>
-          <p>α = 1 is natural, α = 0 is equal. The table uses α = 0.5, the square root: Hindi's highlighted row climbs from 0.48% of the mix.</p>
+          <p>α = 1 is natural, α = 0 is equal. The bars use α = 0.5, the square root: Hindi's blue bar climbs from 0.48% of the mix, and the table under them has the numbers.</p>
         </>
       ),
       changed: [
-        { op: '+', text: 'Table · hours, n^0.5, shares' },
+        { op: '+', text: 'Bars · share at α 1 (pale) and α 0.5 (solid), with the table under them' },
         { op: '~', text: 'Alpha 0 → 0.5' },
       ],
       code: {
