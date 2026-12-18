@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { Calculator, HardDrive, Timer } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Controls, Figure, LinePlot, Matrix, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
-import { OnnxMachine, QuantMachine, RecapCards, Split } from '../_shared/machines'
-import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
+import { OnnxMachine, QuantMachine, RecapCards, Shelf, Split } from '../_shared/machines'
+import { Scene, Source, fmt } from '../../data/_shared/charts'
 import '../_shared/ship.css'
 import { MEASURED } from './measured'
 import { MAX_ABS, WEIGHTS, float32Bits, histogram, intBits, levelCounts, meanAbsError, quantize, variant } from './model'
@@ -124,16 +125,15 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     const q8 = variant(MEASURED.tiny, 'pytorch int8')
     return (
       <Scene>
-        <Figure label="The tiny model saved to disk · measured" caption={`Only the Linear layers become int8. Convolutions, normalisation and biases stay float32, so the file shrinks ${(fp.mb / q8.mb).toFixed(1)} times rather than 4.`}>
-          <Bars
+        <Figure label="The tiny model saved to disk · block heights to scale" caption={`Only the Linear layers become int8. Convolutions, normalisation and biases stay float32, so the file shrinks ${(fp.mb / q8.mb).toFixed(1)} times rather than 4. The sand block is arithmetic, not measured.`}>
+          <Shelf
             items={[
-              { label: 'float32', value: fp.mb, tone: 'ink' },
-              { label: 'int8 Linear layers', value: q8.mb, tone: 'accent' },
-              { label: 'every weight int8', note: 'arithmetic, not measured', value: (PARAMS * 1) / 1e6, tone: 'mute' },
+              { label: 'float32', value: fp.mb, text: `${fp.mb.toFixed(1)} MB`, tone: 'blue', icon: HardDrive },
+              { label: 'int8 Linear layers', value: q8.mb, text: `${q8.mb.toFixed(1)} MB`, tone: 'green', icon: HardDrive },
+              { label: 'every weight int8', value: PARAMS / 1e6, text: `${(PARAMS / 1e6).toFixed(1)} MB`, tone: 'sand', icon: Calculator },
             ]}
-            format={v => `${v.toFixed(1)} MB`}
-            labelWidth={170}
-            label={`Tiny model size: ${fp.mb} MB as float32, ${q8.mb} MB with int8 Linear layers.`}
+            height={230}
+            label={`Tiny model size: ${fp.mb} MB as float32, ${q8.mb} MB with int8 Linear layers, ${(PARAMS / 1e6).toFixed(1)} MB if every weight were int8.`}
           />
         </Figure>
         <Verdicts
@@ -162,16 +162,16 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
             <Segmented label="Show" value={view} onChange={setView} options={[{ value: 'size', label: 'File size' }, { value: 'speed', label: 'Time for 4 s of audio' }]} />
           </Controls>
         )}
-        <Figure label={`Tiny model, four ways · ${view === 'size' ? 'megabytes on disk' : 'milliseconds per 4 s window'}`} caption={`Measured with sfs.export.measure_variants on ${MEASURED.machine}. Times are for this laptop only.`}>
-          <Bars
+        <Figure label={`Tiny model, four ways · block height is ${view === 'size' ? 'megabytes on disk' : 'milliseconds per 4 s window'}`} caption={`Measured with sfs.export.measure_variants on ${MEASURED.machine}. Times are for this laptop only.`}>
+          <Shelf
             items={rows.map(r => ({
-              key: r.name,
               label: r.name,
               value: view === 'size' ? r.mb : r.ms,
-              tone: r.name.startsWith('onnx') ? ('data' as const) : ('ink' as const),
+              tone: r.name.startsWith('onnx') ? ('pink' as const) : r.name.endsWith('int8') ? ('green' as const) : ('blue' as const),
+              icon: view === 'size' ? HardDrive : Timer,
               text: view === 'size' ? `${r.mb} MB` : `${r.ms} ms · ${(base.ms / r.ms).toFixed(1)}× ${r.ms <= base.ms ? 'faster' : 'slower'}`,
             }))}
-            labelWidth={150}
+            height={250}
             label={`Tiny model ${view === 'size' ? 'file size' : 'speed'} in PyTorch and ONNX, float32 and int8.`}
           />
         </Figure>
@@ -183,12 +183,12 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     const rows = MEASURED.tone
     return (
       <Scene>
-        <Figure label="The trained tone model · 40 test clips · word error rate" caption="All four versions write exactly the same text on every test clip.">
-          <Bars
-            items={rows.map(r => ({ key: r.name, label: r.name, value: r.wer * 100, tone: 'data' as const, text: `${(r.wer * 100).toFixed(1)}% WER · ${r.mb.toFixed(2)} MB` }))}
-            max={10}
-            labelWidth={150}
-            label="Word error rate of the tone model: 0 percent in all four versions."
+        <Figure label="The trained tone model · 40 test clips · one transcript sheet per version" caption="All four versions write exactly the same text on every test clip.">
+          <Shelf
+            sheets
+            items={rows.map(r => ({ label: `${r.name} · ${r.mb.toFixed(2)} MB`, value: 1, tone: 'green' as const, text: `${(r.wer * 100).toFixed(1)}% WER · same text` }))}
+            height={200}
+            label="Word error rate of the tone model: 0 percent in all four versions, which write the same text."
           />
         </Figure>
         <Verdicts
@@ -232,20 +232,23 @@ function RecapScene({ stepIndex, playing }: { stepIndex: number; playing: boolea
 
 function LevelsScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
-  const t = usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true })
-  const rounded = reduced || t > 0.5 // first half of each loop: divided by the scale, second half: rounded
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
+  // Each loop shows the corner as floats, then divided by the scale, then rounded.
+  const phase = reduced ? 2 : Math.min(2, Math.floor(t * 3))
   const { q, scale } = quantize(WEIGHTS, 8)
   const divided = SAMPLE.map(v => v / scale)
+  const shown = phase === 0 ? SAMPLE : phase === 1 ? divided : divided.map(Math.round)
+  const titles = ['Six by six corner · float32', `The same corner ÷ ${scale.toFixed(5)}`, 'The same corner · int8 integers']
   return (
     <Scene>
-      <div className="sh-two">
-        <Figure label="Six by six corner · float32">
-          <Matrix data={corner(SAMPLE)} showValues format={v => v.toFixed(3)} label="A six by six corner of the weight matrix as floats." />
+      <Split
+        lean="even"
+        left={<QuantMachine bits={8} before={SAMPLE[0].toFixed(3)} after={String(q[0])} playing={playing} stepKey={stepIndex} width={420} height={190} unit={16} label={`The weight ${SAMPLE[0].toFixed(3)} goes through the rounder: divided by the scale and rounded, it is stored as the integer ${q[0]}.`} />}
+      >
+        <Figure label={titles[phase]}>
+          <Matrix data={corner(shown)} showValues format={v => (phase === 0 ? v.toFixed(3) : phase === 1 ? v.toFixed(1) : String(v))} label="A six by six corner of the weight matrix: as floats, divided by the scale, then rounded to whole numbers." />
         </Figure>
-        <Figure label={rounded ? 'The same corner · int8 integers' : `The same corner ÷ ${scale.toFixed(5)}`}>
-          <Matrix data={corner(rounded ? divided.map(Math.round) : divided)} showValues format={v => (rounded ? String(v) : v.toFixed(1))} label="The same corner divided by the scale, then rounded to whole numbers." />
-        </Figure>
-      </div>
+      </Split>
       <Verdicts
         items={[
           { label: 'Scale', text: `largest |weight| ÷ 127 = ${MAX_ABS.toFixed(4)} ÷ 127 = ${scale.toFixed(5)}` },

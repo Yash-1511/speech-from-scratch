@@ -16,7 +16,7 @@ import {
   useReducedMotion,
   type Cell,
 } from '../../../ui'
-import { MixMachine, ParakeetMachine, RecapCards, type ParakeetMachineProps } from '../_shared/machines'
+import { MixMachine, ParakeetMachine, RecapCards, Shelf, type ParakeetMachineProps } from '../_shared/machines'
 import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { num } from '../_shared/prices'
 import { PIECES, type Piece } from './pieces'
@@ -112,7 +112,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'latin') {
     return (
       <Scene>
-        {machine({ values: { joint: '8 192 pieces', out: 'Kochi Aruumi Astra…' }, height: 180, label: 'Parakeet as a machine: Hindi speech goes up the encoder, the decoder and joint pick from 8 192 pieces, and the transcript comes out in Latin letters.' })}
+        {machine({ values: { joint: '8 192 pieces', out: 'Kochi Aruumi' }, height: 180, label: 'Parakeet as a machine: Hindi speech goes up the encoder, the decoder and joint pick from 8 192 pieces, and the transcript comes out in Latin letters.' })}
         <Figure label="FLEURS Hindi test clip · the reference, then parakeet-tdt-0.6b-v3" caption="Read the Latin aloud: “Kochi Aruumi Astra Kendra” is close to “kuchh anuon asthir kendrak”.">
           <TokenRow tokens={[...REF.split(' ').slice(0, 9), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="The reference transcript, in Devanagari." />
           <TokenRow tokens={[...PARAKEET.split(' ').slice(0, 7), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="Parakeet's transcript: the sounds of the Hindi words written in Latin letters." />
@@ -225,7 +225,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     if (scene === 'predict') return <Scene>{machine({ jointTone: 'blue', values: { joint: '+248 new rows', out: 'English clip → ?' }, height: 170, label: 'The joint now has 248 new output rows. What does it write for an English clip?' })}{grid}</Scene>
     return (
       <Scene>
-        {machine({ jointTone: init === 'unk' ? 'blue' : 'orange', values: { voice: 'an English clip', joint: init === 'unk' ? 'new rows: lowered <unk>' : 'new rows: zeros + bias', out: init === 'unk' ? '▁the …' : 'Hindi pieces only' }, outTone: init === 'unk' ? 'blue' : 'orange', height: 140, label: init === 'unk' ? 'With the new rows a lowered copy of the unknown row, the English clip still transcribes as English.' : 'With zero rows plus a bias, a new Hindi piece wins every frame and English comes out as Hindi pieces.' })}
+        {machine({ jointTone: 'blue', values: { voice: 'an English clip', joint: init === 'unk' ? 'new rows: lowered <unk>' : 'new rows: zeros + bias', out: init === 'unk' ? '▁the …' : 'Hindi pieces only' }, outTone: init === 'unk' ? 'blue' : 'orange', height: 140, label: init === 'unk' ? 'With the new rows a lowered copy of the unknown row, the English clip still transcribes as English.' : 'With zero rows plus a bias, a new Hindi piece wins every frame and English comes out as Hindi pieces.' })}
         <Controls>
           <Segmented
             label="New rows start as"
@@ -237,16 +237,16 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             ]}
           />
         </Controls>
-        <Figure label="One frame of an English clip · made-up scores" caption="An illustration, not logged values. The model picks the highest score.">
-          <Bars
+        <Figure label="One frame of an English clip · made-up scores · block height is the score" caption={`An illustration, not logged values. The model picks the highest score. The new piece: ${init === 'unk' ? '<unk> was never emitted, then 2 lower' : 'the same constant at every frame'}.`}>
+          <Shelf
             items={[
-              { label: '▁the', note: 'the right token', value: 3.1, tone: 'ink' },
-              { label: 'blank', value: 2.6, tone: 'mute' },
-              { label: 'a new Hindi piece', note: init === 'unk' ? '<unk> was never emitted, then 2 lower' : 'the same constant at every frame', value: init === 'unk' ? 0.4 : 3.4, tone: init === 'unk' ? 'accent' : 'error' },
+              { label: '▁the · the right token', value: 3.1, text: '3.1', tone: 'pink' },
+              { label: 'blank', value: 2.6, text: '2.6', tone: 'sand' },
+              { label: 'a new Hindi piece', value: init === 'unk' ? 0.4 : 3.4, text: init === 'unk' ? '0.4 · loses' : '3.4 · wins', tone: init === 'unk' ? 'blue' : 'orange' },
             ]}
-            format={v => v.toFixed(1)}
-            labelWidth={150}
             max={4}
+            height={170}
+            unit={18}
             label="Scores for one frame. With zero rows and a constant bias the new piece wins. As a lowered copy of the unknown token it loses."
           />
         </Figure>
@@ -278,7 +278,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
               { id: 'enc', points: enc, tone: 'data', width: 2, dash: '5 4' },
             ]}
             bands={[{ from: 0, to: 2000, tone: 'rule' }]}
-            markers={[{ x: step, label: num(step) }]}
+            markers={[{ x: step }]}
             xTicks={[0, 5000, 10000, 15000, 20000].map(v => ({ value: v, label: num(v) }))}
             yTicks={[0, 3, 10].map(v => ({ value: v, label: String(v) }))}
             xLabel="step"

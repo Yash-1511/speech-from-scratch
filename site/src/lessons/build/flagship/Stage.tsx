@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Ban, Check, ClipboardCheck, Cpu, FlaskConical, HardDrive } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, Segmented, Slider, StackBar, Toggle, Verdicts, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
-import { BenchMachine, MixMachine, ParakeetMachine, RecapCards, type BenchMachineProps } from '../_shared/machines'
-import { Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
+import { BenchMachine, MixMachine, ParakeetMachine, RecapCards, Towers, Track, type BenchMachineProps } from '../_shared/machines'
+import { Scene, Source, Stat, StatRow } from '../_shared/parts'
 import { num, usd } from '../_shared/prices'
 import { A100, BUDGET, MILESTONES, MIX, PARAMS, TIERS, type Group } from './plan'
 
@@ -17,11 +18,13 @@ const GROUP_ISO: Record<Group, IsoTone> = { English: 'sand', European: 'pink', I
 const GROUPS: Group[] = ['English', 'European', 'Indian', 'All']
 const HOURS_STEPS = [5000, 10000, 25000, 50000, 100000, 200000, 400000]
 const LEDGER = [
-  { when: 'M0', item: 'Network volume, 2 to 5 TB', est: '$100 to $250 a month', measured: '—' },
-  { when: 'M1', item: 'Rehearsal, 8 × A100', est: '$20 to $110', measured: '—' },
-  { when: 'M3 to M4', item: 'Main run', est: '$1 986 to $10 950', measured: '—' },
-  { when: 'M5', item: 'Evaluation', est: '$50 to $200', measured: '—' },
+  { when: 'M0', item: 'storage', est: '$100 to $250 a month', low: 100, icon: HardDrive },
+  { when: 'M1', item: 'rehearsal', est: '$20 to $110', low: 20, icon: FlaskConical },
+  { when: 'M3–M4', item: 'main run', est: '$1 986 to $10 950', low: 1986, icon: Cpu },
+  { when: 'M5', item: 'evaluation', est: '$50 to $200', low: 50, icon: ClipboardCheck },
 ]
+/** Main run, rehearsal, restarts, evaluation, storage: the tones of the budget towers and their legend. */
+const BUDGET_TONES: IsoTone[] = ['blue', 'amber', 'orange', 'green', 'sand']
 
 export function FlagshipStage({ stepIndex, playing }: StageProps) {
   const named: Scene = SCENES[stepIndex] ?? 'why'
@@ -138,32 +141,27 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'leftout') {
     return (
       <Scene>
-        <Table
-          label="Sources left out, and why · README section 2"
-          rows={[
-            { s: 'YODAS', why: 'CC BY 3.0, 34.9 TB: storage alone would rival the GPU bill. Back in plan A.' },
-            { s: 'YouTube-Commons', why: 'Transcripts only. The audio would have to come from YouTube.' },
-            { s: 'People’s Speech (Granary v2)', why: 'CC BY-SA 4.0. Share-alike could bind the model’s licence.' },
-            { s: 'GigaSpeech', why: 'The terms behind its access form were not verified.' },
-          ]}
-          rowKey={r => r.s}
-          columns={[
-            { key: 's', label: 'Source', cell: r => <b>{r.s}</b> },
-            { key: 'w', label: 'Why not', cell: r => r.why },
-          ]}
-        />
-        <Table
-          label="Overlaps removed in milestone 0"
-          rows={[
-            { a: 'VoxPopuli transcribed', b: 'Granary VoxPopuli labels', rule: 'drop clips whose audio overlaps' },
-            { a: 'LibriLight', b: 'LibriSpeech', rule: 'drop books that are in LibriSpeech' },
-            { a: 'FLEURS train, any language', b: 'FLEURS test', rule: 'no test sentence id in any training manifest' },
-          ]}
-          rowKey={r => r.a}
-          columns={[
-            { key: 'a', label: 'Source', cell: r => r.a },
-            { key: 'b', label: 'Overlaps with', cell: r => r.b },
-            { key: 'r', label: 'Rule', cell: r => r.rule },
+        <Figure label="Sources left out, and why · README section 2" caption="YODAS is 34.9 TB: storage alone would rival the GPU bill, so it comes back only in plan A. YouTube-Commons has no audio of its own.">
+          <Track
+            drums
+            wires={false}
+            stops={[
+              { label: 'YODAS', value: 'CC BY 3.0 · 34.9 TB', tone: 'red', icon: Ban, dim: true },
+              { label: 'YouTube-Commons', value: 'transcripts only', tone: 'red', icon: Ban, dim: true },
+              { label: 'People’s Speech', value: 'CC BY-SA: share-alike', tone: 'red', icon: Ban, dim: true },
+              { label: 'GigaSpeech', value: 'terms not verified', tone: 'red', icon: Ban, dim: true },
+            ]}
+            playing={playing}
+            stepKey={stepIndex}
+            height={210}
+            label="Four sources stay out: YODAS (CC BY 3.0, 34.9 terabytes), YouTube-Commons (transcripts only), People's Speech (share-alike licence) and GigaSpeech (terms not verified)."
+          />
+        </Figure>
+        <Verdicts
+          items={[
+            { label: 'VoxPopuli ↔ Granary VoxPopuli', text: 'drop clips whose audio overlaps' },
+            { label: 'LibriLight ↔ LibriSpeech', text: 'drop books that are in LibriSpeech' },
+            { label: 'FLEURS train ↔ FLEURS test', text: 'no test sentence id in any training manifest' },
           ]}
         />
       </Scene>
@@ -214,7 +212,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Slider label="Training hours" min={0} max={HOURS_STEPS.length - 1} value={hoursIx} onChange={setHoursIx} format={i => `${num(HOURS_STEPS[i])} h`} />
           <Slider label="Epochs" min={1} max={20} value={epochs} onChange={setEpochs} />
-          <Slider label="Throughput" min={200} max={700} step={50} value={speed} onChange={setSpeed} unit="audio-h per A100-h" hint="compute.md assumes 200 to 700" />
+          <Slider label="Throughput" min={200} max={700} step={50} value={speed} onChange={setSpeed} unit="h/A100-h" hint="compute.md assumes 200 to 700" />
           <Segmented
             label="Cloud"
             value={cloud}
@@ -236,14 +234,19 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'budget') {
     const lo = BUDGET.reduce((s, b) => s + b.low, 0)
     const hi = BUDGET.reduce((s, b) => s + b.high, 0)
-    const tones = ['accent', 'data', 'ink', 'mute', 'heat'] as const
     return (
       <Scene>
-        <Figure label={`Low end · ${usd(lo)}`} caption="recipes/multilingual/README.md, section 4. All estimates.">
-          <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.low, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`Low-end budget, ${usd(lo)}, drawn against the high end.`} />
-        </Figure>
-        <Figure label={`High end · ${usd(hi)}`}>
-          <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.high, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`High-end budget, ${usd(hi)}.`} />
+        <Figure label={`Low end ${usd(lo)} · high end ${usd(hi)} · heights to scale`} caption="recipes/multilingual/README.md, section 4. All estimates. The legend gives each part's range.">
+          <Towers
+            parts={BUDGET.map((b, i) => ({ label: b.item, tone: BUDGET_TONES[i] }))}
+            towers={[
+              { label: 'low end', values: BUDGET.map(b => b.low) },
+              { label: 'high end', values: BUDGET.map(b => b.high) },
+            ]}
+            format={usd}
+            height={260}
+            label={`Budget as two stacked towers: low end ${usd(lo)}, high end ${usd(hi)}. ${BUDGET.map(b => `${b.item} ${usd(b.low)} to ${usd(b.high)}`).join(', ')}.`}
+          />
         </Figure>
       </Scene>
     )
@@ -253,18 +256,19 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const m = MILESTONES[milestone]
     return (
       <Scene>
-        <Table
-          label="Milestones: each ends with a written check · README section 5"
-          rows={MILESTONES}
-          rowKey={x => x.id}
-          active={milestone}
-          onSelect={setMilestone}
-          columns={[
-            { key: 'id', label: '#', cell: x => <b>{x.id}</b> },
-            { key: 'n', label: 'Milestone', cell: x => x.name },
-            { key: 's', label: 'Spend (est.)', cell: x => x.spend },
-          ]}
-        />
+        <Controls>
+          <Segmented label="Milestone" value={String(milestone)} onChange={v => setMilestone(Number(v))} options={MILESTONES.map((x, i) => ({ value: String(i), label: x.id }))} />
+        </Controls>
+        <Figure label="Milestones: each ends with a written check · README section 5">
+          <Track
+            stops={MILESTONES.map((x, i) => ({ label: `${x.id} · ${x.name}`, value: i === milestone ? x.spend : undefined, tone: i < milestone ? 'green' : i === milestone ? 'amber' : 'sand', icon: i < milestone ? Check : undefined, active: i === milestone }))}
+            playing={playing}
+            stepKey={stepIndex}
+            height={200}
+            unit={18}
+            label={`Seven milestones in a row, M0 to M6. ${m.id}, ${m.name}, is lit: spend ${m.spend}.`}
+          />
+        </Figure>
         <Verdicts items={[{ label: `${m.id} is done when`, text: m.done }]} />
       </Scene>
     )
@@ -281,17 +285,21 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Figure label={`${tier ? `$${num(tier.amount)} tier` : 'Below the first tier'} · ${next ? `next tier $${num(next.amount - amount)} more` : 'the largest tier'}`} caption="Estimates at RunPod's December 2026 prices. recipes/multilingual/README.md, sections 5 and 7.">
           <p>{tier ? tier.buys : 'Every dollar still goes into the ledger and rolls into the next release.'}</p>
         </Figure>
-        <Table
-          label="The cost ledger, as planned: $0 spent so far"
-          rows={LEDGER}
-          rowKey={r => r.when}
-          columns={[
-            { key: 'w', label: 'Milestone', cell: r => r.when },
-            { key: 'i', label: 'Item', cell: r => r.item },
-            { key: 'e', label: 'Estimate', align: 'right', cell: r => r.est },
-            { key: 'm', label: 'Measured', align: 'right', cell: r => r.measured },
-          ]}
-        />
+        <Figure label={`The cost ledger, as planned: $0 spent so far · drums fill in order at the low estimate with $${num(amount)}`}>
+          <Track
+            drums
+            stops={LEDGER.map((r, i) => {
+              const before = LEDGER.slice(0, i).reduce((s, x) => s + x.low, 0)
+              const level = Math.max(0, Math.min(1, (amount - before) / r.low))
+              return { label: `${r.when} · ${r.item}`, value: r.est, tone: level >= 1 ? ('green' as const) : ('sand' as const), icon: r.icon, level }
+            })}
+            playing={playing}
+            stepKey={stepIndex}
+            height={210}
+            unit={18}
+            label={`The cost ledger as four drums, filled in order by $${num(amount)}: ${LEDGER.map(r => `${r.when} ${r.item}, ${r.est}`).join('; ')}. Nothing is measured yet.`}
+          />
+        </Figure>
       </Scene>
     )
   }

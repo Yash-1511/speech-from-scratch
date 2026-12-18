@@ -111,7 +111,7 @@ print(r.json()["text"], r.json()["timings"])`,
       body: (
         <>
           <p>
-            <b>RTFx</b> is seconds of audio transcribed per second of compute. The blue bars are ours, on a laptop CPU; the pink bars are leaderboard models on a GPU. An RTFx of 100 means one second of work for 100 seconds of speech.
+            <b>RTFx</b> is seconds of audio transcribed per second of compute. The blue blocks are ours, on a laptop CPU; the pink blocks are leaderboard models on a GPU. An RTFx of 100 means one second of work for 100 seconds of speech.
           </p>
           <p>A streaming server needs an RTFx above 1 for each stream, or it falls behind.</p>
         </>
@@ -119,7 +119,7 @@ print(r.json()["text"], r.json()["timings"])`,
       aside: { label: 'Good to know', body: <>The RTFx figures are from the <Cite bare to={['leaderboard:L1']} />, which does not name its GPU.</> },
       changed: [
         { op: '-', text: 'Timeline' },
-        { op: '+', text: 'RTFx bars, log scale · 2 ours, 3 leaderboard' },
+        { op: '+', text: 'RTFx blocks, log scale · 2 ours, 3 leaderboard' },
         { op: '~', text: 'RTFx — → 263' },
       ],
     },
@@ -135,7 +135,7 @@ print(r.json()["text"], r.json()["timings"])`,
       ),
       choices: ['About $1', 'About 10 cents', 'Less than a tenth of a cent'],
       changed: [
-        { op: '-', text: 'RTFx bars' },
+        { op: '-', text: 'RTFx blocks' },
         { op: '+', text: 'Inputs · price, RTFx, busy time' },
         { op: '~', text: 'RTFx 263 → 6 322 · GPU price — → $0.34/h' },
       ],

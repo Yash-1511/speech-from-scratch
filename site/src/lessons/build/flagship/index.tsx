@@ -147,9 +147,9 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>Back to the data, before any of it costs money. The first table lists what stays out: too big to store, no audio, a share-alike licence, or terms nobody has checked.</p>
+          <p>Back to the data, before any of it costs money. The red drums stay out: too big to store, no audio, a share-alike licence, or terms nobody has checked.</p>
           <p>
-            The second lists overlaps. FLEURS uses the same sentences in every language, so a training sentence can be a test sentence. <b>Milestone 0</b> removes the overlaps.
+            The cards below list overlaps. FLEURS uses the same sentences in every language, so a training sentence can be a test sentence. <b>Milestone 0</b> removes the overlaps.
           </p>
         </>
       ),
@@ -158,6 +158,7 @@ const lesson: Lesson = {
         { op: '-', text: 'Parameter bar' },
         { op: '+', text: 'Sources left out · overlaps removed' },
       ],
+      legend: [{ label: 'red · left out', tone: 'red', shape: 'square' }],
     },
     {
       title: 'Hours to dollars',
@@ -190,13 +191,20 @@ cost = a100_hours * 1.39              # Community A100: $1 986`,
       kind: 'idea',
       body: (
         <>
-          <p>The blue part of each bar is the main run, most of the bill. Around it sit a rehearsal run, 20% for restarts, checkpoint evaluation and two to three months of storage.</p>
+          <p>The blue block of each tower is the main run, most of the bill. Around it sit a rehearsal run, 20% for restarts, checkpoint evaluation and two to three months of storage.</p>
           <p>The low end assumes fast throughput at Community prices; the high end, slow throughput at Secure prices. Both are estimates.</p>
         </>
       ),
       changed: [
         { op: '-', text: 'Calculator' },
-        { op: '+', text: 'Low-end and high-end budget bars' },
+        { op: '+', text: 'Low-end and high-end budget towers' },
+      ],
+      legend: [
+        { label: 'blue · main run $1 986–$10 950', tone: 'blue', shape: 'square' },
+        { label: 'amber · rehearsal $20–$110', tone: 'amber', shape: 'square' },
+        { label: 'orange · restarts $397–$2 190', tone: 'orange', shape: 'square' },
+        { label: 'green · evaluation $50–$200', tone: 'green', shape: 'square' },
+        { label: 'sand · storage $200–$750', tone: 'sand', shape: 'square' },
       ],
     },
     {
@@ -212,8 +220,13 @@ cost = a100_hours * 1.39              # Community A100: $1 986`,
         </>
       ),
       changed: [
-        { op: '-', text: 'Budget bars' },
-        { op: '+', text: 'Milestone table · M0 to M5' },
+        { op: '-', text: 'Budget towers' },
+        { op: '+', text: 'Milestone track · M0 to M6' },
+      ],
+      legend: [
+        { label: 'green · passed', tone: 'green', shape: 'square' },
+        { label: 'amber · this milestone', tone: 'amber', shape: 'square' },
+        { label: 'sand · still ahead', tone: 'sand', shape: 'square' },
       ],
     },
     {
@@ -232,7 +245,11 @@ cost = a100_hours * 1.39              # Community A100: $1 986`,
       changed: [
         { op: '-', text: 'Milestones' },
         { op: '+', text: 'Sponsorship slider · tier and what it buys' },
-        { op: '+', text: 'Cost ledger · estimates, nothing measured yet' },
+        { op: '+', text: 'Cost ledger drums · estimates, nothing measured yet' },
+      ],
+      legend: [
+        { label: 'green · paid for in full', tone: 'green' },
+        { label: 'sand · not yet paid for', tone: 'sand' },
       ],
     },
     {

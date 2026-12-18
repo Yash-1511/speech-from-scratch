@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Cpu, History, Hourglass, RefreshCw, Timer } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, Legend, LinePlot, Segmented, Slider, Verdicts, usePlayhead } from '../../../ui'
-import { Bars, Scene, Source } from '../../data/_shared/charts'
-import { RecapCards, StreamMachine, type StreamMachineProps } from '../_shared/machines'
+import { Scene, Source } from '../../data/_shared/charts'
+import { RecapCards, Shelf, StreamMachine, type StreamMachineProps } from '../_shared/machines'
 import { Timeline, type StepOut } from '../_shared/Timeline'
 import { CHUNKS, EXAMPLE, LEFTS, LOOKAHEADS, type Setting, exampleSteps, exampleText, framesPerSecond, latency, measured, offlineSteps } from './model'
 
@@ -108,15 +109,14 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
     const cache = framesPerSecond(own, true)
     return (
       <Scene>
-        <Figure label={`Work per second of audio · chunk ${own.chunk} ms, left ${own.left} ms, lookahead ${own.lookahead} ms`} caption="Frames the encoder reads for each second of audio. Offline reads each frame once: 100 a second. Change the setting in the previous step.">
-          <Bars
+        <Figure label={`Work per second of audio · chunk ${own.chunk} ms, left ${own.left} ms, lookahead ${own.lookahead} ms · block height to scale`} caption="Frames the encoder reads for each second of audio. Offline reads each frame once: 100 a second. Change the setting in the previous step.">
+          <Shelf
             items={[
-              { label: 'Offline', note: 'whole clip at once', value: 100, tone: 'mute' },
-              { label: 'Recompute', note: 'what sfs.streaming does', value: recompute, tone: 'accent' },
-              { label: 'Cache', note: 'needs a model trained to stream', value: cache, tone: 'data' },
+              { label: 'offline · whole clip', value: 100, text: '100 frames', tone: 'sand', icon: Cpu },
+              { label: 'recompute · sfs.streaming', value: recompute, text: `${Math.round(recompute)} frames`, tone: 'blue', icon: RefreshCw },
+              { label: 'cache · trained to stream', value: cache, text: `${Math.round(cache)} frames`, tone: 'pink', icon: History },
             ]}
-            format={v => `${Math.round(v)} frames`}
-            labelWidth={170}
+            height={230}
             label={`Frames per second of audio: offline 100, recompute ${Math.round(recompute)}, cache ${Math.round(cache)}.`}
           />
         </Figure>
@@ -133,15 +133,14 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'case') {
     return (
       <Scene>
-        <Figure label="nemotron-3.5-asr-streaming-0.6b · FLEURS Hindi WER, language given" caption="A real streaming model shows the same trade. Longer chunks wait longer and make fewer errors.">
-          <Bars
+        <Figure label="nemotron-3.5-asr-streaming-0.6b · FLEURS Hindi WER, language given · block height to scale" caption="A real streaming model shows the same trade. Longer chunks wait longer and make fewer errors.">
+          <Shelf
             items={[
-              { label: '80 ms chunks', value: 8.13, tone: 'accent' },
-              { label: '1.12 s chunks', value: 6.81, tone: 'data' },
+              { label: '80 ms chunks · answers sooner', value: 8.13, text: 'WER 8.13', tone: 'blue', icon: Timer },
+              { label: '1.12 s chunks · waits longer', value: 6.81, text: 'WER 6.81', tone: 'pink', icon: Hourglass },
             ]}
-            format={v => v.toFixed(2)}
             max={10}
-            labelWidth={140}
+            height={210}
             label="Hindi word error rate: 8.13 with 80 millisecond chunks, 6.81 with 1.12 second chunks."
           />
         </Figure>

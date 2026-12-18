@@ -151,13 +151,13 @@ same = all(sp.id_to_piece(i) == base_sp.id_to_piece(i)
       kind: 'try',
       body: (
         <>
-          <p>With zeros plus a bias, the striped orange bar, a new Hindi piece, beats the right token at every frame: English decodes as a string of Hindi pieces.</p>
+          <p>With zeros plus a bias, the orange block, a new Hindi piece, beats the right token at every frame: English decodes as a string of Hindi pieces.</p>
           <p>
-            So <code>finetune.py</code> starts each new row as a copy of <b>&lt;unk&gt;</b>'s row, two points lower. Switch to that: the model learned never to write &lt;unk&gt;, so the blue bar cannot win before training.
+            So <code>finetune.py</code> starts each new row as a copy of <b>&lt;unk&gt;</b>'s row, two points lower. Switch to that: the model learned never to write &lt;unk&gt;, so the blue block cannot win before training.
           </p>
         </>
       ),
-      aside: { label: 'Watch out', body: 'The scores in the bars are an illustration, not logged values.' },
+      aside: { label: 'Watch out', body: 'The scores in the blocks are an illustration, not logged values.' },
       changed: [
         { op: '-', text: 'Output rows' },
         { op: '+', text: 'Switch · copy of <unk> / zeros plus a bias' },

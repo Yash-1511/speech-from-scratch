@@ -7,8 +7,17 @@
 }
 
 .sh-row-label {
-  font-size: 12px;
   fill: var(--ink-soft);
+}
+
+@media (max-width: 640px) {
+  .sh-timeline-wrap {
+    overflow-x: auto;
+  }
+
+  .sh-timeline-wrap .sh-timeline {
+    min-width: 560px;
+  }
 }
 
 .sh-chunk-line {
@@ -18,20 +27,15 @@
 }
 
 .sh-letter rect {
-  fill: var(--bg-raised);
+  fill: var(--data-1-fill);
   stroke: var(--stroke);
   stroke-width: 1.5;
 }
 
 .sh-letter text {
-  font-size: 14px;
   font-weight: 600;
   text-anchor: middle;
   fill: var(--ink);
-}
-
-.sh-letter.is-partial rect {
-  fill: var(--data-1-fill);
 }
 
 .sh-letter.is-future rect {
@@ -72,7 +76,6 @@
 }
 
 .sh-win-text {
-  font-size: 11.5px;
   text-anchor: middle;
   fill: var(--ink);
 }
@@ -87,8 +90,18 @@
   stroke: var(--stroke);
 }
 
+.sh-emit rect {
+  fill: var(--data-2-fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.sh-emit-leader {
+  stroke: var(--data-1);
+  stroke-width: 1.5;
+}
+
 .sh-emit text {
-  font-size: 13px;
   font-weight: 600;
   text-anchor: middle;
   fill: var(--ink);
@@ -105,7 +118,6 @@
 }
 
 .sh-tick {
-  font-size: 11.5px;
   text-anchor: middle;
   fill: var(--ink-soft);
 }

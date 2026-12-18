@@ -209,7 +209,7 @@ print(wer(refs, hyps))`,
       kind: 'idea',
       body: (
         <>
-          <p>A published number joins your table only with the same test set, normaliser and formula. Of the four Hindi rows, only the highlighted last one passes. The Hindi leaderboard uses Voice Arena sets, not FLEURS.</p>
+          <p>A published number joins your table only with the same test set, normaliser and formula. Of the four Hindi numbers, only the green last one passes. The Hindi leaderboard uses Voice Arena sets, not FLEURS.</p>
           <p>
             So <code>evaluate.py</code> runs IndicConformer and nemotron itself, on the same clips, and prints published numbers underneath as context.
           </p>
@@ -218,6 +218,10 @@ print(wer(refs, hyps))`,
       changed: [
         { op: '-', text: 'WER bars' },
         { op: '+', text: 'Published Hindi numbers vs the recipe' },
+      ],
+      legend: [
+        { label: 'red · not comparable', tone: 'red', shape: 'square' },
+        { label: 'green · same clips, same rules', tone: 'green', shape: 'square' },
       ],
     },
     {
@@ -239,7 +243,7 @@ print(wer(refs, hyps))`,
       body: (
         <ul>
           <li>The same weights scored 6.34 and 7.04 on two sets of English tests.</li>
-          <li>Normalising both sides cleared the orange commas and left the real word errors.</li>
+          <li>Normalising both sides cleared the punctuation errors, not the word ones.</li>
           <li>Corpus WER sums errors and words; the clip average gave a different number.</li>
           <li>The myth broke: Model C went from last to first when only the normaliser changed.</li>
           <li>On 73 words, the gap between two models was one word.</li>

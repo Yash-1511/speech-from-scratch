@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
+import { Check, X } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { AlignView, Cite, Controls, Figure, Segmented, Toggle, align, counts, corpusWer, normalizeText, usePlayhead, useReducedMotion, words } from '../../../ui'
-import { LabMachine, RecapCards, type LabMachineProps } from '../_shared/machines'
+import { LabMachine, RecapCards, Track, type LabMachineProps } from '../_shared/machines'
 import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { CLIPS, MODELS, type ModelId } from './clips'
 
@@ -185,26 +186,24 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'fair') {
     const rows = [
-      { what: 'IndicConformer-600M, Hindi', value: '8.78', set: 'Voice Arena Monsoon + Private', norm: 'leaderboard’s', ok: 'No: other test set' },
-      { what: 'nemotron-3.5-asr-streaming, Hindi', value: '8.13 to 6.81', set: 'FLEURS Hindi', norm: 'not stated', ok: 'No: unknown normaliser' },
-      { what: 'IndicConformer-600M, Hindi', value: '13.2', set: 'Vaani Hindi', norm: 'not stated', ok: 'No: other test set' },
-      { what: 'evaluate.py, every model', value: 'TBD', set: 'FLEURS test + IndicVoices valid', norm: 'normalize_text', ok: 'Yes: same clips, same rules' },
+      { what: 'IndicConformer · Arena', value: '8.78', why: 'other test set', ok: false },
+      { what: 'nemotron · FLEURS hi', value: '8.13–6.81', why: 'normaliser unknown', ok: false },
+      { what: 'IndicConformer · Vaani', value: '13.2', why: 'other test set', ok: false },
+      { what: 'evaluate.py', value: 'TBD', why: 'same clips, same rules', ok: true },
     ]
     return (
       <Scene>
-        <Table
-          label="Published Hindi numbers against the recipe's own evaluation"
-          rows={rows}
-          rowKey={r => r.what + r.value}
-          active={3}
-          columns={[
-            { key: 'w', label: 'Number', cell: r => r.what },
-            { key: 'v', label: 'WER', align: 'right', cell: r => r.value },
-            { key: 's', label: 'Test set', cell: r => r.set },
-            { key: 'n', label: 'Normaliser', cell: r => r.norm },
-            { key: 'o', label: 'Comparable with sfs-indic?', cell: r => <b>{r.ok}</b> },
-          ]}
-        />
+        <Figure label="Published Hindi WERs against the recipe's own evaluation · comparable with sfs-indic?" caption="Voice Arena is Monsoon + Private; IndicConformer's leaderboard row uses the leaderboard's normaliser. evaluate.py runs FLEURS test and IndicVoices valid through normalize_text.">
+          <Track
+            wires={false}
+            stops={rows.map(r => ({ label: `${r.what} · ${r.value}`, value: `${r.ok ? 'yes' : 'no'}: ${r.why}`, tone: r.ok ? ('green' as const) : ('red' as const), icon: r.ok ? Check : X, active: r.ok }))}
+            playing={playing}
+            stepKey={stepIndex}
+            height={230}
+            unit={20}
+            label={`Four Hindi numbers. ${rows.map(r => `${r.what}, WER ${r.value}: ${r.ok ? 'comparable' : 'not comparable'}, ${r.why}`).join('; ')}.`}
+          />
+        </Figure>
         <Source><Cite bare to={['leaderboard:L1']} /> · recipes/parakeet-indic/README.md, section 4</Source>
       </Scene>
     )

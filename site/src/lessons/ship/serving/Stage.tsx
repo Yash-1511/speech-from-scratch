@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
+import { Cpu, Laptop } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
-import { RecapCards, ServeMachine } from '../_shared/machines'
-import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
+import { RecapCards, ServeMachine, Shelf } from '../_shared/machines'
+import { Scene, Source, fmt } from '../../data/_shared/charts'
 import { Timeline } from '../_shared/Timeline'
 import { EXAMPLE, exampleSteps, measured, offlineSteps } from '../streaming/model'
 import { GPUS, MODELS, type GpuId, type ModelId, costPerAudioHour } from './costs'
@@ -14,6 +15,7 @@ export const SCENES = ['problem', 'api', 'compare', 'rtf', 'predict', 'cost', 'c
 type SceneId = (typeof SCENES)[number]
 
 const STREAM = { chunk: 320, lookahead: 160, left: 1280 }
+const SHORT: Record<ModelId, string> = { parakeet: 'parakeet v3', nemotron: 'nemotron streaming', whisper: 'whisper large-v3' }
 const money = (v: number) => (v >= 0.1 ? `$${v.toFixed(2)}` : v >= 0.001 ? `$${v.toFixed(4)}` : `$${Number(v.toPrecision(2))}`)
 
 function Log({ lines, label }: { lines: { dir: 'out' | 'in'; text: string }[]; label: string }) {
@@ -117,7 +119,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {arrivalSwitch}
         <Figure label="Streaming · WebSocket /stream" caption="One connection stays open. Audio flows in, text flows back, both at once.">
-          <ServeMachine mode="stream" values={{ client: 'mic · 20 ms pieces', api: 'one per stream', model: 'partial, final' }} playing={playing} stepKey={stepIndex} height={170} label="Microphone audio goes over a WebSocket to the server and model, and text comes back as each chunk is decoded." />
+          <ServeMachine mode="stream" values={{ client: 'mic · 20 ms pieces', api: 'one per stream', model: 'partial, final' }} playing={playing} stepKey={stepIndex} height={190} label="Microphone audio goes over a WebSocket to the server and model, and text comes back as each chunk is decoded." />
         </Figure>
         <Figure label={`The conversation for “${EXAMPLE.text}” · ${now.toFixed(2)} s of audio sent`}>
           <Log lines={streamLog(now)} label="Messages between the client and the server, in order." />
@@ -151,18 +153,15 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'rtf') {
     return (
       <Scene>
-        <Figure label="RTFx · seconds of audio transcribed per second of compute (log scale)" caption="Ours were measured on a laptop CPU. The leaderboard models were measured on a GPU the leaderboard does not name.">
-          <Bars
-            scale="log"
-            min={10}
-            max={10000}
+        <Figure label="RTFx · seconds of audio transcribed per second of compute · block height on a log scale, 10 to 10 000" caption="Ours were measured on a laptop CPU. The leaderboard models were measured on a GPU the leaderboard does not name.">
+          <Shelf
             items={[
-              { label: 'tone model, /transcribe', note: 'ours, laptop CPU', value: MEASURED.toneRtfx, tone: 'accent' },
-              { label: 'sfs tiny, model only', note: 'ours, laptop CPU', value: MEASURED.tinyRtfx, tone: 'accent' },
-              ...MODELS.map(x => ({ label: x.label, note: 'Open ASR Leaderboard', value: x.rtfx, tone: 'data' as const })),
-            ]}
-            format={v => fmt(v)}
-            labelWidth={230}
+              { label: 'tone model · /transcribe', value: MEASURED.toneRtfx, tone: 'blue' as const, icon: Laptop },
+              { label: 'sfs tiny · model only', value: MEASURED.tinyRtfx, tone: 'blue' as const, icon: Laptop },
+              ...MODELS.map(x => ({ label: SHORT[x.id], value: x.rtfx, tone: 'pink' as const, icon: Cpu })),
+            ].map(x => ({ ...x, value: Math.log10(x.value / 10), text: `RTFx ${fmt(x.value)}` }))}
+            max={3}
+            height={240}
             label="RTFx on a log scale for our two models on a laptop and three leaderboard models."
           />
         </Figure>
@@ -208,7 +207,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="demo/index.html · what the page does every 20 ms" caption="Browsers record at 44.1 or 48 kHz. The page shrinks that to the 16 kHz the model expects before it sends anything.">
-          <ServeMachine mode="stream" values={{ client: '48 000 / s → 16 000 / s', api: '640 bytes every 20 ms' }} playing={playing} stepKey={stepIndex} height={170} label="The browser records at 48 kHz, averages every 3 samples into 1, packs 320 16-bit samples, and sends 640 bytes over the WebSocket every 20 ms." />
+          <ServeMachine mode="stream" values={{ client: '48 kHz → 16 kHz', api: '640 bytes every 20 ms' }} playing={playing} stepKey={stepIndex} height={200} label="The browser records at 48 kHz, averages every 3 samples into 1, packs 320 16-bit samples, and sends 640 bytes over the WebSocket every 20 ms." />
         </Figure>
         <Verdicts
           items={[

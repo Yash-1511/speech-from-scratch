@@ -39,11 +39,11 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>How long would your laptop take for the full sfs-tiny run? The sand bar is the Apple M4: about 116 hours of audio per hour. The full run pushes 8 889 hours, so about 77 hours.</p>
-          <p>The blue bar is one rented RTX 4090 at its assumed fast end. The estimate is 4 to 18 hours, for a few dollars.</p>
+          <p>How long would your laptop take for the full sfs-tiny run? The sand block is the Apple M4: about 116 hours of audio per hour. The full run pushes 8 889 hours, so about 77 hours.</p>
+          <p>The tall blue block is one rented RTX 4090 at its assumed fast end. The estimate is 4 to 18 hours, for a few dollars.</p>
         </>
       ),
-      changed: [{ op: '+', text: 'Speed bars · M4, RTX 4090 slow and fast end' }],
+      changed: [{ op: '+', text: 'Speed blocks · M4, RTX 4090 slow and fast end' }],
     },
     {
       title: 'Stop it like a laptop lid, right?',
@@ -58,7 +58,7 @@ const lesson: Lesson = {
         </>
       ),
       changed: [
-        { op: '-', text: 'Speed bars' },
+        { op: '-', text: 'Speed blocks' },
         { op: '+', text: 'Pod · GPU, container disk, network volume' },
       ],
     },
@@ -236,7 +236,7 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider to see what a forgotten pod costs. The striped orange bar has no <code>--max-hours</code>; the blue bar stops after 12 hours.</p>
+          <p>Drag the slider to see what a forgotten pod costs. The orange block has no <code>--max-hours</code>; the blue block stops after 12 hours.</p>
           <p>
             <b>Terminate</b> deletes the pod; Stop only releases the GPU. The volume survives both and bills until you delete it.
           </p>
@@ -245,7 +245,7 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
       aside: { label: 'Watch out', body: 'Add only the credit you plan to spend, with auto-pay off, so a forgotten pod can only spend what you put in.' },
       changed: [
         { op: '+', text: 'Days-forgotten slider · 3 days' },
-        { op: '+', text: 'Cost bars · no auto-stop, 12 h auto-stop, volume' },
+        { op: '+', text: 'Cost blocks · no auto-stop, 12 h auto-stop, volume' },
       ],
       code: {
         language: 'text',
@@ -263,7 +263,7 @@ python runpod/launch.py terminate <pod_id>`,
         question: 'You copied best.pt home from a RunPod GPU pod. What must the last command of the session be?',
         choices: ['Stop or terminate the pod', 'Close the terminal', 'Nothing: the pod stops when you log out'],
         answer: 0,
-        explain: 'A pod bills every second while it runs, training or not. A forgotten one grew the orange bar day after day.',
+        explain: 'A pod bills every second while it runs, training or not. A forgotten one grew the orange block day after day.',
       },
     },
     {
@@ -275,7 +275,7 @@ python runpod/launch.py terminate <pod_id>`,
           <li>Speed: about 77 hours on the laptop, 4 to 18 on one RTX 4090.</li>
           <li>The myth broke: only the blue network volume kept its files.</li>
           <li>Cost: the dry run printed it before anything was sent.</li>
-          <li>The orange bar grew every day a pod was forgotten. Stop it.</li>
+          <li>A forgotten pod's bill grew every day. Stop it.</li>
         </ul>
       ),
     },

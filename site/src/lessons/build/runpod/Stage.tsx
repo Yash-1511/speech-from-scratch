@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
+import { CircleAlert, Cpu, Database, Laptop, TimerOff } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Callout, Cite, Controls, Figure, Segmented, Slider, Toggle, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
-import { BenchMachine, PodMachine, RecapCards, Split } from '../_shared/machines'
-import { Bars, Estimate, Mono, Scene, Source, Table } from '../_shared/parts'
+import { PodMachine, RecapCards, Shelf, Split } from '../_shared/machines'
+import { Estimate, Mono, Scene, Source, Table } from '../_shared/parts'
 import { GPUS, PRICES_READ, num, price, usd, volumeMonthly, type Cloud, type Gpu } from '../_shared/prices'
 import './runpod.css'
 
@@ -129,28 +130,17 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   if (scene === 'problem') {
     return (
       <Scene>
-        <Split
-          lean="even"
-          left={
-            <>
-              <BenchMachine device="laptop" store="8 889 h of audio" deviceLabel="Apple M4" values={[undefined, '~77 h']} {...pod} width={340} height={124} unit={15} label="The full run on the laptop: 8 889 hours of audio through an Apple M4, about 77 hours." />
-              <BenchMachine device="gpu" store="8 889 h of audio" deviceLabel="RTX 4090" values={[undefined, '4 to 18 h']} {...pod} width={340} height={124} unit={15} label="The same run on one rented RTX 4090: an estimated 4 to 18 hours." />
-            </>
-          }
-        >
-        <Figure label="Audio a machine trains on per hour of wall time" caption="The laptop figure is measured from the overfit run. The RTX 4090 range is an assumption from compute.md.">
-          <Bars
+        <Figure label="Audio a machine trains on per hour of wall time · block height to scale · the full run is 8 889 h of audio" caption="The laptop figure is measured from the overfit run: 10 h of audio in 311 s. The RTX 4090 range is an assumption from compute.md.">
+          <Shelf
             items={[
-              { label: 'Apple M4 (MPS)', note: '10 h of audio in 311 s, measured', value: 116, tone: 'mute' },
-              { label: 'RTX 4090, slow end', note: 'assumed', value: 500, tone: 'ink' },
-              { label: 'RTX 4090, fast end', note: 'assumed', value: 2000, tone: 'accent' },
+              { label: 'Apple M4 · measured', value: 116, text: '116 audio-h/h · ~77 h', tone: 'sand', icon: Laptop },
+              { label: 'RTX 4090 · slow end', value: 500, text: '500 audio-h/h · ~18 h', tone: 'blue', icon: Cpu },
+              { label: 'RTX 4090 · fast end', value: 2000, text: `${num(2000)} audio-h/h · ~4 h`, tone: 'blue', icon: Cpu },
             ]}
-            format={v => `${num(v)} audio-h / h`}
-            labelWidth={130}
-            label="Training speed in audio-hours per hour: Apple M4 about 116, RTX 4090 assumed 500 to 2 000."
+            height={260}
+            label="Training speed in audio-hours per hour: Apple M4 about 116, so about 77 hours for the full run; RTX 4090 assumed 500 to 2 000, so 4 to 18 hours."
           />
         </Figure>
-        </Split>
         <Source>recipes/tiny-ctc/README.md (overfit run, time and cost) · prices: <Cite bare to={['compute:R1']} /></Source>
       </Scene>
     )
@@ -189,27 +179,25 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   if (scene === 'gpu') {
     return (
       <Scene>
-        <Table
-          label={`RunPod GPU prices per hour, read ${PRICES_READ}`}
-          rows={GPUS}
-          rowKey={g => g.alias}
-          active={GPUS.indexOf(gpu)}
-          onSelect={i => setAlias(GPUS[i].alias)}
-          columns={[
-            { key: 'name', label: 'GPU', cell: g => g.name },
-            { key: 'vram', label: 'Memory', align: 'right', cell: g => `${g.vram} GB` },
-            { key: 'c', label: 'Community', align: 'right', cell: g => `$${g.community.toFixed(2)}` },
-            { key: 's', label: 'Secure', align: 'right', cell: g => `$${g.secure.toFixed(2)}` },
-            { key: 'use', label: 'Course run', cell: g => (g.alias === '4090' ? 'sfs-tiny' : g.alias === 'a100-sxm' ? 'sfs-indic, sfs-multilingual' : '') },
-          ]}
-        />
+        <Controls>
+          <Segmented label="Cloud" value={cloud} onChange={setCloud} options={CLOUDS} />
+        </Controls>
         <Split
           lean="object"
-          left={<PodMachine flow="none" gpuLabel={gpu.name.replace(' 80GB', '')} values={{ gpu: `$${price(gpu, cloud).toFixed(2)} an hour · ${gpu.vram} GB` }} {...pod} width={420} height={150} unit={16} label={`The pod with one ${gpu.name} on ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud: $${price(gpu, cloud).toFixed(2)} an hour, ${gpu.vram} GB of memory.`} />}
+          left={<PodMachine flow="none" gpuLabel={gpu.name.replace(' 80GB', '')} values={{ gpu: `$${price(gpu, cloud).toFixed(2)} an hour · ${gpu.vram} GB` }} {...pod} width={480} height={190} unit={17} label={`The pod with one ${gpu.name} on ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud: $${price(gpu, cloud).toFixed(2)} an hour, ${gpu.vram} GB of memory.`} />}
         >
-          <Controls>
-            <Segmented label="Cloud" value={cloud} onChange={setCloud} options={CLOUDS} />
-          </Controls>
+          <Table
+            label={`Price per hour, read ${PRICES_READ}`}
+            rows={GPUS}
+            rowKey={g => g.alias}
+            active={GPUS.indexOf(gpu)}
+            onSelect={i => setAlias(GPUS[i].alias)}
+            columns={[
+              { key: 'name', label: 'GPU', cell: g => g.name.replace(' 80GB', '') },
+              { key: 'c', label: 'Community', align: 'right', cell: g => `$${g.community.toFixed(2)}` },
+              { key: 's', label: 'Secure', align: 'right', cell: g => `$${g.secure.toFixed(2)}` },
+            ]}
+          />
         </Split>
       </Scene>
     )
@@ -379,13 +367,28 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
     const capped = perHour * Math.min(24 * days, 12)
     return (
       <Scene>
+        <Controls>
+          <Slider label="Days you forget the pod" min={1} max={30} value={days} onChange={setDays} unit="days" />
+        </Controls>
         <Split
           lean="object"
-          left={<PodMachine flow="none" gpuLabel={gpu.name.replace(' 80GB', '')} values={{ gpu: `idle ${days} days · ${usd(forgotten)}` }} {...pod} width={420} height={230} unit={16} label={`A forgotten ${gpu.name} pod, idle for ${days} days, still bills ${usd(forgotten)}.`} />}
+          left={
+            <Figure label={`What a forgotten ${gpu.name.replace(' 80GB', '')} pod costs · it bills every second · heights to scale`}>
+              <Shelf
+                items={[
+                  { label: `no --max-hours · ${24 * days} h`, value: forgotten, text: usd(forgotten), tone: 'orange', icon: CircleAlert },
+                  { label: '--max-hours 12', value: capped, text: usd(capped), tone: 'blue', icon: TimerOff },
+                  { label: 'volume · 30 GB', value: (volumeMonthly(30) * days) / 30, text: usd((volumeMonthly(30) * days) / 30), tone: 'sand', icon: Database },
+                ]}
+                max={Math.max(forgotten, 1)}
+                width={480}
+                height={250}
+                unit={18}
+                label="Cost of a forgotten pod without an auto-stop, with a 12 hour auto-stop, and the network volume for the same days."
+              />
+            </Figure>
+          }
         >
-          <Controls>
-            <Slider label="Days you forget the pod" min={1} max={30} value={days} onChange={setDays} unit="days" />
-          </Controls>
           <dl className="rp-keep" aria-label="What each way of ending keeps">
             <dt>Stop</dt>
             <dd>keeps the volume and the pod settings</dd>
@@ -395,19 +398,6 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
             <dd>after copying the weights off: nothing left</dd>
           </dl>
         </Split>
-        <Figure label={`What a forgotten ${gpu.name} pod costs · it bills every second`}>
-          <Bars
-            items={[
-              { label: 'No --max-hours', note: `${24 * days} h of GPU`, value: forgotten, tone: 'error' },
-              { label: '--max-hours 12', note: 'RunPod stops it', value: capped, tone: 'accent' },
-              { label: 'Network volume', note: '30 GB for those days', value: (volumeMonthly(30) * days) / 30, tone: 'mute' },
-            ]}
-            format={usd}
-            labelWidth={150}
-            max={Math.max(forgotten, 1)}
-            label="Cost of a forgotten pod without an auto-stop, with a 12 hour auto-stop, and the network volume for the same days."
-          />
-        </Figure>
       </Scene>
     )
   }

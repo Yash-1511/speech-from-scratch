@@ -84,11 +84,12 @@ const lesson: Lesson = {
           <p>
             <b>int8 quantization</b> stores each weight as a whole number from −128 to 127, plus one shared float, the scale, that says how far apart the levels are.
           </p>
-          <p>Watch the right-hand corner: every weight is divided by the scale, then rounded to the nearest whole number. To read a weight back, multiply by the scale.</p>
+          <p>Watch the corner on the right: every weight is divided by the scale, then rounded to the nearest whole number. The rounder in the machine does the same to one weight. To read a weight back, multiply by the scale.</p>
         </>
       ),
       changed: [
         { op: '-', text: 'Histogram' },
+        { op: '+', text: 'Rounder · one weight in, one integer out' },
         { op: '+', text: '6 × 6 corner · float32, then ÷ scale, then rounded' },
         { op: '~', text: 'Bits 32 → 8 · Levels about 4 billion → 256 · Tiny model 18.6 → 4.7 MB' },
       ],
@@ -127,7 +128,7 @@ error = (q * scale - w).abs().mean()     # small: under half a level`,
           <p>
             PyTorch's <b>dynamic quantization</b> converts the weights of every Linear layer to int8 once, and turns each input into int8 on the fly as the model runs. No calibration data is needed.
           </p>
-          <p>Convolutions and normalisation stay float32. That is why the blue bar, the measured file, shrinks 2.6 times rather than 4.</p>
+          <p>Convolutions and normalisation stay float32. That is why the green block, the measured file, shrinks 2.6 times rather than 4.</p>
         </>
       ),
       changed: [
@@ -155,7 +156,7 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
         </>
       ),
       changed: [
-        { op: '-', text: 'Size bars' },
+        { op: '-', text: 'Size blocks · three ways' },
         { op: '+', text: 'File size · four versions' },
       ],
     },
@@ -173,7 +174,7 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
       body: (
         <>
           <p>int8 PyTorch ran a little slower: 29.6 ms against 25.3 ms. Whether int8 runs faster depends on the processor's integer instructions. Smaller is not always faster.</p>
-          <p>The pink ONNX bars are the surprise: 7.6 ms with the same float32 weights, 3.3 times faster. Switch back to file size to compare.</p>
+          <p>The pink ONNX blocks are the surprise: 7.6 ms with the same float32 weights, 3.3 times faster. Switch back to file size to compare.</p>
         </>
       ),
       aside: { label: 'Watch out', body: 'Measure on the machine you will run on. These times are for this laptop only.' },
@@ -207,7 +208,7 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
         </>
       ),
       changed: [
-        { op: '-', text: 'Time bars' },
+        { op: '-', text: 'Four blocks' },
         { op: '+', text: 'Pipeline · PyTorch to model.onnx to onnxruntime' },
       ],
       code: {
@@ -226,14 +227,14 @@ log_probs, lengths = run(feats, lengths)  # same call as the model`,
       kind: 'idea',
       body: (
         <>
-          <p>Rounding the weights changes every output a little. Does it change the text? On the tone alphabet all four versions write the same text on all 40 test clips: every bar is 0% WER.</p>
+          <p>Rounding the weights changes every output a little. Does it change the text? On the tone alphabet all four versions write the same text on all 40 test clips: every sheet scores 0% WER.</p>
           <p>A harder task has less room for error, so run your own test set through each version before you release one.</p>
         </>
       ),
       aside: { label: 'So', body: 'Report the WER change next to the size and speed gain, and release the smallest model whose WER you accept.' },
       changed: [
         { op: '-', text: 'Pipeline' },
-        { op: '+', text: 'Tone model WER · four versions' },
+        { op: '+', text: 'Tone model transcripts · four versions' },
       ],
       code: {
         language: 'python',

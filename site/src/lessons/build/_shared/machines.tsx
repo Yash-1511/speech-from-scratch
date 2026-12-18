@@ -1,4 +1,4 @@
-import { AudioLines, Combine, Cpu, Database, FileText, Filter, HardDrive, Laptop, Lock, Merge, Server } from 'lucide-react'
+import { AudioLines, Combine, Cpu, Database, FileText, Filter, HardDrive, Laptop, Lock, Merge, Server, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
 import { IsoBadge, IsoBlock, IsoCylinder, IsoDocument, IsoGpu, IsoLaptop, IsoModel, IsoPlatform, IsoServer, IsoSpecTile, IsoStage, IsoTalker, IsoWire, Packets, boxAnchor, type IsoStageProps, type IsoTone, type Point3 } from '../../../ui'
 import { useFitHeight } from '../../../ui/fit'
@@ -93,7 +93,8 @@ export function RunMachine({ active = -1, values = [], layer, playing, stepKey, 
       {routes.map((r, i) => (
         <IsoWire key={i} {...r} tone={tones[i]} active={active === i || active === i + 1} />
       ))}
-      <IsoSpecTile {...SPEC} data={MEL} label="features" labelIcon={AudioLines} />
+      <IsoSpecTile {...SPEC} data={MEL} />
+      <IsoBadge at={[SPEC.x + SPEC.w / 2, SPEC.y + SPEC.d, 0]} dy={44} leader value="features" icon={AudioLines} size={12} />
       <IsoModel {...MODEL} tone="sand" active={lit(2) ? (layer ?? 3) : -1} label="Conformer" />
       <IsoBlock {...CTC} tone="orange" icon={Merge} active={lit(3)} sublabel="CTC loss" />
       <IsoCylinder {...CKPT} tone="green" rings={2} level={0.7} icon={HardDrive} glow={lit(4)} label="best.pt" labelIcon={Database} />
@@ -106,10 +107,10 @@ export function RunMachine({ active = -1, values = [], layer, playing, stepKey, 
 }
 
 const STORE = { x: 0, y: 0, r: 0.95, h: 1.3 }
-const LAPTOP = { x: 2.6, y: -2.6, size: 1.5 }
-const CARD = { x: 2.4, y: -2.0, size: 1.2 }
-const RACK = { x: 3.2, y: -3.0, size: 1.3 }
-const OUT = { x: 7.2, y: -5.4, r: 0.7, h: 1 }
+const LAPTOP = { x: 3.5, y: -3.5, size: 1.5 }
+const CARD = { x: 3, y: -2.6, size: 1.2 }
+const RACK = { x: 3.8, y: -3.6, size: 1.3 }
+const OUT = { x: 8.6, y: -6.8, r: 0.7, h: 1 }
 
 export interface BenchMachineProps {
   device: 'laptop' | 'gpu' | 'rack'
@@ -146,7 +147,7 @@ export function BenchMachine({ device, store, deviceLabel, out, values = [], bus
       {out && <IsoCylinder {...OUT} tone="green" rings={2} level={0.6} icon={HardDrive} label={out} />}
       {busy && <Packets {...feed} tone="blue" count={3} size={4} playing={playing} stepKey={stepKey} duration={1400} />}
       {busy && out && <Packets {...save} tone="green" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} />}
-      {values[0] && <IsoBadge at={[STORE.x, STORE.y, STORE.h]} dy={-24} value={values[0]} tone="blue" />}
+      {values[0] && <IsoBadge at={[STORE.x, STORE.y, STORE.h]} dx={-30} dy={-24} value={values[0]} tone="blue" />}
       {values[1] && <IsoBadge at={deviceTop} dy={-26} value={values[1]} tone="orange" />}
       {values[2] && <IsoBadge at={[OUT.x, OUT.y, OUT.h]} dy={-24} value={values[2]} tone="green" />}
     </FitStage>
@@ -202,8 +203,8 @@ export function PodMachine({ stopped = false, flow = 'train', gpuLabel = 'RTX 40
       <IsoCylinder {...VOLUME} tone="blue" rings={3} level={0.7} icon={Database} glow={stopped} label={volumeLabel} />
       {moving && <Packets {...toPod} tone={home ? 'green' : 'blue'} count={2} size={4} reverse={home} playing={playing} stepKey={stepKey} duration={1500} />}
       {moving && <Packets {...toVolume} tone="green" count={3} size={4} reverse={home} playing={playing} stepKey={stepKey} duration={1500} />}
-      <IsoBadge at={[POD.x + POD.w / 2, POD.y + POD.d, 0]} dy={22} value={stopped ? 'pod stopped' : `pod · ${gpuLabel}`} icon={Server} tone={stopped ? undefined : 'green'} size={12} />
-      {values.you && <IsoBadge at={[YOU.x + 0.7, YOU.y + 0.6, 1.2]} dy={-24} value={values.you} tone="blue" size={12} />}
+      <IsoBadge at={[POD.x + POD.w / 2, POD.y + POD.d, 0]} dx={-40} dy={46} leader value={stopped ? 'pod stopped' : `pod · ${gpuLabel}`} icon={Server} tone={stopped ? undefined : 'green'} size={12} />
+      {values.you && <IsoBadge at={[YOU.x + 0.7, YOU.y + 0.6, 1.2]} dx={-30} dy={-24} value={values.you} tone="blue" size={12} />}
       {values.gpu && <IsoBadge at={[POD_GPU.x + 1.45, POD_GPU.y + 0.25, POD.h + 1.1]} dy={-50} leader value={values.gpu} tone={stopped ? undefined : 'green'} size={12} />}
       {values.disk && <IsoBadge at={[DISK.x + DISK.w / 2, DISK.y + DISK.d / 2, DISK.z + DISK.h]} dx={-46} dy={-16} leader value={values.disk} tone={stopped ? 'red' : 'amber'} size={12} />}
       {values.volume && <IsoBadge at={[VOLUME.x, VOLUME.y, VOLUME.h]} dy={-24} value={values.volume} tone="blue" size={12} />}
@@ -240,6 +241,8 @@ export interface ParakeetMachineProps {
  */
 export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values = {}, outTone = 'pink', playing, stepKey, width = 640, height = 200, unit = 18, label }: ParakeetMachineProps) {
   const frozen = encoder === 'frozen'
+  // The joint's pill rises on a leader whenever the encoder carries one, so the two never touch.
+  const lift = !!values.encoder
   const toEnc = { from: IsoTalker.anchor(TALKER, 'out'), to: IsoModel.anchor(ENC, 'in'), elbow: 'x' as const }
   const toJoint = { from: IsoModel.anchor(ENC, 'out'), to: boxAnchor(JOINT, 'in'), elbow: 'x' as const }
   const toSheet = { from: boxAnchor(JOINT, 'out'), to: IsoDocument.anchor(SHEET, 'in'), elbow: 'x' as const }
@@ -257,9 +260,9 @@ export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values 
       <Packets {...toEnc} tone="orange" count={3} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       <Packets {...toJoint} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       <Packets {...toSheet} tone={outTone} shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
-      {values.voice && <IsoBadge at={[TALKER.x, TALKER.y, 2]} dy={-20} value={values.voice} tone="orange" size={12} />}
+      {values.voice && <IsoBadge at={[TALKER.x, TALKER.y, 0]} dx={-30} dy={26} value={values.voice} tone="orange" size={12} />}
       {values.encoder && <IsoBadge at={[ENC.x + ENC.w / 2, ENC.y + ENC.d / 2, 1.7]} dy={-24} value={values.encoder} tone={frozen ? undefined : 'pink'} icon={frozen ? Lock : undefined} size={12} />}
-      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={-26} value={values.joint ? `joint · ${values.joint}` : 'decoder + joint'} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
+      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={lift ? -76 : -26} leader={lift} value={values.joint ? `joint · ${values.joint}` : 'decoder + joint'} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
     </FitStage>
   )
 }
@@ -299,7 +302,7 @@ export function MixMachine({ sources, playing, stepKey, width = 640, height = 20
             <IsoWire {...drop} tone={s.tone} arrow="none" />
             <IsoCylinder x={x} y={y} r={r} h={0.6 + r} tone={s.tone} rings={2} level={0.7} icon={Database} />
             <Packets {...drop} tone={s.tone} count={Math.max(1, Math.round(s.share * 8))} size={3.6} playing={playing} stepKey={stepKey} duration={1400} />
-            <IsoBadge at={[x, y, 0.6 + r]} dy={i % 2 ? -46 : -20} leader={i % 2 === 1} value={`${s.label} ${(s.share * 100).toFixed(0)}%`} tone={s.tone === 'sand' ? undefined : s.tone} size={12} />
+            <IsoBadge at={[x, y, 0.6 + r]} dy={i % 2 ? -54 : -20} leader={i % 2 === 1} value={`${s.label} ${(s.share * 100).toFixed(0)}%`} tone={s.tone === 'sand' ? undefined : s.tone} size={12} />
           </g>
         )
       })}
@@ -341,6 +344,10 @@ export function LabMachine({ set, model, modelTone = 'sand', norm, score, scoreT
   const toModel = { from: IsoCylinder.anchor(LAB_SET, 'out'), to: boxAnchor(LAB_MODEL, 'in'), elbow: 'x' as const }
   const toNorm = { from: boxAnchor(LAB_MODEL, 'out'), to: boxAnchor(LAB_NORM, 'in'), elbow: 'x' as const }
   const toSheet = { from: boxAnchor(LAB_NORM, 'out'), to: IsoDocument.anchor(LAB_SHEET, 'in'), elbow: 'x' as const }
+  const modelText = values.model ? `${model} · ${values.model}` : model
+  const normText = norm ?? 'no normaliser'
+  // The normaliser's pill rises on a leader when it and the model's would touch.
+  const lift = modelText.length + normText.length > 26
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
       <IsoCylinder {...LAB_SET} tone="blue" rings={3} level={0.75} icon={AudioLines} label={set} />
@@ -355,9 +362,138 @@ export function LabMachine({ set, model, modelTone = 'sand', norm, score, scoreT
       <Packets {...toModel} tone="blue" count={3} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       <Packets {...toNorm} tone="pink" shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       <Packets {...toSheet} tone={scoreTone} shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
-      <IsoBadge at={[LAB_MODEL.x + 0.75, LAB_MODEL.y + 0.75, LAB_MODEL.h]} dy={-26} value={values.model ? `${model} · ${values.model}` : model} tone={modelTone === 'sand' ? undefined : modelTone} size={12} />
-      <IsoBadge at={[LAB_NORM.x + 0.65, LAB_NORM.y + 0.65, LAB_NORM.h]} dy={-26} value={norm ?? 'no normaliser'} tone={norm ? 'green' : undefined} size={12} />
+      <IsoBadge at={[LAB_MODEL.x + 0.75, LAB_MODEL.y + 0.75, LAB_MODEL.h]} dy={-26} value={modelText} tone={modelTone === 'sand' ? undefined : modelTone} size={12} />
+      <IsoBadge at={[LAB_NORM.x + 0.65, LAB_NORM.y + 0.65, LAB_NORM.h]} dy={lift ? -60 : -26} leader={lift} value={normText} tone={norm ? 'green' : undefined} size={12} />
       {values.set && <IsoBadge at={[LAB_SET.x, LAB_SET.y, LAB_SET.h]} dy={-24} value={values.set} tone="blue" size={12} />}
+    </FitStage>
+  )
+}
+
+export interface TrackStop {
+  label: string
+  /** The pill above the stop. */
+  value?: string
+  tone: IsoTone
+  icon?: LucideIcon
+  /** How full a drum is, 0 to 1. */
+  level?: number
+  active?: boolean
+  dim?: boolean
+}
+
+const TRACK_STEP = 3.4
+const STOP = { w: 1.4, d: 1.4, h: 0.9 }
+const DRUM = { r: 0.75, h: 1.1 }
+
+/**
+ * Stops in a row, left to right, as blocks or drums, joined by wires unless
+ * `wires` is off. Each carries a value above it and its name at its foot; the
+ * pills of neighbours alternate in height so they never touch.
+ */
+export function Track({ stops, drums = false, wires = true, playing, stepKey, width = 640, height = 200, unit = 20, label }: { stops: TrackStop[]; drums?: boolean; wires?: boolean; playing: boolean; stepKey: unknown; width?: number; height?: number; unit?: number; label: string }) {
+  const at = (i: number) => ({ x: i * TRACK_STEP, y: -i * TRACK_STEP })
+  const side = (i: number, s: 'in' | 'out') => (drums ? IsoCylinder.anchor({ ...at(i), ...DRUM }, s) : boxAnchor({ ...at(i), ...STOP }, s))
+  const routes = stops.slice(1).map((_, i) => ({ from: side(i, 'out'), to: side(i + 1, 'in'), elbow: 'x' as const }))
+  return (
+    <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      {wires && routes.map((r, i) => <IsoWire key={i} {...r} tone={stops[i + 1].dim ? undefined : stops[i].tone} dashed={stops[i + 1].dim} />)}
+      {stops.map((s, i) => {
+        const { x, y } = at(i)
+        const top: Point3 = drums ? [x, y, DRUM.h] : [x + STOP.w / 2, y + STOP.d / 2, STOP.h]
+        const foot: Point3 = drums ? [x, y + DRUM.r, 0] : [x + STOP.w / 2, y + STOP.d, 0]
+        const odd = i % 2 === 1
+        return (
+          <g key={s.label}>
+            <g opacity={s.dim ? 0.5 : 1}>{drums ? <IsoCylinder {...at(i)} {...DRUM} tone={s.tone} rings={2} level={s.level ?? 0.7} icon={s.icon} glow={s.active} /> : <IsoBlock {...at(i)} {...STOP} tone={s.tone} icon={s.icon} active={s.active} />}</g>
+            {s.value && <IsoBadge at={top} dy={odd ? -54 : -22} leader={odd} value={s.value} tone={s.tone === 'sand' ? undefined : s.tone} size={12} />}
+            <IsoBadge at={foot} dy={odd ? 48 : 18} leader={odd} value={s.label} size={12} />
+          </g>
+        )
+      })}
+      {wires && routes.map((r, i) => (stops[i + 1].dim ? null : <Packets key={i} {...r} tone={stops[i].tone} count={2} size={3.8} playing={playing} stepKey={stepKey} duration={1500} />))}
+    </FitStage>
+  )
+}
+
+export interface TowerPart {
+  label: string
+  tone: IsoTone
+}
+
+const TOWER = { w: 2, d: 2, tall: 4, step: 6 }
+
+/**
+ * Stacked columns drawn to scale: each tower is the same parts stacked in
+ * order, its total on top and its name at its foot. Parts of the last tower
+ * tall enough to hold a pill are named beside it.
+ */
+export function Towers({ parts, towers, format, width = 640, height = 240, unit = 20, label }: { parts: TowerPart[]; towers: { label: string; values: number[] }[]; format: (v: number) => string; width?: number; height?: number; unit?: number; label: string }) {
+  const max = Math.max(...towers.map(t => t.values.reduce((s, v) => s + v, 0)))
+  const h = (v: number) => (TOWER.tall * v) / max
+  return (
+    <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      {towers.map((t, i) => {
+        const x = i * TOWER.step
+        const y = -i * TOWER.step
+        const total = t.values.reduce((s, v) => s + v, 0)
+        const last = i === towers.length - 1
+        let z = 0
+        const pieces = t.values.map((v, j) => {
+          const piece = { z, h: h(v), part: parts[j], v }
+          z += h(v)
+          return piece
+        })
+        return (
+          <g key={t.label}>
+            {pieces.map((p, j) => (
+              <IsoBlock key={j} x={x} y={y} z={p.z} w={TOWER.w} d={TOWER.d} h={Math.max(0.04, p.h)} tone={p.part.tone} shadow={j === 0} />
+            ))}
+            {last && pieces.map((p, j) => (p.h >= 0.5 ? <IsoBadge key={j} at={[x + TOWER.w, y + TOWER.d / 2, p.z + p.h / 2]} dx={86} dy={8} leader value={`${p.part.label} · ${format(p.v)}`} tone={p.part.tone === 'sand' ? undefined : p.part.tone} size={12} /> : null))}
+            <IsoBadge at={[x + TOWER.w / 2, y + TOWER.d / 2, z]} dy={-22} value={`${t.label} · ${format(total)}`} size={12} />
+          </g>
+        )
+      })}
+    </FitStage>
+  )
+}
+
+export interface ShelfItem {
+  label: string
+  /** Drawn to scale: the block's height, or ignored for sheets. */
+  value: number
+  /** The pill on top of the block or sheet. */
+  text: string
+  tone: IsoTone
+  icon?: LucideIcon
+}
+
+const SHELF_STEP = 3.6
+const SHELF_STEP_FEW = 5
+const SHELF_W = 1.6
+
+/**
+ * A row of things, one per item, left to right: blocks whose
+ * heights are drawn to scale, or flat transcript sheets when `sheets` is set.
+ * Each carries its value on top and its name in a pill at its foot.
+ */
+export function Shelf({ items, max, sheets = false, width = 640, height = 200, unit = 22, label }: { items: ShelfItem[]; max?: number; sheets?: boolean; width?: number; height?: number; unit?: number; label: string }) {
+  const top = max ?? Math.max(...items.map(i => i.value))
+  const tall = 3.2
+  const step = items.length <= 3 ? SHELF_STEP_FEW : SHELF_STEP
+  return (
+    <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      {items.map((it, i) => {
+        const x = i * step
+        const y = -i * step
+        const h = Math.max(0.12, (tall * it.value) / top)
+        return (
+          <g key={it.label}>
+            {sheets ? <IsoDocument x={x} y={y} size={1.05} tone={it.tone} lines={5} highlight={[0, 1, 2]} /> : <IsoBlock x={x} y={y} w={SHELF_W} d={SHELF_W} h={h} tone={it.tone} icon={it.icon} />}
+            <IsoBadge at={[x + SHELF_W / 2, y + SHELF_W / 2, sheets ? 0.1 : h]} dy={i % 2 ? -46 : -22} leader={i % 2 === 1} value={it.text} tone={it.tone === 'sand' ? undefined : it.tone} size={12} />
+            <IsoBadge at={[x + SHELF_W / 2, y + SHELF_W, 0]} dy={i % 2 ? 46 : 18} leader={i % 2 === 1} value={it.label} size={12} />
+          </g>
+        )
+      })}
     </FitStage>
   )
 }

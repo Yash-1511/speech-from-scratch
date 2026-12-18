@@ -2,7 +2,7 @@ import { Archive, Cpu, FileCode, FileText, Globe, History, Ruler, Server } from 
 import { FitStage } from '../../build/_shared/machines'
 import { IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoDocument, IsoLaptop, IsoModel, IsoPhone, IsoServer, IsoTalker, IsoTokenTray, IsoWaveRibbon, IsoWire, Packets, boxAnchor, type IsoTone, type Point3 } from '../../../ui'
 
-export { FitStage, RecapCards, Split } from '../../build/_shared/machines'
+export { FitStage, RecapCards, Shelf, Split, type ShelfItem } from '../../build/_shared/machines'
 
 /** A made-up tone word as a waveform: eight bursts, one per letter. */
 const TONES = Array.from({ length: 96 }, (_, i) => {
@@ -96,7 +96,7 @@ export function QuantMachine({ bits, before, after, playing, stepKey, width = 64
 const PT = { x: 0, y: 0, layers: 3, w: 1.6, d: 1.6, layerH: 0.3, gap: 0.14 }
 const EXPORT = { x: 3.4, y: -3, w: 1.2, d: 1.2, h: 0.8 }
 const FILE = { x: 6.4, y: -5.6, size: 1.2 }
-const RUNTIME = { x: 9.6, y: -8.6, size: 0.9 }
+const RUNTIME = { x: 10.4, y: -9.4, size: 0.9 }
 
 /** ONNX as a machine: the PyTorch model is traced once, the graph lands in one file, and onnxruntime runs that file. */
 export function OnnxMachine({ active, playing, stepKey, width = 640, height = 180, unit = 20, label }: { active: number; playing: boolean; stepKey: unknown; width?: number; height?: number; unit?: number; label: string }) {
@@ -128,6 +128,7 @@ export interface ServeMachineProps {
   /** How the audio travels: one file and one answer, or a stream both ways. 'none' draws the gap before there is an API. */
   mode: 'batch' | 'stream' | 'none'
   client?: 'phone' | 'browser'
+  /** Values pinned above the app, the API server and the model. When the app's and the server's would touch, the server's rises above on a leader. */
   values?: { client?: string; api?: string; model?: string }
   apiTone?: IsoTone
   playing: boolean
@@ -149,6 +150,7 @@ export function ServeMachine({ mode, client = 'browser', values = {}, apiTone = 
   const toModel = { from: IsoServer.anchor(API, 'out'), to: IsoModel.anchor(SERVED, 'in'), elbow: 'x' as const }
   const none = mode === 'none'
   const audio = mode === 'stream' ? 4 : 1
+  const lift = (values.client?.length ?? 0) + (values.api?.length ?? 0) > 30
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
       {client === 'phone' ? <IsoPhone {...CLIENT} tone="blue" label="phone app" /> : <IsoLaptop {...CLIENT} tone="blue" label="browser" labelIcon={Globe} />}
@@ -162,7 +164,7 @@ export function ServeMachine({ mode, client = 'browser', values = {}, apiTone = 
       {!none && <Packets {...toApi} tone="pink" count={audio} size={4} reverse playing={playing} stepKey={`${String(stepKey)}-back`} duration={mode === 'batch' ? 2600 : 1600} />}
       {!none && <Packets {...toModel} tone="blue" shape="square" count={audio} size={4} playing={playing} stepKey={stepKey} duration={1600} />}
       {values.client && <IsoBadge at={[CLIENT.x + 0.8, CLIENT.y + 0.6, 1.3]} dy={-24} value={values.client} tone="blue" size={12} />}
-      {values.api && <IsoBadge at={[API.x + 0.6, API.y + 0.6, 2.1]} dy={-24} value={values.api} tone={apiTone} size={12} />}
+      {values.api && <IsoBadge at={[API.x + 0.6, API.y + 0.6, 2.1]} dy={lift ? -58 : -24} leader={lift} value={values.api} tone={apiTone} size={12} />}
       {values.model && <IsoBadge at={[SERVED.x + 0.8, SERVED.y + 0.8, 1.3]} dy={-24} value={values.model} tone="pink" icon={FileText} size={12} />}
     </FitStage>
   )

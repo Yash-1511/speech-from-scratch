@@ -117,7 +117,7 @@ print(report.text)                            # "badceba": the last letter is lo
         </>
       ),
       changed: [
-        { op: '+', text: 'Grey left-context bar' },
+        { op: '+', text: 'Sand left-context bar' },
         { op: '~', text: 'Left context 0 → 1 280 ms · errors 29.7% → 1.6%' },
       ],
       code: {
@@ -208,15 +208,15 @@ expected_latency_ms(cfg, compute_ms=3)
       kind: 'idea',
       body: (
         <>
-          <p>Our recogniser recomputes: every step runs the encoder over the whole left context again, the blue bar. That works with any model, but the same frames are processed many times.</p>
+          <p>Our recogniser recomputes: every step runs the encoder over the whole left context again, the blue block. That works with any model, but the same frames are processed many times.</p>
           <p>
-            A <b>cache</b>, the pink bar, keeps each layer's results for the past and computes only new frames. It is right only if the model was trained never to look past its lookahead.
+            A <b>cache</b>, the pink block, keeps each layer's results for the past and computes only new frames. It is right only if the model was trained never to look past its lookahead.
           </p>
         </>
       ),
       changed: [
         { op: '-', text: 'Timeline' },
-        { op: '+', text: 'Frames per second of audio · offline, recompute, cache' },
+        { op: '+', text: 'Frames per second of audio · offline, recompute, cache blocks' },
       ],
     },
     {
@@ -231,7 +231,7 @@ expected_latency_ms(cfg, compute_ms=3)
       ),
       aside: { label: 'Good to know', body: <>Both numbers are NVIDIA's, from its model card: <Cite bare to={['models:N1']} />.</> },
       changed: [
-        { op: '-', text: 'Frame bars' },
+        { op: '-', text: 'Frame blocks' },
         { op: '+', text: 'Hindi WER · 80 ms and 1.12 s chunks' },
       ],
     },

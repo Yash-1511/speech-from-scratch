@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
@@ -20,6 +20,7 @@ import {
   noise,
   pct,
   usePlayhead,
+  useElementSize,
   useReducedMotion,
   vowel,
   words,
@@ -67,6 +68,17 @@ function voice() {
 }
 
 const MB = (bytes: number) => bytes / 1e6
+
+const FRAME_CELL = 17
+/** One frame cell plus the strip's 3 px gap. */
+const FRAME_PITCH = FRAME_CELL + 3
+
+/** Renders as many items as fit its own width at `pitch` px each, so a strip never runs past the stage. */
+function FitCount({ pitch, children }: { pitch: number; children: (n: number) => ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null)
+  const { width } = useElementSize(ref)
+  return <div ref={ref}>{children(width ? Math.max(8, Math.floor((width - 6) / pitch)) : 0)}</div>
+}
 
 export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   const named: Scene = SCENES[stepIndex] ?? 'problem'
@@ -231,23 +243,30 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   }
 
   if (scene === 'ctc') {
-    const all = weights === 'trained' ? model.frames_trained : model.frames_untrained
-    const shown = reduced || frame !== null ? all.length : Math.max(1, Math.ceil(t * all.length))
-    const visible = all.slice(0, shown)
-    const active = frame ?? shown - 1
+    const frames = weights === 'trained' ? model.frames_trained : model.frames_untrained
     return (
       <Scene>
         <Figure label="Station 4 · CTC">{pipeline}</Figure>
-        <Figure label={`The first ${all.length} output frames of clip ${model.clip.replace('.flac', '')}`} caption="Best symbol per 40 ms frame. Merge repeats, then drop the blanks (∅). Click a frame.">
-          <FrameStrip
-            frames={visible.map(f => ({ label: f === '' ? BLANK : f === ' ' ? '␣' : f, value: f === '' ? 0.1 : 0.75 }))}
-            active={active}
-            onSelect={setFrame}
-            cellWidth={17}
-            label="The model's best symbol for each output frame. A blank frame shows the empty-set sign. A space shows as an open box."
-          />
-          <TokenRow tokens={[{ text: collapse(visible.slice(0, active + 1)) || ' ', tone: weights === 'trained' ? 'accent' : 'error' }]} label="The text so far, after CTC merging." />
-        </Figure>
+        <FitCount pitch={FRAME_PITCH}>
+          {fit => {
+            const all = frames.slice(0, fit || frames.length)
+            const shown = reduced || frame !== null ? all.length : Math.max(1, Math.ceil(t * all.length))
+            const visible = all.slice(0, shown)
+            const active = Math.min(frame ?? shown - 1, all.length - 1)
+            return (
+              <Figure label={`The first ${all.length} output frames of clip ${model.clip.replace('.flac', '')}`} caption="Best symbol per 40 ms frame. Merge repeats, then drop the blanks (∅). Click a frame.">
+                <FrameStrip
+                  frames={visible.map(f => ({ label: f === '' ? BLANK : f === ' ' ? '␣' : f, value: f === '' ? 0.1 : 0.75 }))}
+                  active={active}
+                  onSelect={setFrame}
+                  cellWidth={FRAME_CELL}
+                  label="The model's best symbol for each output frame. A blank frame shows the empty-set sign. A space shows as an open box."
+                />
+                <TokenRow tokens={[{ text: collapse(visible.slice(0, active + 1)) || ' ', tone: weights === 'trained' ? 'accent' : 'error' }]} label="The text so far, after CTC merging." />
+              </Figure>
+            )
+          }}
+        </FitCount>
         <Controls>
           <Segmented
             label="Weights"
@@ -296,9 +315,9 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
         busy={c.step > 0}
         playing={playing}
         stepKey={stepIndex}
-        width={360}
+        width={scene === 'watch' ? 440 : 360}
         unit={16}
-        height={scene === 'watch' ? 150 : 170}
+        height={scene === 'watch' ? 210 : 170}
         label={`The overfit bench at step ${c.step}: 40 clips feed the laptop${c.step === 0 ? ', which has not trained yet' : `, and the saved weights score a CER of ${pct(c.cer)}`}.`}
       />
     )
