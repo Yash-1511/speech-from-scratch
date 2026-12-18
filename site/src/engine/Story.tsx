@@ -12,7 +12,7 @@ export function Journey({ moduleSlug, lessonId }: { moduleSlug: string; lessonId
   if (!place) return null
   const at = JOURNEY.indexOf(place.stage)
   return (
-    <div className="journey">
+    <div className="journey" tabIndex={0}>
       <ol aria-label="Where your recording is, from air to text">
         {JOURNEY.map((stage, i) => (
           <li key={stage} className={i < at ? 'is-past' : i === at ? 'is-here' : undefined} aria-current={i === at ? 'step' : undefined} title={STAGE_LABEL[stage]}>
@@ -29,7 +29,7 @@ export function Journey({ moduleSlug, lessonId }: { moduleSlug: string; lessonId
 /** Set off on the first step, where it opens the lesson; a quieter line after that. */
 export function Mystery({ text, first, answered }: { text: string; first: boolean; answered: boolean }) {
   return (
-    <p className={`mystery${first ? ' is-open' : ' is-quiet'}`} title={first ? undefined : text}>
+    <p className={`mystery${first ? ' is-open' : ' is-quiet'}`} tabIndex={0}>
       <span className="mystery-label">{answered ? 'The question you answered' : 'The question'}</span> <span className="mystery-text">{text}</span>
     </p>
   )

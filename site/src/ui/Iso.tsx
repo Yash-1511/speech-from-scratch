@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
-import { fitStep, frameView, measureScene, type ViewBox } from './isoFit'
+import { fitStep, frameView, frameViewIn, measureScene, type ViewBox } from './isoFit'
+import { useStageBox } from './stageBox'
 import { readable, TextScale, textScaleStyle, useSvgScale } from './textScale'
 
 /**
@@ -119,6 +120,12 @@ export interface IsoStageProps {
    * Frame the scene: the view zooms to the content's bounds plus `pad` px, keeping
    * the stage's shape. It frames shapes, and text by its font size; put an
    * `IsoBounds` in the scene to frame a fixed region instead.
+   *
+   * When the stage is the only thing in a lesson's figure slot, it also takes
+   * the slot's height: the SVG fills the slot and the content is framed into
+   * the band the readouts and legend leave clear (see `useStageBox`), so a
+   * diagonal machine grows until it touches either axis. `width` and `height`
+   * then only set the first frame and the scale of the units.
    */
   fit?: boolean
   pad?: number
@@ -126,6 +133,9 @@ export interface IsoStageProps {
   label: string
   children: ReactNode
 }
+
+/** The most a filled stage magnifies a scene: CSS px per user unit, so a small scene is not blown up past a readable size. */
+const MAX_PX_PER_UNIT = 2
 
 export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 0, canvas = true, zoom = 1, fit = false, pad = 16, label, children }: IsoStageProps) {
   const id = useId().replace(/:/g, '')
@@ -136,12 +146,27 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   const textScale = useSvgScale(svg)
   const [box, setBox] = useState<ViewBox | null>(null)
   const passes = useRef(0)
+  const slot = useStageBox()
+  const [alone, setAlone] = useState(false)
+  // Alone in the slot: every ancestor up to it has no other element, and none of them is positioned.
+  useLayoutEffect(() => {
+    const el = svg.current
+    let up = el?.parentElement ?? null
+    let sole = !!el && !!slot.height
+    while (sole && up && !up.classList.contains('stage-figure')) {
+      sole = up.childElementCount === 1 && getComputedStyle(up).position === 'static'
+      up = up.parentElement
+    }
+    setAlone(sole && !!up)
+  }, [fit, slot.height > 0])
+  const filled = fit && alone && slot.width > 0 && slot.height > 0
 
   useLayoutEffect(() => {
     if (!fit || !content.current) return
     const b = measureScene(content.current)
     if (!b) return
-    const next = fitStep(box, frameView(b, width, height, pad), passes.current)
+    const view = filled ? frameViewIn(b, slot.width, slot.height, pad, slot.insetTop, slot.insetBottom, 1 / MAX_PX_PER_UNIT) : frameView(b, width, height, pad)
+    const next = fitStep(box, view, passes.current)
     if (next) {
       passes.current++
       setBox(next)
@@ -168,7 +193,7 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   return (
     <IsoContext.Provider value={{ project, unit, markerId: id, textScale }}>
       <TextScale.Provider value={textScale}>
-        <svg ref={svg} className="kit-iso" viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} style={textScaleStyle(textScale)} role="img" aria-label={label}>
+        <svg ref={svg} className={`kit-iso${filled ? ' is-filled' : ''}`} viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} style={textScaleStyle(textScale)} role="img" aria-label={label}>
           <defs>
             <marker id={`${id}-arrow`} viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" markerUnits="strokeWidth" orient="auto-start-reverse">
               <path d="M1,1.2 L9,5 L1,8.8 Z" className="kit-iso-head" />

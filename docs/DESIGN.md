@@ -93,22 +93,24 @@ The tone shows on the module's folder icon in the course tree, its badge on the 
 ```
 ┌ top bar: logo · Learn Practice Cheatsheets Blueprints · search ⌘K · theme · GitHub ┐
 ├ course tree ─────┬ lesson header + stage card ──────────────────┬ step card ───────┤
-│ coloured module  │ crumb: 01 Sound / Lesson 4 of 5              │ STEP 3 / 13 [IDEA]│
-│ folders, lesson  │ Title            [15 min][beginner][13 steps] │ title             │
-│ list, current    │ summary / mystery line                       │ body, key terms   │
-│ lesson as a      │ ┌ stage card (iso-grid canvas) ────────────┐ │ aside callout     │
-│ green pill       │ │ readout chips        Replay  Pause      │ │ WHAT CHANGED      │
-│                  │ │            the figure                   │ │ [Back][Next: …  →]│
-│                  │ │ legend dots                             │ │ keys hint         │
-│                  │ └─────────────────────────────────────────┘ ├ bottom card ─────┤
-│ PROGRESS 3/46  > │ ┌ IN THIS LESSON          Step 3 of 13 ──┐ │ YOU'LL LEARN  or  │
-│                  │ │ ①─②─③─④ … labelled step rail           │ │ PYTHON (tabs)     │
+│ coloured module  │ 01 Sound · 4/5  Title   [15 min][beginner][13 steps] [Quick review]│ STEP 3 / 13 [IDEA]│
+│ folders, lesson  │ summary or question, one line      ○─●─○ journey │ title             │
+│ list, current    │ ┌ stage card = the figure slot (iso-grid) ─┐ │ body, key terms   │
+│ lesson as a      │ │ [readout chips]  fade     Replay  Pause │ │ aside callout     │
+│ green pill       │ │                                         │ │ WHAT CHANGED      │
+│                  │ │       the figure, framed between        │ │ [Back][Next: …  →]│
+│                  │ │       the top and bottom insets         │ │ keys hint         │
+│                  │ │ [legend dots]  fade                     │ ├ bottom card ─────┤
+│                  │ └─────────────────────────────────────────┘ │ YOU'LL LEARN  or  │
+│ PROGRESS 3/46  > │ ┌ IN THIS LESSON 3/13 · step title  ①②③④⑤… ┐ │ PYTHON (tabs)     │
 └──────────────────┴─┴─────────────────────────────────────────┴─┴──────────────────┘
 ```
 
 - **Readout chips**: label (icon optional, uppercase micro) over value (16 px, 700), a 3 px left bar in the readout's tone, the value in that tone's ink when it changed this step.
-- **Legend**: optional `legend` on the lesson or step (`{ label, tone, shape: 'dot' | 'square' | 'ring' }[]`), drawn bottom-left inside the stage card.
-- **Step rail box**: its own card under the stage card, title "In this lesson", numbered dots joined by a line, done steps green and joined by a thick ink line, current step bold, check/myth/predict dots keep their small kind marker.
+- **Overlays**: the readout chips and Replay/Pause float over the stage card's top edge and the legend over its bottom-left, each on a soft paper fade (`--canvas` to transparent), so they never sit on ink. The figure slot spans the whole card; the overlays' heights are `--stage-inset-top` and `--stage-inset-bottom` and a figure keeps its content between them. Under 861 px wide or 640 px tall they return to normal flow.
+- **Legend**: optional `legend` on the lesson or step (`{ label, tone, shape: 'dot' | 'square' | 'ring' }[]`), drawn bottom-left over the stage card.
+- **Step rail box**: its own one-row card under the stage card: "In this lesson" and the current step's title at the left, numbered dots joined by a line at the right, done steps green and joined by a thick ink line, current step bold, check/myth/predict dots keep their small kind marker.
+- **Lesson header**: two lines. Crumb, title and chips on the first; the summary or question (one line, full text on hover or focus) and the Journey dots on the second.
 - **Bottom card** in the right column: tabs "You'll learn" (the checklist, ticking as steps pass) and "Python" when the step has code. On a code step it opens on Python. It keeps one height across the lesson, so Back and Next never move.
 - **Progress** sits at the bottom of the course tree.
 

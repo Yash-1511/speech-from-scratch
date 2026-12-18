@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FIT_TOLERANCE, MAX_FIT_PASSES, fitStep, frameView, union, type Rect, type ViewBox } from './isoFit'
+import { FIT_TOLERANCE, MAX_FIT_PASSES, fitStep, frameView, frameViewIn, union, type Rect, type ViewBox } from './isoFit'
 
 const W = 640
 const H = 360
@@ -53,5 +53,28 @@ describe('IsoStage fit', () => {
   it('unions boxes', () => {
     expect(union([])).toBeNull()
     expect(union([{ x: 0, y: 0, width: 10, height: 10 }, { x: -5, y: 5, width: 10, height: 20 }])).toEqual({ x: -5, y: 0, width: 15, height: 25 })
+  })
+})
+
+describe('frameViewIn', () => {
+  const tall: Rect = { x: 100, y: 50, width: 200, height: 300 }
+
+  it('grows a tall scene until it touches the clear band, not the slot edges', () => {
+    const [, y, w, h] = frameViewIn(tall, 800, 500, 10, 60, 40)
+    // 400 px of clear band hold 300 + 20 units of content: 0.8 units per px.
+    expect(h / 500).toBeCloseTo(0.8)
+    expect(w / 800).toBeCloseTo(0.8)
+    // The content's middle (y = 200) lands in the middle of the band (px 60 + 200).
+    expect(y + (60 + 200) * 0.8).toBeCloseTo(200)
+  })
+
+  it('is limited by the width when the scene is wide', () => {
+    const wide: Rect = { x: 0, y: 0, width: 780, height: 100 }
+    expect(frameViewIn(wide, 800, 500, 10, 60, 40)[2]).toBeCloseTo(800)
+  })
+
+  it('does not zoom in past the minimum units per px', () => {
+    const small: Rect = { x: 0, y: 0, width: 50, height: 50 }
+    expect(frameViewIn(small, 800, 500, 0, 0, 0, 0.5)[2]).toBeCloseTo(400)
   })
 })

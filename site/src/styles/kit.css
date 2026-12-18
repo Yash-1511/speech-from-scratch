@@ -723,6 +723,14 @@ button.kit-frame {
   font-family: var(--font-mono);
 }
 
+/* Alone in the lesson's figure slot: fills the whole slot, under the readouts and legend that float over it. */
+.kit-iso.is-filled {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
 /* The lesson stage card draws the grid for the whole stage; a second one inside it would moiré. */
 .stage-card .kit-iso-canvas {
   display: none;

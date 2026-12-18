@@ -24,6 +24,21 @@ export function frameView(b: Rect, width: number, height: number, pad: number): 
   return [b.x + b.width / 2 - (width * s) / 2, b.y + b.height / 2 - (height * s) / 2, width * s, height * s]
 }
 
+/**
+ * The view for a stage that fills its slot (`width` × `height` px) with
+ * overlays over the top `insetTop` and bottom `insetBottom` px. The content `b`
+ * plus `pad` is framed into the clear band between them, centred on it, so a
+ * diagonal machine grows until it touches either axis. `unitsPerPx` is the
+ * view's size in user units per slot px; it never goes under `minUnitsPerPx`,
+ * so a small scene is not blown up past a readable size.
+ */
+export function frameViewIn(b: Rect, width: number, height: number, pad: number, insetTop: number, insetBottom: number, minUnitsPerPx = 0): ViewBox {
+  const clear = Math.max(height - insetTop - insetBottom, height * 0.4)
+  const s = Math.max((b.width + pad * 2) / width, (b.height + pad * 2) / clear, minUnitsPerPx)
+  const bandMid = insetTop + (height - insetTop - insetBottom) / 2
+  return [b.x + b.width / 2 - (width * s) / 2, b.y + b.height / 2 - bandMid * s, width * s, height * s]
+}
+
 /** The next view, or null when the frame should stay: the change is small, or this burst has re-fitted enough. */
 export function fitStep(prev: ViewBox | null, next: ViewBox, passes: number): ViewBox | null {
   if (!prev) return next

@@ -2,6 +2,7 @@ import { ArrowRight, BrainCircuit, ChartNoAxesColumn, Clock, Footprints, Noteboo
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useReducedMotion } from '../ui/hooks'
 import { FigureScale } from '../ui/fit'
+import { NO_STAGE_BOX, StageBoxContext, type StageBox } from '../ui/stageBox'
 import { Icon } from '../ui/Icon'
 import { READOUT_TONES, Readouts } from '../ui/Readouts'
 import { freshAttempt, pickChoice, submitChoice, type CheckAttempt } from './Check'
@@ -189,25 +190,23 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
   const figRef = useRef<HTMLDivElement>(null)
   const figureScale = useFitFigure(paneRef, figRef, `${index}-${replay}`)
   const legend = current.legend ?? lesson.legend ?? []
+  const cardRef = useRef<HTMLElement>(null)
+  const stageBox = useStageMeasure(cardRef, figRef, `${index}-${replay}-${legend.length}-${covered}-${shownReadouts.length}`)
 
   return (
     <>
       <main ref={paneRef} id="main" tabIndex={-1} className="pane pane-stage">
         <header className="lesson-head">
-          <div className="lesson-crumb-row">
+          <div className="lesson-title-row">
             <p className="crumb label">
               <a href={`#/${module.slug}`}>
                 {String(module.number).padStart(2, '0')} {module.title}
               </a>
-              <span aria-hidden="true"> / </span>
-              Lesson {module.lessons.indexOf(entry) + 1} of {module.lessons.length}
+              <span aria-hidden="true"> · </span>
+              {module.lessons.indexOf(entry) + 1}/{module.lessons.length}
             </p>
-            <Journey moduleSlug={module.slug} lessonId={lesson.id} />
-          </div>
-          <div className="lesson-title-row">
             <h1>{lesson.title}</h1>
             <div className="lesson-tools">
-              <QuickReview lessonId={lesson.id} />
               <ul className="chips" aria-label="About this lesson">
                 <li className="chip" style={toneStyle('amber')}>
                   <Icon icon={Clock} size={14} />
@@ -222,12 +221,18 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
                   {total} steps
                 </li>
               </ul>
+              <QuickReview lessonId={lesson.id} />
             </div>
           </div>
-          {lesson.mystery ? <Mystery text={lesson.mystery} first={index === 0} answered={isRecap} /> : <p className={`lesson-summary${index > 0 ? ' is-quiet' : ''}`} title={index > 0 ? lesson.summary : undefined}>{lesson.summary}</p>}
+          <div className="lesson-blurb-row">
+            <div className="lesson-blurb">
+              {lesson.mystery ? <Mystery text={lesson.mystery} first={index === 0} answered={isRecap} /> : <p className="lesson-summary" tabIndex={0}>{lesson.summary}</p>}
+            </div>
+            <Journey moduleSlug={module.slug} lessonId={lesson.id} />
+          </div>
         </header>
 
-        <section className="card stage-card" aria-label="Interactive figure">
+        <section ref={cardRef} className="card stage-card" aria-label="Interactive figure">
           <div className="stage-hud">
             {/* Readouts can give a check's answer away, so they hide with the figure. */}
             {shownReadouts.length > 0 && !covered ? <Readouts items={shownReadouts} highlight={changedReadouts} /> : <span />}
@@ -261,9 +266,11 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
             <div ref={figRef} className="stage-figure" inert={covered} aria-hidden={covered || undefined}>
               <ReadoutsContext.Provider value={setReadouts}>
                 <FigureScale.Provider value={figureScale}>
-                  <FigureBoundary resetKey={`${index}/${replay}`}>
-                    <Stage key={replay} step={current} stepIndex={index} playing={playing} />
-                  </FigureBoundary>
+                  <StageBoxContext.Provider value={stageBox}>
+                    <FigureBoundary resetKey={`${index}/${replay}`}>
+                      <Stage key={replay} step={current} stepIndex={index} playing={playing} />
+                    </FigureBoundary>
+                  </StageBoxContext.Provider>
                 </FigureScale.Provider>
               </ReadoutsContext.Provider>
             </div>
@@ -278,12 +285,6 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
         </section>
 
         <div className="card rail-card">
-          <div className="rail-head">
-            <span className="micro">In this lesson</span>
-            <span className="rail-count tabular">
-              Step {index + 1} of {total}
-            </span>
-          </div>
           <Stepper steps={lesson.steps} current={index} visited={progress?.visited ?? []} onSelect={go} />
         </div>
       </main>
@@ -328,6 +329,40 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
       </aside>
     </>
   )
+}
+
+/**
+ * The figure slot's size and what the overlays take of it, for the figure
+ * (through `StageBoxContext`) and for the slot's own padding (CSS variables on
+ * the card). Where the overlays are back in normal flow, the insets are 0.
+ */
+function useStageMeasure(cardRef: RefObject<HTMLElement | null>, figRef: RefObject<HTMLElement | null>, key: unknown) {
+  const [box, setBox] = useState<StageBox>(NO_STAGE_BOX)
+  useLayoutEffect(() => {
+    const card = cardRef.current
+    const fig = figRef.current
+    if (!card || !fig) return
+    const hud = card.querySelector<HTMLElement>('.stage-hud')
+    const legend = card.querySelector<HTMLElement>('.stage-legend')
+    const measure = () => {
+      const top = fig.getBoundingClientRect().top
+      const bottom = fig.getBoundingClientRect().bottom
+      const over = (el: HTMLElement | null) => !!el && getComputedStyle(el).position === 'absolute'
+      const insetTop = over(hud) ? Math.ceil(Math.max(0, hud!.getBoundingClientRect().bottom - top)) + 4 : 0
+      const insetBottom = over(legend) ? Math.ceil(Math.max(0, bottom - legend!.getBoundingClientRect().top)) : 0
+      card.style.setProperty('--stage-inset-top', `${insetTop}px`)
+      card.style.setProperty('--stage-inset-bottom', `${insetBottom}px`)
+      const next = { width: fig.clientWidth, height: fig.clientHeight, insetTop, insetBottom }
+      setBox(prev => (prev.width === next.width && prev.height === next.height && prev.insetTop === next.insetTop && prev.insetBottom === next.insetBottom ? prev : next))
+    }
+    measure()
+    const ro = new ResizeObserver(measure)
+    ro.observe(fig)
+    if (hud) ro.observe(hud)
+    if (legend) ro.observe(legend)
+    return () => ro.disconnect()
+  }, [cardRef, figRef, key])
+  return box
 }
 
 const fitQuery = '(min-width: 861px) and (min-height: 640px)'

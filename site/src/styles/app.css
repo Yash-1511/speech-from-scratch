@@ -408,7 +408,7 @@ button {
 .pane-stage {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
   min-width: 0;
 }
 
@@ -448,25 +448,19 @@ button {
   z-index: 5;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 2px 4px 0;
+  gap: 3px;
+  padding: 0 4px;
 }
 
 .lesson-head > * {
   margin: 0;
 }
 
-.lesson-crumb-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 2px 12px;
-}
-
 .crumb {
+  flex: none;
   margin: 0;
   font-size: var(--text-small);
+  white-space: nowrap;
   color: var(--ink-soft);
 }
 
@@ -480,15 +474,21 @@ button {
   color: var(--accent);
 }
 
+/* One line: crumb, title, chips and Quick review. The title gives way first. */
 .lesson-title-row {
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  gap: 6px 14px;
+  gap: 10px;
+  min-width: 0;
 }
 
 .lesson-title-row h1 {
-  line-height: 1.15;
+  min-width: 0;
+  font-size: 1.5rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .chips {
@@ -504,8 +504,8 @@ button {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 24px;
-  padding: 0 9px;
+  height: 22px;
+  padding: 0 8px;
   font-size: var(--text-tiny);
   font-weight: 600;
   white-space: nowrap;
@@ -517,6 +517,7 @@ button {
 
 .lesson-tools {
   position: relative;
+  flex: none;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -566,10 +567,45 @@ button {
   animation: popover-in var(--motion-enter) var(--ease-out);
 }
 
-.lesson-summary {
-  max-width: 80ch;
+/* The summary or question takes one line and opens in full over the stage on hover or focus, so nothing under it moves. */
+.lesson-blurb-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lesson-blurb {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  height: 26px;
+}
+
+.lesson-blurb > p {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 6;
+  min-height: 26px;
+  margin: 0;
+  padding: 3px 10px;
   font-size: var(--text-small);
+  line-height: 20px;
   color: var(--ink-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+}
+
+.lesson-blurb > p:hover,
+.lesson-blurb > p:focus-visible {
+  z-index: 20;
+  white-space: normal;
+  overflow: visible;
+  background: var(--bg-raised);
+  border-color: var(--line-strong);
+  box-shadow: var(--card-shadow);
 }
 
 /* Stage card: the paper canvas with an isometric grid, readouts and buttons on top, the legend at the foot. */
@@ -613,6 +649,70 @@ button {
   justify-content: space-between;
   gap: 12px;
   padding: 12px 12px 0;
+}
+
+/*
+ * On a desktop window the readouts and Replay/Pause float over the top edge of
+ * the canvas and the legend over the bottom edge, with a soft paper fade behind
+ * them so they never sit on ink. The figure slot spans the whole card; the room
+ * the overlays take is --stage-inset-top and --stage-inset-bottom (set by
+ * LessonPage from what it measures), also given to figures as useStageBox().
+ * Under 861 px wide or 640 px tall they are back in normal flow and the insets are 0.
+ */
+@media (min-width: 861px) and (min-height: 640px) {
+  .stage-card {
+    --stage-inset-top: 58px;
+    --stage-inset-bottom: 0px;
+  }
+
+  .lesson-layout .stage-hud {
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: 3;
+    min-height: 46px;
+    padding-bottom: 4px;
+    pointer-events: none;
+  }
+
+  .lesson-layout .stage-hud::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 -16px;
+    z-index: -1;
+    background: linear-gradient(to bottom, var(--canvas) 55%, color-mix(in srgb, var(--canvas) 70%, transparent) 80%, transparent);
+    pointer-events: none;
+  }
+
+  .lesson-layout .stage-hud .stage-buttons,
+  .lesson-layout .stage-hud .kit-readout {
+    pointer-events: auto;
+  }
+
+  .lesson-layout .stage-legend {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 3;
+    margin: 0;
+    padding: 18px 14px 10px;
+    background: linear-gradient(to top, var(--canvas) 50%, color-mix(in srgb, var(--canvas) 70%, transparent) 78%, transparent);
+    pointer-events: none;
+  }
+
+  .lesson-layout .stage {
+    padding: 0;
+  }
+
+  /* Padding keeps ordinary figures clear of the overlays; a lone IsoStage ignores it and fills the slot. */
+  .lesson-layout .stage-figure {
+    position: relative;
+    padding: var(--stage-inset-top) 14px calc(var(--stage-inset-bottom) + 12px);
+  }
+
+  .lesson-layout .stage-cover {
+    inset: var(--stage-inset-top) 14px 12px;
+  }
 }
 
 .stage-buttons {
@@ -764,38 +864,35 @@ button {
   color: var(--ink-soft);
 }
 
-/* Step rail: its own card under the stage. */
+/* Step rail: its own card under the stage, one row. */
 .rail-card {
   flex-shrink: 0;
-  padding: 10px 14px 8px;
-}
-
-.rail-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
-  margin-bottom: 6px;
-}
-
-.rail-count {
-  font-size: var(--text-tiny);
-  font-weight: 600;
-  color: var(--ink-mute);
+  padding: 7px 14px;
 }
 
 .stepper {
-  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stepper-label {
+  display: flex;
+  flex: 0 1 168px;
+  flex-direction: column;
+  min-width: 0;
 }
 
 .stepper-list {
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
-/* Equal columns that shrink to fit, so every node stays on screen; labels hide when a column gets too narrow for one. */
+/* Equal columns that shrink to fit, so every node stays on screen. */
 .stepper-item {
   position: relative;
   flex: 1 1 0;
@@ -806,9 +903,9 @@ button {
 .stepper-item::before {
   content: '';
   position: absolute;
-  top: 15px;
-  left: calc(-50% + 12px);
-  right: calc(50% + 12px);
+  top: 50%;
+  left: calc(-50% + 11px);
+  right: calc(50% + 11px);
   height: 1.5px;
   margin-top: -0.75px;
   background: var(--line-strong);
@@ -828,11 +925,9 @@ button {
   position: relative;
   z-index: 1;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
+  justify-content: center;
   width: 100%;
-  padding: 3px 2px 2px;
+  padding: 3px 0;
   background: none;
   border: 0;
   border-radius: var(--radius);
@@ -847,18 +942,14 @@ button {
   .stepper-item button:hover .stepper-num {
     border-color: var(--stroke);
   }
-
-  .stepper-item button:hover .stepper-title {
-    color: var(--ink);
-  }
 }
 
 .stepper-num {
   position: relative;
   display: grid;
   place-items: center;
-  width: 24px;
-  height: 24px;
+  width: 22px;
+  height: 22px;
   font-size: var(--text-tiny);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
@@ -886,41 +977,14 @@ button {
   box-shadow: 1px 1.5px 0 var(--pop-ink);
 }
 
-/* Two lines at most; Stepper switches to one caption when a label needs more or a word is too long. */
-.stepper-title {
-  display: block;
-  max-width: 100%;
-  height: 2.5em;
-  font-size: var(--text-tiny);
-  line-height: 1.25;
-  color: var(--ink-soft);
-  text-align: center;
-  overflow: hidden;
-  transition: color var(--motion-feedback) var(--ease-out);
-}
-
-.state-current .stepper-title {
-  color: var(--ink);
-  font-weight: 600;
-}
-
-.stepper.is-compact .stepper-title {
-  visibility: hidden;
-}
-
-/* One label for the whole rail when the columns are too narrow: the current step, or the one under the pointer or focus. */
+/* The title of the current step, or of the one under the pointer or focus. */
 .stepper-caption {
-  position: absolute;
-  top: 34px;
-  left: 0;
-  max-width: 100%;
   font-size: var(--text-tiny);
-  line-height: 1.25;
+  line-height: 1.3;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  pointer-events: none;
 }
 
 .stepper-caption.is-current {
@@ -2129,6 +2193,40 @@ button {
 
   .lesson-tools {
     margin-left: 0;
+  }
+
+  .lesson-title-row {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .lesson-title-row h1 {
+    white-space: normal;
+  }
+
+  .lesson-blurb-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+  }
+
+  .lesson-blurb {
+    height: auto;
+  }
+
+  .lesson-blurb > p {
+    position: static;
+    padding-inline: 0;
+    white-space: normal;
+  }
+
+  .stepper {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  .stepper-label {
+    flex: 1 0 100%;
   }
 }
 

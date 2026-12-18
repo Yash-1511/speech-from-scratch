@@ -12,7 +12,7 @@ Tones (`IsoTone`): `green blue violet orange amber red teal pink sand`. The firs
 
 | Component | What it draws | Props (defaults) |
 |---|---|---|
-| `IsoStage` | The SVG, the faded iso paper grid, arrow markers | `label` (required), `width` 640, `height` 360, `unit` 26 (px per grid unit), `origin` [x, y] of grid (0,0,0), `canvas` true (the paper grid; hidden automatically inside the lesson stage card, which has its own), `zoom` 1 (>1 is closer), `fit` false (frame the content's bounds so the scene fills the stage, keeping the stage's shape; text scales with it, so pick `unit` for the text size you want. It frames shapes, and text by its font size rather than a measured width, moves only for a change over 1 %, and re-fits at most twice per paint, so it cannot loop. With an `IsoBounds` in the scene it frames that instead), `pad` 16, `grid` 0 (dotted floor lines) |
+| `IsoStage` | The SVG, the faded iso paper grid, arrow markers | `label` (required), `width` 640, `height` 360, `unit` 26 (px per grid unit), `origin` [x, y] of grid (0,0,0), `canvas` true (the paper grid; hidden automatically inside the lesson stage card, which has its own), `zoom` 1 (>1 is closer), `fit` false (frame the content's bounds so the scene fills the stage, keeping the stage's shape; text scales with it, so pick `unit` for the text size you want. It frames shapes, and text by its font size rather than a measured width, moves only for a change over 1 %, and re-fits at most twice per paint, so it cannot loop. With an `IsoBounds` in the scene it frames that instead. Alone in a lesson's figure slot, `fit` also uses the slot's height: the SVG fills the slot and the content is framed into the band between the overlays (see "Stage box"), so a diagonal machine grows until it touches either axis, up to 2 px per unit; `width` and `height` then only set the units' scale), `pad` 16, `grid` 0 (dotted floor lines) |
 | `IsoBlock` | A rounded box: fill top, shade sides, ink outline, bevel, flat shadow | `x y z` `w d h` (2, 2, 1), `tone` 'paper', `label`, `caption` (2nd line), `icon` (a lucide icon), `face` 'top' \| 'front' (front when there is an icon or caption), `sublabel` (under the block), `active` (lift + glow), `dim`, `glow`, `state` 'busy' \| 'fail' \| 'idle', `shadow` true |
 | `IsoBounds` | Nothing visible: a fixed frame for `fit` | `points` (grid points to frame), `pad` 0 (px). With one or more in a `fit` stage, only they are framed, so packets, badges and labels that move near the edge never shift the camera. Use it when a scene animates at its edges or when several steps must share one framing |
 | `IsoBox` | The bare shaded solid under every block-like part; children draw on top | `x y z w d h`, `tone`, `round` (px), `shadow`, `edge` (front corner line), `className` |
@@ -42,6 +42,20 @@ const route = { from: IsoMicrophone.anchor(mic, 'out'), to: IsoWaveRibbon.anchor
 ```
 
 **Motion.** Looping packets come from `usePlayhead({ key, playing, loop: true })`. Under reduced motion the playhead sits at 1, so looping packets freeze evenly spaced along the wire and `progress` packets show whatever you pass. Sound rings, busy pulses and blinking lights stop under reduced motion (CSS). Pass the lesson's `playing` and the step index (`stepKey`) so Pause and Replay work.
+
+### Stage box: keeping a figure clear of the overlays
+
+In a lesson, the readout chips and Replay/Pause float over the top of the stage card and the legend over its bottom-left. The figure slot (`.stage-figure`) spans the whole card, so a figure must leave those two bands clear.
+
+```tsx
+const { width, height, insetTop, insetBottom } = useStageBox()  // CSS px of the slot; all 0 outside a lesson
+// clear area: y from insetTop to height - insetBottom
+```
+
+- The same insets are CSS variables on the stage card, `--stage-inset-top` and `--stage-inset-bottom`. The engine already pads `.stage-figure` by them, so HTML and chart figures stay clear with no work.
+- A figure that wants the whole slot (a machine that should grow) must be a single `IsoStage` with `fit` and no sibling elements or positioned wrappers between it and the slot. It then fills the slot and frames itself into the clear band. Prefer `IsoBounds` so the frame does not move with packets and badges. A figure with a caption or controls next to the machine keeps the old behaviour: the machine takes the slot's width and its own aspect ratio.
+- To frame something else yourself, use `frameViewIn(bounds, width, height, pad, insetTop, insetBottom)` from `ui/isoFit.ts`.
+- Under 861 px wide or 640 px tall the overlays are back in normal flow and the insets are 0.
 
 ### Speech objects
 

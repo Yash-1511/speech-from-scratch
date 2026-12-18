@@ -75,9 +75,46 @@
   box-shadow: 1px 1.5px 0 var(--pop-ink);
 }
 
+/* Beside the one-line blurb the note stays out of the way: it opens under the dots on hover or focus. */
+.journey {
+  position: relative;
+  flex: none;
+  justify-content: flex-end;
+}
+
 .journey-note {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: none;
+  width: max-content;
+  max-width: min(320px, 70vw);
   margin: 0;
+  padding: 6px 10px;
   color: var(--ink-soft);
+  background: var(--bg-raised);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--card-shadow);
+}
+
+.journey:hover .journey-note,
+.journey:focus-visible .journey-note,
+.journey:focus-within .journey-note {
+  display: block;
+}
+
+@media (max-width: 860px) {
+  .journey-note {
+    position: static;
+    display: block;
+    max-width: none;
+    padding: 0;
+    background: none;
+    border: 0;
+    box-shadow: none;
+  }
 }
 
 .mystery {
@@ -88,17 +125,25 @@
   text-wrap: pretty;
 }
 
-/* After the first step the question has been read: one line, the full text on hover. */
-.mystery.is-quiet,
-.lesson-summary.is-quiet {
+/* One line on every step; the full question opens over the stage on hover or focus. */
+.mystery {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+.mystery:hover,
+.mystery:focus-visible {
+  white-space: normal;
+  overflow: visible;
+  background: var(--bg-raised);
+  border-color: var(--line-strong);
+  box-shadow: var(--card-shadow);
+}
+
 /* A phone has no hover to show the rest, so the question wraps. */
 @media (max-width: 860px) {
-  .mystery.is-quiet {
+  .mystery {
     white-space: normal;
   }
 }
@@ -113,14 +158,9 @@
 }
 
 .mystery.is-open {
-  margin-top: 4px;
-  padding: 9px 12px;
   background: color-mix(in srgb, var(--tone-blue-fill) 55%, var(--bg-raised));
   border: 1px solid color-mix(in srgb, var(--tone-blue-shade) 70%, var(--bg-raised));
   border-left: 3px solid var(--tone-blue-ink);
-  border-radius: var(--radius);
-  font-size: var(--text-lead);
-  line-height: 1.5;
   animation: reveal var(--motion-enter) var(--ease-out);
 }
 
