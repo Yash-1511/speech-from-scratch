@@ -124,14 +124,14 @@ function ToneScene({ rate, caption, playing, stepIndex, compact = false }: { rat
         outputTone={same ? 'blue' : 'pink'}
         playing={playing}
         stepKey={stepIndex}
-        height={compact ? 125 : 135}
+        height={compact ? 135 : 145}
         label={`A ${TONE} hertz tone goes into a sampler that measures it ${rate} times a second, ${(rate / TONE).toFixed(1)} samples per wave. The speaker plays back ${Math.round(heard)} hertz.`}
       />
       <Figure caption={caption}>
         <LinePlot
           x={[0, VIEW_S]}
           y={[-1.25, 1.25]}
-          height={compact ? 140 : 170}
+          height={compact ? 130 : 160}
           series={[
             { points: truth, tone: 'soft', width: 1.2, dash: '4 3' },
             { points: rebuilt, tone: same ? 'accent' : 'data', width: 2.4 },
@@ -226,11 +226,11 @@ function WhistleScene({ rate, idx, setIdx, filtered, setFiltered, playing, stepI
         filter={filtered}
         playing={playing}
         stepKey={stepIndex}
-        height={92}
+        height={120}
         label={`A rising whistle goes through a low-pass filter that is ${filtered ? 'on' : 'off'}, into a sampler at ${rate} hertz, and out of a speaker.`}
       />
       <Figure label={`Rising whistle, 100 to 7 500 Hz · sampled at ${rate.toLocaleString('en-US').replace(',', ' ')} Hz`}>
-        <Spectrogram spec={spec} height={190} valueUnit="dB" label={`Spectrogram of the whistle after sampling at ${rate} hertz. Above half the sample rate its line folds back downward.`} />
+        <Spectrogram spec={spec} height={144} valueUnit="dB" label={`Spectrogram of the whistle after sampling at ${rate} hertz. Above half the sample rate its line folds back downward.`} />
       </Figure>
       <Controls>
         <Slider label="Sample rate" min={0} max={WHISTLE_RATES.length - 1} value={idx} onChange={setIdx} format={i => `${WHISTLE_RATES[i].toLocaleString('en-US').replace(',', ' ')} Hz`} />

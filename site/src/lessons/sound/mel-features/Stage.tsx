@@ -320,7 +320,7 @@ function WarpScene({ linDb, melPower, view, setView, stepIndex, playing }: { lin
         links={[{ tone: 'amber' }, { tone: 'teal' }]}
         playing={playing}
         stepKey={stepIndex}
-        height={185}
+        height={172}
         label="The linear spectrogram, 257 rows, passes through 80 teal triangle filters and comes out as a mel spectrogram of 80 bands, built column by column."
       />
       {view === 'linear' ? (
@@ -409,7 +409,7 @@ function GridScene({ word, stepIndex, playing }: { word: Float32Array; stepIndex
         links={[{ tone: 'blue' }, { tone: 'green' }]}
         playing={playing}
         stepKey={stepIndex}
-        height={120}
+        height={130}
         label={`${(word.length / SR).toFixed(2)} seconds of sound, ${word.length} samples, become ${mel.nFrames * 80} log-mel numbers, which go into the model.`}
       />
       <Figure>

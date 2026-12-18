@@ -170,7 +170,7 @@ export function WhatIsSoundStage({ stepIndex, playing }: StageProps) {
       <div className="snd-scene">
         <Split
           left={
-            <IsoStage width={220} height={250} unit={40} fit pad={12} label={`A speaker playing a ${freq} hertz tone with a swing of ${amp.toFixed(2)}.`}>
+            <IsoStage width={220} height={250} unit={24} fit pad={12} label={`A speaker playing a ${freq} hertz tone with a swing of ${amp.toFixed(2)}.`}>
               <IsoSpeaker x={0} y={0} size={1.3} tone="amber" playing={playing} label="speaker" labelIcon={Volume2} />
               <IsoGauge at={[0.55, 0.6, 1.9]} dy={-34} value={amp} tone="blue" text={`swing ${amp.toFixed(2)}`} />
               <IsoBadge at={[0.55, 0.6, 1.9]} dy={-66} value={`${freq} Hz`} tone="pink" />
@@ -285,7 +285,7 @@ function AirScene({ stepIndex, playing, withMic }: { stepIndex: number; playing:
   const COLS = withMic ? 20 : 30
   const ROWS = 6
   const dx = (x1 - x0) / (COLS - 1)
-  const wavelength = withMic ? 2.9 : 3.8
+  const wavelength = withMic ? 3.6 : 3.8
   const k = (2 * Math.PI) / wavelength
   const A = dx * 1.6
   // Pressure is high where neighbouring columns move toward each other: minus the slope of the displacement.
@@ -310,7 +310,7 @@ function AirScene({ stepIndex, playing, withMic }: { stepIndex: number; playing:
       <IsoStage
         width={640}
         height={withMic ? 260 : 330}
-        unit={30}
+        unit={24}
         fit
         pad={withMic ? 8 : 14}
         label={withMic ? 'A microphone at the end of the air feels the pressure arrive, and a sampler measures it again and again, sending one number at a time.' : 'A speaker cone pushes the air. Amber bands of crowded dots travel away from it, and a blue curve on the back wall draws the pressure.'}
@@ -319,7 +319,7 @@ function AirScene({ stepIndex, playing, withMic }: { stepIndex: number; playing:
         <AirSpeaker push={0.14 * Math.sin(-phase)} />
         <AirField x0={x0} x1={x1} cols={COLS} rows={ROWS} A={A} k={k} phase={phase} pressureAt={pressureAt} />
         <IsoBadge at={[crest, FIELD_Y[1] + 0.2, 0]} dy={14} value="high" tone="amber" />
-        <IsoBadge at={[trough, FIELD_Y[1] + 0.2, 0]} dy={14} value="low" />
+        <IsoBadge at={[trough, FIELD_Y[1] + 0.2, 0]} dy={withMic ? 40 : 14} value="low" leader={withMic} />
         {withMic && (
           <>
             <IsoMicrophone {...mic} tone="blue" live={playing} label="mic" labelIcon={Mic} />
@@ -352,7 +352,7 @@ function AirSpeaker({ push }: { push: number }) {
       <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.85, 'x').map(p => p.join(',')).join(' ')} className="kit-iso-cone" />
       <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.5, 'x').map(p => p.join(',')).join(' ')} className="kit-iso-cone-inner" />
       <polygon points={isoCircle(project, [face, 1.6, 1.05], 0.16, 'x', 16).map(p => p.join(',')).join(' ')} className="kit-iso-cone-cap" />
-      <Pill x={project([0.2, 3.4, 0])[0]} y={project([0.2, 3.4, 0])[1] + 18} text="speaker" icon={Volume2} />
+      <Pill x={project([0.2, 3.4, 0])[0]} y={project([0.2, 3.4, 0])[1] + 18} text="speaker" icon={Volume2} size={13} />
     </g>
   )
 }
@@ -371,7 +371,7 @@ function PressureWall({ x0, x1, pressureAt }: { x0: number; x1: number; pressure
       <polygon points={sheet.map(p => p.join(',')).join(' ')} className="snd-wall" />
       <polyline points={axis.map(p => p.join(',')).join(' ')} className="snd-wall-axis" />
       <polyline points={line.map(p => p.join(',')).join(' ')} className="snd-wall-curve" />
-      <Pill x={lx - 4} y={ly - 4} text="pressure" tone="blue" size={11} />
+      <Pill x={lx - 4} y={ly - 4} text="pressure" tone="blue" size={13} />
     </g>
   )
 }
@@ -463,7 +463,7 @@ function ModelScene({ stepIndex, playing }: { stepIndex: number; playing: boolea
         <IsoWire {...feed} tone="blue" />
         <Packets {...feed} tone="blue" shape="square" count={5} size={3.6} playing={playing} stepKey={stepIndex} duration={2200} />
         {bars.map(b => (
-          <IsoBadge key={b.what} at={[b.x + b.w, b.y + b.d, 0.75]} dx={b.s === 30 ? 10 : 70} dy={b.s === 30 ? 26 : 8} value={`${b.what} · ${(b.s * SR).toLocaleString('en-US').replace(/,/g, ' ')}`} tone={b.tone} leader />
+          <IsoBadge key={b.what} at={b.s === 30 ? [b.x, b.y + b.d, 0.4] : [b.x + b.w, b.y + b.d, 0.75]} dx={b.s === 30 ? -64 : 70} dy={b.s === 30 ? 10 : 8} value={`${b.what} · ${(b.s * SR).toLocaleString('en-US').replace(/,/g, ' ')}`} tone={b.tone} leader />
         ))}
       </IsoStage>
       <p className="snd-note">16 000 numbers for every second. The next lessons turn them into a smaller picture: 80 numbers for every 10 ms.</p>

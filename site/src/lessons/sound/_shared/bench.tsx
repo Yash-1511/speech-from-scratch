@@ -1,6 +1,6 @@
 import { Cpu, Funnel, Mic, User, type LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { IsoBadge, IsoBlock, IsoMicrophone, IsoModel, IsoSpeaker, IsoSpecTile, IsoStage, IsoTalker, IsoWaveRibbon, IsoWire, Packets, boxAnchor, range, useIso, type IsoTone, type Point3, type SpectrogramData } from '../../../ui'
+import { IsoBadge, IsoBlock, IsoBounds, IsoMicrophone, IsoModel, IsoSpeaker, IsoSpecTile, IsoStage, IsoTalker, IsoWaveRibbon, IsoWire, Packets, boxAnchor, range, type IsoTone, type Point3, type SpectrogramData } from '../../../ui'
 
 /** The loudest sample in each of `n` slices, for drawing a long recording on a small ribbon. */
 export function peaks(x: ArrayLike<number>, n: number) {
@@ -60,9 +60,9 @@ export function RecordBench({ samples, progress = 1, playing, stepKey, rate = '1
 }
 
 const SOURCE = { x: 0, y: 0, size: 0.9 }
-const FILTER = { x: 2.3, y: -2.1, w: 1.2, d: 1.2, h: 0.75 }
-const SAMPLER = { x: 4.6, y: -4.3, w: 1.3, d: 1.3, h: 0.9 }
-const PLAYBACK = { x: 7.2, y: -6.7, size: 0.9 }
+const FILTER = { x: 3, y: -2.8, w: 1.2, d: 1.2, h: 0.75 }
+const SAMPLER = { x: 6, y: -5.7, w: 1.3, d: 1.3, h: 0.9 }
+const PLAYBACK = { x: 9.4, y: -8.9, size: 0.9 }
 
 /**
  * A sound goes in on the left, through an optional low-pass filter, into the
@@ -88,7 +88,7 @@ export function SamplerLine({ input, rate, output, outputTone = 'blue', filter, 
   const filtered = { from: boxAnchor(FILTER, 'out', 0.45), to: boxAnchor(SAMPLER, 'in', 0.45), elbow: 'x' as const }
   const out = { from: boxAnchor(SAMPLER, 'out', 0.45), to: IsoSpeaker.anchor(PLAYBACK, 'in'), elbow: 'x' as const }
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
+    <IsoStage width={640} height={height} unit={20} fit pad={8} label={label}>
       <IsoSpeaker {...SOURCE} tone="amber" playing={playing} label="sound in" />
       {hasFilter && <IsoBlock {...FILTER} tone="teal" icon={Funnel} sublabel={filter ? 'low-pass on' : 'filter off'} dim={!filter} />}
       <IsoBlock {...SAMPLER} tone="blue" icon={Cpu} sublabel="sampler" active />
@@ -137,21 +137,6 @@ export function tileOf(spec: SpectrogramData, cols: number, rows: number, maxBin
   })
 }
 
-/**
- * An invisible frame around grid points, `pad` px out. A fitted IsoStage frames
- * its content's bounds; when a text pill sits at the edge, its measured width
- * changes with the zoom and the framing never settles. A fixed frame keeps it still.
- */
-export function Bounds({ points, pad = 24 }: { points: Point3[]; pad?: number }) {
-  const { project } = useIso()
-  const p = points.map(project)
-  const xs = p.map(q => q[0])
-  const ys = p.map(q => q[1])
-  const x0 = Math.min(...xs) - pad
-  const y0 = Math.min(...ys) - pad
-  return <rect x={x0} y={y0} width={Math.max(...xs) + pad - x0} height={Math.max(...ys) + pad - y0} fill="none" stroke="none" aria-hidden="true" />
-}
-
 export type ChainNode =
   | { kind: 'tile'; data?: number[][]; label: string; progress?: number; badge?: string; badgeTone?: IsoTone; w?: number; d?: number }
   | { kind: 'block'; tone: IsoTone; icon: LucideIcon; label: string; badge?: string; badgeTone?: IsoTone; active?: boolean }
@@ -183,8 +168,8 @@ export function Chain({ nodes, links, playing, stepKey, height = 170, gap = 1.5,
   const routes = placed.slice(1).map((p, i) => ({ from: anchor(placed[i], 'out'), to: anchor(p, 'in'), elbow: 'x' as const }))
   const corners: Point3[] = placed.flatMap(p => [[p.x, p.y + p.d, 0], [p.x + p.w, p.y, p.h + 0.9]] as Point3[])
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
-      <Bounds points={corners} pad={26} />
+    <IsoStage width={640} height={height} unit={24} fit pad={8} label={label}>
+      <IsoBounds points={corners} pad={24} />
       {placed.map(({ n, ...p }, i) => {
         if (n.kind === 'tile') return <IsoSpecTile key={i} x={p.x} y={p.y} w={p.w} d={p.d} data={n.data} progress={n.progress} label={n.label} />
         if (n.kind === 'block') return <IsoBlock key={i} {...p} tone={n.tone} icon={n.icon} sublabel={n.label} active={n.active} />

@@ -339,7 +339,7 @@ function RecapScene({ stepIndex, playing }: { stepIndex: number; playing: boolea
   const ops = align(words(REF), words(HYP))
   return (
     <div className="txt-scene">
-      <WerMachine c={counts(ops)} n={words(REF).length} playing={playing} stepKey={stepIndex} height={120} label="The whole scorer: reference and output into the aligner, one orange bin each for S, D and I, and a WER of 50%." />
+      <WerMachine c={counts(ops)} n={words(REF).length} playing={playing} stepKey={stepIndex} height={138} label="The whole scorer: reference and output into the aligner, one orange bin each for S, D and I, and a WER of 50%." />
       <div className="wer-side">
         <EditGrid refTokens={words(REF)} hypTokens={words(HYP)} D={editTable(words(REF), words(HYP))} path={ops} label="The finished grid with its backtrace." />
         <AlignView ops={ops} label="The alignment." />

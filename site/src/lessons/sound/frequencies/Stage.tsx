@@ -262,12 +262,12 @@ function FftScene({ parts, sound, stepIndex, playing }: { parts: SinePart[]; sou
   const total = Math.max(0.2, live.reduce((s, p) => s + p.amp, 0))
   return (
     <div className="snd-scene">
-      <Mixer split parts={live} found={found} sum={sumPoints(live, 300).map(([, v]) => v / total)} playing={playing} stepKey={stepIndex} height={150} label={`Your sound goes into the green FFT block, which finds the sines again: ${found.filter(Boolean).map(f => `${Math.round(f!.freq)} hertz`).join(', ') || 'none yet'}.`} />
+      <Mixer split parts={live} found={found} sum={sumPoints(live, 300).map(([, v]) => v / total)} playing={playing} stepKey={stepIndex} height={164} label={`Your sound goes into the green FFT block, which finds the sines again: ${found.filter(Boolean).map(f => `${Math.round(f!.freq)} hertz`).join(', ') || 'none yet'}.`} />
       <Figure label={`FFT of your sound · ${N_SHOW} samples · 0 to 2 000 Hz`} caption="The FFT tests every frequency at once, one bin every 3.9 Hz. Each sine you added becomes one peak.">
         <LinePlot
           x={[0, F_MAX]}
           y={[0, 1.05]}
-          height={170}
+          height={156}
           series={[{ points, tone: 'accent', width: 1.8, fill: true }]}
           markers={[...peaks.map(p => ({ x: p.freq, label: `${Math.round(p.freq)} Hz`, tone: 'accent' as const })), ...(reach < F_MAX ? [{ x: reach, tone: 'soft' as const, dash: '1 3' }] : [])]}
           xTicks={[0, 500, 1000, 1500, 2000].map(v => ({ value: v, label: `${v} Hz` }))}

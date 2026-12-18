@@ -27,7 +27,7 @@ export function Mixer({ parts, shown = parts.length, split = false, found, sum, 
 }) {
   const hub = split ? { x: 1.6, y: -1.6, w: 1.4, d: 1.4, h: 1 } : { x: 3, y: -1.6, w: 1.4, d: 1.4, h: 1 }
   const ribbon = split ? { x: -3.4, y: -0.2, length: 3.4, depth: 1 } : { x: 5.6, y: -4.6, length: 3.4, depth: 1 }
-  const gens = parts.map((p, k) => (split ? gen(4.4 + k * 2.2, -2.6 - k * 2.2, found?.[k]?.amp ?? p.amp) : gen(0, k * GAP, p.amp)))
+  const gens = parts.map((p, k) => (split ? gen(4.4 + k * 2.7, -2.6 - k * 2.7, found?.[k]?.amp ?? p.amp) : gen(0, k * GAP, p.amp)))
   const on = (k: number) => (split ? !!found?.[k] : k < shown)
   const hubIn = boxAnchor(hub, 'in', 0.45)
   const hubOut = boxAnchor(hub, 'out', 0.45)
@@ -41,8 +41,8 @@ export function Mixer({ parts, shown = parts.length, split = false, found, sum, 
   const wires = routes.map((r, k) => <IsoWire key={k} {...r} tone="pink" dim={!on(k)} />)
   const packets = routes.map((r, k) => (on(k) ? <Packets key={k} {...r} tone="pink" count={2} playing={playing} stepKey={stepKey} duration={1600} /> : null))
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
-      {split && <IsoWaveRibbon {...ribbon} samples={Array.from(sum)} label="your sound" />}
+    <IsoStage width={640} height={height} unit={split ? 21 : 23} fit pad={8} label={label}>
+      {split && <IsoWaveRibbon {...ribbon} samples={Array.from(sum)} />}
       {gens.map((g, k) => (
         <IsoBlock key={k} {...g} tone="pink" icon={AudioWaveform} active={on(k)} dim={!on(k)} />
       ))}
@@ -52,10 +52,11 @@ export function Mixer({ parts, shown = parts.length, split = false, found, sum, 
       <IsoWire {...feed} tone="blue" />
       <Packets {...feed} tone="blue" shape="square" count={4} size={3.6} playing={playing} stepKey={stepKey} duration={1600} />
       {packets}
+      {split && <IsoBadge at={[ribbon.x, ribbon.y + ribbon.depth / 2, 0.2]} dx={-52} dy={-6} value="your sound" />}
       {gens.map((g, k) => {
         const f = split ? found?.[k] : parts[k]
         const text = f ? `${Math.round(f.freq)} Hz · ${f.amp.toFixed(2)}` : 'searching…'
-        return <IsoBadge key={k} at={split ? [g.x + g.w / 2, g.y + g.d / 2, g.h] : [g.x, g.y + g.d, g.h / 2]} dx={split ? 0 : -66} dy={split ? -24 : 0} value={text} tone={on(k) ? 'pink' : undefined} size={11} />
+        return <IsoBadge key={k} at={split ? [g.x + g.w / 2, g.y + g.d / 2, g.h] : [g.x, g.y + g.d, g.h / 2]} dx={split ? 0 : -66} dy={split ? -24 : 0} value={text} tone={on(k) ? 'pink' : undefined} size={12} />
       })}
     </IsoStage>
   )
@@ -77,16 +78,16 @@ export function ProbeMachine({ sound, probe, score, max, match = false, playing,
   stepKey: unknown
   height?: number
 }) {
-  const ribbon = { x: -3.2, y: 2.2, length: 3, depth: 1 }
+  const ribbon = { x: -5.4, y: 3.8, length: 3, depth: 1 }
   const mult = { x: 1.2, y: -0.6, w: 1.4, d: 1.4, h: 1 }
   const test = { x: -1.6, y: mult.y + 0.15, w: 1.1, d: 1.1, h: 0.9 }
-  const tank = { x: 5, y: -2.4, r: 0.8, h: 1.6 }
+  const tank = { x: 6.8, y: -4.4, r: 0.8, h: 1.6 }
   const soundIn = { from: IsoWaveRibbon.anchor(ribbon, 'out'), to: boxAnchor(mult, 'in', 0.45), elbow: 'x' as const }
   const testIn = { from: boxAnchor(test, 'out', 0.45), to: [mult.x + 0.1, test.y + test.d / 2, test.h * 0.45] as Point3 }
   const product = { from: boxAnchor(mult, 'out', 0.45), to: IsoCylinder.anchor(tank, 'in', 0.4), elbow: 'x' as const }
   const level = score === undefined ? 0 : Math.min(1, score / max)
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={score === undefined ? `Your sound and a ${probe} hertz test sine go into a multiplier. The tank of the average is still closed.` : `Your sound and a ${probe} hertz test sine are multiplied; the average of the product, ${score.toFixed(2)}, fills the green tank.`}>
+    <IsoStage width={640} height={height} unit={23} fit pad={8} label={score === undefined ? `Your sound and a ${probe} hertz test sine go into a multiplier. The tank of the average is still closed.` : `Your sound and a ${probe} hertz test sine are multiplied; the average of the product, ${score.toFixed(2)}, fills the green tank.`}>
       <IsoWire {...testIn} tone="pink" />
       <Packets {...testIn} tone="pink" count={2} playing={playing} stepKey={stepKey} duration={1400} />
       <IsoBlock {...test} tone="pink" icon={AudioWaveform} active />

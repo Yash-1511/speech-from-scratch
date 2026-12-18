@@ -14,7 +14,7 @@ export const RULE_SHORT: Record<string, string> = {
   nukta: 'ज़ → ज',
 }
 
-const STEP = 1.9
+const STEP = 2.45
 const BOX = { w: 1.1, d: 1.1, h: 0.95 }
 /** The two lanes ride side by side at two heights: the reference above, the transcripts below. */
 const LANE_Z = { ref: 0.68, hyp: 0.3 }
@@ -40,7 +40,7 @@ export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height
   const gates = rules.map((r, k) => ({ r, x: k * STEP, y: -k * STEP, ...BOX }))
   const n = rules.length
   const scorer = { x: n * STEP + 0.2, y: -n * STEP - 0.2, w: 1.4, d: 1.4, h: 1.2 }
-  const docs = { ref: { x: -3, y: 0.5 }, hyp: { x: -3.4, y: 2.6 } }
+  const docs = { ref: { x: -2.4, y: 0.3 }, hyp: { x: -2.8, y: 2.3 } }
   const ins = [...gates, scorer]
   const press = (id: string) => (e: KeyboardEvent) => {
     if (e.key !== 'Enter' && e.key !== ' ') return
@@ -63,7 +63,7 @@ export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height
       )
     })
   return (
-    <IsoStage width={640} height={height} unit={30} fit pad={8} label={label}>
+    <IsoStage width={640} height={height} unit={24} fit pad={8} label={label}>
       <IsoDocument {...docs.ref} tone="teal" lines={5} />
       <IsoDocument {...docs.hyp} tone="blue" lines={5} pages={3} />
       {gates.map(g => {
@@ -84,7 +84,7 @@ export function NormMachine({ rules, on, wer, onToggle, playing, stepKey, height
       <IsoBlock {...scorer} tone="blue" icon={Scale} sublabel="score" />
       {ins.map((_, k) => link(k))}
       {gates.map(g => (
-        <IsoBadge key={g.r.id} at={[g.x + g.w / 2, g.y + g.d / 2, g.h]} dy={-22} value={RULE_SHORT[g.r.id] ?? g.r.label} tone={on.has(g.r.id) ? 'pink' : undefined} size={11} />
+        <IsoBadge key={g.r.id} at={[g.x + g.w / 2, g.y + g.d / 2, g.h]} dy={-22} value={RULE_SHORT[g.r.id] ?? g.r.label} tone={on.has(g.r.id) ? 'pink' : undefined} size={12} />
       ))}
       <IsoBadge at={[scorer.x + scorer.w / 2, scorer.y + scorer.d / 2, scorer.h]} dy={-24} value={`WER ${wer}`} tone={parseFloat(wer) < 10 ? 'green' : 'orange'} />
     </IsoStage>
