@@ -173,7 +173,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="Same architecture, a bigger tokenizer">
-          <ParakeetMachine jointTone="blue" values={{ encoder: 'same 24 layers', joint: '8 192 → 16 384 pieces', out: '? parameters' }} outTone="blue" playing={playing} stepKey={stepIndex} height={170} label={`The same encoder with a tokenizer twice the size. Parakeet v3 has ${num(PARAMS.parakeet)} parameters; how many does sfs-multilingual have?`} />
+          <ParakeetMachine jointTone="blue" values={{ encoder: 'same 24 layers', joint: '8 192 → 16 384 pieces', out: '? parameters' }} outTone="blue" playing={playing} stepKey={stepIndex} height={250} label={`The same encoder with a tokenizer twice the size. Parakeet v3 has ${num(PARAMS.parakeet)} parameters; how many does sfs-multilingual have?`} />
           <StatRow>
             <Stat value="8 192 → 16 384" label="tokenizer pieces" tone="accent" />
             <Stat value={num(PARAMS.parakeet)} label="Parakeet v3 parameters" />
@@ -188,7 +188,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'model') {
     return (
       <Scene>
-        <ParakeetMachine jointTone="blue" values={{ encoder: '608.9M · 96%', joint: '16 384 pieces · +1.7%', out: '637.5M in all' }} outTone="blue" playing={playing} stepKey={stepIndex} height={150} label="The encoder holds 96% of the 637.5 million parameters; the bigger tokenizer grows only the decoder and joint." />
+        <ParakeetMachine jointTone="blue" values={{ encoder: '608.9M · 96%', joint: '16 384 pieces · +1.7%', out: '637.5M in all' }} outTone="blue" playing={playing} stepKey={stepIndex} height={240} label="The encoder holds 96% of the 637.5 million parameters; the bigger tokenizer grows only the decoder and joint." />
         <Figure label={`FastConformer-TDT · ${num(PARAMS.total)} parameters`} caption="Counted by check_configs.py, which builds the NeMo config on a laptop CPU with the 16 384-piece vocabulary.">
           <StackBar
             parts={[

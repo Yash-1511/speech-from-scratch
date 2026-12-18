@@ -53,11 +53,13 @@ export function StopScene({ ending, forgotten, capped, volume, hours, playing, s
     { name: '12 h cap', value: capped, tone: 'blue' },
     { name: 'volume', value: volume, tone: 'sand' },
   ]
-  const at = (i: number) => ({ x: 13 + i * 2.9, y: 0.4 - i * 2.9 })
+  // The three cost towers stand in a front row below the pod.
+  const at = (i: number) => ({ x: POD.x + POD.w / 2 + 3.4 + i * 3.6, y: 6.6 - i * 3.6 })
   const toVolume = { from: [VOL.x + VOL.r, VOL.y + 0.2, 0.9] as Point3, to: [POD.x, POD.y + POD.d - 0.4, POD.h + 0.2] as Point3, elbow: 'x' as const }
-  const toTower = { from: [POD.x + POD.w, POD.y + 1.2, POD.h + 0.7] as Point3, to: [at(0).x - TOWER_R, at(0).y - 0.4, 0.8] as Point3, elbow: 'x' as const }
+  const toTower = { from: [POD.x + POD.w / 2, POD.y + POD.d, POD.h + 0.3] as Point3, to: [at(0).x - TOWER_R, at(0).y, 0.8] as Point3, elbow: 'y' as const }
   return (
-    <FitStage width={640} height={400} unit={22} fit pad={8} label={label}>
+    <FitStage width={640} height={420} unit={22} fit pad={8} label={label}>
+      <IsoPlatform x={at(0).x - 1.4} y={at(2).y - 1.4} z={-0.2} w={at(2).x - at(0).x + 2.8} d={at(0).y - at(2).y + 2.8} h={0.2} tone="sand" />
       <IsoCylinder {...VOL} tone={volumeGone ? 'red' : 'blue'} rings={3} level={volumeGone ? 0.05 : 0.7} icon={Database} glow={!volumeGone && !running} dim={volumeGone} />
       <IsoWire {...toVolume} tone="green" arrow="both" dashed={volumeGone} />
       <g opacity={podGone ? 0.4 : 1}>
@@ -76,11 +78,11 @@ export function StopScene({ ending, forgotten, capped, volume, hours, playing, s
         return (
           <g key={t.name}>
             <IsoCylinder x={x} y={y} r={TOWER_R} h={heights[i]} tone={t.tone} rings={Math.max(0, Math.round(heights[i] * 2))} level={1} label={t.name} />
-            <IsoBadge at={[x, y, heights[i]]} dy={i % 2 ? -52 : -22} leader={i % 2 === 1} value={usd(t.value)} tone={t.tone === 'sand' ? undefined : t.tone} size={12} />
+            <IsoBadge at={[x, y, heights[i]]} dy={-22} value={usd(t.value)} tone={t.tone === 'sand' ? undefined : t.tone} size={12} />
           </g>
         )
       })}
-      <IsoBadge at={[POD.x + 1, POD.y + POD.d, 0]} dy={30} value={BILLING[ending]} tone={running ? 'orange' : 'green'} size={12} />
+      <IsoBadge at={[POD.x + POD.w / 2, POD.y + POD.d / 2, 2.4]} dy={-30} value={BILLING[ending]} tone={running ? 'orange' : 'green'} size={12} />
       <IsoBadge at={[VOL.x, VOL.y, VOL.h]} dy={-24} value={volumeGone ? 'empty' : 'repo, data, runs'} tone={volumeGone ? 'red' : 'blue'} size={12} />
     </FitStage>
   )
@@ -187,6 +189,8 @@ export function CostScene({ gpu, count, hours, volumeGb, gpuCost, storage, playi
   const toStack = { from: [pod.x + pod.w, pod.y + 1.4, pod.h + 0.6] as Point3, to: [stack.x - stack.r, stack.y + 0.4, 0.7] as Point3, elbow: 'x' as const }
   return (
     <FitStage width={640} height={290} unit={22} fit pad={8} label={label}>
+      <IsoPlatform x={-2.4} y={-2.4} z={-0.2} w={4.8} d={4.8} h={0.2} tone="blue" />
+      <IsoPlatform x={stack.x - 2.4} y={stack.y - 2.4} z={-0.2} w={4.8} d={4.8} h={0.2} tone="amber" />
       <IsoCylinder {...vol} tone="blue" rings={3} level={Math.min(1, 0.15 + volumeGb / 560)} icon={Database} />
       <IsoWire {...toPod} tone="green" arrow="both" />
       <IsoPlatform {...pod} tone="sand">

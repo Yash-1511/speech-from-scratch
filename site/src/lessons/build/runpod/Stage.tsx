@@ -139,7 +139,7 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
               { label: 'RTX 4090 · slow end', value: 500, text: '500 audio-h/h · ~18 h', tone: 'blue', icon: Cpu },
               { label: 'RTX 4090 · fast end', value: 2000, text: `${num(2000)} audio-h/h · ~4 h`, tone: 'blue', icon: Cpu },
             ]}
-            height={260}
+            height={330}
             label="Training speed in audio-hours per hour: Apple M4 about 116, so about 77 hours for the full run; RTX 4090 assumed 500 to 2 000, so 4 to 18 hours."
           />
         </Figure>

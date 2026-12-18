@@ -233,12 +233,12 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Slider label="Training step" min={0} max={20000} step={100} value={step} onChange={setStep} format={v => num(v)} />
         </Controls>
         <Figure label={frozen ? 'Stage A · encoder frozen' : 'Stage B · everything trains'}>
-          {machine({ encoder: frozen ? 'frozen' : 'train', jointTone: 'blue', values: { encoder: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5`, joint: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5` }, outTone: 'blue', height: 330, label: frozen ? 'Stage A: the encoder is frozen; only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.' })}
+          {machine({ encoder: frozen ? 'frozen' : 'train', jointTone: 'blue', values: { encoder: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5`, joint: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5` }, outTone: 'blue', height: 230, label: frozen ? 'Stage A: the encoder is frozen; only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.' })}
         </Figure>
         <Figure label="Learning rate (× 10⁻⁵) over 20 000 steps" caption="Computed from finetune.yaml: 1 000 warmup steps, then a cosine down to 1e-6.">
           <LinePlot
             frame
-            height={90}
+            height={170}
             x={[0, 20000]}
             y={[0, 10.5]}
             series={[

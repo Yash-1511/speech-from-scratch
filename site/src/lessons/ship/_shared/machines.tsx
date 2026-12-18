@@ -1,6 +1,6 @@
 import { Archive, Cpu, FileCode, FileText, Globe, History, Ruler, Server } from 'lucide-react'
 import { FitStage } from '../../build/_shared/machines'
-import { IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoDocument, IsoLaptop, IsoModel, IsoPhone, IsoServer, IsoTalker, IsoTokenTray, IsoWaveRibbon, IsoWire, Packets, boxAnchor, type IsoTone, type Point3 } from '../../../ui'
+import { IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoDocument, IsoLaptop, IsoModel, IsoPhone, IsoPlatform, IsoServer, IsoTalker, IsoTokenTray, IsoWaveRibbon, IsoWire, Packets, boxAnchor, type IsoTone, type Point3 } from '../../../ui'
 
 export { FitStage, RecapCards, Shelf, Split, type ShelfItem } from '../../build/_shared/machines'
 
@@ -48,6 +48,10 @@ export function StreamMachine({ progress, written, setting, wait, playing, stepK
   const toPast = { from: [PAST.x + PAST.r, PAST.y, 0.4] as Point3, to: IsoModel.anchor(ENCODER, 'back-in'), elbow: 'x' as const }
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      <IsoPlatform x={-1.2} y={-0.6} z={-0.2} w={3} d={3.2} h={0.2} tone="orange" />
+      <IsoPlatform x={1.8} y={-2.8} z={-0.2} w={6} d={3.6} h={0.2} tone="blue" />
+      <IsoPlatform x={7} y={-7} z={-0.2} w={4} d={4} h={0.2} tone="sand" />
+      <IsoPlatform x={10.6} y={-10.8} z={-0.2} w={5.2} d={3.2} h={0.2} tone="pink" />
       {past && <IsoWire {...toPast} tone="sand" dashed />}
       {past && <IsoCylinder {...PAST} tone="sand" rings={2} level={0.7} icon={History} />}
       <IsoTalker {...TALK} speaking={playing && progress < 1} />

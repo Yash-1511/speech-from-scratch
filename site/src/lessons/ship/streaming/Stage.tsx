@@ -101,7 +101,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
           <Slider label="Lookahead" min={0} max={LOOKAHEADS.length - 1} value={lookI} onChange={setLookI} format={i => `${LOOKAHEADS[i]} ms`} />
           <Segmented label="Left context" value={String(left)} onChange={v => setLeft(Number(v))} options={LEFTS.map(l => ({ value: String(l), label: `${l} ms` }))} />
         </Controls>
-        {machine({ written: exampleText(own), setting: own, height: 210, label: `Your setting: ${own.chunk} ms chunks, ${own.lookahead} ms lookahead, ${own.left} ms of left context.` })}
+        {machine({ written: exampleText(own), setting: own, height: 170, label: `Your setting: ${own.chunk} ms chunks, ${own.lookahead} ms lookahead, ${own.left} ms of left context.` })}
         <TradeoffPlot s={own} />
       </Scene>
     )
@@ -215,7 +215,7 @@ function TradeoffPlot({ s }: { s: Setting }) {
       <LinePlot
         frame
         width={640}
-        height={170}
+        height={230}
         x={[0, right]}
         y={[0, top]}
         xLabel="average delay"

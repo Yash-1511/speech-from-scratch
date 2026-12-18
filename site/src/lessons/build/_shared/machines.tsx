@@ -242,12 +242,17 @@ export interface ParakeetMachineProps {
 export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values = {}, outTone = 'pink', playing, stepKey, width = 640, height = 200, unit = 18, label }: ParakeetMachineProps) {
   const frozen = encoder === 'frozen'
   // The joint's pill rises on a leader whenever the encoder carries one, so the two never touch.
+  const jointText = values.joint ? `joint · ${values.joint}` : 'decoder + joint'
   const lift = !!values.encoder
   const toEnc = { from: IsoTalker.anchor(TALKER, 'out'), to: IsoModel.anchor(ENC, 'in'), elbow: 'x' as const }
   const toJoint = { from: IsoModel.anchor(ENC, 'out'), to: boxAnchor(JOINT, 'in'), elbow: 'x' as const }
   const toSheet = { from: boxAnchor(JOINT, 'out'), to: IsoDocument.anchor(SHEET, 'in'), elbow: 'x' as const }
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      <IsoPlatform x={-1.2} y={-0.6} z={-0.2} w={3} d={3.2} h={0.2} tone="orange" />
+      <IsoPlatform x={2} y={-4.2} z={-0.2} w={4} d={4.4} h={0.2} tone={frozen ? 'teal' : 'pink'} />
+      <IsoPlatform x={6} y={-7.8} z={-0.2} w={3.8} d={4} h={0.2} tone={jointTone} />
+      <IsoPlatform x={9.8} y={-11.2} z={-0.2} w={3.6} d={3.4} h={0.2} tone={outTone} />
       <IsoTalker {...TALKER} speaking={playing} />
       <IsoWire {...toEnc} tone="orange" />
       <g opacity={frozen ? 0.85 : 1}>
@@ -262,7 +267,7 @@ export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values 
       <Packets {...toSheet} tone={outTone} shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       {values.voice && <IsoBadge at={[TALKER.x, TALKER.y, 0]} dx={-30} dy={26} value={values.voice} tone="orange" size={12} />}
       {values.encoder && <IsoBadge at={[ENC.x + ENC.w / 2, ENC.y + ENC.d / 2, 3.5]} dy={-24} value={values.encoder} tone={frozen ? undefined : 'pink'} icon={frozen ? Lock : undefined} size={12} />}
-      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={lift ? -112 : -26} leader={lift} value={values.joint ? `joint · ${values.joint}` : 'decoder + joint'} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
+      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={lift ? -84 : -26} leader={lift} value={jointText} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
     </FitStage>
   )
 }
@@ -350,6 +355,10 @@ export function LabMachine({ set, model, modelTone = 'sand', norm, score, scoreT
   const lift = modelText.length + normText.length > 26
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
+      <IsoPlatform x={-1.9} y={-1.9} z={-0.2} w={3.8} d={3.8} h={0.2} tone="blue" />
+      <IsoPlatform x={2.4} y={-4.3} z={-0.2} w={3.5} d={3.5} h={0.2} tone={modelTone} />
+      <IsoPlatform x={6.5} y={-8} z={-0.2} w={3.1} d={3.1} h={0.2} tone={norm ? 'green' : 'sand'} />
+      <IsoPlatform x={10.3} y={-11.5} z={-0.2} w={3.6} d={3.2} h={0.2} tone={scoreTone} />
       <IsoCylinder {...LAB_SET} tone="blue" rings={3} level={0.75} icon={AudioLines} label={set} />
       <IsoWire {...toModel} tone="blue" />
       <IsoBlock {...LAB_MODEL} tone={modelTone} icon={Cpu} />
@@ -500,7 +509,7 @@ export interface ShelfItem {
 
 const SHELF_STEP = 3.6
 const SHELF_STEP_FEW = 5
-const SHELF_W = 1.6
+const SHELF_W = 2.1
 
 /**
  * A row of things, one per item, left to right: blocks whose
@@ -509,7 +518,7 @@ const SHELF_W = 1.6
  */
 export function Shelf({ items, max, sheets = false, width = 640, height = 200, unit = 22, label }: { items: ShelfItem[]; max?: number; sheets?: boolean; width?: number; height?: number; unit?: number; label: string }) {
   const top = max ?? Math.max(...items.map(i => i.value))
-  const tall = 3.2
+  const tall = 5
   const step = items.length <= 3 ? SHELF_STEP_FEW : SHELF_STEP
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
@@ -519,6 +528,7 @@ export function Shelf({ items, max, sheets = false, width = 640, height = 200, u
         const h = Math.max(0.12, (tall * it.value) / top)
         return (
           <g key={it.label}>
+            <IsoPlatform x={x - 0.6} y={y - 0.6} z={-0.2} w={SHELF_W + 1.2} d={SHELF_W + 1.2} h={0.2} tone={it.tone} />
             {sheets ? <IsoDocument x={x} y={y} size={1.05} tone={it.tone} lines={5} highlight={[0, 1, 2]} /> : <IsoBlock x={x} y={y} w={SHELF_W} d={SHELF_W} h={h} tone={it.tone} icon={it.icon} />}
             <IsoBadge at={[x + SHELF_W / 2, y + SHELF_W / 2, sheets ? 0.1 : h]} dy={i % 2 ? -46 : -22} leader={i % 2 === 1} value={it.text} tone={it.tone === 'sand' ? undefined : it.tone} size={12} />
             <IsoBadge at={[x + SHELF_W / 2, y + SHELF_W, 0]} dy={i % 2 ? 46 : 18} leader={i % 2 === 1} value={it.label} size={12} />

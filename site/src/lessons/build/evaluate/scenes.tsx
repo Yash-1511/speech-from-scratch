@@ -11,22 +11,29 @@ export interface FairRow {
   wer: number | [number, number] | null
 }
 
-const STEP = 4.7
-const TALL = 4.6
+const STEP = 5.4
+const ROW = 9.2
+const SHIFT = 2.6
+const TALL = 5.6
 const MAX = 13.2
 
 /**
- * Four published Hindi numbers, one lane each: a test-set drum and a WER bar
- * standing on a platform. Only the lane with the recipe's own clips and rules
- * stands on green; the others stand on red with the mismatch named under them.
+ * Four published Hindi numbers, one lane each, in two rows of two: a test-set
+ * drum and a WER bar standing on a platform. Only the lane with the recipe's
+ * own clips and rules stands on green; the others stand on red with the
+ * mismatch named under them.
  */
 export function FairScene({ rows, label }: { rows: FairRow[]; label: string }) {
   const h = (v: number) => (TALL * v) / MAX
   return (
-    <FitStage width={640} height={330} unit={22} fit pad={8} label={label}>
-      {rows.map((r, i) => {
-        const x = i * STEP
-        const y = -i * STEP
+    <FitStage width={640} height={400} unit={22} fit pad={8} label={label}>
+      {[1, 0].map(r => (
+        <IsoPlatform key={`row${r}`} x={-r * (ROW - SHIFT) - 1.4} y={-r * (ROW + SHIFT) - STEP - 1.2} z={-0.3} w={STEP + 6.2} d={STEP + 5.8} h={0.2} tone="sand" />
+      ))}
+      {[...rows.keys()].reverse().map(i => {
+        const r = rows[i]
+        const x = (i % 2) * STEP - (i >> 1) * (ROW - SHIFT)
+        const y = -(i % 2) * STEP - (i >> 1) * (ROW + SHIFT)
         const low = Array.isArray(r.wer) ? r.wer[0] : r.wer
         const high = Array.isArray(r.wer) ? r.wer[1] : r.wer
         const top = r.wer === null ? 2.4 : h(high ?? 0)

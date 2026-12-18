@@ -26,10 +26,12 @@ export interface TimelineProps {
 const W = 680
 const PAD_L = 62
 const PAD_R = 14
-const Y_AUDIO = 22
-const Y_WIN = 78
-const Y_TEXT = 128
-const LANE = 24
+const Y_AUDIO = 14
+const Y_WIN = 90
+const Y_TEXT = 142
+const LANE = 26
+const LETTER_H = 46
+const WIN_H = 28
 
 /**
  * Audio arriving over time, the window the encoder reads at each step, and
@@ -69,19 +71,22 @@ export function Timeline({ seconds, letters, steps, now, chunkMs, window, label 
     return { at, upTo, word, w, cx, lane }
   })
   const lanes = pills.some(p => p.lane === 1) ? 2 : 1
-  const yAxis = Y_TEXT + 12 + lanes * LANE + 6
+  const yAxis = Y_TEXT + 12 + lanes * LANE + 16
   const H = yAxis + 20
   const winSize = readable(11.5, k)
 
   return (
     <div className="sh-timeline-wrap">
       <svg ref={ref} className="sh-timeline" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
-        <text className="sh-row-label" x={0} y={Y_AUDIO + 22} fontSize={readable(12, k)}>audio</text>
-        <text className="sh-row-label" x={0} y={Y_WIN + 14} fontSize={readable(12, k)}>window</text>
-        <text className="sh-row-label" x={0} y={Y_TEXT + 22} fontSize={readable(12, k)}>text</text>
+        <rect className="sh-lane" x={0} y={Y_AUDIO - 8} width={W} height={LETTER_H + 16} rx={8} />
+        <rect className="sh-lane" x={0} y={Y_WIN - 8} width={W} height={WIN_H + 16} rx={8} />
+        <rect className="sh-lane" x={0} y={Y_TEXT - 8} width={W} height={lanes * LANE + 28} rx={8} />
+        <text className="sh-row-label" x={8} y={Y_AUDIO + LETTER_H / 2 + 4} fontSize={readable(12, k)}>audio</text>
+        <text className="sh-row-label" x={8} y={Y_WIN + WIN_H / 2 + 4} fontSize={readable(12, k)}>window</text>
+        <text className="sh-row-label" x={8} y={Y_TEXT + 22} fontSize={readable(12, k)}>text</text>
 
         {bounds.map(b => (
-          <line key={b} className="sh-chunk-line" x1={x(b)} x2={x(b)} y1={Y_AUDIO - 6} y2={Y_WIN + 26} />
+          <line key={b} className="sh-chunk-line" x1={x(b)} x2={x(b)} y1={Y_AUDIO - 8} y2={Y_WIN + WIN_H + 8} />
         ))}
 
         {letters.map((l, i) => {
@@ -89,22 +94,22 @@ export function Timeline({ seconds, letters, steps, now, chunkMs, window, label 
           const partly = !arrived && l.start < now
           return (
             <g key={i} className={arrived ? 'sh-letter' : partly ? 'sh-letter is-partial' : 'sh-letter is-future'}>
-              <rect x={x(l.start)} y={Y_AUDIO} width={Math.max(2, x(l.end) - x(l.start))} height={34} rx={3} />
-              <text x={(x(l.start) + x(l.end)) / 2} y={Y_AUDIO + 22} fontSize={readable(14, k)}>{l.letter}</text>
+              <rect x={x(l.start)} y={Y_AUDIO} width={Math.max(2, x(l.end) - x(l.start))} height={LETTER_H} rx={4} />
+              <text x={(x(l.start) + x(l.end)) / 2} y={Y_AUDIO + LETTER_H / 2 + 6} fontSize={readable(17, k)}>{l.letter}</text>
             </g>
           )
         })}
-        <rect className="sh-not-yet" x={x(now)} y={Y_AUDIO - 4} width={Math.max(0, x(seconds) - x(now))} height={42} />
-        <line className="sh-now" x1={x(now)} x2={x(now)} y1={Y_AUDIO - 8} y2={Y_WIN + 26} />
+        <rect className="sh-not-yet" x={x(now)} y={Y_AUDIO - 4} width={Math.max(0, x(seconds) - x(now))} height={LETTER_H + 8} />
+        <line className="sh-now" x1={x(now)} x2={x(now)} y1={Y_AUDIO - 8} y2={Y_WIN + WIN_H + 8} />
 
         {win && (
           <g>
-            <rect className="sh-win-left" x={x(win.left)} y={Y_WIN} width={x(win.start) - x(win.left)} height={20} />
-            <rect className="sh-win-chunk" x={x(win.start)} y={Y_WIN} width={x(win.end) - x(win.start)} height={20} />
-            <rect className="sh-win-ahead" x={x(win.end)} y={Y_WIN} width={Math.max(0, x(win.ahead) - x(win.end))} height={20} />
-            {x(win.start) - x(win.left) > winSize * 3.4 && <text className="sh-win-text" x={(x(win.left) + x(win.start)) / 2} y={Y_WIN + 14} fontSize={winSize}>left</text>}
-            {x(win.end) - x(win.start) > winSize * 3.4 && <text className="sh-win-text is-strong" x={(x(win.start) + x(win.end)) / 2} y={Y_WIN + 14} fontSize={winSize}>chunk</text>}
-            {x(win.ahead) - x(win.end) > winSize * 3.4 && <text className="sh-win-text" x={(x(win.end) + x(win.ahead)) / 2} y={Y_WIN + 14} fontSize={winSize}>ahead</text>}
+            <rect className="sh-win-left" x={x(win.left)} y={Y_WIN} width={x(win.start) - x(win.left)} height={WIN_H} />
+            <rect className="sh-win-chunk" x={x(win.start)} y={Y_WIN} width={x(win.end) - x(win.start)} height={WIN_H} />
+            <rect className="sh-win-ahead" x={x(win.end)} y={Y_WIN} width={Math.max(0, x(win.ahead) - x(win.end))} height={WIN_H} />
+            {x(win.start) - x(win.left) > winSize * 3.4 && <text className="sh-win-text" x={(x(win.left) + x(win.start)) / 2} y={Y_WIN + WIN_H / 2 + 4} fontSize={winSize}>left</text>}
+            {x(win.end) - x(win.start) > winSize * 3.4 && <text className="sh-win-text is-strong" x={(x(win.start) + x(win.end)) / 2} y={Y_WIN + WIN_H / 2 + 4} fontSize={winSize}>chunk</text>}
+            {x(win.ahead) - x(win.end) > winSize * 3.4 && <text className="sh-win-text" x={(x(win.end) + x(win.ahead)) / 2} y={Y_WIN + WIN_H / 2 + 4} fontSize={winSize}>ahead</text>}
           </g>
         )}
 

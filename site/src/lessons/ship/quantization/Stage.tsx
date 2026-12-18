@@ -171,7 +171,7 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
               icon: view === 'size' ? HardDrive : Timer,
               text: view === 'size' ? `${r.mb} MB` : `${r.ms} ms · ${(base.ms / r.ms).toFixed(1)}× ${r.ms <= base.ms ? 'faster' : 'slower'}`,
             }))}
-            height={250}
+            height={330}
             label={`Tiny model ${view === 'size' ? 'file size' : 'speed'} in PyTorch and ONNX, float32 and int8.`}
           />
         </Figure>

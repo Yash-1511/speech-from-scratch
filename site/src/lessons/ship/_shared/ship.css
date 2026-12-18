@@ -6,6 +6,11 @@
   font-family: var(--font-mono);
 }
 
+.sh-lane {
+  fill: var(--tone-sand-fill);
+  opacity: 0.55;
+}
+
 .sh-row-label {
   fill: var(--ink-soft);
 }

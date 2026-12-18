@@ -25,17 +25,25 @@ const R = 0.9
  */
 export function SponsorScene({ rows, amount, playing, stepKey, label }: { rows: LedgerRow[]; amount: number; playing: boolean; stepKey: unknown; label: string }) {
   const top = Math.max(...rows.map(r => r.high))
-  const at = (i: number) => ({ x: 4 + i * STEP, y: -i * STEP + 1.4 })
+  // Two shelves of two drums: the first two entries in front, the last two behind and a little to the right.
+  const at = (i: number) => ({ x: 4 + (i % 2) * STEP - (i >> 1) * 2.8, y: 1.4 - (i % 2) * STEP - (i >> 1) * 10 })
   const filling = Math.max(0, rows.findIndex((r, i) => amount - rows.slice(0, i).reduce((s, x) => s + x.low, 0) < r.low))
   const active = amount <= 0 ? -1 : rows.every((r, i) => amount - rows.slice(0, i).reduce((s, x) => s + x.low, 0) >= r.low) ? rows.length - 1 : filling
-  const route = (i: number) => ({ from: [1.6, 1, 0.9] as Point3, to: [at(i).x - R, at(i).y + 0.6, 0.6] as Point3, elbow: 'x' as const })
+  const route = (i: number) => ({ from: [-0.4, 1, 0.9] as Point3, to: [at(i).x - R, at(i).y + 0.6, 0.6] as Point3, elbow: i < 2 ? ('x' as const) : ('y' as const) })
   return (
-    <FitStage width={640} height={360} unit={22} fit pad={8} label={label}>
-      <IsoPlatform x={-1} y={-(rows.length - 1) * STEP - 0.4} z={-0.2} w={(rows.length - 1) * STEP + 7} d={(rows.length - 1) * STEP + 4.2} h={0.2} tone="sand" />
-      <IsoPerson x={0} y={0} tone="blue" size={1.7} gesture />
-      <IsoBadge at={[0.2, 0.2, 0]} dy={30} value="sponsor" size={12} />
-      {active >= 0 && <IsoWire {...route(active)} tone="green" active />}
+    <FitStage width={640} height={400} unit={22} fit pad={8} label={label}>
+      <IsoPlatform x={at(2).x - 2.2} y={at(3).y - 2.2} z={-0.3} w={at(3).x - at(2).x + 4.4} d={at(2).y - at(3).y + 4.4} h={0.2} tone="sand" />
+      <IsoPlatform x={at(0).x - 2.2} y={at(1).y - 2.2} z={-0.3} w={at(1).x - at(0).x + 4.4} d={at(0).y - at(1).y + 4.4} h={0.2} tone="sand" />
       {rows.map((r, i) => {
+        const p = at(i)
+        const before = rows.slice(0, i).reduce((s, x) => s + x.low, 0)
+        return <IsoPlatform key={`t${i}`} x={p.x - R - 0.9} y={p.y - R - 0.9} z={-0.2} w={2 * R + 1.8} d={2 * R + 1.8} h={0.2} tone={amount - before >= r.low ? 'green' : 'sand'} />
+      })}
+      <IsoPerson x={-2} y={1} tone="blue" size={1.9} gesture />
+      <IsoBadge at={[-2, 1, 3.4]} dy={-8} value="sponsor" size={12} />
+      {active >= 0 && <IsoWire {...route(active)} tone="green" active />}
+      {[...rows.keys()].reverse().map(i => {
+        const r = rows[i]
         const before = rows.slice(0, i).reduce((s, x) => s + x.low, 0)
         const level = Math.max(0, Math.min(1, (amount - before) / r.low))
         const h = Math.max(FLOOR, (TALL * r.high) / top)

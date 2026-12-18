@@ -90,6 +90,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Toggle label="Normalise both sides" checked={clipNorm} onChange={setClipNorm} />
         </Controls>
+        {machine({ set: 'FLEURS en clip 0', model: 'parakeet v3', modelTone: 'blue', norm: clipNorm ? 'normalize_text' : undefined, score: `${k.errors} of ${k.refLength} words wrong`, height: 200, label: `Parakeet v3 on one clip: ${k.errors} of ${k.refLength} words wrong ${clipNorm ? 'after' : 'without'} normalising both sides.` })}
         <Figure label={`FLEURS English test clip 0 · Parakeet v3 · ${k.errors} of ${k.refLength} words wrong · reference on top`}>
           <AlignView ops={ops} label="The reference and Parakeet's transcript, word by word." />
         </Figure>
@@ -170,7 +171,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             <Segmented label="Normaliser on both sides" value={norm} onChange={setNorm} options={NORMS} />
           </Controls>
         )}
-        {machine({ set: '3 FLEURS en clips', model: ranked[0].label, modelTone: 'blue', norm: scene === 'predict' || norm === 'none' ? undefined : NORMS.find(n => n.value === norm)!.label, score: `winner: ${ranked[0].label}`, height: 150, label: `With this normaliser the winner is ${ranked[0].label}.` })}
+        {machine({ set: '3 FLEURS en clips', model: ranked[0].label, modelTone: 'blue', norm: scene === 'predict' || norm === 'none' ? undefined : NORMS.find(n => n.value === norm)!.label, score: `winner: ${ranked[0].label}`, height: 210, label: `With this normaliser the winner is ${ranked[0].label}.` })}
         <Figure label="Corpus WER on 3 FLEURS English clips · lower is better">
           <Bars
             items={ranked.map((m, i) => ({ key: m.id, label: `${i + 1}. ${m.label}`, note: m.note, value: m.wer * 100, tone: i === 0 ? 'accent' : m.real ? 'ink' : 'data' }))}
