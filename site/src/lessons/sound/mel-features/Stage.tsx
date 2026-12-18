@@ -409,7 +409,7 @@ function GridScene({ word, stepIndex, playing }: { word: Float32Array; stepIndex
         links={[{ tone: 'blue' }, { tone: 'green' }]}
         playing={playing}
         stepKey={stepIndex}
-        height={130}
+        height={140}
         label={`${(word.length / SR).toFixed(2)} seconds of sound, ${word.length} samples, become ${mel.nFrames * 80} log-mel numbers, which go into the model.`}
       />
       <Figure>

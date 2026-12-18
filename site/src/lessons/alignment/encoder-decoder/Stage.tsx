@@ -194,7 +194,9 @@ function Cross() {
   return (
     <div className="ln-scene">
       <Figure label="Cross-attention: one row per token written" caption="Each word looks at the frames where it was spoken. The strongest cells form a staircase: the alignment appears by itself.">
-        <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} cellSize={20} format={v => v.toFixed(2)} label="Cross-attention weights: tokens down the side, encoder frames across." />
+        <div className="al-tight-matrix">
+          <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} cellSize={20} format={v => v.toFixed(2)} label="Cross-attention weights: tokens down the side, encoder frames across." />
+        </div>
       </Figure>
     </div>
   )

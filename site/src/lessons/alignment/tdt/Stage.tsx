@@ -18,7 +18,7 @@ const MODELS: Record<Pace, ToyTransducer> = {
   pauses: { T: 32, tokens: ['the', 'cat', 'sat'], due: [4, 16, 27] },
 }
 const NORMAL = MODELS.normal
-const CELL = 24
+const CELL = 20
 const DURATIONS = [0, 1, 2, 3, 4]
 
 function counts(m: ToyTransducer, maxDuration: number) {
@@ -36,7 +36,7 @@ export function TdtStage({ stepIndex, playing }: StageProps) {
     else if (scene === 'duration' || scene === 'training' || scene === 'case' || scene === 'recap') setReadouts({ rnnt: c.rnnt, tdt: c.tdt, saved: `${c.ratio.toFixed(1)}×`, max: 4 })
   }, [scene, setReadouts])
 
-  if (scene === 'problem' || scene === 'predict') return <Problem playing={playing} stepKey={stepIndex} />
+  if (scene === 'problem' || scene === 'predict') return <Problem />
   if (scene === 'duration') return <Duration />
   if (scene === 'walk' || scene === 'check-skip') return <Walk stepIndex={stepIndex} playing={playing} />
   if (scene === 'tryJump') return <TryJump />
@@ -46,13 +46,13 @@ export function TdtStage({ stepIndex, playing }: StageProps) {
   return <Recap />
 }
 
-function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
+function Problem() {
   const g = greedyPath(NORMAL)
   const blanks = g.path.slice(1).filter((p, k) => p.u === g.path[k].u).length
   return (
     <div className="ln-scene">
       <Figure label={`RNN-T on ${NORMAL.T} frames · ${g.steps} steps, ${blanks} of them blank`}>
-        <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={g.path} cell={23} label="An RNN-T greedy path across 24 frames, mostly made of blank steps to the right." />
+        <Lattice T={NORMAL.T} tokens={NORMAL.tokens} path={g.path} cell={20} label="An RNN-T greedy path across 24 frames, mostly made of blank steps to the right." />
       </Figure>
       <ul className="al-bars">
         <li className="is-pick">
@@ -66,7 +66,6 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
           <span className="num">{blanks}</span>
         </li>
       </ul>
-      <TransducerMachine frame={5} frames={NORMAL.T} tokens={NORMAL.tokens} written={1} choice="blank → 1 frame" playing={playing} stepKey={stepKey} height={172} label="The RNN-T machine at frame 5: the joint network runs once just to say blank and move one frame." />
     </div>
   )
 }
@@ -106,7 +105,7 @@ function Duration() {
           </ul>
         </Figure>
         <Figure label={`Jump ${pick} frame${pick === 1 ? '' : 's'} in one step`} caption="Dashed lines are the jumps the joint could choose. A blank must move at least one frame.">
-          <Lattice T={10} tokens={['the']} path={[{ t: 0, u: 0 }, { t: pick, u: 0 }]} options={moves} cell={30} label="The first row of the grid, with possible jumps of one to four frames from the start." />
+          <Lattice T={10} tokens={['the']} path={[{ t: 0, u: 0 }, { t: pick, u: 0 }]} options={moves} cell={26} label="The first row of the grid, with possible jumps of one to four frames from the start." />
         </Figure>
       </div>
       <Controls>
@@ -199,7 +198,7 @@ function Zero() {
     <div className="ln-scene">
       <div className="ln-row ln-row-wide">
         <Figure label="Skip 0: two tokens on one frame" caption='"c" is written with skip 0, so the decoder stays on frame 3 and writes "a" there too.'>
-          <Lattice T={ZERO.T} tokens={ZERO.tokens} path={pathOf(moves)} cell={28} label="A TDT path where two tokens are written on the same frame." />
+          <Lattice T={ZERO.T} tokens={ZERO.tokens} path={pathOf(moves)} cell={24} label="A TDT path where two tokens are written on the same frame." />
         </Figure>
         <table className="al-table">
           <thead>

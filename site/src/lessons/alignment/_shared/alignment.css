@@ -149,7 +149,7 @@
 
 .al-letter-label {
   font-family: var(--font-mono);
-  font-size: 15px;
+  font-size: max(15px, calc(11px / var(--svg-k, 1)));
   font-weight: 800;
   fill: var(--t-ink, var(--ink));
 }
@@ -193,4 +193,9 @@
 .al-table.is-compact th,
 .al-table.is-compact td {
   padding: 3px 6px;
+}
+
+/* A wide matrix whose column labels take no more room than its cells. */
+.al-tight-matrix .kit-matrix th {
+  padding: 0 1px;
 }

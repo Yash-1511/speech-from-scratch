@@ -63,7 +63,7 @@
 
 .ln-tick {
   font-family: var(--font-mono);
-  font-size: 12px;
+  font-size: max(12px, calc(11px / var(--svg-k, 1)));
   fill: var(--ink-soft);
 }
 

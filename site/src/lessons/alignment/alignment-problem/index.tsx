@@ -136,6 +136,10 @@ const lesson: Lesson = {
         { op: '+', text: 'Letters × frames grid with your path' },
         { op: '+', text: 'Three rule cards' },
       ],
+      legend: [
+        { label: 'filled: this frame is this letter', tone: 'orange', shape: 'square' },
+        { label: 'outlined: the real answer', tone: 'sand', shape: 'ring' },
+      ],
     },
     {
       title: 'The count passes 10 to the 20',

@@ -253,7 +253,7 @@ function ModelView({ samples, label }: { samples: Float32Array; label: string })
       <Figure label={`Log-mel features · ${label} · ${mel.nFrames} frames × 80 bands`} caption={`${mel.nFrames} × 80 = ${(mel.nFrames * 80).toLocaleString('en-US')} numbers. This grid is the input to a speech model.`}>
         <Spectrogram spec={mel} rows="mel" height={260} valueUnit="log" label="Log-mel spectrogram with 80 bands. Low frequencies get more rows than high ones." />
       </Figure>
-      <FrameStrip frames={first} caption="The first 24 frames, 10 ms apart · shade = average energy" cellWidth={26} label="The first 24 frames of the features, one cell per 10 milliseconds." />
+      <FrameStrip frames={first} caption="The first 24 frames, 10 ms apart · shade = average energy" cellWidth={22} label="The first 24 frames of the features, one cell per 10 milliseconds." />
     </div>
   )
 }

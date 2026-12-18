@@ -110,7 +110,7 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
       <Controls>
         <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
       </Controls>
-      <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} height={112} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
+      <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} hideFrame playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} height={130} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
     </div>
   )
 }
@@ -119,7 +119,7 @@ function Parts({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
       <Figure label="Three networks">
-        <TransducerMachine frame={3} frames={MODEL.T} tokens={MODEL.tokens} written={1} choice="token or ∅" playing={playing} stepKey={stepKey} height={195} label="Audio frames flow through the encoder into the blue joint network; the prediction network feeds it the tokens written so far; the joint writes a token or a blank, and each token loops back into the prediction network." />
+        <TransducerMachine frame={3} frames={MODEL.T} tokens={MODEL.tokens} written={1} choice="token or ∅" playing={playing} stepKey={stepKey} height={250} label="Audio frames flow through the encoder into the blue joint network; the prediction network feeds it the tokens written so far; the joint writes a token or a blank, and each token loops back into the prediction network." />
       </Figure>
       <ul className="ln-cards">
         <li><span className="label">Encoder</span>Turns audio into frames, like in CTC.</li>

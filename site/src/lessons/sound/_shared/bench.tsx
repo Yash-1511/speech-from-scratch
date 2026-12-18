@@ -166,7 +166,8 @@ export function Chain({ nodes, links, playing, stepKey, height = 170, gap = 1.5,
   })
   const anchor = (p: (typeof placed)[number], side: 'in' | 'out'): Point3 => boxAnchor(p, side, p.n.kind === 'model' ? (side === 'in' ? 0.1 : 0.9) : 0.45)
   const routes = placed.slice(1).map((p, i) => ({ from: anchor(placed[i], 'out'), to: anchor(p, 'in'), elbow: 'x' as const }))
-  const corners: Point3[] = placed.flatMap(p => [[p.x, p.y + p.d, 0], [p.x + p.w, p.y, p.h + 0.9]] as Point3[])
+  // The last point of each is under its front corner, where its label pill hangs.
+  const corners: Point3[] = placed.flatMap(p => [[p.x, p.y + p.d, 0], [p.x + p.w, p.y, p.h + 0.9], [p.x + p.w, p.y + p.d + 2.2, 0]] as Point3[])
   return (
     <IsoStage width={640} height={height} unit={24} fit pad={8} label={label}>
       <IsoBounds points={corners} pad={24} />

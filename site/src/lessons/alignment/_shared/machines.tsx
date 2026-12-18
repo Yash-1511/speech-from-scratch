@@ -1,6 +1,6 @@
 import { BookOpen, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { IsoBlock, IsoBounds, IsoBox, IsoModel, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, boxAnchor, toneClass, useIso, type IsoTone, type Point3 } from '../../../ui'
+import { useContext, type ReactNode } from 'react'
+import { IsoBlock, IsoBounds, IsoBox, IsoModel, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, TextScale, boxAnchor, readable, toneClass, useIso, type IsoTone, type Point3 } from '../../../ui'
 import { BLANK } from './ctc'
 
 /** Frames run left to right on screen (+x, -y); the letters stand on a parallel track in front. */
@@ -48,7 +48,8 @@ export function AlignMachine({ width = 640, height = 170, label, ...rest }: Alig
 }
 
 function AlignScene({ frames, letters, links, right, centres, active = -1, dashed = false, note, playing, stepKey }: Omit<AlignMachineProps, 'width' | 'height' | 'label'>) {
-  const { project, unit } = useIso()
+  const { project, unit, textScale } = useIso()
+  const frameFs = readable(S * unit * 1.15, textScale)
   const n = frames.length
   const where = centres ?? letters.map((_, k) => ((k + 0.5) * n) / letters.length - 0.5)
   const wire = (t: number, k: number) => {
@@ -82,7 +83,7 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
         const [x, y] = frameAt(t)
         const [px, py] = project([x, y, f === BLANK ? 0.25 : 0.5])
         return (
-          <text key={t} x={px} y={py - 3} textAnchor="middle" className="al-frame-label" style={{ fontSize: S * unit * 1.15 }}>
+          <text key={t} x={px} y={py - 3} textAnchor="middle" className="al-frame-label" style={{ fontSize: frameFs }}>
             {f}
           </text>
         )
@@ -266,21 +267,45 @@ export function DecoderMachine({ probs, name, icon, lanes, lm, playing, stepKey,
   )
 }
 
-function LanePill({ at, text, tone, dim = false }: { at: Point3; text: string; tone?: IsoTone; dim?: boolean }) {
+function LanePill({ at, text, tone, dim = false, left = false, row = 0 }: { at: Point3; text: string; tone?: IsoTone; dim?: boolean; left?: boolean; row?: number }) {
   const { project } = useIso()
   const [x, y] = project(at)
+  // The kit pill's size: mono text plus 10 px each side, 12 px taller than its text.
+  const fs = readable(13, useContext(TextScale) ?? 1)
+  const w = text.length * fs * 0.6 + 20
   return (
     <g opacity={dim ? 0.45 : 1}>
-      <Pill x={x + 4} y={y} text={text} size={13} anchor="start" tone={tone} />
+      <Pill x={left ? x - 4 - w : x + 4} y={y - row * (fs + 16)} text={text} size={13} anchor="start" tone={tone} />
     </g>
   )
 }
 
-const T_SPEC = { x: 0, y: 0, w: 1.8, d: 1.5 }
+/**
+ * The tray's slots hold one letter each, so word tokens fill their slot with a
+ * dot and the written words go in the tray's pill instead.
+ */
+function trayOf(tokens: string[], written: number) {
+  const words = tokens.some(t => t.length > 1)
+  return {
+    tokens: tokens.map((c, i) => (i >= written ? '·' : words ? '•' : c)),
+    label: words && written > 0 ? `written: ${tokens.slice(0, written).join(' ')}` : 'written',
+  }
+}
+
+type Footprint = { x: number; y: number; w: number; d: number }
+
+/** Points under the tile, the encoder and the tray, so the pills below them stay in the frame. */
+const UNDER = (spec: Footprint, enc: Footprint, out: { x: number; y: number }, tokens: number): Point3[] => [
+  [spec.x + spec.w, spec.y + spec.d + 2.2, 0],
+  [enc.x + enc.w, enc.y + enc.d + 2.2, 0],
+  [out.x + tokens * 0.95 + 0.5, out.y + 3.2, 0],
+]
+
+const T_SPEC = { x: -1.4, y: 1.4, w: 1.8, d: 1.5 }
 const T_ENC = { x: 2.8, y: -2.4, layers: 3, w: 1.8, d: 1.8 }
 const T_JOINT = { x: 6.0, y: -5.2, w: 1.4, d: 1.4, h: 0.9 }
-const T_PRED = { x: 6.0, y: -9.0, w: 1.4, d: 1.4, h: 0.8 }
-const T_OUT = { x: 9.4, y: -7.2 }
+const T_PRED = { x: 6.6, y: -9.4, w: 1.4, d: 1.4, h: 0.8 }
+const T_OUT = { x: 10.8, y: -7.0 }
 
 export interface TransducerMachineProps {
   /** Frames heard so far, and how many there are. */
@@ -295,6 +320,8 @@ export interface TransducerMachineProps {
   memory?: boolean
   /** A second pill on the joint: TDT's frame skip. */
   skip?: string
+  /** Leave out the frame count under the spectrogram, for a step drawn small that is not about frames. */
+  hideFrame?: boolean
   playing: boolean
   stepKey: unknown
   width?: number
@@ -307,8 +334,8 @@ export interface TransducerMachineProps {
  * and the prediction network's memory meet in the blue joint network, and each
  * token it writes lands on the tray and loops back into the prediction network.
  */
-export function TransducerMachine({ frame, frames, tokens, written, choice, memory = true, skip, playing, stepKey, width = 640, height = 200, label }: TransducerMachineProps) {
-  const tray = tokens.map((c, i) => (i < written ? c : '·'))
+export function TransducerMachine({ frame, frames, tokens, written, choice, memory = true, skip, hideFrame = false, playing, stepKey, width = 640, height = 200, label }: TransducerMachineProps) {
+  const tray = trayOf(tokens, written)
   const audio = { from: IsoSpecTile.anchor(T_SPEC, 'out'), to: IsoModel.anchor(T_ENC, 'in'), elbow: 'x' as const }
   const enc = { from: IsoModel.anchor(T_ENC, 'out'), to: boxAnchor(T_JOINT, 'in', 0.5), elbow: 'x' as const }
   const mem = { from: boxAnchor(T_PRED, 'in', 0.5), to: boxAnchor(T_JOINT, 'back-out', 0.5) }
@@ -316,12 +343,12 @@ export function TransducerMachine({ frame, frames, tokens, written, choice, memo
   const back = { from: [T_OUT.x + 0.4, T_OUT.y, 0.3] as Point3, to: boxAnchor(T_PRED, 'out', 0.5), elbow: 'y' as const }
   return (
     <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
-      <IsoBounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, 2], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0]]} pad={12} />
+      <IsoBounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, skip ? 2 : 1.3], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0], ...UNDER(T_SPEC, T_ENC, T_OUT, tokens.length)]} pad={12} />
       <IsoBlock {...T_PRED} tone="pink" sublabel="prediction" dim={!memory} />
       <IsoWire {...mem} tone="pink" dim={!memory} />
       {memory && <Packets {...mem} tone="pink" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />}
       <IsoWire {...back} tone="pink" dashed dim={!memory} />
-      <IsoSpecTile {...T_SPEC} progress={frame / frames} label={`frame ${frame} of ${frames}`} />
+      <IsoSpecTile {...T_SPEC} progress={frame / frames} label={hideFrame ? undefined : `frame ${frame}/${frames}`} />
       <IsoWire {...audio} tone="orange" />
       <Packets {...audio} tone="orange" shape="square" count={2} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
       <IsoModel {...T_ENC} tone="sand" active={2} label="encoder" />
@@ -330,9 +357,9 @@ export function TransducerMachine({ frame, frames, tokens, written, choice, memo
       <IsoBlock {...T_JOINT} tone="blue" sublabel="joint" active />
       <IsoWire {...out} tone="blue" />
       <Packets {...out} tone="blue" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
-      <IsoTokenTray x={T_OUT.x} y={T_OUT.y} tokens={tray} tone="blue" active={written - 1} dimFrom={written} label="written" />
-      {choice && <LanePill at={[T_JOINT.x + 0.7, T_JOINT.y + 0.7, T_JOINT.h + 0.9]} text={choice} tone="blue" />}
-      {skip && <LanePill at={[T_JOINT.x + 0.7, T_JOINT.y + 0.7, T_JOINT.h + 1.8]} text={skip} tone="green" />}
+      <IsoTokenTray x={T_OUT.x} y={T_OUT.y} tokens={tray.tokens} tone="blue" active={written - 1} dimFrom={written} label={tray.label} />
+      {choice && <LanePill at={[T_JOINT.x + 0.7, T_JOINT.y + 0.7, T_JOINT.h + 1.4]} text={choice} tone="blue" left />}
+      {skip && <LanePill at={[T_JOINT.x + 0.7, T_JOINT.y + 0.7, T_JOINT.h + 1.4]} text={skip} tone="green" left row={1} />}
     </IsoStage>
   )
 }
@@ -348,7 +375,7 @@ const E_OUT = { x: 9.6, y: -7.6 }
  * at a time onto the tray, and each token is fed back into the decoder.
  */
 export function EncDecMachine({ tokens, written, choice, playing, stepKey, width = 640, height = 200, label }: { tokens: string[]; written: number; choice?: string; playing: boolean; stepKey: unknown; width?: number; height?: number; label: string }) {
-  const tray = tokens.map((c, i) => (i < written ? c : '·'))
+  const tray = trayOf(tokens, written)
   const audio = { from: IsoSpecTile.anchor(E_SPEC, 'out'), to: IsoModel.anchor(E_ENC, 'in'), elbow: 'x' as const }
   const cross = { from: IsoModel.anchor(E_ENC, 'out'), to: IsoModel.anchor(E_DEC, 'in'), elbow: 'x' as const }
   const out = { from: IsoModel.anchor(E_DEC, 'out'), to: [E_OUT.x, E_OUT.y + 1.0, 0.3] as Point3, elbow: 'x' as const }
@@ -356,7 +383,7 @@ export function EncDecMachine({ tokens, written, choice, playing, stepKey, width
   const backRoute = { from: back.points[0], to: back.points[3], points: back.points }
   return (
     <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
-      <IsoBounds points={[[E_SPEC.x, E_SPEC.y + E_SPEC.d, 0], [E_DEC.x, E_DEC.y - 0.8, 2.2], [E_OUT.x + tokens.length * 0.95 + 0.5, E_OUT.y, 0.6], [E_ENC.x, E_ENC.y, 2.4]]} pad={12} />
+      <IsoBounds points={[[E_SPEC.x, E_SPEC.y + E_SPEC.d, 0], [E_DEC.x, E_DEC.y - 0.8, 2.2], [E_OUT.x + tokens.length * 0.95 + 0.5, E_OUT.y, 0.6], [E_ENC.x, E_ENC.y, 2.4], ...UNDER(E_SPEC, E_ENC, E_OUT, tokens.length)]} pad={12} />
       <IsoWire {...backRoute} tone="pink" dashed />
       <Packets {...backRoute} tone="pink" count={1} size={3.2} playing={playing} stepKey={stepKey} duration={1600} />
       <IsoSpecTile {...E_SPEC} label="audio" />
@@ -368,7 +395,7 @@ export function EncDecMachine({ tokens, written, choice, playing, stepKey, width
       <IsoModel {...E_DEC} tone="blue" label="decoder" />
       <IsoWire {...out} tone="blue" />
       <Packets {...out} tone="blue" count={1} size={3.4} playing={playing} stepKey={stepKey} duration={1400} />
-      <IsoTokenTray x={E_OUT.x} y={E_OUT.y} tokens={tray} tone="blue" active={written - 1} dimFrom={written} label="written" />
+      <IsoTokenTray x={E_OUT.x} y={E_OUT.y} tokens={tray.tokens} tone="blue" active={written - 1} dimFrom={written} label={tray.label} />
       {choice && <LanePill at={[E_DEC.x + 0.9, E_DEC.y + 0.9, 2.2]} text={choice} tone="blue" />}
     </IsoStage>
   )

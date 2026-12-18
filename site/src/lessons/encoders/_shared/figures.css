@@ -131,9 +131,9 @@
   }
 }
 
-/* A matrix whose labels shrink with its cells, so a tall grid stays short. */
+/* A matrix with tight cells and labels at the smallest readable size, so a tall grid stays short. */
 .fx-small-matrix .kit-matrix {
-  font-size: 0.6rem;
+  font-size: 11px;
   border-spacing: 1px;
 }
 
@@ -143,5 +143,5 @@
 }
 
 .fx-small-matrix .kit-matrix th {
-  padding: 0 3px;
+  padding: 0 1px;
 }

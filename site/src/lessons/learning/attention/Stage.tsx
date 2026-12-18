@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Matrix, PlayButton, Segmented, Slider, Spectrogram, SvgPill, usePlayhead, useReducedMotion } from '../../../ui'
+import { Controls, Figure, Matrix, PlayButton, Segmented, Slider, Spectrogram, SvgPill, textScaleStyle, usePlayhead, useReducedMotion, useSvgScale } from '../../../ui'
 import type { SpectrogramData as SpecData } from '../../../ui'
 import '../_shared/learning.css'
 import { AttentionRow } from './AttentionRow'
@@ -113,7 +113,7 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
       <div className="ln-scene">
         <div className="at-grid">
           <Figure label={`Attention weights · ${T} × ${T} = ${T * T}`}>
-            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={8} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
+            <Matrix data={w} rowLabels={frameNames} colLabels={FRAME_LABELS} range={[0, Math.max(0.3, ...w.flat())]} highlight={{ row: q }} cellSize={11} format={pct} onHover={setHover} label="Attention weights. Rows are the frames asking, columns the frames they borrow from." />
           </Figure>
           <div className="ln-scene">
             {scene === 'heads' && <p className="kit-hint">{HEAD_TEXT[head]}</p>}
@@ -138,9 +138,9 @@ export function AttentionStage({ stepIndex, playing }: StageProps) {
               />
             )}
             {scene === 'tryHover' && <p className="kit-hint">Hover a row, or click a block, to choose who asks.</p>}
+            <AttentionRow labels={FRAME_LABELS} query={q} shares={w[q]} arcs={3} onSelect={setQuery} playing={playing} stepKey={`${stepIndex}-${q}-${head}`} width={360} height={124} label={`The frames as blocks, each as tall as the share frame ${q + 1} takes from it; blue wires carry the three biggest shares.`} />
           </div>
         </div>
-        <AttentionRow labels={FRAME_LABELS} query={q} shares={w[q]} arcs={3} onSelect={setQuery} playing={playing} stepKey={`${stepIndex}-${q}-${head}`} height={100} label={`The frames as blocks, each as tall as the share frame ${q + 1} takes from it; blue wires carry the three biggest shares.`} />
       </div>
     )
   }
@@ -206,10 +206,12 @@ function SoftmaxRow({ feats, query, setQuery, sharp, setSharp, stepIndex, playin
   const bw = W / T
   const smax = Math.max(...sc.map(Math.abs))
   const wmax = Math.max(...w)
+  const svg = useRef<SVGSVGElement>(null)
+  const k = useSvgScale(svg)
   return (
     <div className="ln-scene">
       <Figure label={`Frame ${query + 1} (${FRAME_LABELS[query]}) scores every frame`}>
-        <svg className="ln-svg" viewBox={`0 0 ${W} 245`} role="img" aria-label="Bar charts of raw scores and of attention weights for each frame.">
+        <svg ref={svg} className="ln-svg" style={textScaleStyle(k)} viewBox={`0 0 ${W} 245`} role="img" aria-label="Bar charts of raw scores and of attention weights for each frame.">
           <line x1={0} x2={W} y1={70} y2={70} className="ln-axis" />
           {sc.map((v, j) => {
             const h = (v / smax) * 55

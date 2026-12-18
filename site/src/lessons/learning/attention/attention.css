@@ -6,9 +6,9 @@
   align-items: start;
 }
 
-/* 24 rows must fit beside the cards without the stage panel scrolling. */
+/* 24 rows of 11 px cells and labels, tight enough to fit beside the cards without the stage panel scrolling. */
 .at-grid .kit-matrix {
-  font-size: 8px;
+  font-size: 11px;
   line-height: 1;
   border-spacing: 1px;
 }
@@ -58,7 +58,7 @@
 
 .at-frame-label {
   font-family: var(--font-mono);
-  font-size: 13px;
+  font-size: max(13px, calc(11px / var(--svg-k, 1)));
   font-weight: 700;
   fill: var(--ink);
 }

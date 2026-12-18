@@ -9,6 +9,15 @@
   height: 24px;
 }
 
+/* The I, S and D on the path at the smallest readable size, in room kept clear of the number. */
+.txt-scene .kit-editgrid-op {
+  font-size: 11px;
+}
+
+.txt-scene .kit-editgrid td {
+  padding-right: 12px;
+}
+
 .wer-calc {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

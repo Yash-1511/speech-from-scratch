@@ -228,13 +228,13 @@ function Positions({ stepIndex, playing }: Live) {
   const change = Math.max(...now.out.map((v, j) => Math.abs(v - before.out[j])))
   return (
     <div className="fx-scene">
-      <AttentionRow labels={order.map(i => `${i + 1}`)} weights={now.row} focus={order.indexOf(WATCH)} top={3} playing={playing} stepKey={stepIndex} height={96} label={`The frames in their ${shuffled ? 'shuffled' : 'spoken'} order. Frame ${WATCH + 1}, orange, asks; pink wires bring back its three heaviest weights.`} />
+      <AttentionRow labels={order.map(i => `${i + 1}`)} weights={now.row} focus={order.indexOf(WATCH)} top={3} playing={playing} stepKey={stepIndex} height={84} label={`The frames in their ${shuffled ? 'shuffled' : 'spoken'} order. Frame ${WATCH + 1}, orange, asks; pink wires bring back its three heaviest weights.`} />
       <div className="fx-small-matrix fx-row" style={{ gridTemplateColumns: 'auto minmax(0, 1fr)' }}>
         <Figure label="Position encodings">
-          <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => String(j))} range={[-1, 1]} cellSize={9} format={v => v.toFixed(2)} label="An 8 by 16 grid of sine and cosine values, one row per position." />
+          <Matrix data={enc} rowLabels={enc.map((_, i) => `pos ${i}`)} colLabels={enc[0].map((_, j) => (j % 2 ? '' : String(j)))} range={[-1, 1]} cellSize={9} format={v => v.toFixed(2)} label="An 8 by 16 grid of sine and cosine values, one row per position." />
         </Figure>
         <Figure label={`Frame ${WATCH + 1} (${labels[WATCH]}) gets back · bottom rows`}>
-          <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => String(j))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={10} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
+          <Matrix data={[before.out, now.out]} rowLabels={['in order', shuffled ? 'shuffled' : 'now']} colLabels={before.out.map((_, j) => (j % 2 ? '' : String(j)))} range={[Math.min(...before.out, ...now.out), Math.max(...before.out, ...now.out)]} cellSize={10} format={v => v.toFixed(3)} label={`Frame ${WATCH + 1}'s attention output before and after the change, one column per feature.`} />
         </Figure>
       </div>
       <Controls>

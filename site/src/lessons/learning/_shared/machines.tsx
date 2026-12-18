@@ -1,6 +1,6 @@
 import { Check, Database, Gauge, Lock, Network, Repeat, Sigma, SlidersHorizontal, Spline, TrendingDown } from 'lucide-react'
-import type { ReactNode } from 'react'
-import { IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoModel, IsoPlatform, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, boxAnchor, useIso, type IsoTone, type Point3 } from '../../../ui'
+import { useContext, type ReactNode } from 'react'
+import { IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoModel, IsoPlatform, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, TextScale, boxAnchor, readable, useIso, type IsoTone, type Point3 } from '../../../ui'
 import type { Net } from './mlp'
 
 /**
@@ -56,6 +56,8 @@ export function NetMachine({ width = 640, height = 300, label, ...rest }: NetMac
 
 function NetScene({ net, acts, edges, activeLayer, bend, inputLabels, outputLabel, playing, stepKey, backward = false }: Omit<NetMachineProps, 'label' | 'width' | 'height'>) {
   const { project } = useIso()
+  // A compact pill's height, so the layer pills can take turns on two rows.
+  const pillH = readable(12, useContext(TextScale) ?? 1) + 7
   const sizes = net.sizes
   const last = sizes.length - 1
   const gap = Math.min(0.78, 7.2 / Math.max(...sizes))
@@ -119,7 +121,7 @@ function NetScene({ net, acts, edges, activeLayer, bend, inputLabels, outputLabe
         const [x, y] = centre(l, n - 1)
         const [px, py] = project([x + 0.5, y + 0.5, 0])
         const text = l === 0 ? 'input' : l === last ? 'output' : `layer ${l} · ${n}`
-        return <Pill key={l} x={px} y={py + 18} text={text} size={12} compact tone={activeLayer !== undefined && (activeLayer === l || activeLayer === l - 1) ? 'green' : undefined} />
+        return <Pill key={l} x={px} y={py + 18 + (l % 2) * (pillH + 4)} text={text} size={12} compact tone={activeLayer !== undefined && (activeLayer === l || activeLayer === l - 1) ? 'green' : undefined} />
       })}
       {bend &&
         sizes.slice(1, last).map((_, k) => {

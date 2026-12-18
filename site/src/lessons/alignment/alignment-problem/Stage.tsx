@@ -12,7 +12,7 @@ import '../_shared/alignment.css'
 export const SCENES = ['problem', 'myth', 'predict', 'even', 'check-even', 'tryDraw', 'path', 'count', 'gaps', 'check-blank', 'families', 'forced', 'recap'] as const
 type Scene = (typeof SCENES)[number]
 
-const CELL = 19
+const CELL = 16
 const SILENCE = -2
 const UNSET = -1
 /** Which letter of WORD each frame really belongs to, or SILENCE. */
@@ -89,7 +89,9 @@ export function AlignmentProblemStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label={own ? 'Your alignment as a path' : 'The real alignment as a path (paint one in step 6 to see yours)'} caption="Rows are letters, columns are frames. A filled cell says: this frame is this letter. Outlined cells are the real answer.">
-          <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} highlight={{ cells: truthCells }} cellSize={17} format={v => (v ? 'yes' : 'no')} label="The alignment drawn as a path through a grid of letters by frames." />
+          <div className="al-tight-matrix">
+            <Matrix data={data} rowLabels={rows} colLabels={Array.from({ length: N_FRAMES }, (_, t) => String(t + 1))} range={[0, 1]} highlight={{ cells: truthCells }} cellSize={17} format={v => (v ? 'yes' : 'no')} label="The alignment drawn as a path through a grid of letters by frames." />
+          </div>
         </Figure>
         <ul className="ln-cards">
           <li className={check.inOrder ? '' : 'is-active'}>

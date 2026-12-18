@@ -1,5 +1,6 @@
 import { ArrowRightFromLine, AudioLines, Eye, Grid3x3, Layers, Plus, Rows3, SlidersHorizontal, Waves, Zap, type LucideIcon } from 'lucide-react'
-import { IsoBadge, IsoBlock, IsoBounds, IsoStage, IsoBox, IsoModel, IsoSpecTile, IsoWire, Packets, boxAnchor, type IsoTone, type LegacyTone, type Point3, type IsoStageProps } from '../../../ui'
+import { useContext } from 'react'
+import { IsoBadge, IsoBlock, IsoBounds, IsoStage, IsoBox, IsoModel, IsoSpecTile, IsoWire, Packets, TextScale, boxAnchor, readable, useIso, type IsoTone, type LegacyTone, type Point3, type IsoStageProps } from '../../../ui'
 import { useFitHeight } from '../../../ui/fit'
 
 
@@ -89,9 +90,10 @@ export function FrontEnd({ tile, factor, active = -1, bare = false, badge, badge
   const passed = (j: number) => Math.min(j, on)
   const encTop: Point3 = [enc.x + enc.w / 2, enc.y + enc.d / 2, 1.6]
   return (
-    <FitStage width={640} height={height} unit={15} fit pad={10} label={label}>
-      <IsoBounds points={[[TILE.x, TILE.y + TILE.d, 0], [TILE.x, TILE.y, 1.2], [enc.x + enc.w, enc.y, 2.1], [enc.x + enc.w, enc.y + enc.d, 0]]} pad={18} />
-      <IsoSpecTile {...TILE} data={tile} label="log-mel · 100/s" />
+    <FitStage width={640} height={height} unit={20} fit pad={10} label={label}>
+      <IsoBounds points={[[TILE.x, TILE.y + TILE.d, 0], [TILE.x, TILE.y, 1.2], [enc.x + enc.w + 1.4, enc.y - 1.4, badge ? 3.2 : 2.1], [enc.x + enc.w, enc.y + enc.d, 0]]} pad={18} />
+      <IsoSpecTile {...TILE} data={tile} />
+      <IsoBadge at={[TILE.x + TILE.w / 2, TILE.y + TILE.d / 2, 0.3]} dy={-22} value="log-mel · 100/s" />
       {Array.from({ length: convs }, (_, i) => (
         <IsoBlock key={i} {...conv(i)} tone="blue" icon={Grid3x3} sublabel="stride 2" dim={i >= on && active !== i + 1} active={active === i + 1} />
       ))}
@@ -268,9 +270,11 @@ export function AttentionRow({ labels, weights, focus, top = 4, along = 'row', w
   const roof = Math.max(1.6, ...ranked.map(r => lift(Math.abs(r.j - focus)))) + 0.7
   const centre = (i: number, z: number): Point3 => [at(i).x + s / 2, at(i).y + s / 2, z]
   const lastX = at(n - 1).x + s
+  // Room above the roof for the row of pills.
+  const sky = along === 'row' ? roof + 2.2 : roof
   return (
-    <FitStage width={width} height={height} unit={14} fit pad={10} label={label}>
-      <IsoBounds points={[[0, s, 0], [0, 0, roof], [lastX, at(n - 1).y, roof], [lastX, at(n - 1).y + s, 0]]} pad={14} />
+    <FitStage width={width} height={height} unit={20} fit pad={10} label={label}>
+      <IsoBounds points={[[0, s, 0], [0, 0, sky], [lastX, at(n - 1).y, sky], [lastX, at(n - 1).y + s, 0]]} pad={14} />
       {labels.map((_, i) => {
         const h = 0.25 + 0.75 * (weights[i] / maxW)
         return <IsoBox key={i} {...at(i)} z={0} w={s} d={s} h={h} tone={i === focus ? 'orange' : heavy.has(i) ? 'pink' : 'sand'} round={2} shadow={false} />
@@ -286,11 +290,62 @@ export function AttentionRow({ labels, weights, focus, top = 4, along = 'row', w
           </g>
         )
       })}
-      {ranked.map(({ j, w }, k) => (
-        <IsoBadge key={`w${j}`} at={centre(j, lift(Math.abs(j - focus)))} dx={along === 'diag' ? 26 : 0} dy={along === 'diag' ? 0 : -12 - 14 * k} value={`${labels[j]} ${Math.round(w * 100)}%`} tone="pink" leader={along !== 'diag' && k > 0} />
-      ))}
+      <WeightPills along={along} ends={[[0, s, 0], [lastX, at(n - 1).y, 0]]} pills={ranked.map(({ j, w }) => ({ at: centre(j, lift(Math.abs(j - focus))), text: `${labels[j]} ${Math.round(w * 100)}%` }))} />
       <IsoBadge at={centre(focus, 0.25 + 0.75 * (weights[focus] / maxW))} dy={26} value={`asks: ${labels[focus]}`} tone="orange" />
     </FitStage>
+  )
+}
+
+/**
+ * Centres as close to `want` as they can be while keeping `size` apart plus
+ * `gap`, in the same order: pushed apart left to right, then shifted back,
+ * and kept between `lo` and `hi` when they fit.
+ */
+function spread(want: number[], size: number[], gap: number, lo = -Infinity, hi = Infinity) {
+  const order = want.map((_, i) => i).sort((a, b) => want[a] - want[b])
+  const pos = [...want]
+  order.forEach((i, k) => {
+    if (k > 0) pos[i] = Math.max(want[i], pos[order[k - 1]] + (size[order[k - 1]] + size[i]) / 2 + gap)
+  })
+  const back = want.reduce((sum, v, i) => sum + pos[i] - v, 0) / want.length
+  const out = pos.map(p => p - back)
+  const under = lo - Math.min(...out.map((p, i) => p - size[i] / 2))
+  const over = Math.max(...out.map((p, i) => p + size[i] / 2)) - hi
+  const shift = under > 0 ? under : over > 0 ? -over : 0
+  return out.map(p => p + shift)
+}
+
+/**
+ * The weight pills of an attention row, laid out on screen so they never
+ * touch: in a row above the frames, or in a column beside a diagonal strip,
+ * each with a leader to its frame.
+ */
+function WeightPills({ pills, along, ends }: { pills: { at: Point3; text: string }[]; along: 'row' | 'diag'; ends: [Point3, Point3] }) {
+  const { project } = useIso()
+  const fs = readable(12, useContext(TextScale) ?? 1)
+  const h = fs + 12
+  const w = pills.map(p => p.text.length * fs * 0.6 + 20)
+  const pts = pills.map(p => project(p.at))
+  if (!pts.length) return null
+  const place =
+    along === 'row'
+      ? (() => {
+          const y = Math.min(...pts.map(p => p[1])) - 16 - h / 2
+          const [lo, hi] = ends.map(e => project(e)[0]).sort((a, b) => a - b)
+          const xs = spread(pts.map(p => p[0]), w, 6, lo, hi)
+          return pts.map((_, i) => [xs[i], y])
+        })()
+      : (() => {
+          const x = Math.max(...pts.map(p => p[0])) + 28 + Math.max(...w) / 2
+          const ys = spread(pts.map(p => p[1]), w.map(() => h), 5)
+          return pts.map((_, i) => [x, ys[i]])
+        })()
+  return (
+    <>
+      {pills.map((p, i) => (
+        <IsoBadge key={i} at={p.at} dx={place[i][0] - pts[i][0]} dy={place[i][1] - pts[i][1]} value={p.text} tone="pink" leader />
+      ))}
+    </>
   )
 }
 

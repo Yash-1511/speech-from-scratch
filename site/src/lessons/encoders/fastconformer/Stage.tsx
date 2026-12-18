@@ -52,7 +52,7 @@ export function FastConformerStage({ stepIndex, playing }: StageProps) {
   if (scene === 'try')
     return (
       <div className="fx-scene">
-        <MemoryBench seconds={LENGTHS[lenIndex]} factor={Number(factor)} context={mode === 'full' ? null : context} playing={playing} stepKey={stepIndex} height={96} />
+        <MemoryBench seconds={LENGTHS[lenIndex]} factor={Number(factor)} context={mode === 'full' ? null : context} playing={playing} stepKey={stepIndex} height={84} counts={false} />
         <MemoryChart seconds={LENGTHS[lenIndex]} factor={Number(factor)} context={context} />
         <div className="fc-controls fc-controls-4">
           <Slider label="Audio length" min={0} max={LENGTHS.length - 1} value={lenIndex} onChange={setLenIndex} format={i => fmtLen(LENGTHS[i])} />
@@ -77,21 +77,25 @@ const GPU = { x: 10.8, y: -9.6, size: 1.1 }
  * One layer's attention on the bench: the recording, the subsampler, the
  * attention block and the GPU that must hold its scores. The gauge on the GPU
  * is the score memory against its 80 GB; it turns red when it overflows.
+ * `counts` off drops the frames and pairs pills and shortens the labels, for
+ * steps whose readouts and controls already show them and whose bench is drawn
+ * too small to hold them.
  */
-function MemoryBench({ seconds, factor, context, playing, stepKey, height = 130 }: { seconds: number; factor: number; context: number | null; playing: boolean; stepKey: unknown; height?: number }) {
+function MemoryBench({ seconds, factor, context, playing, stepKey, height = 130, counts = true }: { seconds: number; factor: number; context: number | null; playing: boolean; stepKey: unknown; height?: number; counts?: boolean }) {
   const n = frames(seconds, factor)
   const p = pairs(n, context)
   const gb = scoreGb(p)
   const over = gb > GPU_GB
+  const top = counts ? 3.2 : 2.4
   const into = { from: IsoCylinder.anchor(AUDIO, 'out'), to: boxAnchor(SUB, 'in', 0.4), elbow: 'x' as const }
   const mid = { from: boxAnchor(SUB, 'out', 0.4), to: boxAnchor(ATT, 'in', 0.4), elbow: 'x' as const }
   const out = { from: boxAnchor(ATT, 'out', 0.4), to: IsoGpu.anchor(GPU, 'in'), elbow: 'x' as const }
   return (
-    <FitStage width={640} height={height} unit={15} fit pad={10} label={`${fmtLen(seconds)} of audio, ${factor}× subsampling: ${formatNumber(n)} frames and ${fmtBig(p)} scored pairs, ${fmtGb(gb)} of scores against an ${GPU_GB} GB GPU.`}>
-      <IsoBounds points={[[0, 1, 0], [-1, 0, 2.6], [GPU.x + 1.6, GPU.y, 2.6], [GPU.x + 1.6, GPU.y + 1.4, 0]]} pad={16} />
+    <FitStage width={640} height={height} unit={26} fit pad={10} label={`${fmtLen(seconds)} of audio, ${factor}× subsampling: ${formatNumber(n)} frames and ${fmtBig(p)} scored pairs, ${fmtGb(gb)} of scores against an ${GPU_GB} GB GPU.`}>
+      <IsoBounds points={[[0, 1.6, 0], [-1.2, 0, top], [GPU.x + 3.4, GPU.y - 0.6, top], [GPU.x + 3.4, GPU.y + 1.4, 0]]} pad={12} />
       <IsoCylinder {...AUDIO} tone="amber" rings={3} label={fmtLen(seconds)} labelIcon={AudioLines} />
-      <IsoBlock {...SUB} tone="blue" icon={Grid3x3} sublabel={`${factor}× subsampling`} />
-      <IsoBlock {...ATT} tone="pink" icon={Eye} sublabel={context === null ? 'full attention' : `±${context} frames`} active={context !== null} />
+      <IsoBlock {...SUB} tone="blue" icon={Grid3x3} sublabel={counts ? `${factor}× subsampling` : `${factor}×`} />
+      <IsoBlock {...ATT} tone="pink" icon={Eye} sublabel={context === null ? (counts ? 'full attention' : 'full') : counts ? `±${context} frames` : `±${context}`} active={context !== null} />
       <IsoGpu {...GPU} busy={playing} label="80 GB GPU" />
       <IsoWire {...into} tone="amber" />
       <Packets {...into} tone="amber" count={4} playing={playing} stepKey={stepKey} duration={1600} />
@@ -99,8 +103,12 @@ function MemoryBench({ seconds, factor, context, playing, stepKey, height = 130 
       <Packets {...mid} tone="blue" shape="square" size={3.6} count={factor === 4 ? 3 : 2} playing={playing} stepKey={stepKey} duration={1600} />
       <IsoWire {...out} tone="pink" />
       <Packets {...out} tone="pink" count={over ? 5 : 2} playing={playing} stepKey={stepKey} duration={1600} />
-      <IsoBadge at={[SUB.x + 0.65, SUB.y + 0.65, SUB.h]} dy={-20} value={`${formatNumber(n)} frames`} tone="blue" />
-      <IsoBadge at={[ATT.x + 0.75, ATT.y + 0.75, ATT.h]} dy={-20} value={`${fmtBig(p)} pairs`} tone="pink" />
+      {counts && (
+        <>
+          <IsoBadge at={[SUB.x + 0.65, SUB.y + 0.65, SUB.h]} dy={-20} value={`${formatNumber(n)} frames`} tone="blue" />
+          <IsoBadge at={[ATT.x + 0.75, ATT.y + 0.75, ATT.h]} dy={-20} value={`${fmtBig(p)} pairs`} tone="pink" />
+        </>
+      )}
       <IsoGauge at={[GPU.x + 0.6, GPU.y + 0.6, 1.2]} dy={-26} value={Math.min(1, gb / GPU_GB)} tone={over ? 'red' : gb > GPU_GB * 0.6 ? 'amber' : 'green'} text={`${fmtGb(gb)}${over ? ' · over' : ''}`} />
     </FitStage>
   )
@@ -115,7 +123,7 @@ function Problem({ stepIndex, playing }: Live) {
   const n = frames(3600, 4)
   return (
     <div className="fx-scene">
-      <MemoryBench seconds={3600} factor={4} context={null} playing={playing} stepKey={stepIndex} height={190} />
+      <MemoryBench seconds={3600} factor={4} context={null} playing={playing} stepKey={stepIndex} height={148} />
       <p className="kit-hint">
         One hour at 100 frames a second is 360 000 frames; 4× subsampling leaves {formatNumber(n)}. Storing one score per pair, {HEADS} heads, {BYTES} bytes each, takes {fmtGb(scoreGb(n * n))}. An A100 has {GPU_GB} GB in total <Cite to={['compute:R1']} />.
       </p>
@@ -229,7 +237,7 @@ function Growth({ stepIndex, playing }: Live) {
   const pts = (c: number | null) => Array.from({ length: 61 }, (_, m) => [m, scoreGb(pairs(frames(m * 60, 8), c))] as [number, number])
   return (
     <div className="fx-scene">
-      <MemoryBench seconds={Math.round(minutes) * 60} factor={8} context={128} playing={playing} stepKey={stepIndex} height={120} />
+      <MemoryBench seconds={Math.round(minutes) * 60} factor={8} context={128} playing={playing} stepKey={stepIndex} height={120} counts={false} />
       <Figure label="Score memory against minutes of audio · 8× · linear axes" caption="Full attention curves up. Limited context is a straight line that stays near the floor.">
         <LinePlot
           frame
@@ -241,14 +249,19 @@ function Growth({ stepIndex, playing }: Live) {
           ]}
           xLabel="minutes of audio"
           yLabel="scores"
-          x={[0, 60]}
+          x={[0, 68]}
           y={[0, 35]}
           xTicks={[0, 10, 20, 30, 40, 50, 60].map(m => ({ value: m, label: String(m) }))}
           yTicks={[0, 10, 20, 30].map(g => ({ value: g, label: `${g} GB` }))}
-          markers={[{ x: minutes, label: `${Math.round(minutes)} min · full ${fmtGb(scoreGb(pairs(frames(minutes * 60, 8), null)))} · limited ${fmtGb(scoreGb(pairs(frames(minutes * 60, 8), 128)))}` }]}
+          markers={[{ x: minutes, label: `${Math.round(minutes)} min` }]}
           label="Full attention memory grows as a curve, limited context as a flat straight line."
         />
-        <Legend items={[{ label: 'Full attention', tone: 'ink' }, { label: 'Limited context, 128 frames each side', tone: 'accent' }]} />
+        <Legend
+          items={[
+            { label: `Full attention · ${fmtGb(scoreGb(pairs(frames(minutes * 60, 8), null)))}`, tone: 'ink' },
+            { label: `Limited context, 128 frames each side · ${fmtGb(scoreGb(pairs(frames(minutes * 60, 8), 128)))}`, tone: 'accent' },
+          ]}
+        />
       </Figure>
     </div>
   )

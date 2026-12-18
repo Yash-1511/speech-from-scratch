@@ -249,13 +249,13 @@ function Train({ playing, stepKey }: Motion) {
     <div className="ln-scene">
       <Split
         lean="object"
-        left={<NetMachine net={t.net} inputLabels={IN_LABELS} outputLabel="blue?" playing={playing && t.running} stepKey={stepKey} width={340} height={250} label={`The network's weights at step ${t.done} of 400. Line thickness shows the size of each weight.`} />}
+        left={<NetMachine net={t.net} inputLabels={IN_LABELS} outputLabel="blue?" playing={playing && t.running} stepKey={stepKey} width={340} height={200} label={`The network's weights at step ${t.done} of 400. Line thickness shows the size of each weight.`} />}
       >
         <Figure label={`Step ${t.done} of 400 · ${Math.round(acc * 100)}% right`}>
           <DecisionMap fn={fn} X={DATA.X} Y={DATA.Y} size={150} version={t.version} label="The network's answer over the plane, changing as it trains." />
         </Figure>
       </Split>
-      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} width={560} height={110} yRange={[0, 0.8]} label="Loss falling as the network trains." />
+      <LossChart series={[{ id: 'loss', label: 'loss', values: t.losses }]} xMax={400} width={560} height={90} yRange={[0, 0.8]} label="Loss falling as the network trains." />
       <div className="ln-buttons">
         <button type="button" className="kit-btn" onClick={t.start} disabled={t.running}>
           {t.done === 0 ? 'Train' : t.done >= 400 ? 'Train again' : t.running ? 'Training…' : 'Keep training'}
