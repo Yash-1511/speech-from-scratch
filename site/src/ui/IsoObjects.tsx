@@ -249,7 +249,7 @@ export function IsoGpu({ x, y, z = 0, size = 1, tone = 'green', label, pill, lab
     )
   }
   return (
-    <g className={`kit-iso-object${busy ? ' is-busy' : ''}`}>
+    <g className={`kit-iso-object kit-iso-gpu${busy ? ' is-busy' : ''}`}>
       <IsoBox x={x} y={y} z={z} w={w} d={d} h={h} tone={tone} className={busy ? 'is-glowing' : undefined}>
         {fan(x + w * 0.27)}
         {fan(x + w * 0.67)}

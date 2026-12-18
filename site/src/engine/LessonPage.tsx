@@ -360,6 +360,7 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
     let lastHeight = Infinity
     const reset = () => {
       fig.style.maxWidth = ''
+      pane.style.overflowY = ''
       tries = 0
       lastHeight = Infinity
       setScale(1)
@@ -367,6 +368,8 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
     const fit = () => {
       if (!media.matches) return
       const over = pane.scrollHeight - pane.clientHeight
+      // A few px over is rounding: hide it rather than show a scrollbar for it.
+      pane.style.overflowY = over > 0 && over < 4 ? 'hidden' : ''
       if (over <= 0 || tries >= 8) return
       tries++
       const scaled = [...fig.querySelectorAll<HTMLElement>('[data-fit]')].reduce((h, el) => h + el.offsetHeight, 0)
@@ -407,6 +410,7 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
       cancelAnimationFrame(raf)
       ro.disconnect()
       window.removeEventListener('resize', restart)
+      pane.style.overflowY = ''
     }
   }, [paneRef, figRef, key])
 

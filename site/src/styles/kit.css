@@ -1100,6 +1100,22 @@ button.kit-frame {
   opacity: 0.7;
 }
 
+/* On the dark canvas a GPU's fans are its tone-ink detail, as a screen's lines are. */
+[data-theme='dark'] .kit-iso-gpu .kit-iso-cone {
+  fill: var(--t-fill);
+  stroke: var(--t-ink);
+}
+
+[data-theme='dark'] .kit-iso-gpu .kit-iso-fine {
+  stroke: var(--t-ink);
+  stroke-width: 1.2;
+  opacity: 0.9;
+}
+
+[data-theme='dark'] .kit-iso-gpu .kit-iso-cone-cap {
+  fill: var(--t-ink);
+}
+
 .kit-iso-screen {
   fill: var(--t-fill);
   stroke: var(--stroke, var(--ink));
