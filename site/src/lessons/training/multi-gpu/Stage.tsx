@@ -388,7 +388,7 @@ function Case() {
 }
 
 function Code({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
-  return <Farm n={4} feed ring badge={i => `rank ${i}`} gauge={() => ({ value: 1, text: 'world size 4', tone: 'green' })} centre="all-reduce" note="torchrun · one process per GPU" tinted playing={playing} stepKey={stepKey} height={900} label="torchrun starts four processes, rank 0 to 3, one per GPU, linked in a ring." />
+  return <Farm n={4} feed ring badge={i => `rank ${i}`} note="torchrun · world size 4" noteInside tinted playing={playing} stepKey={stepKey} height={900} label="torchrun starts four processes, rank 0 to 3, one per GPU, linked in a ring." />
 }
 
 const RECAP = [

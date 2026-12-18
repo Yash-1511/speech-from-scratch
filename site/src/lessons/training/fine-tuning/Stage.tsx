@@ -87,16 +87,16 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
   )
 
   // The myth leans on A, B and C sitting high before anything changes.
-  if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} machine={machine(340, 374)} />
-  if (scene === 'data') return <Languages world={world} machine={machine(340, 374)} />
-  if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} machine={machine(340, 374)} />
+  if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} machine={machine(460, 374)} />
+  if (scene === 'data') return <Languages world={world} machine={machine(460, 374)} />
+  if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} machine={machine(460, 374)} />
   if (scene === 'case') return <Case playing={playing} stepKey={stepIndex} />
 
   if (scene === 'try' || scene === 'check-fixes')
     return (
       <div className="tr-scene">
         <div className="tr-split is-even">
-          {machine(300, 374)}
+          {machine(460, 374)}
           {chart}
         </div>
         <div className="tr-tight">
@@ -108,11 +108,11 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
         </div>
       </div>
     )
-  if (scene === 'recap') return <Recap chart={chart} machine={machine(300, 374)} />
+  if (scene === 'recap') return <Recap chart={chart} machine={machine(460, 374)} />
   return (
     <div className="tr-scene">
       <div className="tr-split is-even">
-        {machine(300, 374)}
+        {machine(460, 374)}
         {chart}
       </div>
       {fix && (
@@ -124,11 +124,12 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
   )
 }
 
-/** The piles stand in a column on the left, the heads in a column on the right, the encoder between. */
-const A = 3.5
-const pileAt = (i: number) => ({ x: i * A, y: i * A })
-const headAt = (i: number) => ({ x: 6 + i * A - 0.7, y: -6 + i * A - 0.7, w: 1.4, d: 1.4, h: 0.9 })
-const ENC = { x: 6.55, y: 0.65, layers: 5, w: 3, d: 3 }
+/** The piles stand in a row on top, the heads in a row at the bottom, the encoder between: the machine is as tall as the stage. */
+const A = 2.3
+const V = 6.6
+const pileAt = (i: number) => ({ x: i * A, y: -i * A })
+const headAt = (i: number) => ({ x: 2 * V - 0.95 + i * A, y: 2 * V - 0.95 - i * A, w: 1.9, d: 1.9, h: 1 })
+const ENC = { x: 1.5 * A + V - 1.8, y: -1.5 * A + V - 1.8, layers: 5, w: 3.6, d: 3.6 }
 const PILE = { r: 0.85, h: 1.3 }
 
 /**
@@ -139,11 +140,10 @@ const PILE = { r: 0.85, h: 1.3 }
  */
 function HeadsMachine({ acc, opts, training, playing, stepKey, width = 640, height = 170 }: { acc: number[]; opts: FineTuneOptions; training: boolean; playing: boolean; stepKey: unknown; width?: number; height?: number }) {
   const feeding = (i: number) => training && (i === 3 || opts.replay > 0)
-  const ins = LANGS.map((_, i) => ({ from: IsoCylinder.anchor({ ...pileAt(i), ...PILE }, 'out'), to: IsoModel.anchor(ENC, 'in') }))
-  const outs = LANGS.map((_, i) => ({ from: IsoModel.anchor(ENC, 'out'), to: IsoBlock.anchor(headAt(i), 'in') }))
-  const last = headAt(3)
+  const ins = LANGS.map((_, i) => ({ from: IsoCylinder.anchor({ ...pileAt(i), ...PILE }, 'top'), to: IsoModel.anchor(ENC, 'top') }))
+  const outs = LANGS.map((_, i) => ({ from: IsoModel.anchor(ENC, 'in'), to: IsoBlock.anchor(headAt(i), 'top') }))
   return (
-    <FitStage bounds={[[-1, 1, 2.2], [3 * A - 1, 3 * A + 1, 0], [headAt(0).x + 1.4, headAt(0).y, 2.2], [last.x + 1.4, last.y + 1.4, 0], [last.x + 4.2, last.y - 4.2, 0], [ENC.x, ENC.y, 4.4]]} width={width} height={height} unit={22} label={`Four data piles feed one shared encoder and four heads. Accuracy: ${LANGS.map((l, i) => `${l} ${pct(acc[i])}`).join(', ')}.${opts.freezeEncoder ? ' The encoder is frozen.' : ''}`}>
+    <FitStage bounds={[[-0.5, -0.5, 1.5], [3 * A + 1.2, -3 * A - 1.2, 0], [headAt(1).x + 1.9, headAt(1).y + 1.9, -1.8], [headAt(0).x, headAt(0).y + 1.9, 0], [headAt(3).x + 1.9, headAt(3).y, 0]]} width={width} height={height} unit={22} label={`Four data piles feed one shared encoder and four heads. Accuracy: ${LANGS.map((l, i) => `${l} ${pct(acc[i])}`).join(', ')}.${opts.freezeEncoder ? ' The encoder is frozen.' : ''}`}>
       {LANGS.map((l, i) => (
         <IsoCylinder key={l} {...pileAt(i)} {...PILE} tone={ISO_TONES[i]} level={0.8} glow={feeding(i)} dim={training && !feeding(i)} />
       ))}
@@ -151,18 +151,18 @@ function HeadsMachine({ acc, opts, training, playing, stepKey, width = 640, heig
         <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} arrow="none" />
       ))}
       <IsoModel {...ENC} tone={opts.freezeEncoder ? 'sand' : 'teal'} active={training && !opts.freezeEncoder ? 3 : -1} />
+      {LANGS.map((l, i) => (
+        <IsoBlock key={l} {...headAt(i)} tone={ISO_TONES[i]} label={l} face="front" active={training && i === 3} />
+      ))}
       {outs.map((r, i) => (
         <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} />
-      ))}
-      {LANGS.map((l, i) => (
-        <IsoBlock key={l} {...headAt(i)} tone={ISO_TONES[i]} label={l} active={training && i === 3} />
       ))}
       {ins.map((r, i) => feeding(i) && <Packets key={i} {...r} tone={ISO_TONES[i]} count={2} size={3.6} playing={playing} stepKey={stepKey} duration={opts.lr < 1 ? 2600 : 1400} />)}
       {outs.map((r, i) => feeding(i) && <Packets key={i} {...r} tone={ISO_TONES[i]} count={2} size={3.6} playing={playing} stepKey={stepKey} duration={opts.lr < 1 ? 2600 : 1400} />)}
       {LANGS.map((l, i) => (
-        <IsoGauge key={l} at={[headAt(i).x + 1.4, headAt(i).y, 0.9]} dx={46} dy={-2} value={acc[i]} tone={acc[i] > 0.75 ? 'green' : acc[i] > 0.5 ? 'amber' : 'red'} text={pct(acc[i])} />
+        <IsoGauge key={l} at={[headAt(i).x + 1.9, headAt(i).y + 1.9, 0]} dy={20} value={acc[i]} tone={acc[i] > 0.75 ? 'green' : acc[i] > 0.5 ? 'amber' : 'red'} text={pct(acc[i])} />
       ))}
-      {(training || opts.freezeEncoder) && <IsoBadge at={[ENC.x + 1.5, ENC.y + 1.5, 3.2]} dy={-16} value={opts.freezeEncoder ? 'frozen' : `lr ${opts.lr}`} icon={opts.freezeEncoder ? Lock : undefined} tone="teal" />}
+      {(training || opts.freezeEncoder) && <IsoBadge at={[ENC.x + ENC.w, ENC.y, 1.2]} dx={44} value={opts.freezeEncoder ? 'frozen' : `lr ${opts.lr}`} icon={opts.freezeEncoder ? Lock : undefined} tone="teal" />}
     </FitStage>
   )
 }
@@ -183,8 +183,8 @@ function AccuracyChart({ history }: { history: { step: number; acc: number[] }[]
   return (
     <LinePlot
       frame
-      width={260}
-      height={230}
+      width={300}
+      height={250}
       series={series}
       xLabel="fine-tuning steps"
       yLabel="accuracy %"

@@ -270,7 +270,7 @@ function CommonVoiceIndian() {
           scale="log"
           selected={pick}
           onSelect={setPick}
-          height={200}
+          height={340}
           label="Common Voice hours per language as cylinders on a log scale. English is far larger than every Indian language."
         />
       </Figure>
@@ -330,7 +330,7 @@ function Disk() {
   return (
     <Scene>
       <Figure label={`Size on disk · cylinder height to scale, ${scale} · click one`}>
-        <DatasetShelf items={DISK.map(d => ({ name: d.label, value: d.gb, text: fmtSize(d.gb), tone: d.tone }))} max={60300} min={1} scale={scale} selected={pick} onSelect={setPick} height={160} label="Download sizes as cylinders, from 6.3 gigabytes for LibriSpeech clean-100 to 60.3 terabytes for YODAS v2.1." />
+        <DatasetShelf items={DISK.map(d => ({ name: d.label, value: d.gb, text: fmtSize(d.gb), tone: d.tone }))} max={60300} min={1} scale={scale} selected={pick} onSelect={setPick} height={250} label="Download sizes as cylinders, from 6.3 gigabytes for LibriSpeech clean-100 to 60.3 terabytes for YODAS v2.1." />
       </Figure>
       <Controls>
         <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />

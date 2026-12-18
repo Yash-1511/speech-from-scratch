@@ -54,7 +54,7 @@ const grid = (d: number, q: number): [number, number] => [(q + d) / 2, (q - d) /
 /** The tray always holds 20 s: the longest clip in the pool. */
 const TRAY = 20
 const TRAY_Q = 3
-const ROW_Q = 1.5
+const ROW_Q = 0.85
 
 /** The batch tray: a sand floor with a thick front edge, drawn in screen terms. */
 function TrayFloor({ rows }: { rows: number }) {
@@ -188,7 +188,7 @@ export function BucketingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'seconds' || scene === 'check-seconds')
     return (
       <div className="tr-scene">
-        <BatchMachine {...line} batch={batches[current]} strategy="bucket" note={`${batches[current].length} clips · ≤ ${batchSeconds} s`} height={220} />
+        <BatchMachine {...line} batch={batches[current]} strategy="bucket" note={`${batches[current].length} clips · ≤ ${batchSeconds} s`} height={300} />
         <div className="bk-batches bk-few">
           {batches.slice(0, SHOWN).map((b, i) => (
             <BatchGrid key={i} batch={b} durations={durations} title={`${b.length} clips`} cellW={4} cols={20} active={i === current} />
@@ -216,8 +216,8 @@ function Grids({ batches, durations, current, name }: { batches: number[][]; dur
 function Problem({ durations, batch, playing, stepKey }: { durations: number[]; batch: number[]; playing: boolean; stepKey: unknown }) {
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={batch} strategy="random" playing={playing} stepKey={stepKey} note={`longest ${Math.max(...batch.map(i => durations[i]))} s`} height={185} />
-      <BatchGrid batch={batch} durations={durations} title={`One batch of 8 random clips: ${batch.map(i => durations[i]).join(', ')} s`} cellW={5} />
+      <BatchMachine durations={durations} batch={batch} strategy="random" playing={playing} stepKey={stepKey} note={`longest ${Math.max(...batch.map(i => durations[i]))} s`} height={330} />
+      <BatchGrid batch={batch} durations={durations} title={`One batch of 8 random clips: ${batch.map(i => durations[i]).join(', ')} s`} cellW={9} />
     </div>
   )
 }
@@ -251,7 +251,7 @@ function Epochs({ durations, playing, stepKey }: { durations: number[]; playing:
   const row = (bs: number[][]) => bs.map((b, i): Cell => ({ value: mean(b) / 20, text: `${Math.round(mean(b))}`, tone: i === current ? 'accent' : 'heat' }))
   return (
     <div className="tr-scene">
-      <BatchMachine durations={durations} batch={bucket[current]} strategy="bucket" note={`epoch ${epoch + 1} · batch ${current + 1}`} playing={playing} stepKey={stepKey} height={220} />
+      <BatchMachine durations={durations} batch={bucket[current]} strategy="bucket" note={`epoch ${epoch + 1} · batch ${current + 1}`} playing={playing} stepKey={stepKey} height={330} />
       <Figure label={`Batch order in epoch ${epoch + 1} · number = average clip length in seconds`}>
         <div className="bk-order">
           <span className="label">Sorted</span>

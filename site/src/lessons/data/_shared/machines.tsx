@@ -236,7 +236,8 @@ interface ShelfProps {
 }
 
 function ShelfScene({ items, max, min = 1, scale = 'linear', selected, onSelect }: ShelfProps) {
-  const H = 3
+  // A long shelf is wide, so its cylinders stand taller to use the stage's height.
+  const H = items.length > 6 ? 6 : 3
   const tall = (v: number) => Math.max(0.12, scale === 'log' ? (H * Math.log10(Math.max(min, v) / min)) / Math.log10(max / min) : (H * v) / max)
   const n = items.length
   const font = usePillFont()
@@ -246,21 +247,22 @@ function ShelfScene({ items, max, min = 1, scale = 'linear', selected, onSelect 
   const G = Math.max(2.3, widest / rows)
   const r = Math.min(1.3, Math.max(0.72, G * 0.2))
   const end = Math.max(r + 0.1, widest / 2)
-  const lift = font + 16
+  const lift = font + (n > 6 ? 30 : 16)
   const row = (i: number) => (rows > 1 ? i % 2 : 0)
+  const spot = (i: number): [number, number] => [i * G, -i * G]
   return (
     <>
       <IsoBounds points={[[-end, end, 0], [-r, -r, H + (24 + rows * lift) / 16], [(n - 1) * G + end, -(n - 1) * G - end, 0], [r, r, -(r * 11 + 14 + rows * lift) / 16]]} pad={10} />
       {items.map((it, i) => (
         <g key={it.name} onClick={onSelect ? () => onSelect(it.name) : undefined} style={onSelect ? { cursor: 'pointer' } : undefined}>
           <title>{`${it.name}: ${it.text}`}</title>
-          <IsoCylinder x={i * G} y={-i * G} r={r} h={it.value === null ? 0.12 : tall(it.value)} tone={it.tone ?? 'teal'} rings={0} glow={selected === it.name} dim={it.value === null} />
+          <IsoCylinder x={spot(i)[0]} y={spot(i)[1]} r={r} h={it.value === null ? 0.12 : tall(it.value)} tone={it.tone ?? 'teal'} rings={0} glow={selected === it.name} dim={it.value === null} />
         </g>
       ))}
       {items.map((it, i) => (
         <g key={`p${it.name}`}>
-          <IsoBadge at={[i * G, -i * G, 0]} dy={r * 11 + 8 + lift / 2 + row(i) * lift} value={it.name} leader={row(i) > 0} />
-          <IsoBadge at={[i * G, -i * G, it.value === null ? 0.12 : tall(it.value)]} dy={-6 - lift / 2 - row(i) * lift} value={it.text} tone={selected === it.name ? 'green' : it.tone} leader={row(i) > 0} />
+          <IsoBadge at={[...spot(i), 0]} dy={r * 11 + 8 + lift / 2 + row(i) * lift} value={it.name} leader={row(i) > 0} />
+          <IsoBadge at={[...spot(i), it.value === null ? 0.12 : tall(it.value)]} dy={-6 - lift / 2 - row(i) * lift} value={it.text} tone={selected === it.name ? 'green' : it.tone} leader={row(i) > 0} />
         </g>
       ))}
     </>

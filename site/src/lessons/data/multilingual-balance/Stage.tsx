@@ -229,7 +229,7 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
           <Slider label="Temperature alpha" min={0} max={1} step={0.05} value={alpha} onChange={setAlpha} format={v => v.toFixed(2)} />
           <Segmented label="Training budget" value={budget} onChange={setBudget} options={[{ value: '100', label: '100 h' }, { value: '1000', label: '1 000 h' }, { value: '10000', label: '10 000 h' }]} />
         </Controls>
-        <div className="dm-split bl-tight">
+        <div className="dm-split bl-tight bl-roomy">
           <Figure label={`Share of each batch · alpha = ${alpha.toFixed(2)}`}>
             <Bars max={1} labelWidth={80} format={pct} items={CV27.map((c, i) => ({ key: c.locale, label: c.name, value: shares[i], tone: TONE(c.locale) }))} label="Share of training samples per language at the chosen alpha." />
           </Figure>

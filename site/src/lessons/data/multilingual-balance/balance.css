@@ -93,6 +93,20 @@
   height: 12px;
 }
 
+/* The try step has room: its bars get taller rows. */
+.bl-tight.bl-roomy .kit-bars {
+  gap: 4px;
+}
+
+.bl-tight.bl-roomy .kit-bar-label,
+.bl-tight.bl-roomy .kit-bar-value {
+  font-size: 0.88rem;
+}
+
+.bl-tight.bl-roomy .kit-bar-track {
+  height: 17px;
+}
+
 .bl-table th,
 .bl-table td {
   padding: 1px 9px;
@@ -119,7 +133,10 @@
 
 .bl-share-track {
   position: relative;
-  height: 30px;
+  height: 34px;
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
+  border-radius: var(--radius);
 }
 
 .bl-share-ghost,

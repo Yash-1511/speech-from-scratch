@@ -277,7 +277,7 @@ function Yours({ playing, stepKey }: Live) {
   const failed = checks.filter(c => c.hit).length
   return (
     <Scene>
-      <FilterLine on={{ hallucination: true, charRate: true, charset: true }} active={failed ? GATE_OF_CHECK[checks.findIndex(c => c.hit)] : -1} kept={failed ? `dropped · ${failed} failed` : 'kept · all pass'} bin={failed > 0} playing={playing} stepKey={stepKey} height={58} />
+      <FilterLine on={{ hallucination: true, charRate: true, charset: true }} active={failed ? GATE_OF_CHECK[checks.findIndex(c => c.hit)] : -1} kept={failed ? `dropped · ${failed} failed` : 'kept · all pass'} bin={failed > 0} playing={playing} stepKey={stepKey} height={130} />
       <label className="fl-input">
         <span className="kit-control-label">
           Pseudo-label text · normalised: {norm.length} characters in {duration} s

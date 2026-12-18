@@ -123,7 +123,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
             <Segmented label="Downsampling at the input" value={sub} onChange={setSub} options={[{ value: '4', label: '4× Conformer' }, { value: '8', label: '8× FastConformer' }]} />
           </Controls>
         )}
-        <ParakeetLine focus="sub" factor={factor} playing={playing} stepKey={stepIndex} height={140} />
+        <ParakeetLine focus="sub" factor={factor} playing={playing} stepKey={stepIndex} height={scene === 'predict' ? 330 : 270} />
         <Figure label={`2 s of features, 200 frames of 10 ms · the encoder sees ${out} frames of ${10 * factor} ms`}>
           <FrameStrip frames={Array.from({ length: out }, (_, i) => ({ label: String(i + 1), value: 0.55 }))} cellWidth={factor === 8 ? 20 : 8} label={`${out} encoder frames.`} />
         </Figure>
@@ -293,16 +293,21 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
  * pink TDT decoder writes tokens, each with how many frames to skip.
  */
 function ParakeetLine({ focus = 'all', factor = 8, badge, playing, stepKey, height = 108, unit = 7 }: { focus?: 'all' | 'sub' | 'tdt'; factor?: number; badge?: string; playing: boolean; stepKey: unknown; height?: number; unit?: number }) {
-  const stations: Station[] = [
+  const nodes: Station[] = [
     { kind: 'cyl', label: 'audio', tone: 'sand', icon: AudioLines, level: 0.7, w: 1.3, h: 1 },
     ...(focus === 'all' ? [] : [{ kind: 'spec', label: '100 frames/s', w: 1.9, d: 1.1 } as Station]),
     { kind: 'block', label: `${factor}× down`, tone: 'amber', icon: Filter, on: focus === 'sub', badge: focus === 'sub' ? `${100 / factor} frames/s` : undefined, badgeTone: 'amber' },
     { kind: 'model', label: 'FastConformer', tone: 'blue', layers: 4, on: focus !== 'tdt', w: 1.7, d: 1.7, },
     { kind: 'block', label: 'TDT decoder', tone: 'pink', icon: SkipForward, on: focus !== 'sub', badge: focus === 'sub' ? undefined : badge, badgeTone: focus === 'tdt' ? 'pink' : 'blue' },
   ]
+  // The input side fills a row of its own; the encoder and decoder get the row below it.
+  const GAP = 7.5
+  const ROW = 9
+  const spot = (i: number): [number, number] => (i < 3 ? [i * GAP, -i * GAP] : [GAP + ROW + (i - 3) * GAP, -GAP + ROW - (i - 3) * GAP])
+  const stations = focus === 'sub' ? nodes.map((s, i): Station => ({ ...s, at: spot(i) })) : nodes
   const last = stations.length - 2
-  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i === last ? 'pink' : 'blue', packets: focus === 'all' || (focus === 'sub' && (i === 1 || i === 2)) || (focus === 'tdt' && i === last) ? 2 : false, shape: i === last ? 'dot' : 'square' }))
-  return <LineMachine stations={stations} legs={legs} step={focus === 'all' ? 11.5 : 8.5} unit={unit} playing={playing} stepKey={stepKey} height={height} label={`Parakeet: audio, features, ${factor} times downsampling, the FastConformer encoder, the TDT decoder, text.`} />
+  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i === last ? 'pink' : 'blue', packets: focus === 'all' || (focus === 'sub' && (i === 1 || i === 2)) || (focus === 'tdt' && i === last) ? 2 : false, shape: i === last ? 'dot' : 'square', elbow: focus === 'sub' && i === 2 ? ('y' as const) : undefined }))
+  return <LineMachine stations={stations} legs={legs} step={focus === 'all' ? 11.5 : 8.5} unit={focus === 'sub' ? 14 : unit} playing={playing} stepKey={stepKey} height={height} label={`Parakeet: audio, features, ${factor} times downsampling, the FastConformer encoder, the TDT decoder, text.`} />
 }
 
 /** Training as a machine: the checkpoint, stage 1 on 128 GPUs, stage 2 on 4, then v3. */
