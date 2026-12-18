@@ -151,7 +151,7 @@ function Draw({ p }: { p: Placed }) {
         </g>
       )
     default:
-      return <IsoBlock {...box} tone={tone} icon={s.icon} caption={s.caption} sublabel={s.label} active={s.on} dim={s.dim} />
+      return <IsoBlock {...box} tone={tone} icon={s.icon} caption={s.caption} active={s.on} dim={s.dim} />
   }
 }
 
@@ -184,17 +184,16 @@ export function LineMachine({ stations, legs = [], step = 3.2, playing, stepKey,
     const a = placed[leg?.from ?? i]
     const b = placed[leg?.to ?? i + 1]
     if (!a || !b) return null
-    return { leg: leg ?? {}, route: { from: a.anchor('out'), to: b.anchor('in'), elbow: leg?.elbow ?? ('x' as const) } }
+    return { leg: leg ?? {}, route: { from: a.anchor('out'), to: b.anchor('in'), elbow: leg?.elbow } }
   })
   const bounds: Point3[] = placed.flatMap(({ box }) => [
     [box.x, box.y + box.d, 0] as Point3,
-    [box.x + box.w, box.y, box.h + 1.2] as Point3,
+    [box.x + box.w, box.y, box.h + 1.8] as Point3,
     [box.x + box.w, box.y + box.d, 0] as Point3,
-    [box.x, box.y, box.h + 1.2] as Point3,
+    [box.x, box.y, box.h + 1.8] as Point3,
   ])
   return (
-    <IsoStage width={width} height={height} unit={unit} fit pad={10} label={label}>
-      <IsoBounds points={[...bounds, ...(frame ?? [])]} pad={14} />
+    <FitStage bounds={[...bounds, ...(frame ?? [])]} width={width} height={height} unit={unit} label={label}>
       {placed.map((p, i) => (
         <Draw key={i} p={p} />
       ))}
@@ -206,13 +205,56 @@ export function LineMachine({ stations, legs = [], step = 3.2, playing, stepKey,
       )}
       {placed.map(({ s, box }, i) => {
         const top: Point3 = [box.x + box.w / 2, box.y + box.d / 2, box.h + (s.on ? 0.15 : 0)]
+        // A block's name sits on top of it, the badge above that: wires run straight between the stations' sides, clear of both.
+        const named = s.kind === 'block' && Boolean(s.label)
+        const badgeDy = (named ? -44 : -18) - (s.gauge !== undefined ? 26 : 0) - (s.kind === 'tray' ? 34 : 0)
         return (
-          <g key={i}>
-            {s.badge && <IsoBadge at={top} dy={s.gauge !== undefined ? -44 : -18} value={s.badge} tone={s.badgeTone} />}
-            {s.gauge !== undefined && <IsoGauge at={top} dy={-18} value={s.gauge} tone={s.gaugeTone} text={s.gaugeText} />}
+          <g key={i} opacity={s.kind === 'block' && s.dim ? 0.6 : 1}>
+            {s.kind === 'block' && s.label && <IsoBadge at={top} dy={-18} value={s.label} size={12} />}
+            {s.badge && <IsoBadge at={top} dy={badgeDy} value={s.badge} tone={s.badgeTone} />}
+            {s.gauge !== undefined && <IsoGauge at={top} dy={named ? -44 : -18} value={s.gauge} tone={s.gaugeTone} text={s.gaugeText} />}
           </g>
         )
       })}
+      {children}
+    </FitStage>
+  )
+}
+
+const COS30 = Math.cos(Math.PI / 6)
+
+/** Screen px kept around a framed scene for the pills that hang off its objects. */
+const FRAME_PAD = 34
+
+/**
+ * The stage height at which a scene framed by these grid points, plus the pad
+ * for its pills, fills the stage's width. A fitted stage keeps its shape, so a
+ * stage taller than its scene leaves empty canvas left and right.
+ */
+export function frameHeight(points: Point3[], width: number, maxHeight: number, unit: number) {
+  const xs = points.map(([x, y]) => (x - y) * COS30 * unit)
+  const ys = points.map(([x, y, z = 0]) => ((x + y) * 0.5 - z) * unit)
+  const w = Math.max(...xs) - Math.min(...xs) + 2 * FRAME_PAD
+  const h = Math.max(...ys) - Math.min(...ys) + 2 * FRAME_PAD
+  return Math.min(maxHeight, Math.round((width * h) / w))
+}
+
+export interface FitStageProps {
+  /** Grid points that frame the scene. */
+  bounds: Point3[]
+  width?: number
+  /** The tallest the stage may be; it is shorter when the scene is wide. */
+  height?: number
+  unit?: number
+  label: string
+  children: ReactNode
+}
+
+/** An IsoStage framed on `bounds`, no taller than the scene needs, so the scene fills its width. */
+export function FitStage({ bounds, width = 640, height = 200, unit = 20, label, children }: FitStageProps) {
+  return (
+    <IsoStage width={width} height={frameHeight(bounds, width, height, unit)} unit={unit} fit pad={0} label={label}>
+      <IsoBounds points={bounds} pad={FRAME_PAD} />
       {children}
     </IsoStage>
   )

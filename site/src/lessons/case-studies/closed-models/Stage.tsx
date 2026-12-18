@@ -3,8 +3,8 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { AudioLines, HardDrive } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Cite, Controls, Figure, IsoBadge, IsoBounds, IsoBox, IsoStage, Segmented, Slider, type IsoTone } from '../../../ui'
-import { LineMachine, type Station } from '../../training/_shared/line'
+import { Cite, Controls, Figure, IsoBadge, IsoBox, Segmented, Slider, type IsoTone } from '../../../ui'
+import { FitStage, LineMachine, type Station } from '../../training/_shared/line'
 import '../../training/_shared/training.css'
 import { Bars, Scene, Source, Stat, StatRow, Timeline } from '../_shared/case'
 
@@ -160,7 +160,7 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
   if (scene === 'scribe') {
     return (
       <Scene>
-        <BoxLine vendor="ElevenLabs Scribe" note="architecture, size, data: not disclosed" noteTone="red" {...line} />
+        <BoxLine vendor="ElevenLabs Scribe" note="inside: not disclosed" noteTone="red" height={118} {...line} />
         <Timeline
           items={[
             { when: '2025-02-26', title: 'Scribe v1', text: '99 languages.' },
@@ -178,17 +178,12 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
     const withShort = scene === 'perclip'
     return (
       <Scene>
-        {withShort && (
-          <Controls>
-            <Slider label="Words in the short clip" min={1} max={20} value={shortWords} onChange={v => setShortWords(v)} />
-            <Slider label="Errors in the short clip" min={0} max={shortWords} value={Math.min(shortErrors, shortWords)} onChange={setShortErrors} />
-          </Controls>
-        )}
         <ClipRows clips={clips} short={withShort} />
+        <div className="tr-split is-even">
         <Figure label={`Two ways to average the same ${clips.length === 6 ? 'six' : 'five'} clips`}>
           <Bars
             max={Math.max(perClip, corpus, 0.1) * 1.1}
-            labelWidth={170}
+            labelWidth={120}
             format={v => `${(v * 100).toFixed(1)}%`}
             items={[
               { label: 'Per-clip average', note: `mean of the ${clips.length === 6 ? 'six' : 'five'} clip WERs`, value: perClip, tone: 'accent' },
@@ -197,6 +192,13 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
             label="Per-clip average WER against corpus WER."
           />
         </Figure>
+        {withShort && (
+          <Controls>
+            <Slider label="Words in the short clip" min={1} max={20} value={shortWords} onChange={v => setShortWords(v)} />
+            <Slider label="Errors in the short clip" min={0} max={shortWords} value={Math.min(shortErrors, shortWords)} onChange={setShortErrors} />
+          </Controls>
+        )}
+        </div>
       </Scene>
     )
   }
@@ -204,7 +206,7 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
   if (scene === 'openai') {
     return (
       <Scene>
-        <BoxLine vendor="OpenAI gpt-4o-transcribe" note="built on GPT-4o · size, data, compute: not said" noteTone="red" price="$2.50 per 1M audio tokens in" {...line} />
+        <BoxLine vendor="gpt-4o-transcribe" note="built on GPT-4o · size, data, compute: not said" noteTone="red" price="$2.50 per 1M audio tokens in" {...line} />
         <StatRow>
           <Stat value="$2.50" label="per 1M audio input tokens, gpt-4o-transcribe" />
           <Stat value="$10" label="per 1M text output tokens" />
@@ -236,7 +238,7 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Segmented label="Show" value={who} onChange={setWho} options={[{ value: 'all', label: 'All' }, { value: 'open', label: 'Open weights' }, { value: 'closed', label: 'API only' }]} />
         </Controls>
-        <Figure label="Open ASR Leaderboard v1.18.2 · English average WER · rank out of 79" caption="Sand: API only. Violet: open weights. The top three are closed, the best open model is fourth.">
+        <Figure label="Open ASR Leaderboard v1.18.2 · English average WER · rank out of 79" caption="Sand: API only. Pink: open weights. The top three are closed, the best open model is fourth.">
           <div className="tr-split is-even cs-compact">
             {[rows.slice(0, Math.ceil(rows.length / 2)), rows.slice(Math.ceil(rows.length / 2))].map((half, k) => (
               <Bars key={k} max={9} labelWidth={170} format={v => v.toFixed(2)} items={half.map(r => ({ key: r.name, label: `${r.rank}. ${r.name.split('/')[1]}`, value: r.wer, tone: r.open ? 'data' : 'mute' }))} label={`English WER of open and closed models on the leaderboard, part ${k + 1} of 2.`} />
@@ -256,7 +258,7 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        <BoxLine vendor="ElevenLabs Scribe" note="you can measure what comes out, not what is inside" noteTone="amber" height={74} {...line} />
+        <BoxLine vendor="ElevenLabs Scribe" note="measure the output, not the inside" noteTone="amber" height={130} {...line} />
         <Figure label="ElevenLabs' own accuracy bands for Indian languages · test sets it chose">
           <div className="dm-table-wrap">
             <table className="dm-table">
@@ -277,16 +279,6 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
             </table>
           </div>
         </Figure>
-        <div className="dm-split">
-          <div className="dm-card is-good">
-            <span className="label">You can measure</span>
-            <p>Accuracy on your own audio, speed, price per minute, which languages it accepts.</p>
-          </div>
-          <div className="dm-card is-bad">
-            <span className="label">You cannot measure</span>
-            <p>What it was trained on, how big it is, or whether your test set was in its training data.</p>
-          </div>
-        </div>
         <Source><Cite bare to={['models:E5']} /></Source>
       </Scene>
     )
@@ -328,37 +320,32 @@ export function ClosedModelsStage({ stepIndex, playing }: StageProps) {
  * much of the inside its maker shows. With `disk`, a copy of open weights sits
  * beside it on your own disk.
  */
-function BoxLine({ vendor, open = false, note, noteTone, price, disk = false, height = 110, playing, stepKey }: { vendor: string; open?: boolean; note: string; noteTone: IsoTone; price?: string; disk?: boolean; height?: number; playing: boolean; stepKey: unknown }) {
+function BoxLine({ vendor, open = false, note, noteTone, price, disk = false, height = 150, playing, stepKey }: { vendor: string; open?: boolean; note: string; noteTone: IsoTone; price?: string; disk?: boolean; height?: number; playing: boolean; stepKey: unknown }) {
   const stations: Station[] = [
     { kind: 'cyl', label: 'your audio', tone: 'sand', icon: AudioLines, level: 0.6, w: 1.3, h: 1 },
-    open ? { kind: 'model', label: vendor, tone: 'violet', layers: 4, on: true, w: 1.7, d: 1.7, badge: note, badgeTone: noteTone } : { kind: 'server', label: vendor, tone: 'sand', on: true, badge: note, badgeTone: noteTone },
+    open ? { kind: 'model', label: vendor, tone: 'pink', layers: 4, on: true, w: 1.7, d: 1.7, badge: note, badgeTone: noteTone } : { kind: 'server', label: vendor, tone: 'sand', on: true, badge: note, badgeTone: noteTone },
     { kind: 'doc', label: 'text', tone: 'blue', on: true, badge: price, badgeTone: 'amber' },
   ]
-  if (disk) stations.push({ kind: 'block', label: 'Whisper on your disk', tone: 'violet', icon: HardDrive, on: true, badge: 'keeps working', badgeTone: 'green', at: [3.4 + 1.6, -3.4 + 3.4] })
-  return <LineMachine stations={stations} legs={[{ tone: 'blue', packets: 2, shape: 'square' }, { tone: 'blue', packets: 2 }]} step={3.4} playing={playing} stepKey={stepKey} height={height} label={`Your audio goes through ${vendor} and text comes out. ${note}.`} />
+  if (disk) stations.push({ kind: 'block', label: 'Whisper on your disk', tone: 'pink', icon: HardDrive, on: true, badge: 'keeps working', badgeTone: 'green' })
+  return <LineMachine stations={stations} legs={[{ tone: 'blue', packets: 2, shape: 'square' }, { tone: 'blue', packets: 2 }]} step={disk ? 8 : 10} unit={disk ? 10 : 11} frame={[[stations.length * (disk ? 8 : 10), -stations.length * (disk ? 8 : 10), 0]]} playing={playing} stepKey={stepKey} height={height} label={`Your audio goes through ${vendor} and text comes out. ${note}.`} />
 }
 
-/** Each clip as a row of words, one cube per word, the wrong ones red; the pill is the clip's own WER. Rows read left to right on screen. */
+/** Each clip as a shelf of words, one cube per word, the wrong ones red; shelves stack upwards, the pill is the clip's own WER. */
 function ClipRows({ clips, short }: { clips: { words: number; errors: number }[]; short: boolean }) {
-  const W = 0.42
-  const R = 0.8
-  const at = (i: number, k: number): [number, number] => [k * W + i * R, -k * W + i * R]
+  const W = 0.5
+  const Z = 1.7
+  const n = clips.length
   const cubes: ReactNode[] = []
   clips.forEach((c, i) => {
-    for (let k = c.words - 1; k >= 0; k--) {
-      const [x, y] = at(i, k)
-      cubes.push(<IsoBox key={`${i}-${k}`} x={x} y={y} w={0.32} d={0.32} h={0.3} tone={k < c.errors ? 'red' : short && i === clips.length - 1 ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />)
-    }
+    const z = (n - 1 - i) * Z
+    for (let k = c.words - 1; k >= 0; k--) cubes.push(<IsoBox key={`${i}-${k}`} x={k * W} y={-k * W} z={z} w={0.38} d={0.38} h={0.32} tone={k < c.errors ? 'red' : short && i === n - 1 ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />)
   })
-  const n = clips.length
   return (
-    <IsoStage width={640} height={150} unit={20} fit pad={8} label={`${n} clips as rows of words, the wrong words red.`}>
-      <IsoBounds points={[[0, 0.4, 0.4], [...at(0, 31), 0.4], [...at(n - 1, 0), 0], [...at(n - 1, 31), 0]]} pad={10} />
+    <FitStage bounds={[[0, 0.4, 0], [0, 0, (n - 1) * Z + 0.4], [33 * W, -33 * W, (n - 1) * Z + 0.4], [33 * W, -33 * W + 0.4, 0]]} width={640} height={200} unit={15} label={`${n} clips as shelves of words, the wrong words red.`}>
       {cubes}
-      {clips.map((c, i) => {
-        const [x, y] = at(i, c.words)
-        return <IsoBadge key={i} at={[x, y + 0.16, 0.3]} dx={22} dy={-2} value={`${((c.errors / c.words) * 100).toFixed(1)}%`} tone={short && i === n - 1 ? 'blue' : undefined} size={10} />
-      })}
-    </IsoStage>
+      {clips.map((c, i) => (
+        <IsoBadge key={i} at={[31 * W, -31 * W, (n - 1 - i) * Z + 0.2]} dx={18} value={`${((c.errors / c.words) * 100).toFixed(1)}%`} tone={short && i === n - 1 ? 'blue' : undefined} size={12} />
+      ))}
+    </FitStage>
   )
 }

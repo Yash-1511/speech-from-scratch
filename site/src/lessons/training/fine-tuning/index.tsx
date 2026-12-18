@@ -20,13 +20,13 @@ const lesson: Lesson = {
     'What each fix costs',
   ],
   readouts: [
-    { id: 'old', label: 'Old languages', value: '—', tone: 'violet' },
+    { id: 'old', label: 'Old languages', value: '—', tone: 'pink' },
     { id: 'fresh', label: 'New language', value: '—', tone: 'blue' },
     { id: 'step', label: 'Fine-tuning step', value: 0, tone: 'teal' },
   ],
   legend: [
     { label: 'new language D', tone: 'blue', shape: 'square' },
-    { label: 'language C', tone: 'violet', shape: 'square' },
+    { label: 'language C', tone: 'pink', shape: 'square' },
     { label: 'A and B', tone: 'sand', shape: 'square' },
     { label: 'shared encoder', tone: 'teal', shape: 'ring' },
   ],
@@ -95,7 +95,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>The stage trains the toy live. The blue D line climbs fast. The lines for A, B and C slide down, the violet C line among them.</p>
+          <p>The stage trains the toy live. The blue D line climbs fast. The lines for A, B and C slide down, the pink C line among them.</p>
           <p>
             This is <b>catastrophic forgetting</b>: learning the new task damages the old ones. Untouched heads do not mean untouched knowledge.
           </p>

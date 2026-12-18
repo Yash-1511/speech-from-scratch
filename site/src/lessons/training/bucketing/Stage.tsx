@@ -2,7 +2,8 @@ import { ArrowDownUp, Shuffle, Layers } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Bars, CellGrid, Controls, Figure, IsoBadge, IsoBlock, IsoBox, IsoBounds, IsoCylinder, IsoGauge, IsoGpu, IsoStage, IsoWire, Packets, Segmented, Slider, boxAnchor, formatNumber, useReducedMotion, usePlayhead, type Cell, type Point3 } from '../../../ui'
+import { Bars, CellGrid, Controls, Figure, IsoBadge, IsoBlock, IsoBox, IsoCylinder, IsoGauge, IsoGpu, IsoWire, Packets, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, type Cell, type Point3 } from '../../../ui'
+import { FitStage } from '../_shared/line'
 import { clipPool, makeBatches, paddedSeconds, paddingFraction, type Strategy } from '../_shared/batching'
 import '../_shared/training.css'
 import './bucketing.css'
@@ -45,70 +46,65 @@ function BatchGrid({ batch, durations, title, cellW = 8, cols, active = false }:
   )
 }
 
-/** Grid units per second of audio on the tray. */
-const K = 0.28
-const ROW = 0.55
-const PILE = { x: 0, y: 0, r: 0.8, h: 1.1 }
-const SAMPLER = { x: 1.5, y: -2.5, w: 1.3, d: 1.3, h: 0.8 }
-const TRAY = { x: 3.6, y: -1.0 }
-const GPU = { x: 10.4, y: -7 }
+/** One cube per second of audio: seconds run left to right on screen, one row per clip. */
+const S = 0.34
+const ROW = 0.46
+const PILE_AT = -15
+const SAMPLER_AT = -7.5
+const GPU_AT = 27
 
 /**
  * The batching machine: the pile of clips, the sampler that groups them, the
- * batch on its tray (blue bars are real audio, the bare sand around them is
- * padding up to the longest clip), and the GPU, whose gauge shows the useful share.
+ * batch on its tray, one cube per second (blue cubes are real audio, flat sand
+ * tiles are padding up to the longest clip), and the GPU, whose gauge shows the
+ * useful share. Everything stands on one row that reads left to right.
  */
 function BatchMachine({ batch, durations, strategy, playing, stepKey, height = 150, note }: { batch: number[]; durations: number[]; strategy: Strategy; playing: boolean; stepKey: unknown; height?: number; note?: string }) {
   const n = Math.max(batch.length, 1)
-  const longest = Math.max(...batch.map(i => durations[i]))
+  const longest = Math.ceil(Math.max(...batch.map(i => durations[i])))
   const useful = 1 - paddingFraction([batch], durations)
   // Batches sized by seconds can hold many clips; squeeze the rows to keep the tray the same depth.
   const row = Math.min(ROW, (8 * ROW) / n)
-  const depth = n * row
-  // The tray is the padded rectangle itself: as long as the longest clip, one row per clip.
-  const tray = { x: TRAY.x, y: TRAY.y - depth, w: longest * K, d: depth, h: 0.12 }
-  const legs = [
-    { from: IsoCylinder.anchor(PILE, 'out'), to: boxAnchor(SAMPLER, 'in'), elbow: 'x' as const },
-    { from: boxAnchor(SAMPLER, 'out'), to: boxAnchor(tray, 'in', 1), elbow: 'x' as const },
-    { from: boxAnchor(tray, 'out', 1), to: IsoGpu.anchor(GPU, 'in'), elbow: 'x' as const },
+  const mid = ((n - 1) * row) / 2
+  const at = (s: number, k: number): [number, number] => [s * S + k * row, -s * S + k * row]
+  const atRow = (s: number): [number, number] => [s * S + mid, -s * S + mid]
+  const [px, py] = atRow(PILE_AT)
+  const [sx, sy] = atRow(SAMPLER_AT)
+  const [gx, gy] = atRow(GPU_AT)
+  const pile = { x: px, y: py, r: 0.8, h: 1.1 }
+  const sampler = { x: sx - 0.65, y: sy - 0.65, w: 1.3, d: 1.3, h: 0.8 }
+  const gpu = { x: gx - 1.15, y: gy - 0.19 }
+  const z = 0.35
+  const legs: { from: Point3; to: Point3 }[] = [
+    { from: [px, py, z], to: [sx, sy, z] },
+    { from: [sx, sy, z], to: [...atRow(-1), z] },
+    { from: [...atRow(longest + 0.5), z], to: [gx - 1.2, gy, z] },
   ]
+  const cubes = batch.flatMap((i, k) =>
+    Array.from({ length: longest }, (_, sec) => {
+      const [x, y] = at(sec, k)
+      const real = sec < Math.ceil(durations[i])
+      return <IsoBox key={`${k}-${sec}`} x={x} y={y} w={S * 0.82} d={row * 0.82} h={real ? 0.3 : 0.06} tone={real ? 'blue' : 'sand'} round={1.5} shadow={false} edge={false} />
+    }),
+  )
   const name = STRATEGIES.find(s => s.value === strategy)?.label ?? strategy
   const label = `${name} batching: ${n} clips, the longest ${longest} s, ${Math.round(useful * 100)}% of the GPU's work is real audio.`
   return (
-    <IsoStage width={640} height={height} unit={20} fit pad={8} label={label}>
-      <IsoBounds
-        points={[
-          [PILE.x - 1, PILE.y + 1, 0],
-          [PILE.x - 1, PILE.y - 1, 2],
-          [SAMPLER.x, SAMPLER.y, 2.4],
-          [TRAY.x - 0.2, TRAY.y + 0.1, 0],
-          [TRAY.x + 20 * K + 0.2, TRAY.y + 0.1, 0],
-          [TRAY.x + 20 * K + 0.2, TRAY.y - 8 * ROW, 0],
-          [GPU.x, GPU.y, 2.4],
-          [GPU.x + 2.3, GPU.y + 0.4, 0],
-          [GPU.x + 2.3, GPU.y, 2.4],
-        ]}
-        pad={10}
-      />
-      <IsoCylinder {...PILE} tone="violet" level={0.8} label={`${POOL} clips`} />
-      <IsoBlock {...SAMPLER} tone="amber" icon={ICONS[strategy]} active />
-      <IsoBox {...tray} tone="sand" round={3} />
-      {batch
-        .map((i, k) => ({ i, k }))
-        .reverse()
-        .map(({ i, k }) => (
-          <IsoBox key={k} x={TRAY.x} y={TRAY.y - (k + 1) * row + row * 0.08} z={tray.h} w={durations[i] * K} d={row * 0.84} h={0.26} tone="blue" round={2} shadow={false} />
-        ))}
-      <IsoGpu {...GPU} busy={playing} label="GPU" />
+    <FitStage bounds={[[px - 0.9, py + 0.9, 0], [px - 0.9, py - 0.9, 2.2], [gx + 1.2, gy, 2.2], [gx + 1.2, gy + 0.4, 0], [...at(0, n), 0], [...at(longest, -1), 0.4]]} width={640} height={height} unit={13} label={label}>
+      <IsoCylinder {...pile} tone="pink" level={0.8} />
+      <IsoBlock {...sampler} tone="amber" icon={ICONS[strategy]} active />
       {legs.map((l, i) => (
-        <IsoWire key={i} {...l} tone={i === 0 ? 'violet' : 'blue'} />
+        <IsoWire key={i} {...l} tone={i === 0 ? 'pink' : 'blue'} />
       ))}
+      {cubes}
+      <IsoGpu {...gpu} busy={playing} />
       {legs.map((l, i) => (
-        <Packets key={i} {...l} tone={i === 0 ? 'violet' : 'blue'} shape={i === 2 ? 'square' : 'dot'} count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />
+        <Packets key={i} {...l} tone={i === 0 ? 'pink' : 'blue'} shape={i === 2 ? 'square' : 'dot'} count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />
       ))}
-      <IsoGauge at={[GPU.x + 1.15, GPU.y + 0.2, 0.9] as Point3} dy={-20} value={useful} text={`${Math.round(useful * 100)}% real`} />
-      <IsoBadge at={[SAMPLER.x + 0.65, SAMPLER.y + 0.65, SAMPLER.h]} dy={-18} value={note ? `${name} · ${note}` : name} tone="amber" />
-    </IsoStage>
+      <IsoBadge at={[px, py, 0]} dy={26} value={`${POOL} clips`} tone="pink" />
+      <IsoBadge at={[sx, sy, sampler.h]} dy={-18} value={note ? `${name} · ${note}` : name} tone="amber" />
+      <IsoGauge at={[gx, gy, 0.9]} dy={-20} value={useful} text={`GPU · ${Math.round(useful * 100)}% real`} />
+    </FitStage>
   )
 }
 

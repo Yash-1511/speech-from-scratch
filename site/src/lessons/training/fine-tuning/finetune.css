@@ -47,7 +47,7 @@
   display: block;
   width: 100%;
   height: auto;
-  max-height: 130px;
+  max-height: 92px;
 }
 
 .ft-disk {
@@ -70,4 +70,8 @@
   .ft-scatters {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.tr-split .ft-scatters {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }

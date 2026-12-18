@@ -21,12 +21,12 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'params', label: 'Parameters', value: '—', unit: 'M', tone: 'blue' },
-    { id: 'layers', label: 'Layers', value: '—', tone: 'violet' },
+    { id: 'layers', label: 'Layers', value: '—', tone: 'pink' },
     { id: 'width', label: 'Width', value: '—', tone: 'amber' },
   ],
   legend: [
     { label: 'audio in', tone: 'sand', shape: 'square' },
-    { label: 'encoder', tone: 'violet', shape: 'square' },
+    { label: 'encoder', tone: 'pink', shape: 'square' },
     { label: 'decoder, text', tone: 'blue', shape: 'square' },
   ],
   Stage: WhisperStage,
@@ -37,13 +37,13 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>How small is a 960-hour training set next to 680 000 hours? The violet pile and bar are LibriSpeech's carefully transcribed audiobooks. The blue ones are the web audio OpenAI collected for Whisper, about 700 times more.</p>
+          <p>How small is a 960-hour training set next to 680 000 hours? The pink pile and bar are LibriSpeech's carefully transcribed audiobooks. The blue ones are the web audio OpenAI collected for Whisper, about 700 times more.</p>
           <p>Switch the axis to Log to see both bars at once. Whisper takes the same journey as your hello, with far more examples.</p>
         </>
       ),
       aside: { label: 'Good to know', body: <>Both numbers are published: <Cite bare to={['models:W1', 'datasets:D1']} />.</> },
       legend: [
-        { label: 'LibriSpeech', tone: 'violet', shape: 'square' },
+        { label: 'LibriSpeech', tone: 'pink', shape: 'square' },
         { label: 'Whisper web audio', tone: 'blue', shape: 'square' },
       ],
       changed: [
@@ -60,13 +60,13 @@ const lesson: Lesson = {
           <p>
             The transcripts were found on the web, not written for training. Labels like these are called <b>weak supervision</b>: mostly right, gathered at scale.
           </p>
-          <p>The top bar splits the 680 000 hours into three jobs: English transcription in sand, 96 other languages in violet, and translation into English in blue.</p>
+          <p>The top bar splits the 680 000 hours into three jobs: English transcription in sand, 96 other languages in pink, and translation into English in blue.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'large-v3 later trained on 1 million weakly labelled hours plus 4 million labelled by large-v2: the lower bar.' },
       legend: [
         { label: 'English ASR', tone: 'sand', shape: 'square' },
-        { label: 'other languages', tone: 'violet', shape: 'square' },
+        { label: 'other languages', tone: 'pink', shape: 'square' },
         { label: 'translation', tone: 'blue', shape: 'square' },
       ],
       changed: [
@@ -102,7 +102,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Whisper is an <b>encoder-decoder</b> Transformer (module 4). The violet encoder reads 30 seconds of log-mel features. The blue decoder writes text one token at a time, like a language model.
+            Whisper is an <b>encoder-decoder</b> Transformer (module 4). The pink encoder reads 30 seconds of log-mel features. The blue decoder writes text one token at a time, like a language model.
           </p>
           <p>Two convolutions start the encoder. The second has stride 2, so 3 000 frames become 1 500.</p>
         </>
@@ -119,7 +119,7 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>Before the decoder writes any text, it receives a few special tokens: the blue one picks the language, the violet one the task, the last one whether to write timestamps.</p>
+          <p>Before the decoder writes any text, it receives a few special tokens: the blue one picks the language, the pink one the task, the last one whether to write timestamps.</p>
           <p>This is the <b>prompt</b>. Set it for your hello: en and Transcribe. Then try the others. One set of weights does every job.</p>
         </>
       ),

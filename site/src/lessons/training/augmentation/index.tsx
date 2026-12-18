@@ -19,13 +19,13 @@ const lesson: Lesson = {
     'Why augmentation is only used in training',
   ],
   readouts: [
-    { id: 'masked', label: 'Cells masked', value: 0, unit: '%', tone: 'violet' },
+    { id: 'masked', label: 'Cells masked', value: 0, unit: '%', tone: 'pink' },
     { id: 'snr', label: 'Noise SNR', value: '—', tone: 'orange' },
     { id: 'speed', label: 'Speed', value: '1.0×', tone: 'amber' },
   ],
   legend: [
     { label: 'clean clip', tone: 'blue', shape: 'dot' },
-    { label: 'augmented clip', tone: 'violet', shape: 'dot' },
+    { label: 'augmented clip', tone: 'pink', shape: 'dot' },
     { label: 'station off', tone: 'sand', shape: 'ring' },
   ],
   Stage: AugmentationStage,

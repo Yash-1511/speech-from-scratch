@@ -25,7 +25,7 @@ const lesson: Lesson = {
   ],
   legend: [
     { label: 'Devanagari, Hindi output', tone: 'blue', shape: 'square' },
-    { label: 'Latin, open models, AI4Bharat', tone: 'violet', shape: 'square' },
+    { label: 'Latin, open models, AI4Bharat', tone: 'pink', shape: 'square' },
     { label: 'not covered', tone: 'orange', shape: 'ring' },
   ],
   Stage: IndicStage,
@@ -38,7 +38,7 @@ const lesson: Lesson = {
         <>
           <p>How many writing systems does a model need for twelve Indian languages? The grid shows ten, each with its letter “ka”. A model that writes all of them needs letters from every one.</p>
           <p>
-            Speakers also mix languages inside one sentence: <b>code-switching</b>. Type your hello the way you would say it in Hindi and English. Devanagari words turn blue, Latin words violet.
+            Speakers also mix languages inside one sentence: <b>code-switching</b>. Type your hello the way you would say it in Hindi and English. Devanagari words turn blue, Latin words pink.
           </p>
         </>
       ),
@@ -53,14 +53,14 @@ const lesson: Lesson = {
       kind: 'case',
       body: (
         <>
-          <p>The violet chips are Parakeet v3's 25 European languages. The orange chips are twelve Indian languages it does not cover, so the leaderboard has no Hindi score for it.</p>
+          <p>The pink pile is Parakeet v3's 25 European languages. Its orange badge: none of twelve Indian languages, so the leaderboard has no Hindi score for it.</p>
           <p>Whisper does try Hindi. The blue bar, large-v3, scores 29.86 WER: about three words wrong in every ten.</p>
         </>
       ),
       aside: { label: 'Good to know', body: <>Coverage is from the model cards <Cite to={['models:P1', 'models:A1']} />; the scores from the <Cite bare to={['leaderboard:L1']} />, version v1.18.2.</> },
       changed: [
         { op: '-', text: 'Scripts' },
-        { op: '+', text: 'Language chips · Hindi WER bars' },
+        { op: '+', text: 'Parakeet machine · Hindi WER bars' },
       ],
     },
     {
@@ -71,12 +71,12 @@ const lesson: Lesson = {
         <>
           <p>The sand bars are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
           <p>
-            The violet bars are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
+            The pink bars are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
           </p>
         </>
       ),
       changed: [
-        { op: '-', text: 'Chips' },
+        { op: '-', text: 'Parakeet machine' },
         { op: '+', text: 'Labelled hours, log axis · five sets' },
       ],
     },
@@ -180,12 +180,12 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2: every model on the same two test sets with the same rules. Violet bars are open weights, sand are API only, blue is IndicConformer.</p>
+          <p>This is the Hindi tab of the Open ASR Leaderboard, version v1.18.2: every model on the same two test sets with the same rules. Pink bars are open weights, sand are API only, blue is IndicConformer.</p>
           <p>Toggle to open weights only. Numbers a company publishes for itself do not belong next to these.</p>
         </>
       ),
       legend: [
-        { label: 'open weights', tone: 'violet', shape: 'square' },
+        { label: 'open weights', tone: 'pink', shape: 'square' },
         { label: 'API only', tone: 'sand', shape: 'square' },
         { label: 'IndicConformer', tone: 'blue', shape: 'square' },
       ],
@@ -218,9 +218,9 @@ const lesson: Lesson = {
       kind: 'recap',
       body: (
         <ul>
-          <li>Scripts: ten writing systems, and blue and violet words mixed in one sentence.</li>
-          <li>Gap: Parakeet v3's orange chips, no Indian language; Whisper large-v3 scored 29.86.</li>
-          <li>Data: AI4Bharat's violet bars dwarfed the few hours of Hindi elsewhere.</li>
+          <li>Scripts: ten writing systems, and blue and pink words mixed in one sentence.</li>
+          <li>Gap: Parakeet v3's orange badge, no Indian language; Whisper large-v3 scored 29.86.</li>
+          <li>Data: AI4Bharat's pink bars dwarfed the few hours of Hindi elsewhere.</li>
           <li>Nemotron: told the language with 1.12 s chunks, 6.81; detecting it at 80 ms, 11.47.</li>
           <li>Leaderboard: IndicConformer led the open models at 8.78.</li>
         </ul>

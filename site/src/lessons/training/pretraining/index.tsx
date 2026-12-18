@@ -22,11 +22,11 @@ const lesson: Lesson = {
   readouts: [
     { id: 'hidden', label: 'Frames hidden', value: '—', unit: '%', tone: 'blue' },
     { id: 'acc', label: 'Guessed right', value: '—', unit: '%', tone: 'green' },
-    { id: 'codes', label: 'Codebook size', value: 16, tone: 'violet' },
+    { id: 'codes', label: 'Codebook size', value: 16, tone: 'pink' },
   ],
   legend: [
     { label: 'audio features', tone: 'blue', shape: 'square' },
-    { label: 'codes', tone: 'violet', shape: 'dot' },
+    { label: 'codes', tone: 'pink', shape: 'dot' },
     { label: 'audio with no text', tone: 'sand', shape: 'square' },
   ],
   Stage: PretrainingStage,
@@ -123,13 +123,13 @@ codes = (z @ book.T).argmax(dim=1)       # one code per frame`,
       kind: 'try',
       body: (
         <>
-          <p>Drag Span length up. Violet codes are right guesses, orange ones are wrong. Press New mask a few times, since one mask is luck.</p>
+          <p>Drag Span length up. Pink codes are right guesses, orange ones are wrong. Press New mask a few times, since one mask is luck.</p>
           <p>On average the guesser gets worse as spans grow. Copying neighbours stops working, so a real encoder has to learn how speech goes.</p>
         </>
       ),
       aside: { label: 'Watch out', body: 'Compare with the commonest-code and random baselines below. Beating them is the bar, not 100%.' },
       changed: [
-        { op: '+', text: 'Guesses · violet right, orange wrong' },
+        { op: '+', text: 'Guesses · pink right, orange wrong' },
         { op: '+', text: 'Sliders · start chance, span length' },
       ],
     },

@@ -3,10 +3,11 @@ import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { AudioLines, Dices, EyeOff, FileText, Lock, Target } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBox, IsoPlatform, IsoStage, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBox, Slider, Spectrogram, TokenRow, useReducedMotion, type Token, usePlayhead } from '../../../ui'
 import { SR, utterance } from '../../encoders/_shared/sounds'
 import { normalizedLogMel, tileData } from '../_shared/augment'
-import { LineMachine, type Leg, type Station } from '../_shared/line'
+import { FitStage, LineMachine, type Leg, type Station } from '../_shared/line'
+import { Piles } from '../../case-studies/_shared/piles'
 import { guessFromContext, randomQuantizer, spanMask, stackFrames } from '../_shared/pretrain'
 import '../_shared/training.css'
 import './pretraining.css'
@@ -71,7 +72,7 @@ export function PretrainingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'try' || scene === 'check-predicts')
     return (
       <div className="tr-scene">
-        <PretrainLine feats={maskedFeats(data.feats, mask)} stage="predict" tokens={trayOf(data.codes, mask, guesses)} note={hidden ? `${Math.round((right / hidden) * 100)}% right` : undefined} height={110} {...line} />
+        <PretrainLine feats={maskedFeats(data.feats, mask)} stage="predict" tokens={trayOf(data.codes, mask, guesses)} note={hidden ? `${Math.round((right / hidden) * 100)}% right` : undefined} height={149} {...line} />
         <CodeRow codes={data.codes} mask={mask} guesses={guesses} />
         <ul className="tr-cards">
           <li className="is-active">
@@ -110,8 +111,8 @@ type Data = ReturnType<typeof useData>
 /** Seven codes around the first hidden frame: hidden ones show "?" or the guess. */
 function trayOf(codes: number[], mask: boolean[], guesses?: (number | null)[]) {
   const first = Math.max(0, mask.indexOf(true))
-  const start = Math.max(0, Math.min(codes.length - 7, first - 2))
-  const tokens = codes.slice(start, start + 7).map((c, k) => {
+  const start = Math.max(0, Math.min(codes.length - 5, first - 1))
+  const tokens = codes.slice(start, start + 5).map((c, k) => {
     const i = start + k
     if (!mask[i]) return String(c)
     const g = guesses?.[i]
@@ -128,41 +129,48 @@ type Stage = 'audio' | 'mask' | 'targets' | 'predict' | 'contrast'
  * or (targets) through the frozen random projection and the codebook, which
  * give every frame its answer.
  */
-function PretrainLine({ feats, stage, tokens, note, height = 130, playing, stepKey }: { feats: Data['feats']; stage: Stage; tokens?: { tokens: string[]; active: number }; note?: string; height?: number; playing: boolean; stepKey: unknown }) {
+function PretrainLine({ feats, stage, tokens, note, height = 160, playing, stepKey }: { feats: Data['feats']; stage: Stage; tokens?: { tokens: string[]; active: number }; note?: string; height?: number; playing: boolean; stepKey: unknown }) {
   const tile = useMemo(() => tileData(feats), [feats])
   const audio: Station = { kind: 'cyl', label: 'audio, no text', tone: 'sand', icon: AudioLines, level: 0.85, w: 1.5, h: 1.2 }
   const spec: Station = { kind: 'spec', label: stage === 'targets' ? 'one frame' : 'features', data: tile, w: 2.2, d: 1.2 }
   const encoder: Station = { kind: 'model', label: 'encoder', tone: 'blue', layers: 4, on: stage !== 'audio', w: 1.7, d: 1.7 }
-  const tray: Station = { kind: 'tray', label: stage === 'contrast' ? 'line-up' : 'codes', tone: 'violet', tokens: tokens?.tokens ?? [], active: tokens?.active, badge: note, badgeTone: 'green' }
+  const shown = (tokens?.tokens ?? []).map((t, k) => (k === tokens?.active ? `[${t}]` : t)).join(' ')
+  const tray: Station = { kind: 'block', label: stage === 'contrast' ? `line-up: ${shown}` : `codes: ${shown}`, tone: 'pink', icon: Target, on: true, badge: stage === 'targets' ? undefined : note, badgeTone: 'green' }
   const stations: Station[] =
     stage === 'targets'
-      ? [spec, { kind: 'block', label: 'projection', tone: 'sand', icon: Dices, caption: 'frozen', on: true }, { kind: 'block', label: `1 of ${CODES}`, tone: 'amber', icon: Lock, on: true }, tray]
+      ? [spec, { kind: 'block', label: 'projection', tone: 'sand', icon: Dices, caption: 'frozen', on: true }, { kind: 'block', label: `1 of ${CODES}`, tone: 'amber', icon: Lock, on: true, badge: note, badgeTone: 'green' }, tray]
       : stage === 'audio' || stage === 'mask'
         ? [audio, spec, { kind: 'block', label: 'mask spans', tone: 'sand', icon: EyeOff, on: stage === 'mask', dim: stage === 'audio', badge: note, badgeTone: 'blue' }, encoder]
         : stage === 'contrast'
           ? [spec, encoder, tray]
           : [audio, spec, encoder, tray]
-  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i === stations.length - 2 ? 'violet' : 'blue', packets: 2, shape: i === stations.length - 2 ? 'dot' : 'square' }))
-  return <LineMachine stations={stations} legs={legs} step={stage === 'targets' ? 3.5 : 3} playing={playing} stepKey={stepKey} height={height} label={`Pretraining machine: ${stations.map(s => s.label).join(', then ')}.`} />
+  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i === stations.length - 2 ? 'pink' : 'blue', packets: 2, shape: i === stations.length - 2 ? 'dot' : 'square' }))
+  const step = stage === 'targets' ? 6.6 : 4.9
+  const end = (stations.length - 1) * step + 4
+  return <LineMachine stations={stations} legs={legs} step={step} unit={12} frame={[[end, -end, 0]]} playing={playing} stepKey={stepKey} height={height} label={`Pretraining machine: ${stations.map(s => s.label).join(', then ')}.`} />
 }
 
 function Problem() {
-  // 400 boxes, 1 000 hours each, 20 across; the two with transcripts are blue.
+  // 400 boxes, 1 000 hours each: 40 across and 10 deep, rows running left to right on screen. The two with transcripts stand apart, in blue.
+  const at = (c: number, r: number): [number, number] => [c * 0.5 + r * 0.5, -c * 0.5 + r * 0.5]
   const boxes: ReactNode[] = []
-  for (let r = 0; r < 20; r++)
-    for (let c = 0; c < 20; c++) boxes.push(<IsoBox key={`${r}-${c}`} x={c * 0.55} y={r * 0.55 - 11} w={0.42} d={0.42} h={0.22} tone="sand" round={1} shadow={false} edge={false} />)
+  for (let r = 0; r < 10; r++)
+    for (let c = 39; c >= 0; c--) {
+      const [x, y] = at(c, r)
+      boxes.push(<IsoBox key={`${r}-${c}`} x={x} y={y} w={0.38} d={0.38} h={0.22} tone="sand" round={1} shadow={false} edge={false} />)
+    }
+  const blue = [at(-5, 4.5), at(-4, 4.5)]
   return (
     <div className="tr-scene">
       <Figure label="VoxPopuli · one box = 1 000 hours" caption={<>The same European Parliament recordings: a little has transcripts, most has none. Source: <Cite bare to={['datasets:D5']} />.</>}>
-        <IsoStage width={640} height={210} unit={20} fit pad={10} label="Two blue boxes of transcribed audio beside 400 sand boxes of audio with no text.">
-          <IsoPlatform x={-2.6} y={1.2} w={1.6} d={1.1} tone="sand" />
-          <IsoBox x={-2.4} y={1.4} w={0.42} d={0.42} h={0.22} tone="blue" round={1} shadow={false} />
-          <IsoBox x={-1.85} y={1.4} w={0.42} d={0.42} h={0.22} tone="blue" round={1} shadow={false} edge={false} />
-          <IsoPlatform x={-0.3} y={-11.3} w={11.3} d={11.3} tone="sand" />
+        <FitStage bounds={[[...at(-9, 4.5), 0], [...at(0, 0), 0.6], [...at(40, 0), 0.6], [...at(40, 10), 0], [...at(0, 10), 0]]} width={640} height={210} unit={13} label="Two blue boxes of transcribed audio beside 400 sand boxes of audio with no text.">
+          {blue.map(([x, y], k) => (
+            <IsoBox key={k} x={x} y={y} w={0.38} d={0.38} h={0.22} tone="blue" round={1} shadow={false} edge={false} />
+          ))}
           {boxes}
-          <IsoBadge at={[-1.8, 1.7, 0.5]} dx={-30} dy={-20} value="1.8K h with text" tone="blue" />
-          <IsoBadge at={[5.4, -11, 0.5]} dy={-18} value="400K h, no text" />
-        </IsoStage>
+          <IsoBadge at={[...blue[0], 0.3]} dy={-20} value="1.8K h with text" tone="blue" />
+          <IsoBadge at={[...at(20, 0), 0.3]} dy={-18} value="400K h, no text" />
+        </FitStage>
       </Figure>
     </div>
   )
@@ -177,7 +185,7 @@ function Mask({ data, playing, stepKey }: { data: Data; playing: boolean; stepKe
   const feats = useMemo(() => maskedFeats(data.feats, mask), [data, mask])
   return (
     <div className="tr-scene">
-      <PretrainLine feats={feats} stage="mask" note={`${mask.filter(Boolean).length} frames hidden`} playing={playing} stepKey={stepKey} height={125} />
+      <PretrainLine feats={feats} stage="mask" note={`${mask.filter(Boolean).length} frames hidden`} playing={playing} stepKey={stepKey} height={150} />
       <Figure label="Hide spans of frames · the encoder sees this">
         <Spectrogram spec={feats} rows="mel" range={RANGE} height={110} valueUnit="σ" label="Features with spans of frames set to the average." />
       </Figure>
@@ -199,7 +207,7 @@ function CodeRow({ codes, mask, guesses }: { codes: number[]; mask?: boolean[]; 
     return { text: String(g), tone: g === c ? 'data' : 'error' }
   })
   return (
-    <Figure label={mask ? (guesses ? 'Codes · hidden frames show the guess: violet right, orange wrong' : 'Codes · hidden frames in blue') : 'Targets · one code per 40 ms frame'}>
+    <Figure label={mask ? (guesses ? 'Codes · hidden frames show the guess: pink right, orange wrong' : 'Codes · hidden frames in blue') : 'Targets · one code per 40 ms frame'}>
       <div className="pt-codes">
         <TokenRow tokens={tokens} label="One code per frame. Hidden frames show the guessed code." />
       </div>
@@ -210,10 +218,10 @@ function CodeRow({ codes, mask, guesses }: { codes: number[]; mask?: boolean[]; 
 function Targets({ data, playing, stepKey }: { data: Data; playing: boolean; stepKey: unknown }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepKey, playing, duration: 7000, loop: true })
-  const at = reduced ? 3 : Math.floor(t * 7)
+  const at = reduced ? 3 : Math.floor(t * 5)
   return (
     <div className="tr-scene">
-      <PretrainLine feats={data.feats} stage="targets" tokens={{ tokens: data.codes.slice(0, 7).map(String), active: at }} note={`frame ${at + 1} → code ${data.codes[at]}`} playing={playing} stepKey={stepKey} height={150} />
+      <PretrainLine feats={data.feats} stage="targets" tokens={{ tokens: data.codes.slice(0, 5).map(String), active: at }} note={`frame ${at + 1} → code ${data.codes[at]}`} playing={playing} stepKey={stepKey} height={150} />
       <Figure label="The features, 4 frames stacked into one every 40 ms">
         <Spectrogram spec={data.feats} rows="mel" range={RANGE} height={100} valueUnit="σ" label="The features before masking." />
       </Figure>
@@ -233,7 +241,7 @@ function Contrast({ data, playing, stepKey }: { data: Data; playing: boolean; st
   const mask = data.codes.map((_, i) => i >= t - 1 && i <= t + 1)
   return (
     <div className="tr-scene">
-      <PretrainLine feats={maskedFeats(data.feats, mask)} stage="contrast" tokens={{ tokens: options.map(String), active: pick === null ? -1 : options.indexOf(pick) }} note={pick === null ? 'which one was hidden?' : pick === truth ? 'the real one' : 'a fake'} playing={playing} stepKey={stepKey} height={140} />
+      <PretrainLine feats={maskedFeats(data.feats, mask)} stage="contrast" tokens={{ tokens: options.map(String), active: pick === null ? -1 : options.indexOf(pick) }} note={pick === null ? 'which one was hidden?' : pick === truth ? 'the real one' : 'a fake'} playing={playing} stepKey={stepKey} height={196} />
       <CodeRow codes={data.codes} mask={mask} />
       <div className="tr-buttons" role="group" aria-label="Candidate codes">
         {options.map(o => (
@@ -262,8 +270,8 @@ function TwoStages({ phase, playing, stepKey, height = 170 }: { phase: number; p
           { kind: 'block', label: 'CTC head', tone: 'green', icon: FileText, on: true, badge: 'new, small', badgeTone: 'green' },
           { kind: 'doc', label: 'letters', tone: 'blue', on: true },
         ]
-  const legs: Leg[] = stations.slice(1).map(() => ({ tone: phase === 0 ? 'violet' : 'blue', packets: 2 }))
-  return <LineMachine stations={stations} legs={legs} step={3.2} playing={playing} stepKey={`${String(stepKey)}-${phase}`} height={height} frame={[[0, 0, 0], [12, -12, 0]]} label={phase === 0 ? 'Stage 1: audio with no text trains the encoder to predict hidden codes.' : 'Stage 2: the pretrained encoder gets a CTC head and trains on transcribed audio.'} />
+  const legs: Leg[] = stations.slice(1).map(() => ({ tone: phase === 0 ? 'pink' : 'blue', packets: 2 }))
+  return <LineMachine stations={stations} legs={legs} step={5.4} unit={16} playing={playing} stepKey={`${String(stepKey)}-${phase}`} height={height} frame={[[0, 0, 0], [13.2, -13.2, 0]]} label={phase === 0 ? 'Stage 1: audio with no text trains the encoder to predict hidden codes.' : 'Stage 2: the pretrained encoder gets a CTC head and trains on transcribed audio.'} />
 }
 
 function FineTune({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
@@ -284,30 +292,15 @@ function Case() {
     <div className="tr-scene">
       <ul className="tr-cards">
         <li>
-          <span className="label">Meta Omnilingual ASR</span>A wav2vec 2.0 self-supervised encoder, up to 7B parameters, pretrained on 4.3M hours of audio. It covers more than 1 600 languages and is released under Apache 2.0.
+          <span className="label">Meta Omnilingual ASR</span>wav2vec 2.0 encoder, up to 7B parameters, 4.3M hours of audio, 1 600+ languages, Apache 2.0.
         </li>
         <li>
-          <span className="label">VoxPopuli</span>400K hours of unlabelled parliament audio, released as CC0, so anyone can pretrain on it. The full set is 6.4 TB.
+          <span className="label">VoxPopuli</span>400K hours of unlabelled parliament audio, CC0, 6.4 TB: anyone can pretrain on it.
         </li>
       </ul>
-      <IsoStage width={640} height={170} unit={20} fit pad={10} label="A 4.3 million hour pile of audio next to the 400 thousand hour VoxPopuli pile, drawn to scale by volume.">
-        <PileScale />
-      </IsoStage>
+      <Piles small={{ hours: 400000, label: 'VoxPopuli · 400K h', tone: 'sand' }} big={{ hours: 4300000, label: 'Omnilingual · 4.3M h', tone: 'pink' }} width={640} height={232} />
       <p className="kit-hint">Sources: <Cite bare to={['models:M3', 'datasets:D5']} />.</p>
     </div>
-  )
-}
-
-/** Two piles of audio, their footprints to scale: 4.3M hours and 400K hours. */
-function PileScale() {
-  const big = Math.sqrt(4300 / 400) * 1.6
-  return (
-    <>
-      <IsoBox x={0} y={-big} w={big} d={big} h={1} tone="violet" />
-      <IsoBox x={big + 1.2} y={-1.6} w={1.6} d={1.6} h={1} tone="violet" />
-      <IsoBadge at={[big / 2, -big / 2, 1]} dy={-16} value="Omnilingual · 4.3M h" tone="violet" />
-      <IsoBadge at={[big + 2, -0.8, 1]} dy={-16} value="VoxPopuli · 400K h" />
-    </>
   )
 }
 
@@ -330,7 +323,7 @@ function Recap({ data, playing, stepKey }: { data: Data; playing: boolean; stepK
       {phase === 3 ? (
         <TwoStages phase={1} playing={playing} stepKey={stepKey} height={140} />
       ) : (
-        <PretrainLine feats={feats} stage={phase === 0 ? 'targets' : phase === 1 ? 'mask' : 'predict'} tokens={phase === 0 ? { tokens: data.codes.slice(0, 7).map(String), active: -1 } : trayOf(data.codes, mask, guesses)} playing={playing} stepKey={`${String(stepKey)}-${phase}`} height={140} />
+        <PretrainLine feats={feats} stage={phase === 0 ? 'targets' : phase === 1 ? 'mask' : 'predict'} tokens={phase === 0 ? { tokens: data.codes.slice(0, 5).map(String), active: -1 } : trayOf(data.codes, mask, guesses)} playing={playing} stepKey={`${String(stepKey)}-${phase}`} height={140} />
       )}
       <CodeRow codes={data.codes} mask={phase >= 1 ? mask : undefined} guesses={phase >= 2 ? guesses : undefined} />
       <ul className="tr-cards">

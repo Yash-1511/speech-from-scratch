@@ -35,7 +35,7 @@ interface Line {
  * The augmentation line: the training clip runs through speed, noise and
  * SpecAugment stations to the model. A station that is off is faded and the
  * clip passes it unchanged; from the first station that is on, the packets are
- * violet, an augmented clip.
+ * pink, an augmented clip.
  */
 function AugLine({ speed, noise, mask, feats, model, playing, stepKey, height = 150 }: Line) {
   const tile = useMemo(() => tileData(feats), [feats])
@@ -44,15 +44,15 @@ function AugLine({ speed, noise, mask, feats, model, playing, stepKey, height = 
     { kind: 'cyl', label: 'training clip', tone: 'blue', icon: AudioLines, level: 0.7, w: 1.4, h: 1.1 },
     { kind: 'block', label: 'speed', tone: 'amber', icon: Gauge, on: on[1], dim: !on[1], badge: speed, badgeTone: 'amber' },
     { kind: 'block', label: 'noise', tone: 'orange', icon: Volume2, on: on[2], dim: !on[2], badge: noise, badgeTone: 'orange' },
-    { kind: 'block', label: 'SpecAugment', tone: 'violet', icon: EyeOff, on: on[3], dim: !on[3], badge: mask, badgeTone: 'violet' },
+    { kind: 'block', label: 'SpecAugment', tone: 'pink', icon: EyeOff, on: on[3], dim: !on[3], badge: mask, badgeTone: 'pink' },
     { kind: 'spec', label: 'model input', data: tile, w: 2, d: 1.2 },
     { kind: 'model', label: 'model', tone: 'sand', on: true, badge: model, w: 1.6, d: 1.6 },
   ]
   const legs: Leg[] = stations.slice(1).map((_, i) => {
     const changed = on.slice(0, i + 1).some(Boolean)
-    return { tone: changed ? 'violet' : 'blue', packets: 2, shape: i >= 3 ? 'square' : 'dot' }
+    return { tone: changed ? 'pink' : 'blue', packets: 2, shape: i >= 3 ? 'square' : 'dot' }
   })
-  return <LineMachine stations={stations} legs={legs} step={2.5} playing={playing} stepKey={stepKey} height={height} label={`The training clip passes speed (${speed ?? 'off'}), noise (${noise ?? 'off'}) and SpecAugment (${mask ?? 'off'}) on its way to the model.`} />
+  return <LineMachine stations={stations} legs={legs} step={5} unit={11} playing={playing} stepKey={stepKey} height={height} label={`The training clip passes speed (${speed ?? 'off'}), noise (${noise ?? 'off'}) and SpecAugment (${mask ?? 'off'}) on its way to the model.`} />
 }
 
 export function AugmentationStage({ stepIndex, playing }: StageProps) {
@@ -155,7 +155,7 @@ function Live({ feats, cfg, setCfg, seed, setSeed, onShare, playing, stepKey }: 
   const set = (k: keyof SpecAugmentConfig) => (v: number) => setCfg({ ...cfg, [k]: v })
   return (
     <div className="tr-scene">
-      <AugLine feats={out} mask={`${Math.round(share * 100)}% masked`} playing={playing} stepKey={stepKey} height={110} />
+      <AugLine feats={out} mask={`${Math.round(share * 100)}% masked`} playing={playing} stepKey={stepKey} height={116} />
       <div className="tr-side">
         <Figure label={`SpecAugment · draw ${seed}`}>{melSpec(out, 'Features with SpecAugment masks applied using the chosen settings.', 120)}</Figure>
         <div className="tr-buttons is-column">
@@ -185,7 +185,7 @@ function Wave({ clean, make, label, noise, speed, playing, stepKey, children }: 
   const ref = useMemo(() => normalizedLogMel(clean, SR), [clean])
   return (
     <div className="tr-scene">
-      <AugLine feats={feats} noise={noise} speed={speed} playing={playing} stepKey={stepKey} height={110} />
+      <AugLine feats={feats} noise={noise} speed={speed} playing={playing} stepKey={stepKey} height={120} />
       <div className="tr-row">
         <Figure label={`Original · ${(clean.length / SR).toFixed(2)} s`}>{melSpec(ref, 'Features of the original clip.', 106)}</Figure>
         <Figure label={`${label} · ${(out.length / SR).toFixed(2)} s`}>{melSpec(feats, `Features after the change: ${label}.`, 106)}</Figure>
@@ -247,7 +247,7 @@ function Yours({ cfg, onShare, playing, stepKey }: { cfg: SpecAugmentConfig; onS
   return (
     <div className="tr-scene">
       <AudioSource samples={MAKE_SAMPLES} selected={own.id} onChange={(samples, s) => setOwn({ samples, id: s.id })} sampleRate={SR} />
-      <AugLine feats={out} speed={useSpeed ? '1.1×' : undefined} noise={useNoise ? '10 dB' : undefined} mask={useMask ? `${Math.round(share * 100)}% masked` : undefined} model={`epoch ${seed - 20}`} playing={playing} stepKey={stepKey} height={100} />
+      <AugLine feats={out} speed={useSpeed ? '1.1×' : undefined} noise={useNoise ? '10 dB' : undefined} mask={useMask ? `${Math.round(share * 100)}% masked` : undefined} model={`epoch ${seed - 20}`} playing={playing} stepKey={stepKey} height={118} />
       <div className="tr-side">
         <Figure label={`What the model trains on · ${(wave.length / SR).toFixed(2)} s`}>{melSpec(out, 'Your sound after the chosen augmentations.', 90)}</Figure>
         <div className="tr-buttons is-column">

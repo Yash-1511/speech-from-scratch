@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Lock } from 'lucide-react'
-import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoGauge, IsoModel, IsoStage, IsoWire, Packets, Segmented, Slider, Toggle, toneClass, useReducedMotion, usePlayhead, Legend, LinePlot, type IsoTone, type PlotSeries } from '../../../ui'
-import { LineMachine } from '../_shared/line'
+import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoCylinder, IsoGauge, IsoModel, IsoWire, Packets, Segmented, Slider, Toggle, toneClass, useReducedMotion, usePlayhead, Legend, LinePlot, type IsoTone, type PlotSeries } from '../../../ui'
+import { FitStage, LineMachine } from '../_shared/line'
 import { LANGS, fineTune, makeData, predict, pretrain, type FineTuneOptions, type Model, type Point } from '../_shared/finetune'
 import '../_shared/training.css'
 import './finetune.css'
@@ -16,8 +16,8 @@ const STEPS = 300
 const HIGH = 2
 const LOW = 0.2
 const TONES = ['ink', 'mute', 'data', 'accent'] as const
-/** The same languages in the machine: A and B sand, C violet, D blue, as in the chart lines. */
-const ISO_TONES: IsoTone[] = ['sand', 'sand', 'violet', 'blue']
+/** The same languages in the machine: A and B sand, C pink, D blue, as in the chart lines. */
+const ISO_TONES: IsoTone[] = ['sand', 'sand', 'pink', 'blue']
 
 const NAIVE: FineTuneOptions = { replay: 0, lr: HIGH, freezeEncoder: false, steps: STEPS }
 const FIXES: Record<'replay' | 'lowlr' | 'frozen', FineTuneOptions> = {
@@ -88,7 +88,7 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
 
   // The myth leans on A, B and C sitting high before anything changes.
   if (scene === 'problem' || scene === 'myth' || scene === 'guess') return <Problem acc={before} machine={machine(230, 360)} />
-  if (scene === 'data') return <Languages world={world} machine={machine(96)} />
+  if (scene === 'data') return <Languages world={world} machine={machine(222, 330)} />
   if (scene === 'why' || scene === 'check-why') return <Why world={world} after={run.model} machine={machine(220, 360)} />
   if (scene === 'case') return <Case playing={playing} stepKey={stepIndex} />
 
@@ -125,10 +125,10 @@ export function FineTuningStage({ stepIndex, playing }: StageProps) {
 }
 
 /** The piles stand in a column on the left, the heads in a column on the right, the encoder between. */
-const A = 1.6
+const A = 2.1
 const pileAt = (i: number) => ({ x: i * A, y: i * A })
 const headAt = (i: number) => ({ x: 6.4 + i * A - 0.5, y: -6.4 + i * A - 0.5, w: 1, d: 1, h: 0.6 })
-const ENC = { x: 4.1, y: -1.9, layers: 4, w: 2.2, d: 2.2 }
+const ENC = { x: 5.25, y: -1.15, layers: 4, w: 2.2, d: 2.2 }
 
 /**
  * The fine-tuning toy as a machine: four piles of data (A, B, C and the new D)
@@ -142,15 +142,14 @@ function HeadsMachine({ acc, opts, training, playing, stepKey, width = 640, heig
   const outs = LANGS.map((_, i) => ({ from: IsoModel.anchor(ENC, 'out'), to: IsoBlock.anchor(headAt(i), 'in') }))
   const last = headAt(3)
   return (
-    <IsoStage width={width} height={height} unit={20} fit pad={8} label={`Four data piles feed one shared encoder and four heads. Accuracy: ${LANGS.map((l, i) => `${l} ${pct(acc[i])}`).join(', ')}.${opts.freezeEncoder ? ' The encoder is frozen.' : ''}`}>
-      <IsoBounds points={[[-0.6, 0.6, 1.8], [3 * A - 0.6, 3 * A + 0.6, 0], [headAt(0).x + 1, headAt(0).y, 1.6], [last.x + 1, last.y + 1, 0], [last.x + 4.4, last.y - 4.4, 0], [ENC.x, ENC.y, 3.4]]} pad={10} />
+    <FitStage bounds={[[-0.6, 0.6, 1.8], [3 * A - 0.6, 3 * A + 0.6, 0], [headAt(0).x + 1, headAt(0).y, 1.6], [last.x + 1, last.y + 1, 0], [last.x + 4.4, last.y - 4.4, 0], [ENC.x, ENC.y, 3.4]]} width={width} height={height} unit={12} label={`Four data piles feed one shared encoder and four heads. Accuracy: ${LANGS.map((l, i) => `${l} ${pct(acc[i])}`).join(', ')}.${opts.freezeEncoder ? ' The encoder is frozen.' : ''}`}>
       {LANGS.map((l, i) => (
         <IsoCylinder key={l} {...pileAt(i)} r={0.55} h={0.9} tone={ISO_TONES[i]} level={0.8} glow={feeding(i)} dim={training && !feeding(i)} />
       ))}
       {ins.map((r, i) => (
         <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} arrow="none" />
       ))}
-      <IsoModel {...ENC} tone={opts.freezeEncoder ? 'sand' : 'teal'} active={training && !opts.freezeEncoder ? 3 : -1} label="shared encoder" />
+      <IsoModel {...ENC} tone={opts.freezeEncoder ? 'sand' : 'teal'} active={training && !opts.freezeEncoder ? 3 : -1} />
       {outs.map((r, i) => (
         <IsoWire key={i} {...r} tone={feeding(i) ? ISO_TONES[i] : undefined} dim={!feeding(i)} />
       ))}
@@ -162,9 +161,8 @@ function HeadsMachine({ acc, opts, training, playing, stepKey, width = 640, heig
       {LANGS.map((l, i) => (
         <IsoGauge key={l} at={[headAt(i).x + 1, headAt(i).y, 0.6]} dx={44} dy={-2} value={acc[i]} tone={acc[i] > 0.75 ? 'green' : acc[i] > 0.5 ? 'amber' : 'red'} text={pct(acc[i])} />
       ))}
-      {opts.freezeEncoder && <IsoBadge at={[ENC.x + 1.1, ENC.y + 1.1, 2.2]} dy={-14} value="frozen" icon={Lock} />}
-      {training && !opts.freezeEncoder && <IsoBadge at={[ENC.x + 1.1, ENC.y + 1.1, 2.2]} dy={-14} value={`lr ${opts.lr}`} tone="teal" />}
-    </IsoStage>
+      {(training || opts.freezeEncoder) && <IsoBadge at={[ENC.x + 1.1, ENC.y + 1.1, 2.2]} dy={-16} value={opts.freezeEncoder ? 'frozen' : `lr ${opts.lr}`} icon={opts.freezeEncoder ? Lock : undefined} tone="teal" />}
+    </FitStage>
   )
 }
 
@@ -184,8 +182,8 @@ function AccuracyChart({ history }: { history: { step: number; acc: number[] }[]
   return (
     <LinePlot
       frame
-      width={360}
-      height={196}
+      width={260}
+      height={160}
       series={series}
       xLabel="fine-tuning steps"
       yLabel="accuracy %"
@@ -248,6 +246,7 @@ function Languages({ world, machine }: { world: NonNullable<typeof cache>; machi
   const [classes, setClasses] = useState(true)
   return (
     <div className="tr-scene">
+      <div className="tr-split is-even">
       {machine}
       <Figure label="The same sounds, sorted 3 ways by each language · colour = class">
         <div className={`ft-scatters${classes ? '' : ' is-plain'}`}>
@@ -256,6 +255,7 @@ function Languages({ world, machine }: { world: NonNullable<typeof cache>; machi
           ))}
         </div>
       </Figure>
+      </div>
       <Controls>
         <Toggle label="Colour each sound by its class" checked={classes} onChange={setClasses} />
       </Controls>
@@ -285,13 +285,15 @@ function Case({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
     <div className="tr-scene">
       <LineMachine
         stations={[
-          { kind: 'cyl', label: '25 European languages', tone: 'sand', level: 0.9, w: 1.5, h: 1.2 },
+          { kind: 'cyl', label: '25 European', tone: 'sand', level: 0.9, w: 1.5, h: 1.2 },
           { kind: 'model', label: 'Parakeet v3 · 600M', tone: 'teal', layers: 4, on: true, w: 1.8, d: 1.8 },
-          { kind: 'tray', label: '8 192 pieces', tone: 'sand', tokens: ['▁the', 'ung', '▁de'] },
+          { kind: 'block', label: '8 192 pieces', tone: 'sand', icon: Lock },
           { kind: 'block', label: 'new Indic head', tone: 'blue', on: true, badge: '0 Indic pieces today', badgeTone: 'red' },
         ]}
         legs={[{ tone: 'blue', packets: 2 }, { tone: 'blue', packets: 2 }, { tone: 'blue', dashed: true }]}
-        step={3.4}
+        step={8}
+        frame={[[-2.5, 2.5, 0], [8 * 3 + 2.5, -8 * 3 - 2.5, 0]]}
+        unit={11}
         playing={playing}
         stepKey={stepKey}
         height={170}

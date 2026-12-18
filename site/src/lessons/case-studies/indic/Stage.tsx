@@ -1,12 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioLines, Ban, Languages, Lock, Scale, Timer } from 'lucide-react'
-import { Cite, Controls, Figure, IsoBlock, IsoBounds, IsoStage, Segmented, Toggle, TokenRow, type TokenTone } from '../../../ui'
-import { LineMachine, type Station } from '../../training/_shared/line'
+import { AudioLines, Languages, Lock, Timer } from 'lucide-react'
+import { Cite, Controls, Figure, IsoBlock, Segmented, Toggle, TokenRow, type TokenTone } from '../../../ui'
+import { FitStage, LineMachine, type Station } from '../../training/_shared/line'
 import '../../training/_shared/training.css'
 import { Piles } from '../_shared/piles'
-import { Bars, Chips, Scene, Source, Stat, StatRow } from '../_shared/case'
+import { Bars, Scene, Source, Stat, StatRow } from '../_shared/case'
 import './indic.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -92,12 +92,6 @@ export function IndicStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <GapLine playing={playing} stepKey={stepIndex} />
-        <Figure label="Parakeet v3 covers 25 European languages">
-          <Chips items={['bg', 'hr', 'cs', 'da', 'nl', 'en', 'et', 'fi', 'fr', 'de', 'el', 'hu', 'it', 'lv', 'lt', 'mt', 'pl', 'pt', 'ro', 'sk', 'sl', 'es', 'sv', 'ru', 'uk'].map(l => ({ text: l, tone: 'data' }))} label="Parakeet v3 languages." />
-        </Figure>
-        <Figure label="Indian languages in Parakeet v3: none">
-          <Chips items={['hi', 'bn', 'mr', 'ta', 'te', 'kn', 'ml', 'gu', 'pa', 'or', 'as', 'ur'].map(l => ({ text: l, tone: 'error' }))} label="Twelve Indian languages, none covered by Parakeet v3." />
-        </Figure>
         <Figure label="Open ASR Leaderboard v1.18.2 · Hindi average WER">
           <div className="cs-compact">
           <Bars
@@ -122,7 +116,7 @@ export function IndicStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <div className="tr-split is-wide-right">
-        <Piles small={{ hours: 15.7, label: 'Common Voice Hindi · 15.7 h', tone: 'sand' }} big={{ hours: 11200, label: 'IndicVoices · 11.2K h', tone: 'violet' }} width={260} height={200} />
+        <Piles small={{ hours: 15.7, label: 'CV Hindi 15.7 h', tone: 'sand' }} big={{ hours: 11200, label: 'IndicVoices 11.2K h', tone: 'pink' }} width={260} height={200} />
         <Figure label="Labelled hours of Indian-language speech">
           <div className="cs-compact">
           <Bars
@@ -222,7 +216,7 @@ export function IndicStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Segmented label="Language" value={lid} onChange={setLid} options={[{ value: 'given', label: 'Told it is Hindi' }, { value: 'detected', label: 'Detects it' }]} />
           <Segmented label="Streaming chunk" value={latency} onChange={setLatency} options={[{ value: 'low', label: '80 ms' }, { value: 'high', label: '1.12 s' }]} />
-          <p className="kit-hint">June 2026: NVIDIA's first open ASR model for Hindi (OpenMDW licence). Its 30B sibling scores 9.60 on the Hindi leaderboard.</p>
+          <p className="kit-hint">June 2026, OpenMDW licence. The 30B sibling scores 9.60 on the Hindi leaderboard.</p>
         </Controls>
         </div>
         <Source><Cite bare to={['models:N1', 'models:N2', 'leaderboard:L1']} /></Source>
@@ -301,21 +295,20 @@ export function IndicStage({ stepIndex, playing }: StageProps) {
 
 /** The ten scripts as a type case: one block per script with its letter "ka" on top. The scripts in the typed sentence are lifted. */
 function ScriptCase({ used }: { used: string[] }) {
-  const G = 2.7
+  const G = 3.2
   const at = (i: number): [number, number] => {
     const c = i % 5
     const r = Math.floor(i / 5)
     return [c * G + r * G, -c * G + r * G]
   }
   return (
-    <IsoStage width={640} height={160} unit={20} fit pad={8} label={`Ten scripts used by twelve Indian languages, the letter ka on each. In your sentence: ${used.join(', ')}.`}>
-      <IsoBounds points={[[G, G + 1.4, 0], [0, 0, 1.2], [4 * G + 1.4, -4 * G, 1.2], [5 * G + 1.4, -3 * G + 1.4, 0]]} pad={14} />
+    <FitStage bounds={[[G, G + 1.4, 0], [0, 0, 1.2], [4 * G + 1.4, -4 * G, 1.2], [5 * G + 1.4, -3 * G + 1.4, 0]]} width={640} height={160} unit={16} label={`Ten scripts used by twelve Indian languages, the letter ka on each. In your sentence: ${used.join(', ')}.`}>
       {SCRIPTS.map((sc, i) => {
         const [x, y] = at(i)
         const on = used.includes(sc.name)
         return <IsoBlock key={sc.name} x={x} y={y} w={1.4} d={1.4} h={0.5} tone={on ? 'blue' : 'sand'} active={on} label={String.fromCodePoint(sc.ka)} sublabel={sc.name} />
       })}
-    </IsoStage>
+    </FitStage>
   )
 }
 
@@ -324,16 +317,16 @@ function GapLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <LineMachine
       stations={[
-        { kind: 'cyl', label: '25 European', tone: 'violet', icon: Languages, level: 0.9, w: 1.4, h: 1.1 },
-        { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7 },
+        { kind: 'cyl', label: '25 European', tone: 'pink', icon: Languages, level: 0.9, w: 1.4, h: 1.1 },
+        { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7, badge: '12 Indian languages: none', badgeTone: 'orange' },
         { kind: 'doc', label: 'text', tone: 'blue', on: true },
-        { kind: 'cyl', label: '12 Indian', tone: 'orange', icon: Ban, level: 0.9, w: 1.4, h: 1.1, dim: true, badge: 'not covered', badgeTone: 'orange', at: [0.6, 3.2] },
       ]}
-      legs={[{ tone: 'violet', packets: 2 }, { tone: 'blue', packets: 2 }]}
-      step={3.2}
+      legs={[{ tone: 'pink', packets: 2 }, { tone: 'blue', packets: 2 }]}
+      step={9}
+      unit={10}
       playing={playing}
       stepKey={stepKey}
-      height={68}
+      height={150}
       label="Twenty-five European languages flow into Parakeet v3; twelve Indian languages sit outside, not covered."
     />
   )
@@ -342,11 +335,11 @@ function GapLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
 /** The two Indian-language models side by side, with what each publishes about itself. */
 function TwoModels({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   const stations: Station[] = [
-    { kind: 'cyl', label: '22 languages', tone: 'violet', icon: AudioLines, level: 0.9, w: 1.4, h: 1.1 },
-    { kind: 'model', label: 'IndicConformer · 600M', tone: 'violet', layers: 4, on: true, w: 1.7, d: 1.7, badge: 'MIT · Hindi 8.78, best open', badgeTone: 'green' },
-    { kind: 'model', label: 'Indic-Transcribe-core · 1.2B', tone: 'blue', layers: 5, on: true, w: 1.9, d: 1.9, badge: 'custom licence · labels Granary v2', badgeTone: 'blue', at: [7.4, -2.2] },
+    { kind: 'model', label: 'IndicConformer · 600M', tone: 'pink', layers: 4, on: true, w: 1.7, d: 1.7, badge: 'MIT · Hindi 8.78', badgeTone: 'green' },
+    { kind: 'cyl', label: '22 languages', tone: 'pink', icon: AudioLines, level: 0.9, w: 1.4, h: 1.1 },
+    { kind: 'model', label: 'Indic-Transcribe-core · 1.2B', tone: 'blue', layers: 5, on: true, w: 1.9, d: 1.9, badge: 'custom licence', badgeTone: 'blue' },
   ]
-  return <LineMachine stations={stations} legs={[{ tone: 'violet', packets: 2 }, { from: 0, to: 2, tone: 'blue', packets: 2 }]} step={3.6} playing={playing} stepKey={stepKey} height={130} label="Twenty-two Indian languages feed IndicConformer, 600M, MIT licence, Hindi 8.78; and Indic-Transcribe-core, 1.2B, custom licence, used to label Granary v2." />
+  return <LineMachine stations={stations} legs={[{ from: 1, to: 0, tone: 'pink', packets: 2, reverse: true }, { from: 1, to: 2, tone: 'blue', packets: 2 }]} step={8} unit={12} playing={playing} stepKey={stepKey} height={150} label="Twenty-two Indian languages feed IndicConformer, 600M, MIT licence, Hindi 8.78; and Indic-Transcribe-core, 1.2B, custom licence, used to label Granary v2." />
 }
 
 /** Streaming: audio arrives in chunks; the model is either told the language or works it out. */
@@ -354,17 +347,18 @@ function StreamLine({ lid, latency, wer, playing, stepKey }: { lid: 'given' | 'd
   return (
     <LineMachine
       stations={[
-        { kind: 'cyl', label: 'live audio', tone: 'sand', icon: AudioLines, level: 0.6, w: 1.3, h: 1 },
-        { kind: 'block', label: latency === 'low' ? '80 ms chunks' : '1.12 s chunks', tone: 'amber', icon: Timer, on: true },
-        { kind: 'block', label: lid === 'given' ? 'told: Hindi' : 'detects language', tone: 'teal', icon: Languages, on: true },
-        { kind: 'model', label: 'nemotron 0.6B', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7 },
-        { kind: 'doc', label: 'Hindi text', tone: 'blue', on: true, badge: wer === undefined ? 'WER ?' : `WER ${wer.toFixed(2)}`, badgeTone: 'blue' },
+        { kind: 'cyl', label: 'audio', tone: 'sand', icon: AudioLines, level: 0.6, w: 1.3, h: 1 },
+        { kind: 'block', label: latency === 'low' ? '80 ms' : '1.12 s', tone: 'amber', icon: Timer, on: true },
+        { kind: 'block', label: lid === 'given' ? 'told: hi' : 'detects', tone: 'teal', icon: Languages, on: true },
+        { kind: 'model', label: 'nemotron', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7 },
+        { kind: 'doc', label: 'text', tone: 'blue', on: true, badge: wer === undefined ? 'WER ?' : `WER ${wer.toFixed(2)}`, badgeTone: 'blue' },
       ]}
       legs={[{ tone: 'blue', packets: latency === 'low' ? 4 : 1, shape: 'square' }, { tone: 'blue', packets: 2, shape: 'square' }, { tone: 'blue', packets: 2 }, { tone: 'blue', packets: 2 }]}
-      step={2.9}
+      step={9.5}
+      unit={7}
       playing={playing}
       stepKey={`${String(stepKey)}-${lid}-${latency}`}
-      height={80}
+      height={100}
       label={`Streaming: audio in ${latency === 'low' ? '80 millisecond' : '1.12 second'} chunks, ${lid === 'given' ? 'told it is Hindi' : 'detecting the language'}, into nemotron, out comes Hindi text.`}
     />
   )
@@ -376,15 +370,15 @@ function ClosedLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }
     <LineMachine
       stations={[
         { kind: 'cyl', label: 'your audio', tone: 'sand', icon: AudioLines, level: 0.6, w: 1.3, h: 1 },
-        { kind: 'server', label: 'Sarvam API', tone: 'violet', on: true, badge: 'weights not public', badgeTone: 'red' },
-        { kind: 'doc', label: 'text', tone: 'blue', on: true },
-        { kind: 'block', label: 'leaderboard', tone: 'sand', icon: Scale, dim: true, badge: 'not listed', badgeTone: 'orange', at: [3.2 + 1.2, -3.2 + 3] },
+        { kind: 'server', label: 'Sarvam API', tone: 'pink', on: true, badge: 'weights not public', badgeTone: 'red' },
+        { kind: 'doc', label: 'text', tone: 'blue', on: true, badge: 'not on the leaderboard', badgeTone: 'orange' },
       ]}
       legs={[{ tone: 'blue', packets: 2, shape: 'square' }, { tone: 'blue', packets: 2 }]}
-      step={3.2}
+      step={6}
+      unit={12}
       playing={playing}
       stepKey={stepKey}
-      height={110}
+      height={160}
       label="Your audio goes to Sarvam's API and text comes back. The weights are not public, and the models are not on the leaderboard."
     />
   )
@@ -396,16 +390,18 @@ function PlanLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }) 
     <LineMachine
       stations={[
         { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, w: 1.6, d: 1.6 },
-        { kind: 'tray', label: '+ Indic pieces', tone: 'violet', tokens: ['न', 'म', 'স', 'த'], active: 0 },
-        { kind: 'cyl', label: '≈19.3K h', tone: 'violet', icon: AudioLines, level: 0.85, w: 1.4, h: 1.1 },
+        { kind: 'block', label: '+ Indic pieces', tone: 'pink', icon: Languages, on: true },
+        { kind: 'cyl', label: '≈19.3K h', tone: 'pink', icon: AudioLines, level: 0.85, w: 1.4, h: 1.1 },
         { kind: 'model', label: 'sfs-indic', tone: 'green', layers: 4, on: true, w: 1.7, d: 1.7 },
-        { kind: 'block', label: 'Vistaar · FLEURS · Lahaja', tone: 'amber', icon: Lock, on: true, badge: 'never trained on', badgeTone: 'amber' },
+        { kind: 'block', label: 'test sets', tone: 'amber', icon: Lock, on: true, badge: 'never trained on', badgeTone: 'amber' },
       ]}
-      legs={[{ tone: 'blue', packets: 2 }, { tone: 'violet', packets: 2 }, { tone: 'violet', packets: 2 }, { tone: 'green', packets: 2 }]}
-      step={3.1}
+      legs={[{ tone: 'blue', packets: 2 }, { tone: 'pink', packets: 2 }, { tone: 'pink', packets: 2 }, { tone: 'green', packets: 2 }]}
+      step={9}
+      unit={8}
+      frame={[[4 * 9 + 3.5, -4 * 9 - 3.5, 2]]}
       playing={playing}
       stepKey={stepKey}
-      height={140}
+      height={150}
       label="The sfs-indic plan: Parakeet v3, plus Indian-script pieces, trained on about 19.3 thousand hours from AI4Bharat, then evaluated on Vistaar, FLEURS and Lahaja, which it never trains on."
     />
   )

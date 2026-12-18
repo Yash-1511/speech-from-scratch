@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AudioLines, Ban, Filter, SkipForward } from 'lucide-react'
+import { AudioLines, Filter, SkipForward } from 'lucide-react'
 import { Cite, Controls, Figure, FrameStrip, Segmented, usePlayhead, useReducedMotion } from '../../../ui'
 import { LineMachine, type Leg, type Station } from '../../training/_shared/line'
 import '../../training/_shared/training.css'
@@ -76,12 +76,8 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        <ParakeetLine badge={wer ? 'English WER 7.04' : 'RTFx 6 322'} playing={playing} stepKey={stepIndex} height={80} />
-        {scene === 'errors' && (
-          <Controls>
-            <Segmented label="Bars show" value={metric} onChange={setMetric} options={[{ value: 'rtfx', label: 'Speed (RTFx)' }, { value: 'wer', label: 'English WER' }]} />
-          </Controls>
-        )}
+        <ParakeetLine badge={wer ? 'English WER 7.04' : 'RTFx 6 322'} playing={playing} stepKey={stepIndex} height={scene === 'speed' ? 104 : 110} />
+        <div className="tr-side">
         {wer ? (
           <Figure label="English average WER · lower is better">
             <div className="cs-compact">
@@ -106,6 +102,12 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
             </div>
           </Figure>
         )}
+        {scene === 'errors' && (
+          <Controls>
+            <Segmented label="Bars show" value={metric} onChange={setMetric} options={[{ value: 'rtfx', label: 'Speed' }, { value: 'wer', label: 'WER' }]} />
+          </Controls>
+        )}
+        </div>
         <Source><Cite bare to={['leaderboard:L1']} />, English tab, v1.18.2. The GPU is not recorded.</Source>
       </Scene>
     )
@@ -121,11 +123,8 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
             <Segmented label="Downsampling at the input" value={sub} onChange={setSub} options={[{ value: '4', label: '4× Conformer' }, { value: '8', label: '8× FastConformer' }]} />
           </Controls>
         )}
-        <ParakeetLine focus="sub" factor={factor} playing={playing} stepKey={stepIndex} />
-        <Figure label="2 seconds of log-mel features · 200 frames of 10 ms">
-          <FrameStrip frames={Array.from({ length: 200 }, (_, i) => ({ value: 0.25 + 0.2 * Math.sin(i / 7) }))} cellWidth={3} label="200 input frames." />
-        </Figure>
-        <Figure label={`What the encoder sees · ${out} frames of ${10 * factor} ms`}>
+        <ParakeetLine focus="sub" factor={factor} playing={playing} stepKey={stepIndex} height={140} />
+        <Figure label={`2 s of features, 200 frames of 10 ms · the encoder sees ${out} frames of ${10 * factor} ms`}>
           <FrameStrip frames={Array.from({ length: out }, (_, i) => ({ label: String(i + 1), value: 0.55 }))} cellWidth={factor === 8 ? 20 : 8} label={`${out} encoder frames.`} />
         </Figure>
         <Source><Cite bare to={['models:P6']} /></Source>
@@ -170,7 +169,7 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <div className="tr-split is-even">
-        <Piles small={{ hours: 10000, label: 'NeMo ASR Set · 10 000 h', tone: 'violet' }} big={{ hours: 660000, label: 'Granary · 660 000 h', tone: 'blue' }} height={150} />
+        <Piles small={{ hours: 10000, label: 'NeMo · 10K h', tone: 'pink' }} big={{ hours: 660000, label: 'Granary · 660K h', tone: 'blue' }} height={150} />
         <Figure label="Parakeet v3 training data">
           <Bars
             labelWidth={130}
@@ -291,19 +290,19 @@ export function ParakeetStage({ stepIndex, playing }: StageProps) {
 /**
  * Parakeet as a machine: audio becomes log-mel features, the input block cuts
  * them 8 to 1, the blue FastConformer encoder reads what is left and the
- * violet TDT decoder writes tokens, each with how many frames to skip.
+ * pink TDT decoder writes tokens, each with how many frames to skip.
  */
-function ParakeetLine({ focus = 'all', factor = 8, badge, playing, stepKey, height = 90 }: { focus?: 'all' | 'sub' | 'tdt'; factor?: number; badge?: string; playing: boolean; stepKey: unknown; height?: number }) {
+function ParakeetLine({ focus = 'all', factor = 8, badge, playing, stepKey, height = 108, unit = 7 }: { focus?: 'all' | 'sub' | 'tdt'; factor?: number; badge?: string; playing: boolean; stepKey: unknown; height?: number; unit?: number }) {
   const stations: Station[] = [
     { kind: 'cyl', label: 'audio', tone: 'sand', icon: AudioLines, level: 0.7, w: 1.3, h: 1 },
-    { kind: 'spec', label: '100 frames/s', w: 1.9, d: 1.1 },
+    ...(focus === 'all' ? [] : [{ kind: 'spec', label: '100 frames/s', w: 1.9, d: 1.1 } as Station]),
     { kind: 'block', label: `${factor}× down`, tone: 'amber', icon: Filter, on: focus === 'sub', badge: focus === 'sub' ? `${100 / factor} frames/s` : undefined, badgeTone: 'amber' },
-    { kind: 'model', label: 'FastConformer', tone: 'blue', layers: 4, on: focus !== 'tdt', w: 1.7, d: 1.7, badge: focus === 'sub' && factor === 8 ? '2.8× faster' : undefined, badgeTone: 'blue' },
-    { kind: 'block', label: 'TDT decoder', tone: 'violet', icon: SkipForward, on: focus === 'tdt', badge: focus === 'tdt' ? badge : undefined, badgeTone: 'violet' },
-    { kind: 'doc', label: 'text', tone: 'blue', on: focus === 'all', badge: focus === 'all' ? badge : undefined, badgeTone: 'blue' },
+    { kind: 'model', label: 'FastConformer', tone: 'blue', layers: 4, on: focus !== 'tdt', w: 1.7, d: 1.7, },
+    { kind: 'block', label: 'TDT decoder', tone: 'pink', icon: SkipForward, on: focus !== 'sub', badge: focus === 'sub' ? undefined : badge, badgeTone: focus === 'tdt' ? 'pink' : 'blue' },
   ]
-  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i >= 3 ? 'violet' : 'blue', packets: focus === 'all' || (focus === 'sub' && (i === 1 || i === 2)) || (focus === 'tdt' && i >= 3) ? 2 : false, shape: i < 3 ? 'square' : 'dot' }))
-  return <LineMachine stations={stations} legs={legs} step={2.8} playing={playing} stepKey={stepKey} height={height} label={`Parakeet: audio, features, ${factor} times downsampling, the FastConformer encoder, the TDT decoder, text.`} />
+  const last = stations.length - 2
+  const legs: Leg[] = stations.slice(1).map((_, i) => ({ tone: i === last ? 'pink' : 'blue', packets: focus === 'all' || (focus === 'sub' && (i === 1 || i === 2)) || (focus === 'tdt' && i === last) ? 2 : false, shape: i === last ? 'dot' : 'square' }))
+  return <LineMachine stations={stations} legs={legs} step={focus === 'all' ? 11.5 : 8.5} unit={unit} playing={playing} stepKey={stepKey} height={height} label={`Parakeet: audio, features, ${factor} times downsampling, the FastConformer encoder, the TDT decoder, text.`} />
 }
 
 /** Training as a machine: the checkpoint, stage 1 on 128 GPUs, stage 2 on 4, then v3. */
@@ -312,12 +311,13 @@ function StagesLine({ playing, stepKey }: { playing: boolean; stepKey: unknown }
     <LineMachine
       stations={[
         { kind: 'model', label: 'CTC checkpoint', tone: 'sand', layers: 3, w: 1.5, d: 1.5 },
-        { kind: 'gpu', label: 'stage 1', on: true, badge: '128 A100 · 150 000 steps', badgeTone: 'violet' },
-        { kind: 'gpu', label: 'stage 2', on: true, badge: '4 A100 · 5 000 steps', badgeTone: 'green' },
-        { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7, badge: 'GPU-hours: not published', badgeTone: 'red' },
+        { kind: 'gpu', label: 'stage 1', on: true, badge: '128 A100 · 150k steps', badgeTone: 'pink' },
+        { kind: 'gpu', label: 'stage 2', on: true, badge: '4 A100 · 5k steps', badgeTone: 'green' },
+        { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7, badge: 'GPU-hours ?', badgeTone: 'red' },
       ]}
       legs={[{ tone: 'blue', packets: 2 }, { tone: 'blue', packets: 2 }, { tone: 'blue', packets: 2 }]}
-      step={4.6}
+      step={8}
+      unit={12}
       playing={playing}
       stepKey={stepKey}
       height={130}
@@ -331,16 +331,16 @@ function TokenizerLine({ playing, stepKey }: { playing: boolean; stepKey: unknow
   return (
     <LineMachine
       stations={[
-        { kind: 'cyl', label: '25 languages', tone: 'violet', level: 0.9, w: 1.4, h: 1.1 },
-        { kind: 'tray', label: '8 192 pieces', tone: 'violet', tokens: ['▁the', 'ung', '▁de', 'ción'], active: 0 },
+        { kind: 'cyl', label: '25 languages', tone: 'pink', level: 0.9, w: 1.4, h: 1.1 },
+        { kind: 'block', label: '8 192 pieces', tone: 'pink', icon: Filter, on: true, badge: '0 Indic pieces', badgeTone: 'orange' },
         { kind: 'model', label: 'Parakeet v3', tone: 'blue', layers: 4, on: true, w: 1.7, d: 1.7 },
-        { kind: 'block', label: 'Indian scripts', tone: 'orange', icon: Ban, dim: true, badge: '0 languages', badgeTone: 'orange', at: [3.4 * 2 + 1.4, -3.4 * 2 + 2.6] },
       ]}
-      legs={[{ tone: 'violet', packets: 2 }, { tone: 'violet', packets: 2 }]}
-      step={3.4}
+      legs={[{ tone: 'pink', packets: 2 }, { tone: 'pink', packets: 2 }]}
+      step={10}
+      unit={11}
       playing={playing}
       stepKey={stepKey}
-      height={110}
+      height={125}
       label="Twenty-five European languages go through one 8 192-piece tokenizer into Parakeet v3. Indian scripts have no pieces and no way in."
     />
   )

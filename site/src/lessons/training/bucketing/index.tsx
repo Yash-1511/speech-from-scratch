@@ -26,7 +26,7 @@ const lesson: Lesson = {
   legend: [
     { label: 'real audio', tone: 'blue', shape: 'square' },
     { label: 'padding', tone: 'sand', shape: 'ring' },
-    { label: 'clips from the pile', tone: 'violet', shape: 'dot' },
+    { label: 'clips from the pile', tone: 'pink', shape: 'dot' },
   ],
   Stage: BucketingStage,
   steps: [

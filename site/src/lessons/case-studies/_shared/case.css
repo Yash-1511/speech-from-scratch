@@ -29,7 +29,7 @@
 
 .cs-stack-part.tone-data,
 .cs-swatch.tone-data {
-  background: var(--tone-violet-fill);
+  background: var(--tone-pink-fill);
 }
 
 .cs-stack-part.tone-mute,
@@ -153,7 +153,7 @@
 
 .cs-dense .dm-table th,
 .cs-dense .dm-table td {
-  padding: 1px 6px;
+  padding: 0 6px;
 }
 
 .cs-dense .dm-mark {

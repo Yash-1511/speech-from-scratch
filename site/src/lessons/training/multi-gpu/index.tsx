@@ -26,7 +26,7 @@ const lesson: Lesson = {
   ],
   legend: [
     { label: 'clips to each GPU', tone: 'blue', shape: 'square' },
-    { label: 'gradients swapped', tone: 'violet', shape: 'dot' },
+    { label: 'gradients swapped', tone: 'pink', shape: 'dot' },
     { label: 'one tone per GPU', tone: 'amber', shape: 'ring' },
   ],
   Stage: MultiGpuStage,
@@ -189,11 +189,11 @@ optimizer.step()`,
       kind: 'case',
       body: (
         <>
-          <p>Each violet box is one GPU. NVIDIA trained Parakeet v3 for 150 000 steps on 128 A100 GPUs, then fine-tuned it for 5 000 steps on 4.</p>
+          <p>Each pink box is one GPU. NVIDIA trained Parakeet v3 for 150 000 steps on 128 A100 GPUs, then fine-tuned it for 5 000 steps on 4.</p>
           <p>NVIDIA has not published how long that took <Cite to={['models:P1', 'models:P7']} />.</p>
         </>
       ),
-      changed: [{ op: '+', text: '128 violet boxes · one per A100' }],
+      changed: [{ op: '+', text: '128 pink boxes · one per A100' }],
     },
     {
       title: 'One command in sfs',

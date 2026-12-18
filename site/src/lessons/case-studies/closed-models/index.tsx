@@ -20,11 +20,11 @@ const lesson: Lesson = {
   ],
   readouts: [
     { id: 'perclip', label: 'Per-clip average', value: '—', unit: '%', tone: 'blue' },
-    { id: 'corpus', label: 'Corpus WER', value: '—', unit: '%', tone: 'violet' },
+    { id: 'corpus', label: 'Corpus WER', value: '—', unit: '%', tone: 'pink' },
   ],
   legend: [
     { label: 'your audio, text out', tone: 'blue', shape: 'dot' },
-    { label: 'open weights', tone: 'violet', shape: 'square' },
+    { label: 'open weights', tone: 'pink', shape: 'square' },
     { label: 'API only, closed box', tone: 'sand', shape: 'square' },
     { label: 'wrong word', tone: 'red', shape: 'square' },
   ],
@@ -83,7 +83,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            ElevenLabs reports Scribe v3's FLEURS score as a <b>per-clip average</b>: the mean of each clip's WER. On these five clips the blue per-clip bar and the violet corpus bar both sit near 6%.
+            ElevenLabs reports Scribe v3's FLEURS score as a <b>per-clip average</b>: the mean of each clip's WER. On these five clips the blue per-clip bar and the pink corpus bar both sit near 6%.
           </p>
           <p>Add a two-word clip with one error. What happens?</p>
         </>
@@ -97,7 +97,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            The blue per-clip average jumps from 6.2% to 13.5%: the short clip's 50% counts as much as a long clip. The violet bar, <b>corpus WER</b>, is all errors divided by all words. It barely moves: 6.1% to 6.8%.
+            The blue per-clip average jumps from 6.2% to 13.5%: the short clip's 50% counts as much as a long clip. The pink bar, <b>corpus WER</b>, is all errors divided by all words. It barely moves: 6.1% to 6.8%.
           </p>
           <p>Change the short clip's length and errors with the sliders.</p>
         </>
@@ -148,7 +148,7 @@ corpus = sum(e for _, e in clips) / sum(w for w, _ in clips)
       kind: 'try',
       body: (
         <>
-          <p>The Open ASR Leaderboard also scores API models on the same test sets: the fairest view of a closed model you can get. Sand bars are API only, violet bars open weights.</p>
+          <p>The Open ASR Leaderboard also scores API models on the same test sets: the fairest view of a closed model you can get. Sand bars are API only, pink bars open weights.</p>
           <p>Switch between them. In English the top three are closed, and an open model is fourth.</p>
         </>
       ),

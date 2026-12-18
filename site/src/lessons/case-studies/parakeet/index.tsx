@@ -22,11 +22,11 @@ const lesson: Lesson = {
   readouts: [
     { id: 'rate', label: 'Encoder frames / s', value: '—', tone: 'amber' },
     { id: 'frames', label: 'Frames in 10 s', value: '—', tone: 'blue' },
-    { id: 'pairs', label: 'Attention pairs', value: '—', tone: 'violet' },
+    { id: 'pairs', label: 'Attention pairs', value: '—', tone: 'pink' },
   ],
   legend: [
     { label: 'Parakeet, FastConformer', tone: 'blue', shape: 'square' },
-    { label: 'TDT decoder', tone: 'violet', shape: 'square' },
+    { label: 'TDT decoder', tone: 'pink', shape: 'square' },
     { label: 'downsampling', tone: 'amber', shape: 'square' },
   ],
   Stage: ParakeetStage,
@@ -101,7 +101,7 @@ const lesson: Lesson = {
           <p>
             A quarter. <b>FastConformer</b> shrinks by 8×, so each encoder frame covers 80 ms: 125 frames, and 15 625 pairs instead of 62 500.
           </p>
-          <p>Switch between 4× and 8× and watch the lower strip and the readouts.</p>
+          <p>Switch between 4× and 8× and watch the strip and the readouts.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'The FastConformer paper reports it 2.8× faster than Conformer, with lighter convolutions as well as the 8× downsampling.' },
@@ -147,7 +147,7 @@ const lesson: Lesson = {
       kind: 'case',
       body: (
         <>
-          <p>The blue bar is about 660 000 hours of Granary pseudo-labels. The violet sliver is about 10 000 hours transcribed by people.</p>
+          <p>The blue bar is about 660 000 hours of Granary pseudo-labels. The pink sliver is about 10 000 hours transcribed by people.</p>
           <p>Granary is the open pseudo-labelled set from module 6. Its labels came from Whisper and passed a set of filters.</p>
         </>
       ),
@@ -190,7 +190,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>One SentencePiece tokenizer (module 2) with 8 192 pieces serves all 25 European languages, the violet chips.</p>
+          <p>One SentencePiece tokenizer (module 2) with 8 192 pieces serves all 25 European languages, the pink chips.</p>
           <p>
             Now look at the orange row: Indian languages. Parakeet v3 covers none of them <Cite to={['models:P1']} />. Lesson 3 of this module picks up that thread.
           </p>

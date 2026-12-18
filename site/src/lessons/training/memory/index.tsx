@@ -20,14 +20,14 @@ const lesson: Lesson = {
     'How to make a run fit: batch, clip length, model size, precision',
   ],
   readouts: [
-    { id: 'params', label: 'Parameters', value: '108.79 M', tone: 'violet' },
+    { id: 'params', label: 'Parameters', value: '108.79 M', tone: 'pink' },
     { id: 'total', label: 'Memory needed', value: '—', tone: 'red' },
     { id: 'gpu', label: 'GPU', value: '24 GB', tone: 'green' },
   ],
   legend: [
     { label: 'weights', tone: 'sand', shape: 'square' },
     { label: 'gradients', tone: 'amber', shape: 'square' },
-    { label: 'AdamW state', tone: 'violet', shape: 'square' },
+    { label: 'AdamW state', tone: 'pink', shape: 'square' },
     { label: 'activations', tone: 'blue', shape: 'square' },
     { label: 'over capacity', tone: 'red', shape: 'ring' },
   ],
@@ -97,7 +97,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            sfs trains with the <b>AdamW</b> optimiser. For every weight it keeps two running averages, of recent gradients and of their squares: the violet part, 8 more bytes.
+            sfs trains with the <b>AdamW</b> optimiser. For every weight it keeps two running averages, of recent gradients and of their squares: the pink part, 8 more bytes.
           </p>
           <p>Weights, gradients and optimiser state together: 16 bytes per parameter, about 1.7 GB for sfs base. Still far from 24 GB.</p>
         </>
@@ -187,7 +187,7 @@ print(sum(saved.values()))   # numbers kept for backward`,
       body: (
         <>
           <p>Toggle bf16. The blue part shrinks to about 0.65 of its fp32 size, not half: layer norm and softmax still keep fp32. That is <b>mixed precision</b>.</p>
-          <p>bf16 keeps fp32's 8 violet exponent bits, so it covers the same range, but has only 7 bits of precision.</p>
+          <p>bf16 keeps fp32's 8 pink exponent bits, so it covers the same range, but has only 7 bits of precision.</p>
         </>
       ),
       aside: { label: 'So', body: 'Training stays stable because the weights, gradients and AdamW state stay in fp32.' },
