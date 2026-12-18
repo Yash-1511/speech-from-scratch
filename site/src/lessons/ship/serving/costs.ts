@@ -16,7 +16,6 @@ export const MODELS = [
 
 export type GpuId = (typeof GPUS)[number]['id']
 export type ModelId = (typeof MODELS)[number]['id']
-export type Tier = 'community' | 'secure'
 
 /** Dollars per hour of audio: a GPU-hour's price divided by the audio-hours it transcribes. An estimate. */
 export function costPerAudioHour(pricePerHour: number, rtfx: number, utilisation: number) {

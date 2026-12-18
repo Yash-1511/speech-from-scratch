@@ -54,7 +54,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Plan B uses 97 474 hours. Each row of the table has its hours, its languages and its <b>licence</b>, the terms under which you can use it. Group the bar by languages, source or licence.
+            Plan B uses 97 474 hours. Each source has its hours, its languages and its <b>licence</b>, the terms under which you can use it. Group the bar by languages, source or licence.
           </p>
           <p>Then switch on plan A, which adds 300 000 hours: about 400 000 in all, still short of the roughly 670 000 Parakeet v3 trained on.</p>
         </>
@@ -80,7 +80,6 @@ const lesson: Lesson = {
       ),
       aside: { label: 'Watch out', body: 'The IndicVoices row is an upper bound: hours per language were not collected. Milestone 0 measures them.' },
       changed: [
-        { op: '-', text: 'Source table' },
         { op: '+', text: 'Shares · English, Indian, European and shared' },
       ],
     },
@@ -122,7 +121,6 @@ const lesson: Lesson = {
       aside: { label: 'Good to know', body: 'check_configs.py counted both models on a laptop CPU. Parakeet v3’s card rounds its size to 0.6B.' },
       changed: [
         { op: '+', text: 'Parameter bar · encoder, decoder, joint' },
-        { op: '+', text: 'sfs-multilingual vs Parakeet v3 table' },
       ],
       code: {
         language: 'text',

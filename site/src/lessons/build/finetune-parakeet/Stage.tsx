@@ -9,10 +9,8 @@ import {
   LinePlot,
   Segmented,
   Slider,
-  StackBar,
   Toggle,
   TokenRow,
-  Verdicts,
   isDevanagari,
   usePlayhead,
   useReducedMotion,
@@ -114,11 +112,9 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'latin') {
     return (
       <Scene>
-        {machine({ values: { joint: '8 192 pieces', out: 'Kochi Aruumi Astra…' }, height: 190, label: 'Parakeet as a machine: Hindi speech goes up the encoder, the decoder and joint pick from 8 192 pieces, and the transcript comes out in Latin letters.' })}
-        <Figure label="FLEURS Hindi test clip · reference, the first words" caption="Coloured by script: Devanagari in blue, Latin letters in pink. Read the Latin aloud: “Kochi Aruumi Astra Kendra” is close to “kuchh anuon asthir kendrak”.">
+        {machine({ values: { joint: '8 192 pieces', out: 'Kochi Aruumi Astra…' }, height: 180, label: 'Parakeet as a machine: Hindi speech goes up the encoder, the decoder and joint pick from 8 192 pieces, and the transcript comes out in Latin letters.' })}
+        <Figure label="FLEURS Hindi test clip · the reference, then parakeet-tdt-0.6b-v3" caption="Read the Latin aloud: “Kochi Aruumi Astra Kendra” is close to “kuchh anuon asthir kendrak”.">
           <TokenRow tokens={[...REF.split(' ').slice(0, 9), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="The reference transcript, in Devanagari." />
-        </Figure>
-        <Figure label="parakeet-tdt-0.6b-v3 · its transcript">
           <TokenRow tokens={[...PARAKEET.split(' ').slice(0, 7), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="Parakeet's transcript: the sounds of the Hindi words written in Latin letters." />
         </Figure>
         <Source>recipes/parakeet-indic/README.md, section 6</Source>
@@ -131,10 +127,10 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         {machine({ values: { joint: '8 192 pieces · 0 Indian', out: '▁ <unk> ▁ <unk>' }, outTone: 'orange', height: 190, label: "Parakeet's 8 192 pieces hold no Indian script, so every Hindi word reaches the transcript as a space marker and an unknown token." })}
-        <Figure label={`“${p.text}” · Parakeet's tokenizer`} caption="Each Hindi word becomes a space marker ▁ and one <unk>, the unknown token. The text is lost before the model sees it.">
-          <TokenRow tokens={p.before.map(pieceToken)} showIndex label="The Hindi sentence in Parakeet's pieces: a space marker and an unknown token for every word." />
+        <Figure label={`“${p.text}” · Parakeet's tokenizer`} caption="Each Hindi word becomes a space marker ▁ and one <unk>, the unknown token.">
+          <TokenRow tokens={p.before.map(pieceToken)} label="The Hindi sentence in Parakeet's pieces: a space marker and an unknown token for every word." />
         </Figure>
-        <Source><Cite bare to={['models:P1']} /> · the course’s laptop tokenizer run (14 pieces, 7 unknown)</Source>
+        <Source><Cite bare to={['models:P1']} /> · the course’s laptop tokenizer run</Source>
       </Scene>
     )
   }
@@ -160,7 +156,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           />
         </Controls>
         {machine({ jointTone: option === 'swap' ? 'orange' : 'blue', values: { joint: option === 'swap' ? 'Indic pieces only' : option === 'agg' ? 'one range per language' : '8 192 + new pieces', out: option === 'swap' ? 'European lost' : 'European kept' }, outTone: option === 'swap' ? 'orange' : 'blue', height: 160, label: `${info.title}: ${info.how} European languages: ${info.eu}` })}
-        <Figure label={`${info.title} · the vocabulary`}>
+        <Figure label={`${info.title} · ${info.how}`} caption={`25 European languages: ${info.eu}`}>
           <div className={`ft-opt ft-opt-${option}`} role="img" aria-label={`${info.title}: ${info.how} European languages: ${info.eu}`}>
             {option === 'swap' && <span className="ft-seg is-new" style={{ flex: 1 }}>Indic pieces only</span>}
             {option === 'agg' && (
@@ -181,12 +177,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             )}
           </div>
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'How', text: info.how },
-            { label: '25 European languages', text: info.eu },
-          ]}
-        />
         <Source>recipes/parakeet-indic/README.md, section 2</Source>
       </Scene>
     )
@@ -201,7 +191,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Segmented label="Sentence" value={String(row)} onChange={v => setRow(Number(v))} options={PIECES.map((r, i) => ({ value: String(i), label: i === 3 ? 'Hindi 2' : r.lang }))} />
           <Toggle label="After the merge" checked={after} onChange={setAfter} />
         </Controls>
-        {machine({ jointTone: after ? 'blue' : 'sand', values: { joint: after ? `${num(MERGED)} pieces` : `${num(BASE)} pieces`, out: `${pieces.length} pieces · ${pieces.filter(x => x.unk).length} unknown` }, outTone: pieces.some(x => x.unk) ? 'orange' : 'blue', height: 145, label: `The merged tokenizer: “${p.text}” comes out as ${pieces.length} pieces, ${pieces.filter(x => x.unk).length} of them unknown.` })}
         <Figure
           label={`“${p.text}” · ${after ? `merged tokenizer, ${num(MERGED)} pieces` : `Parakeet v3, ${num(BASE)} pieces`}`}
           caption="Encoded with the tokenizer from the CPU smoke run (runs/sfs-indic-cpu/tokenizer), 248 new pieces."
@@ -288,7 +277,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
               { id: 'head', points: head, tone: 'accent', width: 2 },
               { id: 'enc', points: enc, tone: 'data', width: 2, dash: '5 4' },
             ]}
-            bands={[{ from: 0, to: 2000, tone: 'rule', label: 'stage A' }]}
+            bands={[{ from: 0, to: 2000, tone: 'rule' }]}
             markers={[{ x: step, label: num(step) }]}
             xTicks={[0, 5000, 10000, 15000, 20000].map(v => ({ value: v, label: num(v) }))}
             yTicks={[0, 3, 10].map(v => ({ value: v, label: String(v) }))}
@@ -304,10 +293,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'mix') {
     const inner = flatten(SOURCES.map(s => s.hours), temp)
     const indic = (100 - replay) / 100
-    const parts = [
-      ...SOURCES.map((s, i) => ({ id: s.id, label: s.label, value: inner[i] * indic * 100, tone: (['accent', 'data', 'ink', 'mute'] as const)[i] })),
-      { id: 'eu', label: 'European replay', value: replay, tone: 'heat' as const },
-    ]
     return (
       <Scene>
         <Controls>
@@ -323,9 +308,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             label={`Five drums feed one conveyor into Parakeet: the four Indian sources share ${100 - replay}% of the clips after the temperature, and European replay gives ${replay}%.`}
           />
         </Figure>
-        <Figure label="Share of training clips from each source">
-          <StackBar parts={parts} capacity={100} capacityLabel="100%" format={v => `${v.toFixed(1)}%`} label="Sampling share of each source after the replay split and the temperature." />
-        </Figure>
       </Scene>
     )
   }
@@ -339,7 +321,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        {machine({ jointTone: 'blue', values: { voice: '2 clips a step', encoder: 'Apple M4 CPU', joint: '4 steps · 1 087 s', out: 'Hindi WER 1.00' }, outTone: 'orange', height: 150, label: 'The laptop smoke run: every piece connects on an Apple M4 CPU, but after 4 steps the Hindi WER is still 1.00.' })}
+        {machine({ jointTone: 'blue', values: { voice: '2 clips a step', encoder: 'Apple M4 CPU', joint: '4 steps · 1 087 s', out: 'Hindi WER 1.00' }, outTone: 'orange', height: 180, label: 'The laptop smoke run: every piece connects on an Apple M4 CPU, but after 4 steps the Hindi WER is still 1.00.' })}
         <Table
           label="The CPU smoke run on an Apple M4 · README sections 2 and 6"
           rows={runs}
@@ -350,12 +332,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             { key: 't', label: 'Time', align: 'right', cell: r => r.time },
           ]}
         />
-        <Verdicts
-          items={[
-            { label: 'Trap 1', text: 'NeMo’s TDT losses raise “not yet implemented for non CUDA computation”. Fix for the laptop: cpu_tdt_loss.py, which matches NeMo’s reference to 2e-7.' },
-            { label: 'Trap 2', text: 'change_vocabulary rebuilds the loss as plain RNN-T. Fix: finetune.py builds the TDT loss again.' },
-          ]}
-        />
       </Scene>
     )
   }
@@ -363,22 +339,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'cost') {
     return (
       <Scene>
-        {machine({ jointTone: 'blue', values: { encoder: '8 × A100', joint: '$53 to $185', out: 'Hindi WER: TBD' }, outTone: 'blue', height: 140, label: 'The full recipe on 8 A100s is estimated at $53 to $185. Its Hindi WER is not known yet.' })}
-        <Table
-          label="Estimated A100 time and cost for sfs-indic · all estimates: compute.md assumes 200 to 700 audio-hours per A100-hour, and nobody has timed this recipe on a GPU yet"
-          rows={[
-            { run: 'Hindi pilot, 2 000 h × 5 epochs', h: '14 to 50', c: '$20 to $70', s: '$31 to $110' },
-            { run: 'finetune.yaml, 20 000 steps on 8 GPUs', h: '38 to 133', c: '$53 to $185', s: '$83 to $292' },
-            { run: 'All 19 300 h × 10 epochs', h: 'up to 965', c: 'up to $1 341', s: 'up to $2 113' },
-          ]}
-          rowKey={r => r.run}
-          columns={[
-            { key: 'r', label: 'Run', cell: r => r.run },
-            { key: 'h', label: 'A100-hours', align: 'right', cell: r => r.h },
-            { key: 'c', label: 'Community', align: 'right', cell: r => r.c },
-            { key: 's', label: 'Secure', align: 'right', cell: r => r.s },
-          ]}
-        />
+        {machine({ jointTone: 'blue', values: { encoder: '8 × A100', joint: '$53 to $185', out: 'Hindi WER: TBD' }, outTone: 'blue', height: 180, label: 'The full recipe on 8 A100s is estimated at $53 to $185. Its Hindi WER is not known yet.' })}
         <Figure label="Who sfs-indic must be measured against · Hindi">
           <Bars
             items={[

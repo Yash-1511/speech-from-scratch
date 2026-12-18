@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Callout, Cite, Controls, Figure, Segmented, Slider, StackBar, Toggle, Verdicts, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, StackBar, Toggle, Verdicts, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
 import { BenchMachine, MixMachine, ParakeetMachine, RecapCards, type BenchMachineProps } from '../_shared/machines'
 import { Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { num, usd } from '../_shared/prices'
@@ -30,7 +30,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   const setReadouts = useReadouts()
   const [planA, setPlanA] = useState(false)
   const [by, setBy] = useState<'source' | 'group' | 'licence'>('group')
-  const [show, setShow] = useState<Group>('English')
   const [hoursIx, setHoursIx] = useState(4)
   const [epochs, setEpochs] = useState(10)
   const [speed, setSpeed] = useState(700)
@@ -57,7 +56,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'why') {
     return (
       <Scene>
-        {rack({ values: ['36 languages', 'plan only', '637.5M, from scratch'], busy: false, label: 'sfs-multilingual as planned: 97 474 hours in 36 languages, eight A100s, a model trained from random weights. Nothing has run yet.' })}
+        {rack({ values: ['36 languages', 'plan only', '637.5M, from scratch'], busy: false, height: 240, label: 'sfs-multilingual as planned: 97 474 hours in 36 languages, eight A100s, a model trained from random weights. Nothing has run yet.' })}
         <div className="bd-two">
           <Figure label="sfs-indic · lesson 3">
             <StatRow>
@@ -72,7 +71,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             </StatRow>
           </Figure>
         </div>
-        <Callout tone="warn">This is a plan. No GPU has been rented and no number in this lesson has been measured.</Callout>
         <Source>recipes/multilingual/README.md, section 1</Source>
       </Scene>
     )
@@ -102,30 +100,10 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           />
           <Toggle label="Plan A: Parakeet's step count" checked={planA} onChange={setPlanA} />
         </Controls>
-        <MixMachine sources={groups} playing={playing} stepKey={stepIndex} height={150} label={`${planA ? 'Plan A' : 'Plan B'}: ${groups.map(g => `${g.label} ${num(g.hours)} hours`).join(', ')}.`} />
+        <MixMachine sources={groups} playing={playing} stepKey={stepIndex} height={240} label={`${planA ? 'Plan A' : 'Plan B'}: ${groups.map(g => `${g.label} ${num(g.hours)} hours`).join(', ')}.`} />
         <Figure label={`${planA ? 'Plan A' : 'Plan B'} · ${num(total)} hours`}>
           <StackBar parts={parts} capacity={total} capacityLabel={`${num(total)} h`} format={v => `${num(v)} h`} label={`Training hours by ${by}: ${parts.map(p => `${p.label} ${num(p.value)} h`).join(', ')}.`} />
         </Figure>
-        <Controls>
-          <Segmented
-            label="Table rows"
-            value={show}
-            onChange={setShow}
-            options={(['English', 'European', 'Indian', 'All'] as Group[]).map(g => ({ value: g, label: g === 'All' ? 'All 36' : g }))}
-          />
-        </Controls>
-        <Table
-          label={`data_mix.csv, one row per source · ${show === 'All' ? 'all 36 languages' : show}`}
-          rows={rows.filter(r => r.group === show)}
-          rowKey={r => String(r.row)}
-          columns={[
-            { key: 's', label: 'Source', cell: r => r.source },
-            { key: 'l', label: 'Languages', cell: r => r.langs },
-            { key: 'a', label: 'Available', align: 'right', cell: r => num(r.available) },
-            { key: 'u', label: 'Used', align: 'right', cell: r => <b>{num(r.used)}</b> },
-            { key: 'li', label: 'Licence', cell: r => r.licence },
-          ]}
-        />
       </Scene>
     )
   }
@@ -150,9 +128,8 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           />
         </Figure>
         <Figure label="English at least 20% (Parakeet v3 used about 40%) · Indian about 20% · temperature 0.5 over languages, as Parakeet v3">
-          <MixMachine sources={[{ label: 'English', hours: en, share: en / planB, tone: 'sand' }, { label: 'Indian', hours: indic, share: indic / planB, tone: 'blue' }, { label: 'European + shared', hours: planB - en - indic, share: (planB - en - indic) / planB, tone: 'pink' }]} playing={playing} stepKey={stepIndex} height={150} label="Plan B as three drums: English-only rows 19 960 hours, Indian-only rows 19 284 hours, and the European and shared rest." />
+          <MixMachine sources={[{ label: 'English', hours: en, share: en / planB, tone: 'sand' }, { label: 'Indian', hours: indic, share: indic / planB, tone: 'blue' }, { label: 'European + shared', hours: planB - en - indic, share: (planB - en - indic) / planB, tone: 'pink' }]} playing={playing} stepKey={stepIndex} height={240} label="Plan B as three drums: English-only rows 19 960 hours, Indian-only rows 19 284 hours, and the European and shared rest." />
         </Figure>
-        <p className="kit-hint">The IndicVoices row is an upper bound: hours per language were not collected. Milestone 0 measures them.</p>
         <Source>recipes/multilingual/README.md, section 2 · <Cite bare to={['models:P1', 'models:P7']} /></Source>
       </Scene>
     )
@@ -226,29 +203,12 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             label="Encoder 608 879 616, decoder 17 050 240, joint 11 572 230 parameters."
           />
         </Figure>
-        <Table
-          label="sfs-multilingual against Parakeet v3"
-          rows={[
-            { part: 'Encoder', ours: '24 layers, d_model 1 024, 8 heads, 8× subsampling', theirs: 'same' },
-            { part: 'Decoder', ours: 'TDT, durations 0 to 4', theirs: 'same' },
-            { part: 'Tokenizer', ours: '16 384 pieces, 36 languages', theirs: '8 192 pieces, 25 languages' },
-            { part: 'Parameters', ours: num(PARAMS.total), theirs: num(PARAMS.parakeet) },
-          ]}
-          rowKey={r => r.part}
-          columns={[
-            { key: 'p', label: 'Part', cell: r => r.part },
-            { key: 'o', label: 'sfs-multilingual', cell: r => r.ours },
-            { key: 't', label: 'Parakeet v3', cell: r => r.theirs },
-          ]}
-        />
         <Source>recipes/multilingual/README.md, sections 3 and “Checked on a laptop”</Source>
       </Scene>
     )
   }
 
   if (scene === 'compute') {
-    const low = (hours * epochs) / 700
-    const high = (hours * epochs) / 200
     return (
       <Scene>
         <Controls>
@@ -266,14 +226,8 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           />
         </Controls>
         <Figure label={`hours × epochs ÷ throughput × price · ${num(hours)} × ${epochs} ÷ ${speed} · about ${num(gpuHours / 8 / 24, 1)} days on one 8-GPU pod`}>
-          {rack({ store: `${num(hours)} h × ${epochs}`, values: [undefined, `${num(gpuHours)} A100-h`, usd(cost)], out: 'estimate', label: `${num(hours)} hours × ${epochs} epochs ÷ ${speed} audio-hours per A100-hour = ${num(gpuHours)} A100-hours, about ${usd(cost)}.` })}
+          {rack({ store: `${num(hours)} h × ${epochs}`, values: [undefined, `${num(gpuHours)} A100-h`, usd(cost)], out: 'estimate', height: 240, label: `${num(hours)} hours × ${epochs} epochs ÷ ${speed} audio-hours per A100-hour = ${num(gpuHours)} A100-hours, about ${usd(cost)}.` })}
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'Range at these hours and epochs', text: `${num(low)} to ${num(high)} A100-hours, ${usd(low * A100[cloud])} to ${usd(high * A100[cloud])}` },
-            { label: 'Plan B, as written', text: '100 000 h × 10 epochs: $2.0k to $7.0k Community, $3.1k to $11.0k Secure' },
-          ]}
-        />
         <Source>prices: <Cite bare to={['compute:R1']} /> · throughput is the course’s assumption until milestone 1 measures it</Source>
       </Scene>
     )
@@ -285,7 +239,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const tones = ['accent', 'data', 'ink', 'mute', 'heat'] as const
     return (
       <Scene>
-        {rack({ values: [undefined, 'main run + rehearsal', `${usd(lo)} to ${usd(hi)}`], out: 'budget', label: `The whole budget: ${usd(lo)} to ${usd(hi)}, most of it the main run.` })}
         <Figure label={`Low end · ${usd(lo)}`} caption="recipes/multilingual/README.md, section 4. All estimates.">
           <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.low, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`Low-end budget, ${usd(lo)}, drawn against the high end.`} />
         </Figure>
@@ -300,7 +253,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const m = MILESTONES[milestone]
     return (
       <Scene>
-        {rack({ values: [undefined, `${m.id} · ${m.name}`, m.spend === '—' ? undefined : m.spend], busy: milestone >= 1 && milestone <= 4, out: 'checkpoints', label: `Milestone ${m.id}, ${m.name}: ${m.done}` })}
         <Table
           label="Milestones: each ends with a written check · README section 5"
           rows={MILESTONES}
@@ -326,7 +278,6 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Slider label="Sponsorship" min={0} max={40000} step={250} value={amount} onChange={setAmount} format={v => `$${num(v)}`} />
         </Controls>
-        {rack({ values: [undefined, `$${num(amount)}`, tier ? `$${num(tier.amount)} tier` : 'into the ledger'], busy: amount > 0, out: 'cost ledger', label: `A sponsorship of $${num(amount)}: ${tier ? tier.buys : 'it goes into the ledger.'}` })}
         <Figure label={`${tier ? `$${num(tier.amount)} tier` : 'Below the first tier'} · ${next ? `next tier $${num(next.amount - amount)} more` : 'the largest tier'}`} caption="Estimates at RunPod's December 2026 prices. recipes/multilingual/README.md, sections 5 and 7.">
           <p>{tier ? tier.buys : 'Every dollar still goes into the ledger and rolls into the next release.'}</p>
         </Figure>

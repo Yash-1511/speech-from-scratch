@@ -23,8 +23,9 @@ const lesson: Lesson = {
   readouts: [
     { id: 'chunk', label: 'Chunk', value: '—', unit: 'ms', tone: 'blue' },
     { id: 'lookahead', label: 'Lookahead', value: '—', unit: 'ms', tone: 'pink' },
-    { id: 'left', label: 'Left context', value: '—', unit: 'ms', tone: 'sand' },
-    { id: 'delay', label: 'Average delay', value: '—', tone: 'orange' },
+    { id: 'left', label: 'Left', value: '—', unit: 'ms', tone: 'sand' },
+    { id: 'delay', label: 'Avg delay', value: '—', tone: 'orange' },
+    { id: 'errors', label: 'Errors', value: '—', tone: 'red' },
   ],
   legend: [
     { label: 'blue · audio, the chunk', tone: 'blue' },
@@ -49,7 +50,7 @@ const lesson: Lesson = {
       ),
       changed: [
         { op: '+', text: 'Timeline · audio and text rows' },
-        { op: '~', text: 'Average delay — → about 1.3 s' },
+        { op: '~', text: 'Avg delay — → about 1.3 s' },
       ],
     },
     {

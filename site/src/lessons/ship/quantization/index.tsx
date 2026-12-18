@@ -45,7 +45,6 @@ const lesson: Lesson = {
         </>
       ),
       changed: [
-        { op: '+', text: 'Weight count, bytes, file size' },
         { op: '+', text: 'One weight as float32 bits and as int8 bits' },
       ],
     },

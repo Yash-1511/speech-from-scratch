@@ -2,10 +2,9 @@ import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, Legend, LinePlot, Segmented, Slider, Verdicts, usePlayhead } from '../../../ui'
-import { Bars, Scene, Source, Stat, StatRow } from '../../data/_shared/charts'
+import { Bars, Scene, Source } from '../../data/_shared/charts'
 import { RecapCards, StreamMachine, type StreamMachineProps } from '../_shared/machines'
 import { Timeline, type StepOut } from '../_shared/Timeline'
-import { MEASURED } from './measured'
 import { CHUNKS, EXAMPLE, LEFTS, LOOKAHEADS, type Setting, exampleSteps, exampleText, framesPerSecond, latency, measured, offlineSteps } from './model'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -22,29 +21,6 @@ const GUIDED: Partial<Record<SceneId, Setting>> = {
   left: { chunk: 160, lookahead: 0, left: 1280 },
   lookahead: { chunk: 160, lookahead: 160, left: 1280 },
   delay: { chunk: 320, lookahead: 160, left: 1280 },
-}
-
-function Legends() {
-  return (
-    <ul className="sh-legend" aria-hidden="true">
-      <li><span className="sh-swatch is-left" /> left context</li>
-      <li><span className="sh-swatch is-chunk" /> chunk being decoded</li>
-      <li><span className="sh-swatch is-ahead" /> lookahead</li>
-      <li><span className="sh-swatch is-delay" /> delay before the text appears</li>
-    </ul>
-  )
-}
-
-function Result({ s }: { s: Setting }) {
-  const text = exampleText(s)
-  const m = measured(s)
-  return (
-    <StatRow>
-      <Stat value={<span>{text || '∅'}</span>} label={`written · the truth is “${EXAMPLE.text}”`} tone={text === EXAMPLE.text ? 'data' : 'accent'} />
-      <Stat value={pct(m.cer)} label={`character error rate on ${MEASURED.utterances} test clips`} />
-      <Stat value={`${m.sameAsOffline} / ${MEASURED.utterances}`} label="clips identical to the offline model" />
-    </StatRow>
-  )
 }
 
 export function StreamingStage({ stepIndex, playing }: StageProps) {
@@ -69,11 +45,12 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
 
   const offlineDelay = ms(EXAMPLE.seconds * 1000 + measured(own).computeMsPerStep)
   const streamDelay = ms(latency(s, measured(s).computeMsPerStep).average)
+  const streamErrors = pct(measured(s).cer)
   useEffect(() => {
-    if (offline) setReadouts({ chunk: '—', lookahead: '—', left: '—', delay: offlineDelay })
-    else if (scene === 'case' || scene === 'recap') setReadouts({ chunk: '—', lookahead: '—', left: '—', delay: '—' })
-    else setReadouts({ chunk: s.chunk, lookahead: s.lookahead, left: s.left, delay: streamDelay })
-  }, [scene, offline, s.chunk, s.lookahead, s.left, offlineDelay, streamDelay, setReadouts])
+    if (offline) setReadouts({ chunk: '—', lookahead: '—', left: '—', delay: offlineDelay, errors: '—' })
+    else if (scene === 'case' || scene === 'recap') setReadouts({ chunk: '—', lookahead: '—', left: '—', delay: '—', errors: '—' })
+    else setReadouts({ chunk: s.chunk, lookahead: s.lookahead, left: s.left, delay: streamDelay, errors: streamErrors })
+  }, [scene, offline, s.chunk, s.lookahead, s.left, offlineDelay, streamDelay, streamErrors, setReadouts])
 
   const viewSwitch = scene === 'chunks' && (
     <Controls>
@@ -86,16 +63,9 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         {viewSwitch}
-        {machine({ written: live(offlineSteps(compute)), height: 160, label: 'An offline recogniser: the tone word fills the strip letter by letter, and the encoder runs once, after the recording ends. Only then do the letters appear.' })}
-        <Figure label="An offline recogniser · the tone word “badcebad”" caption="Each box is one tone, one letter. The blue line is now. Nothing is written until the last tone has arrived.">
+        <Figure label="An offline recogniser · the tone word “badcebad”" caption={`Each box is one tone, one letter. The blue line is now. The first tone ends at ${EXAMPLE.letters[0].end.toFixed(2)} s; nothing is written until the last has arrived.`}>
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={offlineSteps(compute)} now={now} label="Audio arrives letter by letter over 1.3 seconds. The offline model writes all eight letters at once, after the audio ends." />
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'First letter spoken', text: `${EXAMPLE.letters[0].end.toFixed(2)} s` },
-            { label: 'First letter written', text: `${EXAMPLE.seconds.toFixed(2)} s, after the speaker stops` },
-          ]}
-        />
       </Scene>
     )
   }
@@ -114,16 +84,13 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
         {viewSwitch}
         <Figure label={`Chunk ${s.chunk} ms · left context ${s.left} ms · lookahead ${s.lookahead} ms`} caption={captions[scene]}>
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={steps} now={now} chunkMs={s.chunk} window={{ leftMs: s.left, chunkMs: s.chunk, lookaheadMs: s.lookahead }} label={`Streaming the tone word with ${s.chunk} millisecond chunks. The model wrote ${exampleText(s) || 'nothing'}.`} />
-          <Legends />
         </Figure>
-        {scene === 'delay' ? <DelayVerdicts s={s} /> : <Result s={s} />}
+        {scene === 'delay' && <DelayVerdicts s={s} />}
       </Scene>
     )
   }
 
   if (scene === 'try') {
-    const m = measured(own)
-    const lat = latency(own, m.computeMsPerStep)
     return (
       <Scene>
         <Controls>
@@ -131,12 +98,6 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
           <Slider label="Lookahead" min={0} max={LOOKAHEADS.length - 1} value={lookI} onChange={setLookI} format={i => `${LOOKAHEADS[i]} ms`} />
           <Segmented label="Left context" value={String(left)} onChange={v => setLeft(Number(v))} options={LEFTS.map(l => ({ value: String(l), label: `${l} ms` }))} />
         </Controls>
-        <Verdicts
-          items={[
-            { label: `Wrote “${exampleText(own) || '∅'}”`, text: `average delay ${ms(lat.average)} (worst ${ms(lat.worst)})` },
-            { label: 'Errors', text: `${pct(m.cer)} of characters on ${MEASURED.utterances} clips · ${m.sameAsOffline} of ${MEASURED.utterances} clips the same as offline` },
-          ]}
-        />
         <TradeoffPlot s={own} />
       </Scene>
     )
@@ -165,9 +126,6 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
             { label: 'Cache', text: `${(cache / 100).toFixed(1)} times the offline work. Only right if the model never looks further ahead than its lookahead.` },
           ]}
         />
-        <p className="kit-hint">
-          Measured on our tiny tone model ({MEASURED.machine}): {measured(own).computeMsPerAudioSecond} ms of compute per second of audio with this setting. A model this small spends most of each step on fixed overhead, so smaller chunks cost more mainly because there are more steps.
-        </p>
       </Scene>
     )
   }
@@ -258,7 +216,7 @@ function TradeoffPlot({ s }: { s: Setting }) {
         xLabel="average delay"
         yLabel="character errors"
         series={series}
-        markers={[{ x: here, label: 'you', tone: 'accent' }]}
+        markers={[{ x: here, label: `you · ${exampleText(s) || '∅'}`, tone: 'accent' }]}
         xTicks={[0, 250, 500, 750, 1000, 1250].map(v => ({ value: v, label: `${v} ms` }))}
         yTicks={[0, 30, 60, 90].map(v => ({ value: v, label: `${v}%` }))}
         label="Character error rate against average delay for every chunk size, one line per lookahead."

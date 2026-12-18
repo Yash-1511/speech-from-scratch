@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Legend, LinePlot, Matrix, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
+import { Controls, Figure, LinePlot, Matrix, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
 import { OnnxMachine, QuantMachine, RecapCards, Split } from '../_shared/machines'
-import { Bars, Scene, Source, Stat, StatRow, fmt } from '../../data/_shared/charts'
+import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
 import '../_shared/ship.css'
 import { MEASURED } from './measured'
 import { MAX_ABS, WEIGHTS, float32Bits, histogram, intBits, levelCounts, meanAbsError, quantize, variant } from './model'
@@ -38,7 +38,6 @@ function WeightHistogram({ bits, label }: { bits: number | null; label: string }
   return (
     <LinePlot
       frame
-      width={640}
       height={210}
       x={[-LIM, LIM]}
       y={[0, top * 1.1]}
@@ -73,11 +72,6 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <QuantMachine bits={8} before={`${fmt(PARAMS)} × 4 bytes`} after="1 byte each" playing={playing} stepKey={stepIndex} height={170} label={`The tiny model's ${fmt(PARAMS)} weights as a block 32 bits tall, the rounder, and the int8 block a quarter the height.`} />
-        <StatRow>
-          <Stat value={fmt(PARAMS)} label="weights in the tiny model" />
-          <Stat value="4 bytes" label="each one, as a 32-bit float" />
-          <Stat value={`${MEASURED.tiny[0].mb} MB`} label="saved file (measured)" tone="accent" />
-        </StatRow>
         <Figure label={`One real weight: ${w}`} caption="A 32-bit float spends 1 bit on the sign, 8 on the exponent and 23 on the fraction. The int8 version spends 8 bits in total.">
           <div className="sh-bits-row">
             <span className="label">float32</span>
@@ -118,9 +112,8 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
           </Controls>
           <Verdicts items={[{ label: 'Average rounding error', text: `${err.toExponential(1)}, ${((err / MAX_ABS) * 100).toFixed(2)}% of the largest weight` }]} />
         </Split>
-        <Figure label={`${bits} bits · ${2 ** bits} levels, ${scale.toFixed(4)} apart`} caption={bits <= 4 ? 'Blue stems are the levels the weights are rounded to (heights shown at a quarter). Few levels, far apart: most weights move a long way.' : 'Blue stems are the levels the weights are rounded to. With many levels each weight moves only a little.'}>
+        <Figure label={`${bits} bits · ${2 ** bits} levels, ${scale.toFixed(4)} apart`} caption={bits <= 4 ? 'Blue stems: the levels the sand weights round to (a quarter height). Few levels: most weights move a long way.' : 'Blue stems: the levels the sand weights round to. Many levels: each weight moves only a little.'}>
           <WeightHistogram bits={bits} label={`The weight histogram with the ${2 ** bits} quantization levels drawn as stems.`} />
-          <Legend items={[{ label: 'float32 weights', tone: 'soft' }, { label: `${bits}-bit levels`, tone: 'accent' }]} />
         </Figure>
       </Scene>
     )
@@ -161,7 +154,6 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
   if (scene === 'measured' || scene === 'predict') {
     const rows = MEASURED.tiny
     const base = variant(rows, 'pytorch float32')
-    const q8 = variant(rows, 'pytorch int8')
     const view = scene === 'predict' ? 'size' : shownView
     return (
       <Scene>
@@ -183,14 +175,6 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
             label={`Tiny model ${view === 'size' ? 'file size' : 'speed'} in PyTorch and ONNX, float32 and int8.`}
           />
         </Figure>
-        {scene === 'measured' && (
-          <Verdicts
-            items={[
-              { label: 'int8', text: `${(base.mb / q8.mb).toFixed(1)} times smaller. On this laptop it ran ${q8.ms <= base.ms ? 'faster' : 'a little slower, not faster'}.` },
-              { label: 'ONNX', text: `${(base.ms / variant(rows, 'onnx float32').ms).toFixed(1)} times faster than PyTorch, same float32 weights.` },
-            ]}
-          />
-        )}
       </Scene>
     )
   }

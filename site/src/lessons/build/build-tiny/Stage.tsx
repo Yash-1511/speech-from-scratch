@@ -102,7 +102,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
       layer={reduced ? 3 : Math.floor(t * 16) % 4}
       playing={playing}
       stepKey={stepIndex}
-      height={station === undefined ? 155 : 116}
+      height={station === undefined ? 155 : 180}
       unit={station === undefined ? 24 : 16}
       label="The sfs-tiny run as a machine: the manifest sheet feeds the feature tile, the features climb the Conformer stack, the CTC block scores the letters and the best.pt drum keeps the weights."
     />
@@ -278,7 +278,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
         logY
         series={[{ id: 'loss', points: lossSeries, tone: 'accent', width: 2 }]}
         stems={scene === 'overfit' ? overfit.val.map(v => ({ x: v.step, y: Math.max(v.loss, 0.00005), tone: 'data' as const })) : undefined}
-        markers={scene === 'overfit' ? [{ x: 200, label: 'CER 1.1%' }, { x: 300, label: 'CER 0%' }] : [{ x: Math.max(c.step, 1), label: `step ${c.step}` }]}
+        markers={scene === 'overfit' ? [{ x: 200, label: '1.1%' }, { x: 300, label: '0%' }] : [{ x: Math.max(c.step, 1), label: `step ${c.step}` }]}
         xTicks={[0, 100, 200, 300, 400, 500, 600].map(v => ({ value: v, label: String(v) }))}
         yTicks={[0.0001, 0.001, 0.01, 0.1, 1].map(v => ({ value: v, label: String(v) }))}
         xLabel="training step"
@@ -309,7 +309,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             lean="chart"
             left={<BenchMachine device="laptop" store="40 clips" deviceLabel="Apple M4" out="best.pt" values={['dev-clean', '340 s', 'loss 0.0001']} playing={playing} stepKey={stepIndex} width={360} height={226} unit={16} label="The overfit bench: a drum of 40 clips feeds a laptop, which trains for 340 seconds and saves the weights." />}
           >
-            <Figure label="Overfit run · 40 clips · Apple M4" caption="Train loss every 25 steps. Dots are the evaluations on the same 40 clips.">
+            <Figure label="Overfit run · 40 clips · Apple M4" caption="Train loss every 25 steps. Dots are the evaluations on the same 40 clips; the markers give their CER.">
               {plot}
             </Figure>
           </Split>
@@ -390,7 +390,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   if (scene === 'myth') {
     return (
       <Scene>
-        <BenchMachine device="gpu" store="100 h of speech" deviceLabel="RTX 4090" out="best.pt" values={['40 000 steps', '4 to 18 h', '$1.50 to $6']} spin={reduced ? 0 : t * 6} playing={playing} stepKey={stepIndex} height={128} unit={19} label="The full run: a drum of 100 hours of speech feeds one rented RTX 4090 for an estimated 4 to 18 hours, about $1.50 to $6." />
+        <BenchMachine device="gpu" store="100 h of speech" deviceLabel="RTX 4090" out="best.pt" values={['40 000 steps', '4 to 18 h', '$1.50 to $6']} spin={reduced ? 0 : t * 6} playing={playing} stepKey={stepIndex} height={200} unit={19} label="The full run: a drum of 100 hours of speech feeds one rented RTX 4090 for an estimated 4 to 18 hours, about $1.50 to $6." />
         <Figure label="The real run · config.yaml" caption="All 100 hours, 40 000 steps of 800 s of audio each. Time and cost on Community Cloud are estimates until someone runs it, and the WER on test-clean is not measured yet.">
           <Mono
             label="The arithmetic for the full sfs-tiny run."

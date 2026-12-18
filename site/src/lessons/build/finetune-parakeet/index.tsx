@@ -216,7 +216,7 @@ joint[out_b][old_vocab:new_vocab] = old_joint[out_b][unk] - 2.0`,
       ),
       changed: [
         { op: '-', text: 'Learning-rate curves' },
-        { op: '+', text: 'Share bar · four Indian sources and replay' },
+        { op: '+', text: 'Mix machine · four Indian drums and replay' },
         { op: '+', text: 'Replay and temperature sliders' },
       ],
       code: {
@@ -241,8 +241,8 @@ share = [x / sum(w) for x in w]        # 44%, 34%, 17%, 5%`,
       ),
       aside: { label: 'Watch out', body: 'After you change a model’s vocabulary, check which loss it trains with. The wrong one reports no error.' },
       changed: [
-        { op: '-', text: 'Share bar' },
-        { op: '+', text: 'Smoke-run table · two traps' },
+        { op: '-', text: 'Mix machine' },
+        { op: '+', text: 'Smoke-run table' },
       ],
       code: {
         language: 'text',
@@ -269,7 +269,7 @@ share = [x / sum(w) for x in w]        # 44%, 34%, 17%, 5%`,
       },
       changed: [
         { op: '-', text: 'Smoke run' },
-        { op: '+', text: 'Cost table · Hindi WER bars' },
+        { op: '+', text: 'Cost on the machine · Hindi WER bars' },
       ],
     },
     {

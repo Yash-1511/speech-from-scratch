@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AlignView, Callout, Cite, Controls, Figure, Segmented, Toggle, Verdicts, align, counts, corpusWer, normalizeText, usePlayhead, useReducedMotion, words } from '../../../ui'
+import { AlignView, Cite, Controls, Figure, Segmented, Toggle, align, counts, corpusWer, normalizeText, usePlayhead, useReducedMotion, words } from '../../../ui'
 import { LabMachine, RecapCards, type LabMachineProps } from '../_shared/machines'
-import { Bars, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
+import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { CLIPS, MODELS, type ModelId } from './clips'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -74,7 +74,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             label="Parakeet v3 English average WER: 6.34 on its model card, 7.04 on leaderboard v1.18.2."
           />
         </Figure>
-        <Callout tone="note">A WER is a property of a model, a test set, a normaliser and a formula together. Change one and the number changes.</Callout>
         <Source><Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>
     )
@@ -90,18 +89,9 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Toggle label="Normalise both sides" checked={clipNorm} onChange={setClipNorm} />
         </Controls>
-        {machine({ set: 'FLEURS en clip 0', model: 'parakeet v3', norm: clipNorm ? 'normalize_text' : undefined, score: `WER ${pct2(k.rate)}`, scoreTone: clipNorm ? 'blue' : 'orange', height: 160, label: clipNorm ? `Both sides go through normalize_text: WER ${pct2(k.rate)}, real word errors only.` : `Raw text, no normaliser: commas and full stops count, WER ${pct2(k.rate)}.` })}
-        <Figure label="FLEURS English test clip 0 · Parakeet v3" caption="Reference on top, model below, errors in orange. From the laptop check in the recipe.">
+        <Figure label={`FLEURS English test clip 0 · Parakeet v3 · ${k.errors} of ${k.refLength} words wrong · reference on top`}>
           <AlignView ops={ops} label="The reference and Parakeet's transcript, word by word." />
         </Figure>
-        <Verdicts
-          items={[
-            {
-              label: `${k.errors} of ${k.refLength} words wrong · WER ${pct2(k.rate)}`,
-              text: clipNorm ? '“to” dropped and “year” → “years”. Real word differences.' : 'Commas, a full stop and “25-30” count as wrong words.',
-            },
-          ]}
-        />
       </Scene>
     )
   }
@@ -129,10 +119,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             { key: 'w', label: 'Clip WER', align: 'right', cell: r => pct2(r.rate) },
           ]}
         />
-        <StatRow>
-          <Stat value={pct2(mean ? avg : corpus)} label={mean ? 'mean of the three clip WERs' : 'corpus WER: all errors ÷ all words'} tone="accent" />
-          <Stat value={pct2(mean ? corpus : avg)} label={mean ? 'corpus WER' : 'mean of clip WERs'} />
-        </StatRow>
       </Scene>
     )
   }
@@ -169,19 +155,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             </table>
           </div>
         </Figure>
-        <Table
-          label="The two test suites"
-          rows={[
-            { set: 'FLEURS test', langs: 'all 36', note: 'about 12 h of read speech per language, open' },
-            { set: 'IndicVoices valid', langs: '11 Indian', note: 'no public test split, so nothing trains on valid' },
-          ]}
-          rowKey={r => r.set}
-          columns={[
-            { key: 's', label: 'Test set', cell: r => <b>{r.set}</b> },
-            { key: 'l', label: 'Languages', cell: r => r.langs },
-            { key: 'n', label: 'Note', cell: r => r.note },
-          ]}
-        />
         <Source>recipes/parakeet-indic/README.md, sections 1 and 4</Source>
       </Scene>
     )
@@ -206,7 +179,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             label={`Ranking with this normaliser: ${ranked.map(m => `${m.label} ${pct2(m.wer)}`).join(', ')}.`}
           />
         </Figure>
-        <p className="kit-hint">Model C is made up for this lesson: lower case, no punctuation, two real word errors. The other two transcripts are real.</p>
       </Scene>
     )
   }
@@ -220,7 +192,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
-        {machine({ set: 'same clips', model: 'every model', modelTone: 'blue', norm: 'same rules', score: 'comparable WERs', height: 140, label: 'A fair comparison: every model runs on the same clips through the same normaliser.' })}
         <Table
           label="Published Hindi numbers against the recipe's own evaluation"
           rows={rows}
@@ -234,7 +205,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             { key: 'o', label: 'Comparable with sfs-indic?', cell: r => <b>{r.ok}</b> },
           ]}
         />
-        <Callout tone="key">Run every model yourself on the same clips with the same normaliser. Print published numbers underneath, labelled as context.</Callout>
         <Source><Cite bare to={['leaderboard:L1']} /> · recipes/parakeet-indic/README.md, section 4</Source>
       </Scene>
     )

@@ -110,50 +110,6 @@
   fill: var(--ink-soft);
 }
 
-.sh-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 0.8rem;
-  color: var(--ink-soft);
-}
-
-.sh-legend li {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.sh-swatch {
-  display: inline-block;
-  width: 14px;
-  height: 10px;
-  border-radius: 2px;
-}
-
-.sh-swatch.is-left {
-  background: var(--tone-sand-fill);
-  border: 1px solid var(--stroke);
-}
-
-.sh-swatch.is-chunk {
-  background: var(--data-1-fill);
-  border: 1px solid var(--stroke);
-}
-
-.sh-swatch.is-ahead {
-  background: var(--data-2-fill);
-  border: 1px dashed var(--stroke);
-}
-
-.sh-swatch.is-delay {
-  height: 3px;
-  background: var(--data-1);
-}
-
 .sh-log {
   margin: 0;
   padding: 10px 12px;

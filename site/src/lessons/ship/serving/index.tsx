@@ -147,13 +147,12 @@ print(r.json()["text"], r.json()["timings"])`,
       body: (
         <>
           <p>About a hundredth of a cent. In one hour the GPU transcribes RTFx × busy share hours of audio, so cost per audio hour is the price divided by that.</p>
-          <p>Pick a GPU, a model and a busy share. The blue bar is the <b>estimate</b> for one hour, not a quote: the RTFx came from an unnamed GPU, so changing the GPU here changes only the price.</p>
+          <p>Pick a GPU, a model and a busy share. The orange “per audio hour” readout is an <b>estimate</b>, not a quote: the RTFx came from an unnamed GPU, so changing the GPU here changes only the price.</p>
         </>
       ),
       aside: { label: 'Watch out', body: 'A streaming server must answer each stream as audio arrives, so it sits idle more. Idle time is what makes streaming dearer.' },
       changed: [
-        { op: '+', text: 'GPU, tier, model and busy-time controls' },
-        { op: '+', text: 'Cost bars · 1 hour and 1 000 hours' },
+        { op: '+', text: 'GPU, model and busy-time controls' },
         { op: '~', text: 'Per audio hour — → $0.00011' },
       ],
     },

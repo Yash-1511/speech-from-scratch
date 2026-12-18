@@ -6,7 +6,7 @@ import { RecapCards, ServeMachine } from '../_shared/machines'
 import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
 import { Timeline } from '../_shared/Timeline'
 import { EXAMPLE, exampleSteps, measured, offlineSteps } from '../streaming/model'
-import { GPUS, MODELS, type GpuId, type ModelId, type Tier, costPerAudioHour } from './costs'
+import { GPUS, MODELS, type GpuId, type ModelId, costPerAudioHour } from './costs'
 import { MEASURED } from './measured'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -57,20 +57,19 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
   const reduced = useReducedMotion()
   const [mode, setMode] = useState<'batch' | 'stream'>('stream')
   const [gpu, setGpu] = useState<GpuId>('4090')
-  const [tier, setTier] = useState<Tier>('community')
   const [model, setModel] = useState<ModelId>('parakeet')
   const [util, setUtil] = useState(50)
 
   const g = GPUS.find(x => x.id === gpu)!
   const m = MODELS.find(x => x.id === model)!
-  const cost = costPerAudioHour(g[tier], m.rtfx, util / 100)
+  const cost = costPerAudioHour(g.community, m.rtfx, util / 100)
 
   useEffect(() => {
-    if (scene === 'cost') setReadouts({ rtfx: fmt(m.rtfx), price: `$${g[tier].toFixed(2)}/h`, cost: `${money(cost)} (estimate)` })
+    if (scene === 'cost') setReadouts({ rtfx: fmt(m.rtfx), price: `$${g.community.toFixed(2)}/h`, cost: `${money(cost)} (estimate)` })
     else if (scene === 'predict') setReadouts({ rtfx: fmt(MODELS[0].rtfx), price: `$${GPUS[0].community.toFixed(2)}/h`, cost: '—' })
     else if (scene === 'rtf' || (scene === 'api' && arrival === 'file')) setReadouts({ rtfx: fmt(MEASURED.toneRtfx), price: '—', cost: '—' })
     else setReadouts({ rtfx: '—', price: '—', cost: '—' })
-  }, [scene, arrival, m.rtfx, g, tier, cost, setReadouts])
+  }, [scene, arrival, m.rtfx, g, cost, setReadouts])
 
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const now = reduced ? EXAMPLE.seconds + 0.3 : t * (EXAMPLE.seconds + 0.3)
@@ -98,11 +97,8 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
   )
 
   if (scene === 'api' && arrival === 'file') {
-    const body = `{
-  "text": "badcebad", "audio_seconds": ${MEASURED.meanAudioSeconds},
-  "timings": {"transcribe_ms": ${MEASURED.meanTranscribeMs}, "total_ms": ${MEASURED.meanTotalMs}},
-  "real_time_factor": ${(MEASURED.meanTranscribeMs / 1000 / MEASURED.meanAudioSeconds).toFixed(4)}
-}`
+    const body = `{"text": "badcebad", "audio_seconds": ${MEASURED.meanAudioSeconds},
+ "timings": {"transcribe_ms": ${MEASURED.meanTranscribeMs}, "total_ms": ${MEASURED.meanTotalMs}}}`
     return (
       <Scene>
         {arrivalSwitch}
@@ -179,11 +175,9 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="What goes into the cost of one hour of audio">
-          <ServeMachine mode="batch" values={{ api: `${GPUS[0].label} · $${GPUS[0].community.toFixed(2)}/h`, model: `RTFx ${fmt(MODELS[0].rtfx)}` }} playing={playing} stepKey={stepIndex} height={160} label={`${MODELS[0].label} served from an ${GPUS[0].label}. What does one hour of audio cost?`} />
+          <ServeMachine mode="batch" values={{ api: `${GPUS[0].label} · $${GPUS[0].community.toFixed(2)}/h`, model: `RTFx ${fmt(MODELS[0].rtfx)}` }} playing={playing} stepKey={stepIndex} height={210} label={`${MODELS[0].label} served from an ${GPUS[0].label}. What does one hour of audio cost?`} />
           <Verdicts
             items={[
-              { label: 'GPU', text: `${GPUS[0].label}, RunPod Community: $${GPUS[0].community.toFixed(2)} per hour` },
-              { label: 'Model', text: `${MODELS[0].label}: RTFx ${fmt(MODELS[0].rtfx)}` },
               { label: 'Busy time', text: '50% (an assumption)' },
               { label: 'One hour of audio', text: '?' },
             ]}
@@ -199,23 +193,11 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         <Controls>
           <Segmented label="GPU" value={gpu} onChange={setGpu} options={GPUS.map(x => ({ value: x.id, label: x.label }))} />
-          <Segmented label="RunPod tier" value={tier} onChange={setTier} options={[{ value: 'community', label: 'Community' }, { value: 'secure', label: 'Secure' }]} />
           <Segmented label="Model" value={model} onChange={setModel} options={MODELS.map(x => ({ value: x.id, label: x.label.split('-')[0] }))} />
           <Slider label="Busy time (assumption)" min={10} max={100} step={5} value={util} onChange={setUtil} unit="%" />
         </Controls>
-        <ServeMachine mode="batch" values={{ api: `${g.label} · $${g[tier].toFixed(2)}/h`, model: `RTFx ${fmt(m.rtfx)}` }} playing={playing} stepKey={stepIndex} height={140} label={`${m.label} on a ${g.label} at $${g[tier].toFixed(2)} an hour: about ${money(cost)} per hour of audio (estimate).`} />
-        <Figure label={`Estimate · ${m.label} on ${g.label} (${tier})`} caption="cost per audio hour = price per GPU-hour ÷ (RTFx × busy time). An estimate: the RTFx was measured on a different, unnamed GPU.">
-          <Bars
-            items={[
-              { label: 'One hour of audio', value: cost, tone: 'accent', text: `${money(cost)} (estimate)` },
-              { label: '1 000 hours of audio', value: cost * 1000, tone: 'data', text: `${money(cost * 1000)} (estimate)` },
-            ]}
-            scale="log"
-            min={1e-5}
-            max={1e4}
-            labelWidth={160}
-            label={`Estimated cost: ${money(cost)} per hour of audio.`}
-          />
+        <Figure label={`Estimate · ${m.label} on ${g.label} (RunPod Community) · price ÷ (RTFx × busy time)`}>
+          <ServeMachine mode="batch" values={{ api: `${g.label} · $${g.community.toFixed(2)}/h`, model: `RTFx ${fmt(m.rtfx)}` }} playing={playing} stepKey={stepIndex} height={190} label={`${m.label} on a ${g.label} at $${g.community.toFixed(2)} an hour: about ${money(cost)} per hour of audio (estimate).`} />
         </Figure>
         <Source>prices: <Cite bare to={['compute:R1']} /> · RTFx: <Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>

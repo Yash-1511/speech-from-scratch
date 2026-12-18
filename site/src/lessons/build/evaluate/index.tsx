@@ -111,7 +111,6 @@ print(wer(refs, hyps))`,
       changed: [
         { op: '-', text: 'Per-clip table' },
         { op: '+', text: 'Model × language grid' },
-        { op: '+', text: 'Two test suites' },
       ],
       code: {
         language: 'text',
