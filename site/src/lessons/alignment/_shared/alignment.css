@@ -173,8 +173,18 @@
   fill: var(--t-ink, var(--ink));
 }
 
+.al-bars.al-bars-wide {
+  gap: 18px;
+}
+
 .al-bars.al-bars-wide li {
   grid-template-columns: 17em minmax(0, 1fr) 3.5em;
+  font-size: 0.95rem;
+}
+
+.al-bars.al-bars-wide .bar {
+  height: 40px;
+  border-radius: 8px;
 }
 
 .al-table td:first-child {
@@ -193,6 +203,22 @@
 .al-table.is-compact th,
 .al-table.is-compact td {
   padding: 3px 6px;
+}
+
+/* Rows where the grid is the hero and the bars or table beside it stay narrow. */
+.ln-row.al-grid-first {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr);
+}
+
+.ln-row.al-grid-last {
+  grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.35fr);
+}
+
+@media (max-width: 760px) {
+  .ln-row.al-grid-first,
+  .ln-row.al-grid-last {
+    grid-template-columns: 1fr;
+  }
 }
 
 /* A wide matrix whose column labels take no more room than its cells. */

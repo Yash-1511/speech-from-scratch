@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { useFitHeight } from '../../../ui/fit'
-import { Controls, Figure, IsoBadge, IsoBounds, IsoCylinder, IsoPlatform, IsoStage, Slider, TokenRow, type IsoTone, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
+import { Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoPlatform, IsoStage, Slider, TokenRow, type IsoTone, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
 import '../_shared/text.css'
 import { CORPUS } from './corpus'
 import { TokenMachine } from './Machine'
@@ -250,35 +250,28 @@ function CaseScene() {
 }
 
 function RecapScene() {
-  const rows = [
-    { name: 'Characters', vocab: 'small', length: 'long', unknown: 'rare' },
-    { name: 'Words', vocab: 'huge', length: 'short', unknown: 'common' },
-    { name: 'BPE pieces', vocab: 'you choose', length: 'in between', unknown: 'rare' },
+  const text = 'the cat'
+  const show = (tokens: string[]) => tokens.map(s => (s === ' ' ? '␣' : s.replace(BPE_SPACE, '␣')))
+  const rows: { name: string; tokens: string[]; vocab: string; length: string; unknown: string; tone: IsoTone }[] = [
+    { name: 'Characters', tokens: show(Array.from(text)), vocab: 'small', length: 'long', unknown: 'rare', tone: 'blue' },
+    { name: 'Words', tokens: show(text.split(' ')), vocab: 'huge', length: 'short', unknown: 'common', tone: 'orange' },
+    { name: 'BPE pieces', tokens: show(bpeEncode(text, MODEL)), vocab: 'you choose', length: 'in between', unknown: 'rare', tone: 'pink' },
   ]
+  const G = 5.2
+  const P = 1.1
   return (
-    <Figure label="Three ways to cut text">
-      <table className="txt-table">
-        <thead>
-          <tr>
-            <th>Tokens</th>
-            <th>Vocabulary</th>
-            <th>Sequence</th>
-            <th>Unknown words</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map(r => (
-            <tr key={r.name}>
-              <td>
-                <b>{r.name}</b>
-              </td>
-              <td>{r.vocab}</td>
-              <td>{r.length}</td>
-              <td>{r.unknown}</td>
-            </tr>
+    <IsoStage width={640} height={300} unit={30} fit pad={10} label="The words the cat cut three ways: seven character tokens with a small vocabulary and rare unknowns, two word tokens with a huge vocabulary and common unknowns, and BPE pieces in between.">
+      <IsoBounds points={[[0, 0, 1], [2 * G - 1, 2 * G + 2.6, 0], [2 * G + 1, 2 * G + 2.6, 0], [7 * P + 3, -7 * P - 3, 1]]} pad={6} />
+      {rows.map((r, k) => (
+        <g key={r.name}>
+          {r.tokens.map((s, i) => (
+            <IsoBlock key={i} x={k * G + i * P} y={k * G - i * P} w={0.9} d={0.9} h={0.55} tone={r.tone} label={s} face="top" shadow={false} />
           ))}
-        </tbody>
-      </table>
-    </Figure>
+          <IsoBadge at={[k * G, k * G + 0.9, 0.2]} dx={30} dy={22} value={r.name} />
+          <IsoBadge at={[k * G + r.tokens.length * P, k * G - r.tokens.length * P + 0.45, 0.3]} dx={62} dy={-14} value={`${r.vocab} vocabulary`} tone={r.tone} />
+          <IsoBadge at={[k * G + r.tokens.length * P, k * G - r.tokens.length * P + 0.45, 0.3]} dx={62} dy={10} value={`${r.length} · ${r.unknown} unknowns`} tone={r.tone} />
+        </g>
+      ))}
+    </IsoStage>
   )
 }

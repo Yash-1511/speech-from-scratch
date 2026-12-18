@@ -63,7 +63,7 @@ function TranscriptTable({ refText, hyps, rules, on, gloss, switches = false }: 
   const total = corpusWer(rows.map(row => [r, row.n]))
   return (
     <Figure label={switches && !gloss ? undefined : `${hyps.length} correct transcripts of one recording${gloss ? ` · "${gloss}"` : ''}`} caption={switches ? undefined : `Every one of them is a correct transcript. Together they score a word error rate of ${pct(total)}.`}>
-      <table className="txt-table">
+      <table className={switches ? 'txt-table' : 'txt-table is-big'}>
         <thead>
           <tr>
             <th>Transcript{on.size ? ', after the rules' : ''}</th>
@@ -253,7 +253,7 @@ function CompareScene() {
   return (
     <div className="txt-scene">
       <Figure label="The same four transcripts, two normalisers" caption="Nothing about the transcripts changed. Only the normaliser did.">
-        <div className="txt-cards">
+        <div className="txt-cards is-big">
           {NORMALISERS.map(n => {
             const r = scoreAll(EN_REF, EN_HYPS, EN_RULES, n.rules)
             return (

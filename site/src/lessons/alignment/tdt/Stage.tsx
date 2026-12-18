@@ -78,7 +78,7 @@ function Duration() {
   const moves: [GridPoint, GridPoint][] = DURATIONS.slice(1).map(d => [{ t: 0, u: 0 }, { t: d, u: 0 }])
   return (
     <div className="ln-scene">
-      <div className="ln-row ln-row-wide">
+      <div className="ln-row al-grid-last">
         <Figure label="At the start, the joint network outputs two things">
           <p className="kit-control-label">What to write</p>
           <ul className="al-bars">
@@ -105,7 +105,7 @@ function Duration() {
           </ul>
         </Figure>
         <Figure label={`Jump ${pick} frame${pick === 1 ? '' : 's'} in one step`} caption="Dashed lines are the jumps the joint could choose. A blank must move at least one frame.">
-          <Lattice T={10} tokens={['the']} path={[{ t: 0, u: 0 }, { t: pick, u: 0 }]} options={moves} cell={26} label="The first row of the grid, with possible jumps of one to four frames from the start." />
+          <Lattice T={10} tokens={['the']} path={[{ t: 0, u: 0 }, { t: pick, u: 0 }]} options={moves} cell={38} label="The first row of the grid, with possible jumps of one to four frames from the start." />
         </Figure>
       </div>
       <Controls>
@@ -196,9 +196,9 @@ function Zero() {
   useEffect(() => setReadouts({ rnnt: greedyPath(ZERO).steps, tdt: moves.length, saved: `${(greedyPath(ZERO).steps / moves.length).toFixed(1)}×`, max: 4 }), [moves.length, setReadouts])
   return (
     <div className="ln-scene">
-      <div className="ln-row ln-row-wide">
+      <div className="ln-row al-grid-first">
         <Figure label="Skip 0: two tokens on one frame" caption='"c" is written with skip 0, so the decoder stays on frame 3 and writes "a" there too.'>
-          <Lattice T={ZERO.T} tokens={ZERO.tokens} path={pathOf(moves)} cell={24} label="A TDT path where two tokens are written on the same frame." />
+          <Lattice T={ZERO.T} tokens={ZERO.tokens} path={pathOf(moves)} cell={44} label="A TDT path where two tokens are written on the same frame." />
         </Figure>
         <table className="al-table">
           <thead>

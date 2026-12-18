@@ -131,7 +131,7 @@ function Problem({ stepIndex, playing }: Live) {
   const near = row.slice(Math.max(0, click - 2), click + 3).reduce((a, b) => a + b, 0)
   return (
     <div className="fx-scene">
-      <AttentionRow labels={labels} weights={row} focus={click} top={4} playing={playing} stepKey={stepIndex} height={130} label={`Attention from the click frame ${click + 1}: pink wires reach look-alike frames anywhere in the clip.`} />
+      <AttentionRow labels={labels} weights={row} focus={click} top={4} playing={playing} stepKey={stepIndex} height={240} label={`Attention from the click frame ${click + 1}: pink wires reach look-alike frames anywhere in the clip.`} />
       <Figure label={`Frame ${click + 1} is the click “t” · tinted: a convolution's fixed window`} caption={`Attention puts only ${Math.round(near * 100)}% of its weight on the 5 nearest frames. The convolution reads those neighbours and nothing else.`}>
         <FrameStrip frames={labels.map(l => ({ label: l }))} active={click} range={[Math.max(0, click - 3), click + 3]} cellWidth={16} label="Thirty encoder frames labelled with their sounds, a short convolution window tinted around the click." />
       </Figure>
@@ -149,7 +149,7 @@ function ConvWindow({ stepIndex, playing }: Live) {
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
-      <WindowRow n={N} centre={centre} half={half} badge={`${kernel} frames · ${((kernel * 40) / 1000).toFixed(2)} s`} playing={playing} stepKey={stepIndex} height={100} label={`A ${kernel}-frame convolution window, teal, slides along the frames and writes the orange one.`} />
+      <WindowRow n={N} centre={centre} half={half} badge={`${kernel} frames · ${((kernel * 40) / 1000).toFixed(2)} s`} playing={playing} stepKey={stepIndex} height={200} label={`A ${kernel}-frame convolution window, teal, slides along the frames and writes the orange one.`} />
       <Figure label={`A ${kernel}-frame kernel · ${half} frames each side · ${kernel} × 40 ms of context`} caption={`Each of the ${d} channels has its own ${kernel} weights: ${formatNumber(d * kernel + d)} parameters in sfs tiny's depthwise layer.`}>
         <FrameStrip frames={labels.map(l => ({ label: l }))} active={centre} range={[Math.max(0, centre - half), Math.min(N - 1, centre + half)]} cellWidth={16} label="Encoder frames with the convolution window tinted around the current frame." />
       </Figure>
@@ -168,7 +168,7 @@ function ConvModule({ stepIndex, playing }: Live) {
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
-      <BlockMachine stack stations={CONV_STATIONS} active={active} packet={p} badge={CONV_STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={190} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv. Only the teal depthwise step looks across time." />
+      <BlockMachine stack stations={CONV_STATIONS} active={active} packet={p} badge={CONV_STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={280} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv. Only the teal depthwise step looks across time." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{CONV_STATIONS[active].label}</span> {CONV_TEXT[active]} Whole module, sfs tiny (d = {d}): {formatNumber(convModuleParams(d, 31))} parameters.
       </p>
@@ -183,7 +183,7 @@ function Macaron({ stepIndex, playing, still = false }: Live & { still?: boolean
   const active = Math.round(p)
   return (
     <div className="fx-scene">
-      <BlockMachine stack stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={220} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm. Two blue half feed-forwards are the bread, pink attention and teal convolution the filling." />
+      <BlockMachine stack stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={280} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm. Two blue half feed-forwards are the bread, pink attention and teal convolution the filling." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
       </p>
@@ -267,11 +267,11 @@ interface TowerPart {
  * slab for its count.
  */
 function ParamTowers({ towers, max, label }: { towers: { name: string; total: number; parts: TowerPart[] }[]; max: number; label: string }) {
-  const G = 8
-  const H = 5.5
-  const W = 3.2
+  const G = 7
+  const H = 9.5
+  const W = 3.6
   return (
-    <FitStage width={640} height={250} unit={22} fit pad={10} label={label}>
+    <FitStage width={640} height={290} unit={22} fit pad={10} label={label}>
       <IsoBounds points={[[-1, W + 1, 0], [-1, -1, H + 1.5], [(towers.length - 1) * G + W + 1, -(towers.length - 1) * G - 1, H + 1.5], [(towers.length - 1) * G + W + 4.6, -(towers.length - 1) * G + W + 1, 0]]} pad={16} />
       {towers.map((_, i) => (
         <IsoPlatform key={`f${i}`} x={i * G - 1} y={-i * G - 1} w={W + 2} d={W + 2} tone="sand" />

@@ -76,7 +76,7 @@ export function CtcDecodingStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label="Six frames · chance of each symbol (%)" caption="Take the top symbol of each column, then collapse. What text comes out?">
-          <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={44} label="Six frames of probabilities for blank, c, a and t." />
+          <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={84} label="Six frames of probabilities for blank, c, a and t." />
         </Figure>
       </div>
     )
@@ -118,7 +118,7 @@ function Tiny({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
           </ul>
         </Figure>
       </div>
-      <DecoderMachine probs={TINY} name="decode" icon={ArrowRight} lanes={[{ text: 'best path: nothing · 36%', tone: 'orange' }, { text: `best text: "a" · ${pct(pA)}%`, tone: 'green' }]} playing={playing} stepKey={stepKey} height={96} label={`Two frames of chances go into the decoder. Two lanes come out: the best single path spells nothing at 36 percent; the best text is "a" at ${pct(pA)} percent.`} />
+      <DecoderMachine probs={TINY} name="decode" icon={ArrowRight} lanes={[{ text: 'best path: nothing · 36%', tone: 'orange' }, { text: `best text: "a" · ${pct(pA)}%`, tone: 'green' }]} playing={playing} stepKey={stepKey} height={190} label={`Two frames of chances go into the decoder. Two lanes come out: the best single path spells nothing at 36 percent; the best text is "a" at ${pct(pA)} percent.`} />
     </div>
   )
 }
@@ -134,9 +134,9 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`Greedy decoding · frame ${upTo + 1} of ${SMALL.length}`}>
-        <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={34} highlight={{ cells: path.map((s, i) => [SMALL_V.indexOf(s), i] as [number, number]) }} label="Six frames of probabilities for blank, c, a and t, with the best symbol of each frame outlined." />
+        <Matrix data={SMALL_V.map((_, v) => SMALL.map(r => r[v]))} rowLabels={SMALL_V} colLabels={SMALL.map((_, i) => String(i + 1))} range={[0, 1]} showValues format={pct} cellSize={50} highlight={{ cells: path.map((s, i) => [SMALL_V.indexOf(s), i] as [number, number]) }} label="Six frames of probabilities for blank, c, a and t, with the best symbol of each frame outlined." />
       </Figure>
-      <DecoderMachine probs={SMALL} name="greedy" icon={ArrowRight} lanes={[{ text: `top per frame: ${path.join(' ')}`, tone: 'sand' }, { text: `collapsed: ${show(text)}`, tone: upTo === SMALL.length - 1 ? 'orange' : 'blue' }]} playing={playing} stepKey={stepIndex} height={110} label={`Greedy decoding: the top symbol of each frame, ${path.join(' ')}, collapses to ${show(text)}.`} />
+      <DecoderMachine probs={SMALL} name="greedy" icon={ArrowRight} lanes={[{ text: `top per frame: ${path.join(' ')}`, tone: 'sand' }, { text: `collapsed: ${show(text)}`, tone: upTo === SMALL.length - 1 ? 'orange' : 'blue' }]} playing={playing} stepKey={stepIndex} height={200} label={`Greedy decoding: the top symbol of each frame, ${path.join(' ')}, collapses to ${show(text)}.`} />
     </div>
   )
 }

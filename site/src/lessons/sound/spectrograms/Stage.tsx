@@ -125,7 +125,7 @@ export function SpectrogramStage({ stepIndex, playing }: StageProps) {
   if (scene === 'fft') {
     return (
       <div className="sg-scene">
-        <StftMachine {...machine} upto="fft" height={154} />
+        <StftMachine {...machine} upto="fft" height={215} />
         <Figure label="Frequencies in this window · 0 to 2 500 Hz · bins 31.25 Hz wide">
           <Spectrum values={frameSpectrum} sampleRate={SR} nFft={NFFT} fMax={2500} peaks={3} height={132} label="Bar chart of energy per frequency for the current window. The tallest bars are the notes playing." />
         </Figure>

@@ -110,7 +110,7 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
       <Controls>
         <Toggle label="Also use the text so far" checked={memoryOn} onChange={setMemoryOn} />
       </Controls>
-      <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} hideFrame playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} height={130} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
+      <TransducerMachine frame={7} frames={8} tokens={['s', 'a', memoryOn ? 't' : 'd']} written={memoryOn ? 3 : 2} choice={memoryOn ? 'next: "t"' : 'next: "d"?'} memory={memoryOn} hideFrame playing={playing} stepKey={`${String(stepKey)}-${memoryOn}`} height={230} label={memoryOn ? 'With the prediction network on, its memory of the text so far feeds the joint network, which picks t.' : 'With the prediction network off, the joint network sees only the frame and leans to d.'} />
     </div>
   )
 }
@@ -153,9 +153,9 @@ function Walk() {
   const move = (emit: boolean) => setPath([...path, emit ? { t: here.t, u: here.u + 1 } : { t: here.t + 1, u: here.u }])
   return (
     <div className="ln-scene">
-      <div className="ln-scene">
+      <div className="ln-row al-grid-first">
         <Figure label={done ? 'Finished' : `At frame ${here.t + 1}, written "${written}"`}>
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={22} path={path} current={here} label="Your path through the transducer grid." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={44} path={path} current={here} label="Your path through the transducer grid." />
         </Figure>
         <Figure label="The joint network says, here">
           {j ? (
@@ -220,7 +220,7 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
       <Figure label={`Greedy decoding · step ${k} of ${full.steps}`} >
         <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={36} path={path} current={here} label="Greedy decoding walking the grid." />
       </Figure>
-      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={150} room={1.4} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
+      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={250} room={1.4} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
     </div>
   )
 }
@@ -251,7 +251,7 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`${arrived} of ${MODEL.T} frames heard so far`}>
-        <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} height={130} room={1.4} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
+        <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} height={250} room={1.4} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
         <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={34} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
       </Figure>
       <Controls>

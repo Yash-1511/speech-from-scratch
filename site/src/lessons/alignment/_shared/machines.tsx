@@ -115,7 +115,7 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
 
 const TS = 0.78
 const TSIDE = 0.73
-const DROP = 2.7
+const DROP = 3.1
 
 /** One row of symbol tiles running left to right on screen, starting at grid point (x0, y0). */
 function TokenLine({ tokens, x0, y0, tone, dim = false }: { tokens: string[]; x0: number; y0: number; tone: IsoTone; dim?: boolean }) {
@@ -123,7 +123,7 @@ function TokenLine({ tokens, x0, y0, tone, dim = false }: { tokens: string[]; x0
   // Each letter stands on its tile, as big as the tile pitch allows, drawn after every tile so none covers it.
   const fs = TS * unit
   const at = (i: number) => [x0 + i * TS, y0 - i * TS]
-  const h = (s: string) => (s === BLANK ? 0.08 : 0.16)
+  const h = (s: string) => (s === BLANK ? 0.14 : 0.36)
   return (
     <g opacity={dim ? 0.4 : 1}>
       {tokens.map((s, i) => {
@@ -247,7 +247,7 @@ export function DecoderMachine({ probs, name, icon, lanes, lm, playing, stepKey,
   const legs = lanes.map((_, k) => ({ from: boxAnchor(DECODER, 'out', 0.5), to: lane(k), elbow: 'x' as const }))
   return (
     <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
-      <IsoBounds points={[[GRID.x, GRID.y + GRID.d, 0], [GRID.x + GRID.w, GRID.y + GRID.d + 0.9, 0], lm ? [LM.x, LM.y, 1.4] : [DECODER.x, DECODER.y, 1.2], lane(0), [LANE.x + 4.5, LANE.y - 4.5, 0.3], lane(Math.max(1, lanes.length - 1))]} pad={10} />
+      <IsoBounds points={[[GRID.x, GRID.y + GRID.d, 0], [GRID.x + GRID.w, GRID.y + GRID.d + 0.9, 0], lm ? [LM.x, LM.y, 1.4] : [DECODER.x, DECODER.y, 1.2], lane(0), [LANE.x + 6, LANE.y - 6, 0.3], lane(Math.max(1, lanes.length - 1))]} pad={10} />
       {lm && (
         <>
           <IsoBlock {...LM} tone="pink" icon={BookOpen} />

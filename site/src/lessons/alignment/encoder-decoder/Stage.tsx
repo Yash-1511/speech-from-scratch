@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, FrameStrip, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBlock, IsoBounds, IsoStage, Matrix, Segmented, Slider, Toggle, TokenRow, usePlayhead, useReducedMotion, type Token } from '../../../ui'
 import { decode, FRAME_S, frameEnergy, languageGuess, N_FRAMES, prompt, type AudioKind, type DecodeStep, type PromptOptions } from './decoder'
 import '../../learning/_shared/learning.css'
 import { EncDecMachine } from '../_shared/machines'
@@ -113,15 +113,26 @@ export function EncoderDecoderStage({ stepIndex, playing }: StageProps) {
 
 function Problem() {
   const steps = decode('speech', DEFAULTS)
+  const frames = ['∅', '∅', '∅', 't', 'h', 'e', '∅', 'c', '∅', 'a', 't', '∅', '∅', 's', 'a', '∅', 't', '∅', '∅', '∅', '∅', '∅', '∅', '∅']
+  const tokens = steps.map(s => s.token)
+  const P = 1.3
+  const Q = 3.3
+  const G = 9
+  const ROW = 12
   return (
-    <div className="ln-scene">
-      <Figure label="CTC and transducers tie every output to frames" caption="One symbol per frame, or a path through a grid of frames.">
-        <FrameStrip frames={['∅', '∅', '∅', 't', 'h', 'e', '∅', 'c', '∅', 'a', 't', '∅', '∅', 's', 'a', '∅', 't', '∅', '∅', '∅', '∅', '∅', '∅', '∅'].map(s => ({ label: s, value: s === '∅' ? 0 : 0.4 }))} cellWidth={CELL} label="A CTC row: one symbol per frame." />
-      </Figure>
-      <Figure label="An encoder-decoder just writes the text" caption="Token by token, like a language model. Each token looks back at the whole recording through attention.">
-        <TokenRow tokens={toTokens(steps.map(s => s.token))} label="The text written as tokens: the, cat, sat, end." />
-      </Figure>
-    </div>
+    <IsoStage width={640} height={320} unit={30} fit pad={10} label="Two ways to write the text. A CTC row of 24 frames, drawn in two lines, ties one symbol to every frame; an encoder-decoder writes the text token by token: the, cat, sat, end.">
+      <IsoBounds points={[[0, -1.2, 1], [0, 1.6, 0], [(ROW - 1) * P + 1, -(ROW - 1) * P, 1], [G + 3 * Q + 2, G - 3 * Q, 1], [G - 1, G + 2.4, 0]]} pad={8} />
+      {frames.map((s, i) => {
+        const line = Math.floor(i / ROW)
+        const c = i % ROW
+        return <IsoBlock key={i} x={line * 3.4 + c * P} y={line * 3.4 - c * P} w={1} d={1} h={s === '∅' ? 0.25 : 0.6} tone={s === '∅' ? 'sand' : 'blue'} label={s} face="top" shadow={false} />
+      })}
+      <IsoBadge at={[0, 0, 0.6]} dx={84} dy={-34} value="CTC: one symbol per frame" tone="blue" />
+      {tokens.map((t, i) => (
+        <IsoBlock key={`t${i}`} x={G + i * Q} y={G - i * Q} w={2} d={2} h={0.9} tone={i === tokens.length - 1 ? 'sand' : 'green'} label={t.trim() || t} face="top" />
+      ))}
+      <IsoBadge at={[G, G, 0.9]} dx={150} dy={-34} value="Encoder-decoder: one token at a time" tone="green" />
+    </IsoStage>
   )
 }
 

@@ -119,6 +119,40 @@
   border-radius: var(--radius);
 }
 
+/* Two big result cards that fill the stage. */
+.txt-cards.is-big {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.txt-cards.is-big > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 300px;
+  padding: 22px 26px;
+  font-size: 1.05rem;
+  box-shadow: var(--pop-shadow);
+}
+
+.txt-cards.is-big .txt-big {
+  font-size: 4.2rem;
+  line-height: 1.1;
+}
+
+.txt-table.is-big {
+  font-size: 1.1rem;
+}
+
+.txt-table.is-big th,
+.txt-table.is-big td {
+  padding: 16px 14px;
+}
+
+.txt-table.is-big .txt-text {
+  font-size: 1.1rem;
+}
+
 .txt-cards .label {
   display: block;
   margin-bottom: 2px;

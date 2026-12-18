@@ -319,7 +319,7 @@ export function AttentionRow({ labels, weights, focus, top = 4, along = 'row', w
   const at = (i: number) => ({ x: i * step, y: along === 'row' ? -i * step : 0 })
   const ranked = weights.map((w, j) => ({ w, j })).filter(r => r.j !== focus).sort((a, b) => b.w - a.w).slice(0, top)
   const heavy = new Set(ranked.map(r => r.j))
-  const lift = (d: number) => 1.3 + (2.4 * d) / n
+  const lift = (d: number) => 2.9 + (3.6 * d) / n
   const maxW = Math.max(...weights)
   const roof = Math.max(1.6, ...ranked.map(r => lift(Math.abs(r.j - focus)))) + 0.7
   const centre = (i: number, z: number): Point3 => [at(i).x + s / 2, at(i).y + s / 2, z]
@@ -330,12 +330,12 @@ export function AttentionRow({ labels, weights, focus, top = 4, along = 'row', w
     <FitStage width={width} height={height} unit={20} fit pad={10} label={label}>
       <IsoBounds points={[[0, s, 0], [0, 0, sky], [lastX, at(n - 1).y, sky], [lastX, at(n - 1).y + s, 0]]} pad={14} />
       {labels.map((_, i) => {
-        const h = 0.25 + 0.75 * (weights[i] / maxW)
+        const h = 0.4 + 1.8 * (weights[i] / maxW)
         return <IsoBox key={i} {...at(i)} z={0} w={s} d={s} h={h} tone={i === focus ? 'orange' : heavy.has(i) ? 'pink' : 'sand'} round={2} shadow={false} />
       })}
       {ranked.map(({ j }) => {
         const up = lift(Math.abs(j - focus))
-        const h = (i: number) => 0.25 + 0.75 * (weights[i] / maxW)
+        const h = (i: number) => 0.4 + 1.8 * (weights[i] / maxW)
         const points: Point3[] = [centre(j, h(j)), centre(j, up), centre(focus, up), centre(focus, h(focus) + 0.05)]
         return (
           <g key={j}>
@@ -345,7 +345,7 @@ export function AttentionRow({ labels, weights, focus, top = 4, along = 'row', w
         )
       })}
       <WeightPills along={along} ends={[[0, s, 0], [lastX, at(n - 1).y, 0]]} pills={ranked.map(({ j, w }) => ({ at: centre(j, lift(Math.abs(j - focus))), text: `${labels[j]} ${Math.round(w * 100)}%` }))} />
-      <IsoBadge at={centre(focus, 0.25 + 0.75 * (weights[focus] / maxW))} dy={26} value={`asks: ${labels[focus]}`} tone="orange" />
+      <IsoBadge at={centre(focus, 0.4 + 1.8 * (weights[focus] / maxW))} dy={26} value={`asks: ${labels[focus]}`} tone="orange" />
     </FitStage>
   )
 }
@@ -429,16 +429,16 @@ export function WindowRow({ n, centre, half, side = 'both', badge, playing, step
   const at = (i: number) => ({ x: i * 0.8, y: -i * 0.8 })
   const a = Math.max(0, centre - half)
   const b = side === 'back' ? centre : Math.min(n - 1, centre + half)
-  const mid = (i: number): Point3 => [at(i).x + s / 2, at(i).y + s / 2, 0.55]
+  const mid = (i: number): Point3 => [at(i).x + s / 2, at(i).y + s / 2, 0.8]
   const last = at(n - 1)
   return (
     <FitStage width={640} height={height} unit={15} fit pad={10} label={label}>
-      <IsoBounds points={[[0, s + 0.3, 0], [0, 0, 2.4], [last.x + s, last.y, 2.4], [last.x + s + 0.3, last.y + s, 0]]} pad={12} />
+      <IsoBounds points={[[0, s + 0.3, 0], [0, 0, 3.6], [last.x + s, last.y, 3.6], [last.x + s + 0.3, last.y + s, 0]]} pad={12} />
       {Array.from({ length: b - a + 1 }, (_, k) => (
         <IsoBox key={`t${k}`} x={at(a + k).x - 0.09} y={at(a + k).y - 0.09} z={0} w={s + 0.18} d={s + 0.18} h={0.12} tone="teal" round={2} shadow={false} />
       ))}
       {Array.from({ length: n }, (_, i) => (
-        <IsoBox key={i} {...at(i)} z={0.12} w={s} d={s} h={0.4} tone={i === centre ? 'orange' : i >= a && i <= b ? 'teal' : 'sand'} round={2} shadow={false} />
+        <IsoBox key={i} {...at(i)} z={0.12} w={s} d={s} h={i === centre ? 1.7 : 1.1} tone={i === centre ? 'orange' : i >= a && i <= b ? 'teal' : 'sand'} round={2} shadow={false} />
       ))}
       {a < centre && <Packets from={mid(a)} to={mid(centre)} tone="teal" count={2} size={3.6} playing={playing} stepKey={stepKey} duration={1400} />}
       {b > centre && <Packets from={mid(b)} to={mid(centre)} tone="teal" count={2} size={3.6} playing={playing} stepKey={stepKey} duration={1400} />}

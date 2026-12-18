@@ -26,17 +26,17 @@
 .at-cost {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 22px;
 }
 
 .at-cost-row {
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 6px;
 }
 
 .at-cost-bar {
-  height: 18px;
+  height: 56px;
   background: var(--data-1-fill);
   border: 1.5px solid var(--stroke);
   border-radius: 6px;
@@ -46,7 +46,7 @@
 
 .at-cost-num {
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.95rem;
   color: var(--ink-soft);
 }
 
