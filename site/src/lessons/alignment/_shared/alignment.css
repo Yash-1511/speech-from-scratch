@@ -205,6 +205,12 @@
   padding: 3px 6px;
 }
 
+/* A little over the kit's 11 px floor, so rounding in the scale never drops a lattice label under it. */
+.ln-scene .kit-lattice-tick,
+.ln-scene .kit-lattice-move {
+  font-size: max(12px, calc(12px / var(--svg-k, 1)));
+}
+
 /* Rows where the grid is the hero and the bars or table beside it stay narrow. */
 .ln-row.al-grid-first {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, 0.8fr);
