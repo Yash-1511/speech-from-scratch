@@ -174,6 +174,7 @@ function Problem() {
             <IsoBlock key={k} x={small.x + 0.35 + k * 1.2} y={small.y + 0.35} w={0.95} d={0.95} h={0.9} tone="blue" active />
           ))}
           <IsoBadge at={[small.x + small.w / 2, small.y + small.d / 2, 1.3]} dy={-16} value="1.8K h with text" tone="blue" size={13} />
+          <IsoBadge at={[3.2, small.y + small.d / 2, 0.5]} value="220× more without" tone="orange" size={14} />
         </FitStage>
       </Figure>
     </div>

@@ -28,6 +28,11 @@
   flex: 1;
 }
 
+/* The rig takes the room; the model picker sits beside it. */
+.tr-split.mem-rig {
+  grid-template-columns: minmax(0, 2.4fr) minmax(0, 0.8fr);
+}
+
 .mem-cap {
   fill: none;
   stroke: var(--t-ink);

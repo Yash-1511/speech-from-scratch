@@ -133,8 +133,8 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
   if (building)
     return (
       <div className="tr-scene">
-        <div className="tr-split">
-          <MemoryRig {...rig} upTo={BUILD[scene]} newest={BUILD[scene] - 1} title={`sfs ${size}`} width={400} height={300} />
+        <div className="tr-split mem-rig">
+          <MemoryRig {...rig} upTo={BUILD[scene]} newest={BUILD[scene] - 1} title={`sfs ${size}`} width={600} height={340} />
           <Controls>
             <Segmented label="Model" value={size} onChange={setSize} options={(Object.keys(SIZES) as MemSize[]).map(k => ({ value: k, label: k }))} />
           </Controls>
@@ -145,8 +145,8 @@ export function MemoryStage({ stepIndex, playing }: StageProps) {
   if (scene === 'activations' || scene === 'check-biggest' || scene === 'guess')
     return (
       <div className="tr-scene">
-        <div className="tr-split">
-          <MemoryRig {...rig} newest={3} title={`sfs base`} width={400} height={300} />
+        <div className="tr-split mem-rig">
+          <MemoryRig {...rig} newest={3} title={`sfs base`} width={600} height={340} />
           {scene !== 'guess' && (
             <Controls>
               <Slider label={`Clips of ${CLIP_S} s`} min={1} max={40} value={clips} onChange={setClips} />
@@ -204,7 +204,7 @@ function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNo
     )
   return (
     <div className="tr-scene">
-      <MemoryRig {...rig} title={title} width={640} height={260} />
+      <MemoryRig {...rig} title={title} width={640} height={300} />
       <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory. Needed {fmtGb(total)}, the RTX 4090 has {fmtGb(rig.cap)}.</pre>
       {bar}
     </div>

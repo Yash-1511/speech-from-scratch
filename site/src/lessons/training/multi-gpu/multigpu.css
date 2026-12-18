@@ -17,7 +17,7 @@
 .mg-chart {
   display: block;
   width: 100%;
-  max-height: min(220px, 25vh);
+  max-height: min(290px, 33vh);
   overflow: visible;
 }
 
@@ -64,7 +64,7 @@
 .mg-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.8rem;
+  font-size: 0.9rem;
 }
 
 .mg-table th,
