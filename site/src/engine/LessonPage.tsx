@@ -404,9 +404,12 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
     ro.observe(fig)
     // The head and rail settle after the first fit on a fresh load (fonts, saved progress), taking room from the figure.
     for (const child of pane.children) ro.observe(child)
+    let live = true
+    document.fonts.ready.then(() => live && restart())
     window.addEventListener('resize', restart)
     schedule()
     return () => {
+      live = false
       cancelAnimationFrame(raf)
       ro.disconnect()
       window.removeEventListener('resize', restart)

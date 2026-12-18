@@ -2,7 +2,7 @@ import { useId, useMemo, useRef } from 'react'
 import { HEAT_VARS, makeRamp, rampCss } from './colors'
 import { useCssVars } from './hooks'
 import { monoWidth } from './IsoParts'
-import { MIN_TEXT_PX, readable, textScaleStyle, useSvgScale } from './textScale'
+import { labelStride, MIN_TEXT_PX, readable, textScaleStyle, useSvgScale } from './textScale'
 import './figures.css'
 
 export interface GridPoint {
@@ -29,7 +29,6 @@ export interface LatticeProps {
   label: string
 }
 
-const BOTTOM = 34
 const TOP = 16
 
 /**
@@ -46,13 +45,18 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
   const rowLabels = Array.from({ length: U + 1 }, (_, u) => (u === 0 ? 'nothing' : `"${tokens.slice(0, u).join(sep)}"`))
   const ref = useRef<SVGSVGElement>(null)
   const k = useSvgScale(ref)
-  const LEFT = 16 + Math.max(...rowLabels.map(l => monoWidth(l, readable(MIN_TEXT_PX, k))))
+  const fs = readable(MIN_TEXT_PX, k)
+  const LEFT = 16 + Math.max(...rowLabels.map(l => monoWidth(l, fs)))
+  // Frame numbers, then the axis title a line below them: both grow as the figure is drawn smaller.
+  const tickY = 6 + fs
+  const BOTTOM = tickY + fs * 1.4 + 4
   const vars = useCssVars(HEAT_VARS)
   const lut = useMemo(() => makeRamp(HEAT_VARS.map(v => vars[v] || '#000')), [vars])
   const width = LEFT + (T + 1) * cell + 10
   const height = TOP + (U + 1) * cell + BOTTOM
   const cx = (t: number) => LEFT + t * cell + cell / 2
   const cy = (u: number) => TOP + (U - u) * cell + cell / 2
+  const tickEvery = labelStride(Array.from({ length: T }, (_, t) => cx(t)), monoWidth(String(T), fs) + 6)
 
   return (
     <svg ref={ref} className="kit-lattice" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width, ...textScaleStyle(k) }} role="img" aria-label={label}>
@@ -85,11 +89,13 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
       <text x={cx(T)} y={TOP - 3} textAnchor="middle" className="kit-lattice-tick">
         end
       </text>
-      {Array.from({ length: T }, (_, t) => (
-        <text key={t} x={cx(t)} y={height - BOTTOM + 16} textAnchor="middle" className="kit-lattice-tick">
-          {t + 1}
-        </text>
-      ))}
+      {Array.from({ length: T }, (_, t) =>
+        t % tickEvery === 0 ? (
+          <text key={t} x={cx(t)} y={height - BOTTOM + tickY} textAnchor="middle" className="kit-lattice-tick">
+            {t + 1}
+          </text>
+        ) : null,
+      )}
       <text x={LEFT + (T * cell) / 2} y={height - 4} textAnchor="middle" className="kit-lattice-tick">
         audio frame →
       </text>
