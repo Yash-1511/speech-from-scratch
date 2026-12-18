@@ -583,14 +583,23 @@ button {
   overflow: hidden;
 }
 
-/* The grid is a mask over a flat fill, so its lines take --canvas-grid in either theme. */
+/*
+ * The grid is a mask over a flat fill, so its lines take --canvas-grid in either theme.
+ * Hairlines, faded out from the middle by a soft ellipse, so the grid sits behind the figure rather than on it.
+ */
 .stage-card::before {
   content: '';
   position: absolute;
   inset: 0;
   background: var(--canvas-grid);
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / 28px 14px repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='1.6'/%3E%3C/svg%3E") 0 0 / 28px 14px repeat;
+  -webkit-mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='0.65'/%3E%3C/svg%3E") 0 0 / 40px 20px repeat,
+    radial-gradient(ellipse 62% 58% at 50% 50%, #000 0%, rgba(0, 0, 0, 0.92) 42%, rgba(0, 0, 0, 0.35) 78%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='28' height='14'%3E%3Cpath d='M0 7L14 0L28 7L14 14Z' fill='none' stroke='black' stroke-width='0.65'/%3E%3C/svg%3E") 0 0 / 40px 20px repeat,
+    radial-gradient(ellipse 62% 58% at 50% 50%, #000 0%, rgba(0, 0, 0, 0.92) 42%, rgba(0, 0, 0, 0.35) 78%, transparent 100%);
+  mask-composite: intersect;
   pointer-events: none;
 }
 

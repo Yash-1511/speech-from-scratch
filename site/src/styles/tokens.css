@@ -33,7 +33,7 @@
   --bg-surface: #f6eee3;
   --bg-surface-hover: #efe5d8;
   --canvas: #f7efe4;
-  --canvas-grid: rgba(80, 60, 35, 0.1);
+  --canvas-grid: rgba(168, 145, 111, 0.34);
   --ink: #1d1b18;
   --ink-soft: #34302b;
   --ink-mute: #68625a;
@@ -135,7 +135,7 @@
   --bg-surface: #171a21;
   --bg-surface-hover: #1e222b;
   --canvas: #0e1015;
-  --canvas-grid: rgba(255, 255, 255, 0.032);
+  --canvas-grid: rgba(255, 255, 255, 0.07);
   --ink: #f2f3f5;
   --ink-soft: #c9ccd3;
   --ink-mute: #8f95a1;

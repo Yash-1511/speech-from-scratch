@@ -28,7 +28,7 @@ This file is the source of truth for colour, type and layout. `site/src/styles/t
 | `--bg-surface` inset, chip | `#f6eee3` | `#171a21` |
 | `--bg-surface-hover` | `#efe5d8` | `#1e222b` |
 | `--canvas` stage background | `#f7efe4` | `#0e1015` |
-| `--canvas-grid` iso grid lines | `rgba(80,60,35,0.10)` | `rgba(255,255,255,0.032)` |
+| `--canvas-grid` iso grid lines (40×20 hairline cells, faded out from the middle by a soft ellipse) | `rgba(168,145,111,0.34)` | `rgba(255,255,255,0.07)` |
 | `--ink` | `#1d1b18` | `#f2f3f5` |
 | `--ink-soft` | `#34302b` | `#c9ccd3` |
 | `--ink-mute` | `#6f6961` (≥4.5:1 on panel) | `#8f95a1` |
