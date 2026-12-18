@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Cpu, Laptop } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
-import { RecapCards, ServeMachine, Shelf } from '../_shared/machines'
+import { RecapCards, ServeMachine } from '../_shared/machines'
+import { RtfScene, ServeCostScene } from './scenes'
 import { Scene, Source, fmt } from '../../data/_shared/charts'
 import { Timeline } from '../_shared/Timeline'
 import { EXAMPLE, exampleSteps, measured, offlineSteps } from '../streaming/model'
@@ -153,15 +153,13 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'rtf') {
     return (
       <Scene>
-        <Figure label="RTFx · seconds of audio transcribed per second of compute · block height on a log scale, 10 to 10 000" caption="Ours were measured on a laptop CPU. The leaderboard models were measured on a GPU the leaderboard does not name.">
-          <Shelf
+        <Figure label="RTFx · seconds of audio transcribed per second of compute · block height on a log scale, 1 to 10 000" caption="Ours were measured on a laptop CPU. The leaderboard models were measured on a GPU the leaderboard does not name.">
+          <RtfScene
             items={[
-              { label: 'tone model · /transcribe', value: MEASURED.toneRtfx, tone: 'blue' as const, icon: Laptop },
-              { label: 'sfs tiny · model only', value: MEASURED.tinyRtfx, tone: 'blue' as const, icon: Laptop },
-              ...MODELS.map(x => ({ label: SHORT[x.id], value: x.rtfx, tone: 'pink' as const, icon: Cpu })),
-            ].map(x => ({ ...x, value: Math.log10(x.value / 10), text: `RTFx ${fmt(x.value)}` }))}
-            max={3}
-            height={240}
+              { label: 'tone model · /transcribe', rtfx: MEASURED.toneRtfx, ours: true },
+              { label: 'sfs tiny · model only', rtfx: MEASURED.tinyRtfx, ours: true },
+              ...MODELS.map(x => ({ label: SHORT[x.id], rtfx: x.rtfx, ours: false })),
+            ]}
             label="RTFx on a log scale for our two models on a laptop and three leaderboard models."
           />
         </Figure>
@@ -196,7 +194,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
           <Slider label="Busy time (assumption)" min={10} max={100} step={5} value={util} onChange={setUtil} unit="%" />
         </Controls>
         <Figure label={`Estimate · ${m.label} on ${g.label} (RunPod Community) · price ÷ (RTFx × busy time)`}>
-          <ServeMachine mode="batch" values={{ api: `${g.label} · $${g.community.toFixed(2)}/h`, model: `RTFx ${fmt(m.rtfx)}` }} playing={playing} stepKey={stepIndex} height={190} label={`${m.label} on a ${g.label} at $${g.community.toFixed(2)} an hour: about ${money(cost)} per hour of audio (estimate).`} />
+          <ServeCostScene gpuLabel={g.label} price={g.community} modelLabel={SHORT[m.id]} rtfx={m.rtfx} busy={util / 100} cost={cost} costText={money(cost)} playing={playing} stepKey={stepIndex} label={`${m.label} on a ${g.label} at $${g.community.toFixed(2)} an hour: about ${money(cost)} per hour of audio (estimate).`} />
         </Figure>
         <Source>prices: <Cite bare to={['compute:R1']} /> · RTFx: <Cite bare to={['leaderboard:L1']} /></Source>
       </Scene>

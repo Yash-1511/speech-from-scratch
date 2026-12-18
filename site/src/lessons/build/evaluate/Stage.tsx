@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
-import { Check, X } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { AlignView, Cite, Controls, Figure, Segmented, Toggle, align, counts, corpusWer, normalizeText, usePlayhead, useReducedMotion, words } from '../../../ui'
-import { LabMachine, RecapCards, Track, type LabMachineProps } from '../_shared/machines'
+import { LabMachine, RecapCards, type LabMachineProps } from '../_shared/machines'
+import { FairScene } from './scenes'
 import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { CLIPS, MODELS, type ModelId } from './clips'
 
@@ -186,21 +186,16 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
 
   if (scene === 'fair') {
     const rows = [
-      { what: 'IndicConformer · Arena', value: '8.78', why: 'other test set', ok: false },
-      { what: 'nemotron · FLEURS hi', value: '8.13–6.81', why: 'normaliser unknown', ok: false },
-      { what: 'IndicConformer · Vaani', value: '13.2', why: 'other test set', ok: false },
-      { what: 'evaluate.py', value: 'TBD', why: 'same clips, same rules', ok: true },
+      { what: 'IndicConformer · Arena', value: '8.78', why: 'other test set', ok: false, wer: 8.78 },
+      { what: 'nemotron · FLEURS hi', value: '8.13–6.81', why: 'normaliser unknown', ok: false, wer: [6.81, 8.13] as [number, number] },
+      { what: 'IndicConformer · Vaani', value: '13.2', why: 'other test set', ok: false, wer: 13.2 },
+      { what: 'evaluate.py', value: 'TBD', why: 'same clips, same rules', ok: true, wer: null },
     ]
     return (
       <Scene>
         <Figure label="Published Hindi WERs against the recipe's own evaluation · comparable with sfs-indic?" caption="Voice Arena is Monsoon + Private; IndicConformer's leaderboard row uses the leaderboard's normaliser. evaluate.py runs FLEURS test and IndicVoices valid through normalize_text.">
-          <Track
-            wires={false}
-            stops={rows.map(r => ({ label: `${r.what} · ${r.value}`, value: `${r.ok ? 'yes' : 'no'}: ${r.why}`, tone: r.ok ? ('green' as const) : ('red' as const), icon: r.ok ? Check : X, active: r.ok }))}
-            playing={playing}
-            stepKey={stepIndex}
-            height={230}
-            unit={20}
+          <FairScene
+            rows={rows}
             label={`Four Hindi numbers. ${rows.map(r => `${r.what}, WER ${r.value}: ${r.ok ? 'comparable' : 'not comparable'}, ${r.why}`).join('; ')}.`}
           />
         </Figure>

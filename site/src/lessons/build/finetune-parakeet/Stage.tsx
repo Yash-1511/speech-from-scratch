@@ -16,7 +16,8 @@ import {
   useReducedMotion,
   type Cell,
 } from '../../../ui'
-import { MixMachine, ParakeetMachine, RecapCards, Shelf, type ParakeetMachineProps } from '../_shared/machines'
+import { ParakeetMachine, RecapCards, type ParakeetMachineProps } from '../_shared/machines'
+import { HopperScene, RowsScene, VocabScene } from './scenes'
 import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { num } from '../_shared/prices'
 import { PIECES, type Piece } from './pieces'
@@ -55,28 +56,6 @@ function flatten(hours: number[], temp: number) {
 }
 
 const pieceToken = (p: Piece) => ({ text: p.unk ? `<unk> ${p.piece}` : p.piece, tone: p.unk ? ('error' as const) : p.id >= BASE ? ('accent' as const) : ('default' as const) })
-
-/** The vocabulary as a strip of ids: the base pieces, then the appended ones. */
-function IdStrip({ pieces, merged }: { pieces: Piece[]; merged: boolean }) {
-  const size = merged ? MERGED : BASE
-  return (
-    <div className="ft-ids" aria-label={`Vocabulary ids 0 to ${size - 1}. Marks show the ids this sentence uses.`} role="img">
-      <div className="ft-ids-track">
-        <span className="ft-ids-base" style={{ width: `${(BASE / MERGED) * 100}%` }}>
-          base 0 to 8 191
-        </span>
-        {merged && <span className="ft-ids-new" style={{ left: `${(BASE / MERGED) * 100}%`, width: `${((MERGED - BASE) / MERGED) * 100}%` }} />}
-        {pieces.map((p, i) => (
-          <span key={i} className={`ft-ids-mark${p.unk ? ' is-unk' : p.id >= BASE ? ' is-new' : ''}`} style={{ left: `${(p.id / MERGED) * 100}%` }} />
-        ))}
-      </div>
-      <div className="ft-ids-axis">
-        <span>0</span>
-        <span>{merged ? '8 192 to 8 439: new' : '8 191'}</span>
-      </div>
-    </div>
-  )
-}
 
 /** Output rows of the joint, before and after the vocabulary grows: [tokens, blank, durations]. */
 function rows(merged: boolean): Cell[][] {
@@ -204,8 +183,8 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             ))}
           </div>
         </Figure>
-        <Figure label="Where the ids sit in the vocabulary">
-          <IdStrip pieces={pieces} merged={after} />
+        <Figure label="Where the pieces land in the vocabulary">
+          <VocabScene pieces={pieces.map(x => ({ text: x.piece, where: x.unk ? 'unk' : x.id >= BASE ? 'new' : 'old' }))} merged={after} playing={playing} stepKey={`${stepIndex}-${row}-${after}`} label={`Ids 0 to 8 191 are Parakeet's pieces; ${after ? '248 new pieces, ids 8 192 to 8 439, are added after them' : 'the new pieces are not added yet'}. ${pieces.filter(x => x.unk).length} pieces of this sentence are unknown and ${pieces.filter(x => x.id >= BASE).length} land in the new ones.`} />
         </Figure>
       </Scene>
     )
@@ -225,7 +204,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     if (scene === 'predict') return <Scene>{machine({ jointTone: 'blue', values: { joint: '+248 new rows', out: 'English clip → ?' }, height: 170, label: 'The joint now has 248 new output rows. What does it write for an English clip?' })}{grid}</Scene>
     return (
       <Scene>
-        {machine({ jointTone: 'blue', values: { voice: 'an English clip', joint: init === 'unk' ? 'new rows: lowered <unk>' : 'new rows: zeros + bias', out: init === 'unk' ? '▁the …' : 'Hindi pieces only' }, outTone: init === 'unk' ? 'blue' : 'orange', height: 140, label: init === 'unk' ? 'With the new rows a lowered copy of the unknown row, the English clip still transcribes as English.' : 'With zero rows plus a bias, a new Hindi piece wins every frame and English comes out as Hindi pieces.' })}
         <Controls>
           <Segmented
             label="New rows start as"
@@ -238,17 +216,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           />
         </Controls>
         <Figure label="One frame of an English clip · made-up scores · block height is the score" caption={`An illustration, not logged values. The model picks the highest score. The new piece: ${init === 'unk' ? '<unk> was never emitted, then 2 lower' : 'the same constant at every frame'}.`}>
-          <Shelf
-            items={[
-              { label: '▁the · the right token', value: 3.1, text: '3.1', tone: 'pink' },
-              { label: 'blank', value: 2.6, text: '2.6', tone: 'sand' },
-              { label: 'a new Hindi piece', value: init === 'unk' ? 0.4 : 3.4, text: init === 'unk' ? '0.4 · loses' : '3.4 · wins', tone: init === 'unk' ? 'blue' : 'orange' },
-            ]}
-            max={4}
-            height={170}
-            unit={18}
-            label="Scores for one frame. With zero rows and a constant bias the new piece wins. As a lowered copy of the unknown token it loses."
-          />
+          <RowsScene init={init} playing={playing} stepKey={`${stepIndex}-${init}`} label="The joint's output rows as a deck, and the scores of one frame. With zero rows and a constant bias the new piece wins. As a lowered copy of the unknown token it loses." />
         </Figure>
       </Scene>
     )
@@ -265,12 +233,12 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Slider label="Training step" min={0} max={20000} step={100} value={step} onChange={setStep} format={v => num(v)} />
         </Controls>
         <Figure label={frozen ? 'Stage A · encoder frozen' : 'Stage B · everything trains'}>
-          {machine({ encoder: frozen ? 'frozen' : 'train', jointTone: 'blue', values: { encoder: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5`, joint: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5` }, outTone: 'blue', height: 140, label: frozen ? 'Stage A: the encoder is frozen; only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.' })}
+          {machine({ encoder: frozen ? 'frozen' : 'train', jointTone: 'blue', values: { encoder: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5`, joint: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5` }, outTone: 'blue', height: 330, label: frozen ? 'Stage A: the encoder is frozen; only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.' })}
         </Figure>
         <Figure label="Learning rate (× 10⁻⁵) over 20 000 steps" caption="Computed from finetune.yaml: 1 000 warmup steps, then a cosine down to 1e-6.">
           <LinePlot
             frame
-            height={130}
+            height={90}
             x={[0, 20000]}
             y={[0, 10.5]}
             series={[
@@ -300,11 +268,10 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Slider label="Temperature" min={0} max={1} step={0.05} value={temp} onChange={setTemp} format={v => v.toFixed(2)} hint="finetune.yaml: 0.5" />
         </Controls>
         <Figure label="Where the training clips come from" caption="Indian drums are sized by their hours, the European one by its share. Each pill is the share of clips drawn from it.">
-          <MixMachine
+          <HopperScene
             sources={[...SOURCES.map((s, i) => ({ label: s.label, hours: s.hours, share: inner[i] * indic, tone: (['blue', 'pink', 'sand', 'sand'] as const)[i] })), { label: 'European', share: replay / 100, tone: 'orange' as const }]}
             playing={playing}
             stepKey={stepIndex}
-            height={190}
             label={`Five drums feed one conveyor into Parakeet: the four Indian sources share ${100 - replay}% of the clips after the temperature, and European replay gives ${replay}%.`}
           />
         </Figure>

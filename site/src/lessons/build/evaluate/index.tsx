@@ -9,7 +9,7 @@ const lesson: Lesson = {
   title: 'Evaluate like a lab',
   summary: 'Score every model on the same clips with the same normaliser and the same formula, per language, and treat published numbers as context.',
   mystery: 'One model, two different English WERs. Nobody cheated. How?',
-  cliffhanger: 'You can train and measure a model. What would the strong one, in 36 languages, cost, and who would pay for it?',
+  cliffhanger: 'You can train and measure a model. What would a 36-language one cost, and who pays?',
   minutes: 15,
   level: 'intermediate',
   notebook: 'notebooks/m09-l04-evaluate.ipynb',
@@ -242,10 +242,10 @@ print(wer(refs, hyps))`,
       kind: 'recap',
       body: (
         <ul>
-          <li>The same weights scored 6.34 and 7.04 on two sets of English tests.</li>
-          <li>Normalising both sides cleared the punctuation errors, not the word ones.</li>
-          <li>Corpus WER sums errors and words; the clip average gave a different number.</li>
-          <li>The myth broke: Model C went from last to first when only the normaliser changed.</li>
+          <li>The same weights scored 6.34 and 7.04 on two English test sets.</li>
+          <li>Normalising both sides cleared punctuation errors, not word errors.</li>
+          <li>Corpus WER sums errors and words; the clip average differed.</li>
+          <li>The myth broke: Model C went from last to first.</li>
           <li>On 73 words, the gap between two models was one word.</li>
         </ul>
       ),

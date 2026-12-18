@@ -10,11 +10,11 @@ const TONES = Array.from({ length: 96 }, (_, i) => {
   return (k < 9 ? Math.sin((k / 9) * Math.PI) : 0) * (0.55 + 0.35 * Math.sin(i * 1.7))
 })
 
-const TALK = { x: 0, y: 0.4 }
-const RIBBON = { x: 2.2, y: -1.6, length: 4.2, depth: 1 }
-const PAST = { x: 2.6, y: -3.6, r: 0.6, h: 0.9 }
-const ENCODER = { x: 7.8, y: -5.6, layers: 4, w: 1.7, d: 1.7, layerH: 0.3, gap: 0.14 }
-const OUT_TRAY = { x: 11, y: -8.8 }
+const TALK = { x: 0, y: 0.4, size: 1.7 }
+const RIBBON = { x: 2.6, y: -1.6, length: 4.2, depth: 1.8 }
+const PAST = { x: 3, y: -4.2, r: 0.9, h: 1.3 }
+const ENCODER = { x: 8, y: -6, layers: 5, w: 2.3, d: 2.3, layerH: 0.5, gap: 0.2 }
+const OUT_TRAY = { x: 11.6, y: -9.6 }
 
 export interface StreamMachineProps {
   /** How much of the recording has arrived, 0 to 1. */
@@ -23,6 +23,8 @@ export interface StreamMachineProps {
   written: string
   /** Leave the settings out for the offline recogniser, which waits for the whole recording. */
   setting?: { chunk: number; lookahead: number; left: number }
+  /** The wait before any text, pinned over the tray: the offline recogniser's delay. */
+  wait?: string
   playing: boolean
   stepKey: unknown
   width?: number
@@ -37,7 +39,7 @@ export interface StreamMachineProps {
  * context from the past drum) goes up the encoder, and the letters land on the
  * tray as soon as their chunk is done.
  */
-export function StreamMachine({ progress, written, setting, playing, stepKey, width = 640, height = 190, unit = 18, label }: StreamMachineProps) {
+export function StreamMachine({ progress, written, setting, wait, playing, stepKey, width = 640, height = 190, unit = 18, label }: StreamMachineProps) {
   const toRibbon = { from: IsoTalker.anchor(TALK, 'out'), to: IsoWaveRibbon.anchor(RIBBON, 'in'), elbow: 'x' as const }
   const toEncoder = { from: IsoWaveRibbon.anchor(RIBBON, 'out'), to: IsoModel.anchor(ENCODER, 'in'), elbow: 'x' as const }
   const tokens = written ? written.split('') : ['…']
@@ -52,7 +54,7 @@ export function StreamMachine({ progress, written, setting, playing, stepKey, wi
       <IsoWire {...toRibbon} tone="blue" />
       <IsoWaveRibbon {...RIBBON} samples={TONES} progress={progress} />
       <IsoWire {...toEncoder} tone="blue" />
-      <IsoModel {...ENCODER} tone="sand" active={written ? 3 : -1} />
+      <IsoModel {...ENCODER} tone="sand" active={written ? 4 : -1} />
       <IsoWire {...toTray} tone="pink" />
       <IsoTokenTray {...OUT_TRAY} tokens={tokens} tone="pink" active={written ? tokens.length - 1 : -1} />
       <Packets {...toRibbon} tone="blue" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} />
@@ -60,7 +62,8 @@ export function StreamMachine({ progress, written, setting, playing, stepKey, wi
       {written && <Packets {...toTray} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} />}
       <IsoBadge at={[RIBBON.x + 0.4, RIBBON.y + 1, 0.1]} dy={28} value={setting ? `chunk ${setting.chunk} ms` : 'the whole recording'} tone="blue" size={12} />
       {setting && setting.lookahead > 0 && <IsoBadge at={[RIBBON.x + RIBBON.length, RIBBON.y + 0.5, 0.1]} dx={64} dy={28} value={`+${setting.lookahead} ms ahead`} tone="pink" size={12} />}
-      {past && <IsoBadge at={[PAST.x, PAST.y, PAST.h]} dx={-60} dy={-6} value={`${setting.left} ms past`} size={12} />}
+      {past && <IsoBadge at={[PAST.x, PAST.y, PAST.h]} dx={-8} dy={-26} value={`${setting.left} ms past`} size={12} />}
+      {wait && <IsoBadge at={[OUT_TRAY.x + 1, OUT_TRAY.y + 0.6, 0.6]} dy={-30} value={`waits ${wait}`} tone="orange" size={12} />}
     </FitStage>
   )
 }

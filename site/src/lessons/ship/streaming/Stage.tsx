@@ -65,6 +65,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {viewSwitch}
         <Figure label="An offline recogniser · the tone word “badcebad”" caption={`Each box is one tone, one letter. The blue line is now. The first tone ends at ${EXAMPLE.letters[0].end.toFixed(2)} s; nothing is written until the last has arrived.`}>
+          {machine({ written: live(offlineSteps(compute)), height: 235, wait: offlineDelay, label: 'An offline recogniser: the whole recording is stored, then the encoder reads it and every letter is written at once.' })}
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={offlineSteps(compute)} now={now} label="Audio arrives letter by letter over 1.3 seconds. The offline model writes all eight letters at once, after the audio ends." />
         </Figure>
       </Scene>
@@ -84,6 +85,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {viewSwitch}
         <Figure label={`Chunk ${s.chunk} ms · left context ${s.left} ms · lookahead ${s.lookahead} ms`} caption={captions[scene]}>
+          {machine({ written: live(steps), setting: s, height: 235, label: `Streaming the tone word: ${s.chunk} ms chunks, ${s.left} ms of left context, ${s.lookahead} ms of lookahead.` })}
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={steps} now={now} chunkMs={s.chunk} window={{ leftMs: s.left, chunkMs: s.chunk, lookaheadMs: s.lookahead }} label={`Streaming the tone word with ${s.chunk} millisecond chunks. The model wrote ${exampleText(s) || 'nothing'}.`} />
         </Figure>
         {scene === 'delay' && <DelayVerdicts s={s} />}
@@ -99,6 +101,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
           <Slider label="Lookahead" min={0} max={LOOKAHEADS.length - 1} value={lookI} onChange={setLookI} format={i => `${LOOKAHEADS[i]} ms`} />
           <Segmented label="Left context" value={String(left)} onChange={v => setLeft(Number(v))} options={LEFTS.map(l => ({ value: String(l), label: `${l} ms` }))} />
         </Controls>
+        {machine({ written: exampleText(own), setting: own, height: 210, label: `Your setting: ${own.chunk} ms chunks, ${own.lookahead} ms lookahead, ${own.left} ms of left context.` })}
         <TradeoffPlot s={own} />
       </Scene>
     )
@@ -204,20 +207,24 @@ function TradeoffPlot({ s }: { s: Setting }) {
     }),
   }))
   const here = latency(s, measured(s).computeMsPerStep).average
+  const worst = Math.max(...series.flatMap(l => l.points.map(p => p[1])))
+  const top = [3, 10, 30, 90].find(v => worst <= v) ?? 90
+  const right = Math.ceil(Math.max(...series.flatMap(l => l.points.map(p => p[0]))) / 200) * 200
   return (
     <Figure label={`Errors against delay · left context ${s.left} ms · one line per lookahead, one point per chunk from 80 to 960 ms · lower left is better`}>
       <LinePlot
         frame
         width={640}
-        height={120}
-        x={[0, 1300]}
-        y={[0, 90]}
+        height={170}
+        x={[0, right]}
+        y={[0, top]}
         xLabel="average delay"
         yLabel="character errors"
         series={series}
-        markers={[{ x: here, label: `you · ${exampleText(s) || '∅'}`, tone: 'accent' }]}
-        xTicks={[0, 250, 500, 750, 1000, 1250].map(v => ({ value: v, label: `${v} ms` }))}
-        yTicks={[0, 30, 60, 90].map(v => ({ value: v, label: `${v}%` }))}
+        markers={[{ x: here, label: `you · ${ms(here)} · ${pct(measured(s).cer)}`, tone: 'accent' }]}
+        hlines={[{ y: 0, tone: 'accent', dash: '4 3', label: 'writes badcebad exactly' }]}
+        xTicks={Array.from({ length: right / 200 + 1 }, (_, i) => i * 200).map(v => ({ value: v, label: `${v} ms` }))}
+        yTicks={[0, top / 3, (2 * top) / 3, top].map(v => ({ value: v, label: `${+v.toFixed(1)}%` }))}
         label="Character error rate against average delay for every chunk size, one line per lookahead."
       />
       <Legend items={LOOKAHEADS.map((l, i) => ({ label: `lookahead ${l} ms`, tone: TONES[i] }))} />

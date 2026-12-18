@@ -1,6 +1,6 @@
 import { AudioLines, Combine, Cpu, Database, FileText, Filter, HardDrive, Laptop, Lock, Merge, Server, type LucideIcon } from 'lucide-react'
 import type { CSSProperties, ReactNode } from 'react'
-import { IsoBadge, IsoBlock, IsoCylinder, IsoDocument, IsoGpu, IsoLaptop, IsoModel, IsoPlatform, IsoServer, IsoSpecTile, IsoStage, IsoTalker, IsoWire, Packets, boxAnchor, type IsoStageProps, type IsoTone, type Point3 } from '../../../ui'
+import { IsoBadge, IsoBlock, IsoCylinder, IsoDocument, IsoGpu, IsoLaptop, IsoModel, IsoPlatform, IsoServer, IsoSpecTile, IsoStage, IsoTalker, IsoWire, Packets, boxAnchor, useIso, type IsoStageProps, type IsoTone, type Point3 } from '../../../ui'
 import { useFitHeight } from '../../../ui/fit'
 import './build.css'
 
@@ -212,10 +212,10 @@ export function PodMachine({ stopped = false, flow = 'train', gpuLabel = 'RTX 40
   )
 }
 
-const TALKER = { x: 0, y: 0.4 }
-const ENC = { x: 3.2, y: -3.4, layers: 4, w: 1.8, d: 1.8, layerH: 0.3, gap: 0.14 }
-const JOINT = { x: 7.4, y: -7.2, w: 1.5, d: 1.5, h: 1 }
-const SHEET = { x: 11.4, y: -10.8, size: 1.2 }
+const TALKER = { x: 0, y: 0.4, size: 1.5 }
+const ENC = { x: 2.9, y: -3.3, layers: 5, w: 2.6, d: 2.6, layerH: 0.5, gap: 0.2 }
+const JOINT = { x: 6.9, y: -6.9, w: 2.2, d: 2.2, h: 1.6 }
+const SHEET = { x: 10.6, y: -10.2, size: 1.6 }
 
 export interface ParakeetMachineProps {
   /** The encoder stack: training, or frozen (faded, with a lock). */
@@ -250,8 +250,8 @@ export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values 
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
       <IsoTalker {...TALKER} speaking={playing} />
       <IsoWire {...toEnc} tone="orange" />
-      <g opacity={frozen ? 0.55 : 1}>
-        <IsoModel {...ENC} tone={frozen ? 'sand' : 'pink'} label="encoder" labelIcon={frozen ? Lock : undefined} />
+      <g opacity={frozen ? 0.85 : 1}>
+        <IsoModel {...ENC} tone={frozen ? 'teal' : 'pink'} label="encoder" labelIcon={frozen ? Lock : undefined} />
       </g>
       <IsoWire {...toJoint} tone="pink" />
       <IsoBlock {...JOINT} tone={jointTone} icon={Combine} />
@@ -261,8 +261,8 @@ export function ParakeetMachine({ encoder = 'train', jointTone = 'sand', values 
       <Packets {...toJoint} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       <Packets {...toSheet} tone={outTone} shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1500} />
       {values.voice && <IsoBadge at={[TALKER.x, TALKER.y, 0]} dx={-30} dy={26} value={values.voice} tone="orange" size={12} />}
-      {values.encoder && <IsoBadge at={[ENC.x + ENC.w / 2, ENC.y + ENC.d / 2, 1.7]} dy={-24} value={values.encoder} tone={frozen ? undefined : 'pink'} icon={frozen ? Lock : undefined} size={12} />}
-      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={lift ? -76 : -26} leader={lift} value={values.joint ? `joint · ${values.joint}` : 'decoder + joint'} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
+      {values.encoder && <IsoBadge at={[ENC.x + ENC.w / 2, ENC.y + ENC.d / 2, 3.5]} dy={-24} value={values.encoder} tone={frozen ? undefined : 'pink'} icon={frozen ? Lock : undefined} size={12} />}
+      <IsoBadge at={[JOINT.x + JOINT.w / 2, JOINT.y + JOINT.d / 2, JOINT.h]} dy={lift ? -112 : -26} leader={lift} value={values.joint ? `joint · ${values.joint}` : 'decoder + joint'} tone={jointTone === 'sand' ? undefined : jointTone} size={12} />
     </FitStage>
   )
 }
@@ -420,39 +420,70 @@ export interface TowerPart {
   tone: IsoTone
 }
 
-const TOWER = { w: 2, d: 2, tall: 4, step: 6 }
+const TOWER = { w: 3, d: 3, tall: 7, step: 7.5, floor: 0.1 }
+const BAND_GAP = 30
+
+/** Leader pills in a column right of the last tower, one per part, in tower order, never touching. */
+function TowerLabels({ stack, towers, x, y, format }: { stack: { pieces: { z: number; h: number; part: TowerPart; v: number }[] }; towers: { values: number[] }[]; x: number; y: number; format: (v: number) => string }) {
+  const { project } = useIso()
+  const rows = stack.pieces.map((p, j) => ({ p, j, sy: project([x, y, p.z + p.h / 2])[1] })).sort((a, b) => a.sy - b.sy)
+  let floor = -Infinity
+  return (
+    <>
+      {rows.map(({ p, j, sy }) => {
+        const at = Math.max(sy, floor + BAND_GAP)
+        floor = at
+        const low = towers[0].values[j]
+        return <IsoBadge key={j} at={[x, y, p.z + p.h / 2]} dx={175} dy={at - sy} leader value={`${p.part.label} · ${format(low)} to ${format(p.v)}`} tone={p.part.tone === 'sand' ? undefined : p.part.tone} size={12} />
+      })}
+    </>
+  )
+}
 
 /**
- * Stacked columns drawn to scale: each tower is the same parts stacked in
- * order, its total on top and its name at its foot. Parts of the last tower
- * tall enough to hold a pill are named beside it.
+ * Stacked columns drawn to scale on one platform: each tower is the same
+ * parts stacked in order and its total sits on top. Every part is named in a
+ * pill beside the last tower with both of its ends, and a dashed line joins
+ * the same part across the towers so you see it grow. The two thinnest parts
+ * keep a floor of 0.1 so they stay visible.
  */
 export function Towers({ parts, towers, format, width = 640, height = 240, unit = 20, label }: { parts: TowerPart[]; towers: { label: string; values: number[] }[]; format: (v: number) => string; width?: number; height?: number; unit?: number; label: string }) {
   const max = Math.max(...towers.map(t => t.values.reduce((s, v) => s + v, 0)))
   const h = (v: number) => (TOWER.tall * v) / max
+  const stacks = towers.map((t, i) => {
+    let z = 0
+    return {
+      x: i * TOWER.step,
+      y: -i * TOWER.step,
+      total: t.values.reduce((s, v) => s + v, 0),
+      pieces: t.values.map((v, j) => {
+        const piece = { z, h: Math.max(TOWER.floor, h(v)), part: parts[j], v }
+        z += piece.h
+        return piece
+      }),
+      top: 0,
+    }
+  })
+  stacks.forEach(s => (s.top = s.pieces.reduce((m, p) => Math.max(m, p.z + p.h), 0)))
+  const last = stacks[stacks.length - 1]
   return (
     <FitStage width={width} height={height} unit={unit} fit pad={10} label={label}>
-      {towers.map((t, i) => {
-        const x = i * TOWER.step
-        const y = -i * TOWER.step
-        const total = t.values.reduce((s, v) => s + v, 0)
-        const last = i === towers.length - 1
-        let z = 0
-        const pieces = t.values.map((v, j) => {
-          const piece = { z, h: h(v), part: parts[j], v }
-          z += h(v)
-          return piece
-        })
-        return (
-          <g key={t.label}>
-            {pieces.map((p, j) => (
-              <IsoBlock key={j} x={x} y={y} z={p.z} w={TOWER.w} d={TOWER.d} h={Math.max(0.04, p.h)} tone={p.part.tone} shadow={j === 0} />
-            ))}
-            {last && pieces.map((p, j) => (p.h >= 0.5 ? <IsoBadge key={j} at={[x + TOWER.w, y + TOWER.d / 2, p.z + p.h / 2]} dx={86} dy={8} leader value={`${p.part.label} · ${format(p.v)}`} tone={p.part.tone === 'sand' ? undefined : p.part.tone} size={12} /> : null))}
-            <IsoBadge at={[x + TOWER.w / 2, y + TOWER.d / 2, z]} dy={-22} value={`${t.label} · ${format(total)}`} size={12} />
-          </g>
-        )
-      })}
+      <IsoPlatform x={-1} y={-(towers.length - 1) * TOWER.step - 1} z={-0.2} w={(towers.length - 1) * TOWER.step + TOWER.w + 2} d={(towers.length - 1) * TOWER.step + TOWER.d + 2} h={0.2} tone="sand" />
+      {stacks.slice(1).map((s, i) =>
+        s.pieces.map((p, j) => {
+          const a = stacks[i].pieces[j]
+          return <IsoWire key={`${i}-${j}`} from={[stacks[i].x + TOWER.w, stacks[i].y + TOWER.d / 2, a.z + a.h]} to={[s.x, s.y + TOWER.d / 2, p.z + p.h]} arrow="none" dashed />
+        }),
+      )}
+      {stacks.map((s, i) => (
+        <g key={towers[i].label}>
+          {s.pieces.map((p, j) => (
+            <IsoBlock key={j} x={s.x} y={s.y} z={p.z} w={TOWER.w} d={TOWER.d} h={p.h} tone={p.part.tone} shadow={j === 0} />
+          ))}
+          <IsoBadge at={[s.x + TOWER.w / 2, s.y + TOWER.d / 2, s.top]} dy={-24} value={`${towers[i].label} · ${format(s.total)}`} size={12} />
+        </g>
+      ))}
+      <TowerLabels stack={last} towers={towers} x={last.x + TOWER.w} y={last.y + TOWER.d / 2} format={format} />
     </FitStage>
   )
 }

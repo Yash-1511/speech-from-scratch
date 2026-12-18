@@ -7,6 +7,7 @@ import { BenchMachine, MixMachine, ParakeetMachine, RecapCards, Towers, Track, t
 import { Scene, Source, Stat, StatRow } from '../_shared/parts'
 import { num, usd } from '../_shared/prices'
 import { A100, BUDGET, MILESTONES, MIX, PARAMS, TIERS, type Group } from './plan'
+import { SponsorScene } from './scenes'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
 export const SCENES = ['why', 'mix', 'balance', 'myth', 'predict', 'model', 'check-pieces', 'leftout', 'compute', 'budget', 'milestones', 'sponsor', 'check-sponsor', 'recap'] as const
@@ -18,10 +19,10 @@ const GROUP_ISO: Record<Group, IsoTone> = { English: 'sand', European: 'pink', I
 const GROUPS: Group[] = ['English', 'European', 'Indian', 'All']
 const HOURS_STEPS = [5000, 10000, 25000, 50000, 100000, 200000, 400000]
 const LEDGER = [
-  { when: 'M0', item: 'storage', est: '$100 to $250 a month', low: 100, icon: HardDrive },
-  { when: 'M1', item: 'rehearsal', est: '$20 to $110', low: 20, icon: FlaskConical },
-  { when: 'M3–M4', item: 'main run', est: '$1 986 to $10 950', low: 1986, icon: Cpu },
-  { when: 'M5', item: 'evaluation', est: '$50 to $200', low: 50, icon: ClipboardCheck },
+  { when: 'M0', item: 'storage', est: '$100 to $250 a month', low: 100, high: 250, icon: HardDrive },
+  { when: 'M1', item: 'rehearsal', est: '$20 to $110', low: 20, high: 110, icon: FlaskConical },
+  { when: 'M3–M4', item: 'main run', est: '$1 986 to $10 950', low: 1986, high: 10950, icon: Cpu },
+  { when: 'M5', item: 'evaluation', est: '$50 to $200', low: 50, high: 200, icon: ClipboardCheck },
 ]
 /** Main run, rehearsal, restarts, evaluation, storage: the tones of the budget towers and their legend. */
 const BUDGET_TONES: IsoTone[] = ['blue', 'amber', 'orange', 'green', 'sand']
@@ -236,7 +237,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const hi = BUDGET.reduce((s, b) => s + b.high, 0)
     return (
       <Scene>
-        <Figure label={`Low end ${usd(lo)} · high end ${usd(hi)} · heights to scale`} caption="recipes/multilingual/README.md, section 4. All estimates. The legend gives each part's range.">
+        <Figure label={`Low end ${usd(lo)} · high end ${usd(hi)} · heights to scale`} caption="recipes/multilingual/README.md, section 4. All estimates. Each pill gives a part's range; dashed lines join the same part in both towers.">
           <Towers
             parts={BUDGET.map((b, i) => ({ label: b.item, tone: BUDGET_TONES[i] }))}
             towers={[
@@ -244,7 +245,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
               { label: 'high end', values: BUDGET.map(b => b.high) },
             ]}
             format={usd}
-            height={260}
+            height={380}
             label={`Budget as two stacked towers: low end ${usd(lo)}, high end ${usd(hi)}. ${BUDGET.map(b => `${b.item} ${usd(b.low)} to ${usd(b.high)}`).join(', ')}.`}
           />
         </Figure>
@@ -286,17 +287,11 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           <p>{tier ? tier.buys : 'Every dollar still goes into the ledger and rolls into the next release.'}</p>
         </Figure>
         <Figure label={`The cost ledger, as planned: $0 spent so far · drums fill in order at the low estimate with $${num(amount)}`}>
-          <Track
-            drums
-            stops={LEDGER.map((r, i) => {
-              const before = LEDGER.slice(0, i).reduce((s, x) => s + x.low, 0)
-              const level = Math.max(0, Math.min(1, (amount - before) / r.low))
-              return { label: `${r.when} · ${r.item}`, value: r.est, tone: level >= 1 ? ('green' as const) : ('sand' as const), icon: r.icon, level }
-            })}
+          <SponsorScene
+            rows={LEDGER}
+            amount={amount}
             playing={playing}
             stepKey={stepIndex}
-            height={210}
-            unit={18}
             label={`The cost ledger as four drums, filled in order by $${num(amount)}: ${LEDGER.map(r => `${r.when} ${r.item}, ${r.est}`).join('; ')}. Nothing is measured yet.`}
           />
         </Figure>

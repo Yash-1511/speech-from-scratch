@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
-import { CircleAlert, Cpu, Database, Laptop, TimerOff } from 'lucide-react'
+import { Cpu, Laptop } from 'lucide-react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Callout, Cite, Controls, Figure, Segmented, Slider, Toggle, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
-import { PodMachine, RecapCards, Shelf, Split } from '../_shared/machines'
+import { PodMachine, RecapCards, Shelf } from '../_shared/machines'
+import { CostScene, ENDINGS, GpuShelfScene, StopScene, type Ending } from './scenes'
 import { Estimate, Mono, Scene, Source, Table } from '../_shared/parts'
 import { GPUS, PRICES_READ, num, price, usd, volumeMonthly, type Cloud, type Gpu } from '../_shared/prices'
 import './runpod.css'
@@ -102,6 +103,7 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   const jupyter = true
   const [netVolume, setNetVolume] = useState(true)
   const [days, setDays] = useState(3)
+  const [ending, setEnding] = useState<Ending>('forget')
   const stopAt = useMemo(() => new Date(Date.now() + 12 * 3600e3).toISOString().replace(/\.\d+Z$/, 'Z'), [])
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 5000, loop: true })
@@ -179,26 +181,9 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
   if (scene === 'gpu') {
     return (
       <Scene>
-        <Controls>
-          <Segmented label="Cloud" value={cloud} onChange={setCloud} options={CLOUDS} />
-        </Controls>
-        <Split
-          lean="object"
-          left={<PodMachine flow="none" gpuLabel={gpu.name.replace(' 80GB', '')} values={{ gpu: `$${price(gpu, cloud).toFixed(2)} an hour · ${gpu.vram} GB` }} {...pod} width={480} height={190} unit={17} label={`The pod with one ${gpu.name} on ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud: $${price(gpu, cloud).toFixed(2)} an hour, ${gpu.vram} GB of memory.`} />}
-        >
-          <Table
-            label={`Price per hour, read ${PRICES_READ}`}
-            rows={GPUS}
-            rowKey={g => g.alias}
-            active={GPUS.indexOf(gpu)}
-            onSelect={i => setAlias(GPUS[i].alias)}
-            columns={[
-              { key: 'name', label: 'GPU', cell: g => g.name.replace(' 80GB', '') },
-              { key: 'c', label: 'Community', align: 'right', cell: g => `$${g.community.toFixed(2)}` },
-              { key: 's', label: 'Secure', align: 'right', cell: g => `$${g.secure.toFixed(2)}` },
-            ]}
-          />
-        </Split>
+        <Controls>{gpuControls}</Controls>
+        <GpuShelfScene gpu={gpu} cloud={cloud} onPick={setAlias} {...pod} label={`Six GPUs on a shelf, each as tall as its memory. ${gpu.name} on ${cloud === 'COMMUNITY' ? 'Community' : 'Secure'} Cloud is $${price(gpu, cloud).toFixed(2)} an hour and ${gpu.vram} GB.`} />
+        <Source>runpod.io/pricing, read {PRICES_READ}</Source>
       </Scene>
     )
   }
@@ -212,27 +197,11 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
           {gpuControls}
           <Segmented label="GPUs" value={String(count)} onChange={v => setCount(Number(v))} options={['1', '2', '4', '8'].map(v => ({ value: v, label: v }))} />
           <Slider label="Hours" min={0} max={HOURS.length - 1} value={hoursIx} onChange={setHoursIx} format={i => `${HOURS[i]} h`} />
+          <Slider label="Network volume" min={10} max={500} step={10} value={volumeGb} onChange={setVolumeGb} unit="GB" />
         </Controls>
-        <Split
-          lean="object"
-          left={
-            <Figure label={`${count} × $${price(gpu, cloud).toFixed(2)}/h × ${hours} h · ${volumeGb} GB × $0.07 a month`}>
-              <PodMachine
-                gpuLabel={`${count} × ${gpu.name.replace(' 80GB', '')}`}
-                values={{ you: `total ${usd(gpuCost + storage)}`, gpu: `GPU time ${usd(gpuCost)}`, volume: `${usd(storage)} a month` }}
-                volumeLabel={`${volumeGb} GB volume`}
-                {...pod}
-                width={420}
-                height={156}
-                unit={15}
-                label={`The pod costs ${usd(gpuCost)} of GPU time for ${hours} hours, and the ${volumeGb} GB volume ${usd(storage)} a month: ${usd(gpuCost + storage)} in all if the volume lives one month.`}
-              />
-            </Figure>
-          }
-        >
-          <Controls>
-            <Slider label="Network volume" min={10} max={500} step={10} value={volumeGb} onChange={setVolumeGb} unit="GB" />
-          </Controls>
+        <Figure label={`${count} × $${price(gpu, cloud).toFixed(2)}/h × ${hours} h · ${volumeGb} GB × $0.07 a month`}>
+          <CostScene gpu={gpu} count={count} hours={hours} volumeGb={volumeGb} gpuCost={gpuCost} storage={storage} {...pod} label={`The pod costs ${usd(gpuCost)} of GPU time for ${hours} hours, and the ${volumeGb} GB volume ${usd(storage)} a month: ${usd(gpuCost + storage)} in all if the volume lives one month.`} />
+        </Figure>
         <Verdicts
           items={[
             {
@@ -246,7 +215,6 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
             },
           ]}
         />
-        </Split>
       </Scene>
     )
   }
@@ -368,36 +336,12 @@ export function RunpodStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Controls>
+          <Segmented label="Ending" value={ending} onChange={setEnding} options={ENDINGS} />
           <Slider label="Days you forget the pod" min={1} max={30} value={days} onChange={setDays} unit="days" />
         </Controls>
-        <Split
-          lean="object"
-          left={
-            <Figure label={`What a forgotten ${gpu.name.replace(' 80GB', '')} pod costs · it bills every second · heights to scale`}>
-              <Shelf
-                items={[
-                  { label: `no --max-hours · ${24 * days} h`, value: forgotten, text: usd(forgotten), tone: 'orange', icon: CircleAlert },
-                  { label: '--max-hours 12', value: capped, text: usd(capped), tone: 'blue', icon: TimerOff },
-                  { label: 'volume · 30 GB', value: (volumeMonthly(30) * days) / 30, text: usd((volumeMonthly(30) * days) / 30), tone: 'sand', icon: Database },
-                ]}
-                max={Math.max(forgotten, 1)}
-                width={480}
-                height={250}
-                unit={18}
-                label="Cost of a forgotten pod without an auto-stop, with a 12 hour auto-stop, and the network volume for the same days."
-              />
-            </Figure>
-          }
-        >
-          <dl className="rp-keep" aria-label="What each way of ending keeps">
-            <dt>Stop</dt>
-            <dd>keeps the volume and the pod settings</dd>
-            <dt>Terminate</dt>
-            <dd>keeps the volume only</dd>
-            <dt>Delete volume</dt>
-            <dd>after copying the weights off: nothing left</dd>
-          </dl>
-        </Split>
+        <Figure label={`What a forgotten ${gpu.name.replace(' 80GB', '')} pod costs · it bills every second · heights to scale`}>
+          <StopScene ending={ending} forgotten={forgotten} capped={capped} volume={(volumeMonthly(30) * days) / 30} hours={24 * days} {...pod} label={`A forgotten pod costs ${usd(forgotten)} over ${days} days, with a 12 hour auto-stop ${usd(capped)}, and its volume ${usd((volumeMonthly(30) * days) / 30)}. ${ending === 'forget' ? 'Nothing has ended the pod.' : `Ending: ${ending}.`}`} />
+        </Figure>
       </Scene>
     )
   }

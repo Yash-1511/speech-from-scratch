@@ -94,7 +94,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Each GPU comes in two clouds. Secure Cloud runs in RunPod's own data centres. <b>Community Cloud</b> runs on machines other people supply, and costs less. Click a row and switch the cloud to see its price.
+            Each GPU comes in two clouds. Secure Cloud runs in RunPod's own data centres. <b>Community Cloud</b> runs on machines other people supply, and costs less. Click a card and switch the cloud to see its price. Taller cards hold more memory.
           </p>
           <p>An RTX 4090 with 24 GB is enough for sfs-tiny. The 0.6 billion parameter models later in this module use an A100 with 80 GB.</p>
         </>
@@ -102,7 +102,7 @@ const lesson: Lesson = {
       aside: { label: 'Good to know', body: <>Prices are from <Cite bare to={['compute:R1']} />, read on 10 December 2026.</> },
       changed: [
         { op: '-', text: 'Pod' },
-        { op: '+', text: 'Price table · cloud switch' },
+        { op: '+', text: 'GPU shelf · cloud switch' },
         { op: '~', text: 'GPU — → 1 × RTX 4090 · Per hour — → $0.34' },
       ],
     },
@@ -236,16 +236,17 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider to see what a forgotten pod costs. The orange block has no <code>--max-hours</code>; the blue block stops after 12 hours.</p>
+          <p>Drag the slider to see what a forgotten pod costs. The orange tower has no <code>--max-hours</code>; the blue tower stops after 12 hours.</p>
           <p>
-            <b>Terminate</b> deletes the pod; Stop only releases the GPU. The volume survives both and bills until you delete it.
+            <b>Terminate</b> deletes the pod; Stop only releases the GPU. Switch the ending to see what each one dims: the volume survives both and bills until you delete it.
           </p>
         </>
       ),
       aside: { label: 'Watch out', body: 'Add only the credit you plan to spend, with auto-pay off, so a forgotten pod can only spend what you put in.' },
       changed: [
         { op: '+', text: 'Days-forgotten slider · 3 days' },
-        { op: '+', text: 'Cost blocks · no auto-stop, 12 h auto-stop, volume' },
+        { op: '+', text: 'Cost towers · no auto-stop, 12 h auto-stop, volume' },
+        { op: '+', text: 'Ending switch · forget, stop, terminate, delete' },
       ],
       code: {
         language: 'text',

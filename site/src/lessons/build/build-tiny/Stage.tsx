@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import {
@@ -6,13 +6,11 @@ import {
   Controls,
   DiffText,
   Figure,
-  FrameStrip,
   LinePlot,
   Segmented,
   Slider,
   Spectrogram,
   StackBar,
-  TokenRow,
   align,
   concat,
   fade,
@@ -20,7 +18,6 @@ import {
   noise,
   pct,
   usePlayhead,
-  useElementSize,
   useReducedMotion,
   vowel,
   words,
@@ -28,6 +25,7 @@ import {
 import { BenchMachine, RecapCards, RunMachine, Split } from '../_shared/machines'
 import { Mono, Scene, Source, Stat, StatRow } from '../_shared/parts'
 import { num } from '../_shared/prices'
+import { CtcScene } from './scenes'
 import { RUN } from './run'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -43,7 +41,6 @@ const STATIONS = [
 ]
 
 const { overfit, model } = RUN
-const BLANK = '∅'
 
 /** Greedy CTC output: merge repeats, then drop blanks (sfs.ctc.collapse). */
 function collapse(frames: string[]) {
@@ -68,17 +65,6 @@ function voice() {
 }
 
 const MB = (bytes: number) => bytes / 1e6
-
-const FRAME_CELL = 17
-/** One frame cell plus the strip's 3 px gap. */
-const FRAME_PITCH = FRAME_CELL + 3
-
-/** Renders as many items as fit its own width at `pitch` px each, so a strip never runs past the stage. */
-function FitCount({ pitch, children }: { pitch: number; children: (n: number) => ReactNode }) {
-  const ref = useRef<HTMLDivElement>(null)
-  const { width } = useElementSize(ref)
-  return <div ref={ref}>{children(width ? Math.max(8, Math.floor((width - 6) / pitch)) : 0)}</div>
-}
 
 export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   const named: Scene = SCENES[stepIndex] ?? 'problem'
@@ -246,27 +232,26 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     const frames = weights === 'trained' ? model.frames_trained : model.frames_untrained
     return (
       <Scene>
-        <Figure label="Station 4 · CTC">{pipeline}</Figure>
-        <FitCount pitch={FRAME_PITCH}>
-          {fit => {
-            const all = frames.slice(0, fit || frames.length)
-            const shown = reduced || frame !== null ? all.length : Math.max(1, Math.ceil(t * all.length))
-            const visible = all.slice(0, shown)
-            const active = Math.min(frame ?? shown - 1, all.length - 1)
-            return (
-              <Figure label={`The first ${all.length} output frames of clip ${model.clip.replace('.flac', '')}`} caption="Best symbol per 40 ms frame. Merge repeats, then drop the blanks (∅). Click a frame.">
-                <FrameStrip
-                  frames={visible.map(f => ({ label: f === '' ? BLANK : f === ' ' ? '␣' : f, value: f === '' ? 0.1 : 0.75 }))}
-                  active={active}
-                  onSelect={setFrame}
-                  cellWidth={FRAME_CELL}
-                  label="The model's best symbol for each output frame. A blank frame shows the empty-set sign. A space shows as an open box."
-                />
-                <TokenRow tokens={[{ text: collapse(visible.slice(0, active + 1)) || ' ', tone: weights === 'trained' ? 'accent' : 'error' }]} label="The text so far, after CTC merging." />
-              </Figure>
-            )
-          }}
-        </FitCount>
+        {(() => {
+          const all = frames.slice(0, 39)
+          const shown = reduced || frame !== null ? all.length : Math.max(1, Math.ceil(t * all.length))
+          const active = Math.min(frame ?? shown - 1, all.length - 1)
+          return (
+            <Figure label={`The first ${all.length} output frames of clip ${model.clip.replace('.flac', '')}`} caption="Best symbol per 40 ms frame. Merge repeats, then drop the blanks (∅). Click a frame.">
+              <CtcScene
+                frames={all}
+                shown={shown}
+                active={active}
+                onSelect={setFrame}
+                trained={weights === 'trained'}
+                text={collapse(all.slice(0, Math.min(shown, active + 1)))}
+                playing={playing}
+                stepKey={stepIndex}
+                label="The model's best symbol for each output frame, as tiles: blanks in sand, letters in pink, repeats in amber. The merged text is on the tray below. A blank frame shows the empty-set sign. A space shows as an open box."
+              />
+            </Figure>
+          )
+        })()}
         <Controls>
           <Segmented
             label="Weights"
