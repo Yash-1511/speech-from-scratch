@@ -17,7 +17,7 @@
 .mg-chart {
   display: block;
   width: 100%;
-  max-height: min(290px, 33vh);
+  max-height: min(230px, 22vh);
   overflow: visible;
 }
 

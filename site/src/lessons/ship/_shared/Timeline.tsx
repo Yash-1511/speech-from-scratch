@@ -26,11 +26,11 @@ export interface TimelineProps {
 const W = 680
 const PAD_L = 62
 const PAD_R = 14
-const Y_AUDIO = 14
-const Y_WIN = 90
-const Y_TEXT = 142
+const Y_AUDIO = 12
+const Y_WIN = 70
+const Y_TEXT = 114
 const LANE = 26
-const LETTER_H = 46
+const LETTER_H = 34
 const WIN_H = 28
 
 /**

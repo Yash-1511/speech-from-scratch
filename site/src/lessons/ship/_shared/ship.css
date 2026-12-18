@@ -204,3 +204,11 @@
   font-family: var(--font-mono);
   color: var(--ink-soft);
 }
+
+.sh-one-row .kit-controls {
+  flex-wrap: nowrap;
+}
+
+.sh-one-row .kit-slider {
+  min-width: 120px;
+}

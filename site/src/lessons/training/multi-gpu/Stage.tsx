@@ -325,7 +325,7 @@ function Try({ gpus, setGpus, link, setLink, playing, stepKey }: { gpus: number;
         <LinePlot
           frame
           width={380}
-          height={230}
+          height={190}
           series={[
             { id: 'ideal', points: ideal, tone: 'mute', dash: '6 4' },
             { id: 'real', points: real, tone: 'accent' },

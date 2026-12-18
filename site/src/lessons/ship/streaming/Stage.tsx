@@ -85,7 +85,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {viewSwitch}
         <Figure label={`Chunk ${s.chunk} ms · left context ${s.left} ms · lookahead ${s.lookahead} ms`} caption={captions[scene]}>
-          {machine({ written: live(steps), setting: s, height: 235, label: `Streaming the tone word: ${s.chunk} ms chunks, ${s.left} ms of left context, ${s.lookahead} ms of lookahead.` })}
+          {machine({ written: live(steps), setting: s, height: 135, label: `Streaming the tone word: ${s.chunk} ms chunks, ${s.left} ms of left context, ${s.lookahead} ms of lookahead.` })}
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={steps} now={now} chunkMs={s.chunk} window={{ leftMs: s.left, chunkMs: s.chunk, lookaheadMs: s.lookahead }} label={`Streaming the tone word with ${s.chunk} millisecond chunks. The model wrote ${exampleText(s) || 'nothing'}.`} />
         </Figure>
         {scene === 'delay' && <DelayVerdicts s={s} />}
@@ -96,12 +96,14 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'try') {
     return (
       <Scene>
-        <Controls>
-          <Slider label="Chunk" min={0} max={CHUNKS.length - 1} value={chunkI} onChange={setChunkI} format={i => `${CHUNKS[i]} ms`} />
-          <Slider label="Lookahead" min={0} max={LOOKAHEADS.length - 1} value={lookI} onChange={setLookI} format={i => `${LOOKAHEADS[i]} ms`} />
-          <Segmented label="Left context" value={String(left)} onChange={v => setLeft(Number(v))} options={LEFTS.map(l => ({ value: String(l), label: `${l} ms` }))} />
-        </Controls>
-        {machine({ written: exampleText(own), setting: own, height: 170, label: `Your setting: ${own.chunk} ms chunks, ${own.lookahead} ms lookahead, ${own.left} ms of left context.` })}
+        <div className="sh-one-row">
+          <Controls>
+            <Slider label="Chunk" min={0} max={CHUNKS.length - 1} value={chunkI} onChange={setChunkI} format={i => `${CHUNKS[i]} ms`} />
+            <Slider label="Lookahead" min={0} max={LOOKAHEADS.length - 1} value={lookI} onChange={setLookI} format={i => `${LOOKAHEADS[i]} ms`} />
+            <Segmented label="Left context" value={String(left)} onChange={v => setLeft(Number(v))} options={LEFTS.map(l => ({ value: String(l), label: `${l} ms` }))} />
+          </Controls>
+        </div>
+        {machine({ written: exampleText(own), setting: own, height: 160, label: `Your setting: ${own.chunk} ms chunks, ${own.lookahead} ms lookahead, ${own.left} ms of left context.` })}
         <TradeoffPlot s={own} />
       </Scene>
     )
@@ -211,11 +213,11 @@ function TradeoffPlot({ s }: { s: Setting }) {
   const top = [3, 10, 30, 90].find(v => worst <= v) ?? 90
   const right = Math.ceil(Math.max(...series.flatMap(l => l.points.map(p => p[0]))) / 200) * 200
   return (
-    <Figure label={`Errors against delay · left context ${s.left} ms · one line per lookahead, one point per chunk from 80 to 960 ms · lower left is better`}>
+    <Figure label={`Errors against delay · left context ${s.left} ms · lower left is better`}>
       <LinePlot
         frame
         width={640}
-        height={230}
+        height={170}
         x={[0, right]}
         y={[0, top]}
         xLabel="average delay"
