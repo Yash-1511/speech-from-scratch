@@ -20,3 +20,6 @@ media/
 
 # Tinycharts licence forbids redistribution: local reference only
 /.claude/skills/tinycharts/
+
+# TypeScript incremental build state
+*.tsbuildinfo
