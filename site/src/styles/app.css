@@ -474,16 +474,18 @@ button {
   color: var(--accent);
 }
 
-/* One line: crumb, title, chips and Quick review. The title gives way first. */
+/* One line: crumb, title, chips and Quick review. When the title needs the room, the chips wrap to a second line rather than cutting the title. */
 .lesson-title-row {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 4px 10px;
   min-width: 0;
 }
 
 .lesson-title-row h1 {
   min-width: 0;
+  max-width: 100%;
   font-size: 1.5rem;
   line-height: 1.2;
   white-space: nowrap;
