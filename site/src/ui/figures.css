@@ -162,7 +162,7 @@
   right: 4px;
   padding: 1px 7px;
   font-family: var(--font-mono);
-  font-size: 0.68rem;
+  font-size: 11px;
   font-weight: 600;
   white-space: nowrap;
   color: var(--ink);
@@ -278,7 +278,7 @@
 }
 
 .kit-align .op {
-  font-size: 0.66rem;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   color: var(--ink-soft);
@@ -455,7 +455,7 @@
 
 /* A citation sits back from the sentence: smaller, muted, and only the link text is underlined. */
 .kit-cite {
-  font-size: 0.85em;
+  font-size: max(11px, 0.85em);
   color: var(--ink-mute);
 }
 
@@ -643,7 +643,7 @@ button.kit-bar-row:hover {
 }
 
 .kit-table th {
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;

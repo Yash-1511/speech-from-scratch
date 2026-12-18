@@ -9,6 +9,7 @@ interface HeaderProps {
   onSearch: () => void
   /** Shown on narrow screens, where the course tree is a drawer. */
   onOpenTree?: () => void
+  treeOpen?: boolean
 }
 
 const NAV = [
@@ -20,14 +21,14 @@ const NAV = [
 
 const isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/.test(navigator.platform)
 
-export function Header({ onSearch, onOpenTree }: HeaderProps) {
+export function Header({ onSearch, onOpenTree, treeOpen = false }: HeaderProps) {
   const theme = useTheme()
   const route = useRoute()
   const current = route.name === 'section' ? route.section : null
   return (
     <header className="site-header">
       {onOpenTree && (
-        <button type="button" className="icon-btn tree-toggle" onClick={onOpenTree} aria-label="Open the course outline">
+        <button type="button" className="icon-btn tree-toggle" onClick={onOpenTree} aria-label="Open the course outline" aria-expanded={treeOpen}>
           <Icon icon={Menu} />
         </button>
       )}
@@ -45,7 +46,7 @@ export function Header({ onSearch, onOpenTree }: HeaderProps) {
         {NAV.map(n => (
           <a key={n.label} href={n.href} className="top-nav-link" aria-current={n.section === current ? 'page' : undefined}>
             <Icon icon={n.icon} />
-            {n.label}
+            <span className="top-nav-label">{n.label}</span>
           </a>
         ))}
       </nav>

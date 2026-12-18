@@ -367,12 +367,12 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
     const fit = () => {
       if (!media.matches) return
       const over = pane.scrollHeight - pane.clientHeight
-      if (over <= 1 || tries >= 8) return
+      if (over <= 0 || tries >= 8) return
       tries++
       const scaled = [...fig.querySelectorAll<HTMLElement>('[data-fit]')].reduce((h, el) => h + el.offsetHeight, 0)
       const s = scaleRef.current
       if (scaled > 0 && s > MIN_FIGURE_SCALE + 0.01) {
-        setScale(Math.max(MIN_FIGURE_SCALE, (s * (scaled - over)) / scaled))
+        setScale(Math.max(MIN_FIGURE_SCALE, (s * (scaled - over - 1)) / scaled))
         return
       }
       // Only a figure drawn in a scalable SVG gets shorter when narrowed; text and grids would only get taller.
@@ -399,6 +399,8 @@ function useFitFigure(paneRef: RefObject<HTMLElement | null>, figRef: RefObject<
     fig.style.maxWidth = ''
     const ro = new ResizeObserver(schedule)
     ro.observe(fig)
+    // The head and rail settle after the first fit on a fresh load (fonts, saved progress), taking room from the figure.
+    for (const child of pane.children) ro.observe(child)
     window.addEventListener('resize', restart)
     schedule()
     return () => {

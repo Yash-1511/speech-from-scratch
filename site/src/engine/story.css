@@ -96,6 +96,13 @@
   text-overflow: ellipsis;
 }
 
+/* A phone has no hover to show the rest, so the question wraps. */
+@media (max-width: 860px) {
+  .mystery.is-quiet {
+    white-space: normal;
+  }
+}
+
 .mystery-label {
   margin-right: 4px;
   font-size: var(--text-micro);

@@ -200,10 +200,7 @@ export function Home({ highlightModule }: { highlightModule?: string }) {
 
   useEffect(() => {
     document.title = 'Speech From Scratch'
-    if (!highlightModule) return
-    // After a tick, because App scrolls to the top on every route change after this effect runs.
-    const timer = setTimeout(() => document.getElementById(`module-${highlightModule}`)?.scrollIntoView({ block: 'start' }))
-    return () => clearTimeout(timer)
+    if (highlightModule) document.getElementById(`module-${highlightModule}`)?.scrollIntoView({ block: 'start' })
   }, [highlightModule])
 
   return (

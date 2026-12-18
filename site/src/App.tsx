@@ -36,7 +36,8 @@ export function App() {
 
   useEffect(() => {
     setTreeOpen(false)
-    window.scrollTo(0, 0)
+    // A module route scrolls to its own card on the home page.
+    if (route.name !== 'module') window.scrollTo(0, 0)
   }, [route.name, route.name === 'lesson' ? `${route.module}/${route.lesson}` : route.name === 'section' ? `${route.section}/${route.id}` : ''])
 
   const lessonRef = route.name === 'lesson' ? findLesson(route.module, route.lesson) : null
@@ -63,7 +64,7 @@ export function App() {
 
   return (
     <div className={`app route-${route.name}`}>
-      <Header onSearch={() => setSearchOpen(true)} onOpenTree={lessonRef ? () => setTreeOpen(true) : undefined} />
+      <Header onSearch={() => setSearchOpen(true)} onOpenTree={lessonRef ? () => setTreeOpen(true) : undefined} treeOpen={treeOpen} />
       {page}
       {lessonRef && (
         <div className={`drawer${treeOpen ? ' is-open' : ''}`} aria-hidden={!treeOpen} inert={!treeOpen}>

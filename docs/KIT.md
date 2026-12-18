@@ -97,6 +97,8 @@ Figure text never renders under 11 px (`MIN_TEXT_PX`), however far the SVG is sc
 
 Labels can grow when a figure is drawn below full size, so re-check overlaps after changing a figure's size.
 
+The 11 px floor covers the kit's HTML figure text too: captions (`.kit-fig-label`), slider and segment labels, slider values, `Cite` links, `TokenRow` index numbers, table headers and `AlignView` operation letters. A lesson's own HTML labels in the stage follow the same floor. In `LinePlot`, an x label at the origin moves right to clear a y label on the bottom line.
+
 ## Colours in lesson code
 
 Only variables. In a figure use `toneClass('blue')` on a `<g>` and paint with `var(--t-fill)`, `var(--t-shade)`, `var(--t-ink)`, or `var(--t-dot)` for a small mark that must show on both canvases.

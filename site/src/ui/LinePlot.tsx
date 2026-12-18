@@ -145,6 +145,9 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
   // Ticks whose labels would touch keep their marks and lose every other label (or more).
   const xEvery = labelStride(xTicks.map(t => px(t.value)), Math.max(0, ...xTicks.map(t => monoWidth(t.label, fs))) + 8)
   const yEvery = labelStride(yTicks.map(t => py(t.value)), fs * 1.3)
+  // A y label on the bottom line sits beside the origin, so an x label there moves right until it clears it.
+  const originY = yTicks.some((t, i) => i % yEvery === 0 && bottom - py(t.value) < fs)
+  const xAt = (v: number, text: string) => (originY ? Math.max(px(v), PAD.l + monoWidth(text, fs) / 2) : px(v))
   // Marker pills start below the row of band pills.
   const bandRow = bands.some(b => b.label) ? 1 : 0
 
@@ -194,7 +197,7 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
           <g key={`x${t.value}`}>
             <line x1={px(t.value)} x2={px(t.value)} y1={bottom} y2={bottom + 4} stroke={AXIS} strokeWidth={1.2} />
             {i % xEvery === 0 && (
-              <text x={px(t.value)} y={bottom + 5 + fs} textAnchor="middle" className="kit-svg-label">
+              <text x={xAt(t.value, t.label)} y={bottom + 5 + fs} textAnchor="middle" className="kit-svg-label">
                 {t.label}
               </text>
             )}
