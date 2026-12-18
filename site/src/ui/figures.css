@@ -24,7 +24,7 @@
 }
 
 .kit-plot-axis {
-  font-size: 10.5px;
+  font-size: max(11px, calc(11px / var(--svg-k, 1)));
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -71,7 +71,7 @@
 /* CellGrid */
 .kit-cell-text {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: max(11px, calc(11px / var(--svg-k, 1)));
   font-weight: 600;
   fill: var(--ink);
 }
@@ -212,7 +212,7 @@
 .kit-lattice-tick,
 .kit-lattice-move {
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: max(11px, calc(11px / var(--svg-k, 1)));
   fill: var(--ink-soft);
 }
 

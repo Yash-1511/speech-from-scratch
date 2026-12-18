@@ -1,7 +1,9 @@
 import { Fragment, useId, useRef, type ReactNode } from 'react'
 import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
+import { monoWidth } from './IsoParts'
 import { SvgPill } from './Pill'
+import { labelStride, MIN_TEXT_PX, readable, TextScale, textScaleStyle, useSvgScale } from './textScale'
 import './figures.css'
 
 export type PlotTone = 'ink' | 'soft' | 'mute' | 'accent' | 'data' | 'rule'
@@ -119,11 +121,16 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
   const fitted = useFitHeight(fullHeight)
   const height = fixedWidth ? fullHeight : fitted
   const ref = useRef<HTMLDivElement>(null)
+  const svgRef = useRef<SVGSVGElement>(null)
   const clipId = `lp-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const measured = useElementSize(ref).width
   const width = fixedWidth ?? measured
+  const k = useSvgScale(svgRef, !fixedWidth)
+  const fs = readable(MIN_TEXT_PX, k)
   const look = LOOK[frame ? 'frame' : 'plain']
-  const PAD = look.pad
+  // The left margin widens to fit the widest y label, and the turned-up axis name beside it.
+  const yLabelW = Math.max(0, ...yTicks.map(t => monoWidth(t.label, fs)))
+  const PAD = { ...look.pad, l: Math.max(look.pad.l, Math.ceil(yLabelW + 10 + (frame && yLabel ? fs + 12 : 0))) }
   const w = Math.max(1, width - PAD.l - PAD.r)
   const h = Math.max(1, height - PAD.t - PAD.b)
   const fx = (v: number) => (logX ? Math.log10(v) : v)
@@ -135,6 +142,11 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
   }
   const zero = py(Math.min(Math.max(logY ? y[0] : 0, y[0]), y[1]))
   const bottom = PAD.t + h
+  // Ticks whose labels would touch keep their marks and lose every other label (or more).
+  const xEvery = labelStride(xTicks.map(t => px(t.value)), Math.max(0, ...xTicks.map(t => monoWidth(t.label, fs))) + 8)
+  const yEvery = labelStride(yTicks.map(t => py(t.value)), fs * 1.3)
+  // Marker pills start below the row of band pills.
+  const bandRow = bands.some(b => b.label) ? 1 : 0
 
   const path = (s: PlotSeries) => {
     let d = ''
@@ -149,106 +161,114 @@ export function LinePlot({ x, y, logX, logY, series = [], stems = [], markers = 
   }
 
   const svg = (
-    <svg
-      {...(fixedWidth ? { viewBox: `0 0 ${width} ${height}`, className: 'kit-plot-fixed' } : { width, height })}
-      role="img"
-      aria-label={label}
-    >
-      <defs>
-        <clipPath id={clipId}>
-          <rect x={PAD.l} y={0} width={w} height={height} />
-        </clipPath>
-      </defs>
-      {bands.map((b, i) => (
-        <g key={`b${i}`}>
-          <rect x={px(b.from)} y={PAD.t} width={Math.max(0, px(b.to) - px(b.from))} height={h} fill={FILL[b.tone ?? 'accent']} opacity={0.6} />
-          {b.label && <SvgPill x={px(b.from) + 4} y={PAD.t + 10} text={b.label} />}
-        </g>
-      ))}
-      {yTicks.map(t => (
-        <g key={`y${t.value}`}>
-          <line x1={PAD.l} x2={PAD.l + w} y1={py(t.value)} y2={py(t.value)} stroke="var(--rule-soft)" strokeDasharray={frame ? '2 3' : undefined} />
-          <text x={PAD.l - 6} y={py(t.value) + (frame ? 3.5 : 3)} textAnchor="end" className="kit-svg-label">
-            {t.label}
-          </text>
-        </g>
-      ))}
-      {xTicks.map(t => (
-        <g key={`x${t.value}`}>
-          <line x1={px(t.value)} x2={px(t.value)} y1={bottom} y2={bottom + 4} stroke={AXIS} strokeWidth={1.2} />
-          <text x={px(t.value)} y={bottom + 16} textAnchor="middle" className="kit-svg-label">
-            {t.label}
-          </text>
-        </g>
-      ))}
-      <line x1={PAD.l} x2={PAD.l + w} y1={bottom} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />
-      {frame && <line x1={PAD.l} x2={PAD.l} y1={PAD.t} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />}
-      {xLabel &&
-        (frame ? (
-          <text x={PAD.l + w / 2} y={height - 6} textAnchor="middle" className="kit-svg-label kit-plot-axis">
-            {xLabel}
-          </text>
-        ) : (
-          <text x={PAD.l + w} y={bottom - 5} textAnchor="end" className="kit-svg-label">
-            {xLabel}
-          </text>
-        ))}
-      {yLabel &&
-        (frame ? (
-          <text x={14} y={PAD.t + h / 2} textAnchor="middle" className="kit-svg-label kit-plot-axis" transform={`rotate(-90 14 ${PAD.t + h / 2})`}>
-            {yLabel}
-          </text>
-        ) : (
-          <text x={PAD.l + 4} y={PAD.t + 10} className="kit-svg-label">
-            {yLabel}
-          </text>
-        ))}
-      {hlines.map((l, i) => (
-        <Fragment key={`h${i}`}>
-          <line x1={PAD.l} x2={PAD.l + w} y1={py(l.y)} y2={py(l.y)} stroke={COLOR[l.tone ?? 'rule']} strokeDasharray={l.dash} strokeWidth={l.width} />
-          {l.label && <SvgPill x={PAD.l + w - 4} y={py(l.y) - 10} anchor="end" text={l.label} color={COLOR[l.tone ?? 'rule']} />}
-        </Fragment>
-      ))}
-      <g clipPath={`url(#${clipId})`}>
-        {series.map((s, i) =>
-          s.fill ? <path key={`f${i}`} d={`${path(s)}V${zero}H${px(s.points[0]?.[0] ?? 0)}Z`} fill={FILL[s.tone ?? 'ink']} opacity={0.7} stroke="none" /> : null,
-        )}
-        {series.map((s, i) => (
-          <path key={s.id ?? `s${i}`} d={path(s)} fill="none" stroke={COLOR[s.tone ?? 'ink']} strokeWidth={s.width ?? look.line} strokeDasharray={s.dash} strokeLinejoin="round" />
-        ))}
-      </g>
-      {series.map((s, i) => {
-        const last = s.points[s.points.length - 1]
-        return s.endDot && last ? <circle key={`d${i}`} cx={px(last[0])} cy={py(last[1])} r={4.5} fill={FILL[s.tone ?? 'ink']} stroke={AXIS} strokeWidth={1.5} /> : null
-      })}
-      {stems.map((s, i) => (
-        <g key={`st${i}`}>
-          <line x1={px(s.x)} x2={px(s.x)} y1={zero} y2={py(s.y)} strokeWidth={1.2} stroke={COLOR[s.tone ?? 'accent']} />
-          <circle cx={px(s.x)} cy={py(s.y)} r={3.2} fill={FILL[s.tone ?? 'accent']} stroke={AXIS} strokeWidth={1.1} />
-        </g>
-      ))}
-      {markers.map((m, i) => {
-        const tone = COLOR[m.tone ?? look.marker.tone]
-        return (
-          <g key={`m${i}`}>
-            <line x1={px(m.x)} x2={px(m.x)} y1={PAD.t} y2={bottom} stroke={tone} strokeDasharray={m.dash ?? look.marker.dash} strokeWidth={look.marker.width} />
-            {frame &&
-              series.map((s, k) => {
-                const near = s.points.reduce((best, p) => (Math.abs(p[0] - m.x) < Math.abs(best[0] - m.x) ? p : best), s.points[0])
-                return near && <circle key={k} cx={px(near[0])} cy={py(near[1])} r={4} fill="var(--bg-raised)" stroke={COLOR[s.tone ?? 'ink']} strokeWidth={2} />
-              })}
-            {m.label &&
-              (frame ? (
-                <text x={px(m.x) + 5} y={PAD.t + 10} className="kit-svg-label">
-                  {m.label}
-                </text>
-              ) : (
-                <SvgPill x={px(m.x) + 4} y={PAD.t + 20 + (i % 2) * 16} text={m.label} color={tone} />
-              ))}
+    <TextScale.Provider value={k}>
+      <svg
+        ref={svgRef}
+        {...(fixedWidth ? { viewBox: `0 0 ${width} ${height}`, className: 'kit-plot-fixed' } : { width, height })}
+        style={textScaleStyle(k)}
+        role="img"
+        aria-label={label}
+      >
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={PAD.l} y={0} width={w} height={height} />
+          </clipPath>
+        </defs>
+        {bands.map((b, i) => (
+          <g key={`b${i}`}>
+            <rect x={px(b.from)} y={PAD.t} width={Math.max(0, px(b.to) - px(b.from))} height={h} fill={FILL[b.tone ?? 'accent']} opacity={0.6} />
+            {b.label && <SvgPill x={px(b.from) + 4} y={PAD.t + 10} text={b.label} />}
           </g>
-        )
-      })}
-    </svg>
+        ))}
+        {yTicks.map((t, i) => (
+          <g key={`y${t.value}`}>
+            <line x1={PAD.l} x2={PAD.l + w} y1={py(t.value)} y2={py(t.value)} stroke="var(--rule-soft)" strokeDasharray={frame ? '2 3' : undefined} />
+            {i % yEvery === 0 && (
+              <text x={PAD.l - 6} y={py(t.value) + fs * 0.32} textAnchor="end" className="kit-svg-label">
+                {t.label}
+              </text>
+            )}
+          </g>
+        ))}
+        {xTicks.map((t, i) => (
+          <g key={`x${t.value}`}>
+            <line x1={px(t.value)} x2={px(t.value)} y1={bottom} y2={bottom + 4} stroke={AXIS} strokeWidth={1.2} />
+            {i % xEvery === 0 && (
+              <text x={px(t.value)} y={bottom + 5 + fs} textAnchor="middle" className="kit-svg-label">
+                {t.label}
+              </text>
+            )}
+          </g>
+        ))}
+        <line x1={PAD.l} x2={PAD.l + w} y1={bottom} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />
+        {frame && <line x1={PAD.l} x2={PAD.l} y1={PAD.t} y2={bottom} stroke={AXIS} strokeWidth={1.5} strokeLinecap="round" />}
+        {xLabel &&
+          (frame ? (
+            <text x={PAD.l + w / 2} y={height - 6} textAnchor="middle" className="kit-svg-label kit-plot-axis">
+              {xLabel}
+            </text>
+          ) : (
+            <text x={PAD.l + w} y={bottom - 5} textAnchor="end" className="kit-svg-label">
+              {xLabel}
+            </text>
+          ))}
+        {yLabel &&
+          (frame ? (
+            <text x={fs + 3} y={PAD.t + h / 2} textAnchor="middle" className="kit-svg-label kit-plot-axis" transform={`rotate(-90 ${fs + 3} ${PAD.t + h / 2})`}>
+              {yLabel}
+            </text>
+          ) : (
+            <text x={PAD.l + 4} y={PAD.t + 10} className="kit-svg-label">
+              {yLabel}
+            </text>
+          ))}
+        {hlines.map((l, i) => (
+          <Fragment key={`h${i}`}>
+            <line x1={PAD.l} x2={PAD.l + w} y1={py(l.y)} y2={py(l.y)} stroke={COLOR[l.tone ?? 'rule']} strokeDasharray={l.dash} strokeWidth={l.width} />
+            {l.label && <SvgPill x={PAD.l + w - 4} y={py(l.y) - 10} anchor="end" text={l.label} color={COLOR[l.tone ?? 'rule']} />}
+          </Fragment>
+        ))}
+        <g clipPath={`url(#${clipId})`}>
+          {series.map((s, i) =>
+            s.fill ? <path key={`f${i}`} d={`${path(s)}V${zero}H${px(s.points[0]?.[0] ?? 0)}Z`} fill={FILL[s.tone ?? 'ink']} opacity={0.7} stroke="none" /> : null,
+          )}
+          {series.map((s, i) => (
+            <path key={s.id ?? `s${i}`} d={path(s)} fill="none" stroke={COLOR[s.tone ?? 'ink']} strokeWidth={s.width ?? look.line} strokeDasharray={s.dash} strokeLinejoin="round" />
+          ))}
+        </g>
+        {series.map((s, i) => {
+          const last = s.points[s.points.length - 1]
+          return s.endDot && last ? <circle key={`d${i}`} cx={px(last[0])} cy={py(last[1])} r={4.5} fill={FILL[s.tone ?? 'ink']} stroke={AXIS} strokeWidth={1.5} /> : null
+        })}
+        {stems.map((s, i) => (
+          <g key={`st${i}`}>
+            <line x1={px(s.x)} x2={px(s.x)} y1={zero} y2={py(s.y)} strokeWidth={1.2} stroke={COLOR[s.tone ?? 'accent']} />
+            <circle cx={px(s.x)} cy={py(s.y)} r={3.2} fill={FILL[s.tone ?? 'accent']} stroke={AXIS} strokeWidth={1.1} />
+          </g>
+        ))}
+        {markers.map((m, i) => {
+          const tone = COLOR[m.tone ?? look.marker.tone]
+          return (
+            <g key={`m${i}`}>
+              <line x1={px(m.x)} x2={px(m.x)} y1={PAD.t} y2={bottom} stroke={tone} strokeDasharray={m.dash ?? look.marker.dash} strokeWidth={look.marker.width} />
+              {frame &&
+                series.map((s, k) => {
+                  const near = s.points.reduce((best, p) => (Math.abs(p[0] - m.x) < Math.abs(best[0] - m.x) ? p : best), s.points[0])
+                  return near && <circle key={k} cx={px(near[0])} cy={py(near[1])} r={4} fill="var(--bg-raised)" stroke={COLOR[s.tone ?? 'ink']} strokeWidth={2} />
+                })}
+              {m.label &&
+                (frame ? (
+                  <text x={px(m.x) + 5} y={PAD.t + 10} className="kit-svg-label">
+                    {m.label}
+                  </text>
+                ) : (
+                  <SvgPill x={px(m.x) + 4} y={PAD.t + 20 + (bandRow + (i % 2)) * (fs + 10)} text={m.label} color={tone} />
+                ))}
+            </g>
+          )
+        })}
+      </svg>
+    </TextScale.Provider>
   )
 
   if (fixedWidth) return svg

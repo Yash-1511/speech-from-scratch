@@ -83,9 +83,19 @@ What changed in the look, so lesson text that names a colour or shape still matc
 - Axes and outlines are ink (`--stroke`), 1.5 px. Fills under curves, bands, bars and stack parts are the pastel fills (`--data-1-fill` blue for `accent`, `--data-2-fill` violet for `data`, sand for `ink`/`mute`); the curve lines keep their ink colours.
 - Chart labels (band, marker, hline, spectrum peaks, the waveform's window label) are small bordered pills.
 - Highlighted things (active token, frame, edit cell, recap station, selected bar, stat tiles, verdicts) get an ink border and the pop shadow. Path cells and the "on" controls are green.
-- `TokenRow`: `accent` tokens are blue-filled, `data` violet, `error` orange with a strike.
+- `TokenRow`: `accent` tokens are blue-filled, `data` pink, `error` orange with a strike.
 - Sliders are a bordered track filled green up to the thumb; toggles and pressed buttons are green with the pop shadow.
-- `SvgPill` (new): a bordered label pill for your own SVG charts (`x y text anchor size color`).
+- `SvgPill` (new): a bordered label pill for your own SVG charts (`x y text anchor size color`). Its default size is 11, and it never renders under 11 px.
+
+## Readable text at any scale (`textScale.ts`)
+
+Figure text never renders under 11 px (`MIN_TEXT_PX`), however far the SVG is scaled down. IsoStage, LinePlot, CellGrid and Lattice provide the SVG's rendered scale through the `TextScale` context and the `--svg-k` CSS variable, and the kit's label classes use `max(base, 11px / --svg-k)`.
+
+- `useTextScale(ref)`: the rendered scale of your own SVG (rendered size over viewBox), updated on resize.
+- `readable(size, k)`: a font size in viewBox units that renders at `size` or at 11 px, whichever is larger.
+- `labelStride(positions, room)`: label every nth tick so labels never touch.
+
+Labels can grow when a figure is drawn below full size, so re-check overlaps after changing a figure's size.
 
 ## Colours in lesson code
 

@@ -2,7 +2,9 @@ import { useRef, useState } from 'react'
 import { binFrequency } from './audio/dsp'
 import { useFitHeight } from './fit'
 import { useElementSize } from './hooks'
+import { monoWidth } from './IsoParts'
 import { SvgPill } from './Pill'
+import { MIN_TEXT_PX } from './textScale'
 
 export interface SpectrumProps {
   /** One value per FFT bin, 0 Hz to Nyquist, e.g. from `spectrum(frame)`. */
@@ -24,6 +26,8 @@ export interface SpectrumProps {
 const PAD_L = 8
 const PAD_B = 20
 const PAD_T = 18
+
+const tickLabel = (f: number) => `${f >= 1000 ? `${f / 1000}k` : f} Hz`
 
 /** A bar chart of energy per frequency: the spectrum of one window. Hover a bar to read its frequency. */
 export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scale = 'linear', floorDb = 60, peaks = 0, height: fullHeight = 180, label }: SpectrumProps) {
@@ -49,14 +53,15 @@ export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scal
     const local = []
     for (let k = 1; k < nBins - 1; k++) if (values[k] >= values[k - 1] && values[k] >= values[k + 1] && values[k] > max * 0.15) local.push(k)
     local.sort((a, b) => values[b] - values[a])
-    // Labels need about 60 px each, so skip peaks too close to a taller one.
-    for (const k of local) if (peakBins.length < peaks && peakBins.every(p => Math.abs(p - k) * barW > 60 && Math.abs(p - k) > 3)) peakBins.push(k)
+    // A pill such as "1000 Hz" is about 60 px wide, so skip peaks too close to a taller one.
+    for (const k of local) if (peakBins.length < peaks && peakBins.every(p => Math.abs(p - k) * barW > 66 && Math.abs(p - k) > 3)) peakBins.push(k)
   }
 
-  // Keep axis labels at least 56 px apart.
-  const tickStep = [250, 500, 1000, 2000, 4000].find(step => (step / fMax) * plotW >= 56) ?? 4000
-  const ticks: number[] = []
-  for (let f = 0; f <= fMax; f += tickStep) ticks.push(f)
+  // Keep axis labels the widest label's width plus a gap apart.
+  const ticksEvery = (step: number) => Array.from({ length: Math.floor(fMax / step) + 1 }, (_, i) => i * step)
+  const roomFor = (step: number) => Math.max(...ticksEvery(step).map(f => monoWidth(tickLabel(f), MIN_TEXT_PX))) + 12
+  const tickStep = [250, 500, 1000, 2000, 4000].find(step => (step / fMax) * plotW >= roomFor(step)) ?? 4000
+  const ticks = ticksEvery(tickStep)
 
   return (
     <div className="kit-spectrum" ref={ref} data-fit>
@@ -81,11 +86,14 @@ export function Spectrum({ values, sampleRate, nFft, fMax = sampleRate / 2, scal
           {peakBins.map(k => (
             <SvgPill key={k} x={PAD_L + (k + 0.5) * barW} y={PAD_T + plotH - norm(values[k]) * plotH - 12} anchor="middle" text={`${Math.round(binFrequency(k, sampleRate, nFft))} Hz`} />
           ))}
-          {ticks.map(f => (
-            <text key={f} x={Math.min(width - 24, Math.max(PAD_L + 10, PAD_L + (f / fMax) * plotW))} y={height - 5} textAnchor="middle" className="kit-svg-label">
-              {f >= 1000 ? `${f / 1000}k` : f} Hz
-            </text>
-          ))}
+          {ticks.map(f => {
+            const half = monoWidth(tickLabel(f), MIN_TEXT_PX) / 2
+            return (
+              <text key={f} x={Math.min(width - half - 2, Math.max(PAD_L + half - 6, PAD_L + (f / fMax) * plotW))} y={height - 5} textAnchor="middle" className="kit-svg-label">
+                {tickLabel(f)}
+              </text>
+            )
+          })}
           {hover !== null && (
             <text x={Math.min(width - 90, Math.max(PAD_L + 40, PAD_L + hover * barW))} y={12} textAnchor="middle" className="kit-svg-label kit-svg-accent">
               {Math.round(binFrequency(hover, sampleRate, nFft))} Hz · bin {hover}

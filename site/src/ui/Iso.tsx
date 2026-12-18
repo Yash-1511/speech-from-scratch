@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { fitStep, frameView, measureScene, type ViewBox } from './isoFit'
+import { readable, TextScale, textScaleStyle, useSvgScale } from './textScale'
 
 /**
  * Isometric scenes in SVG: blocks, cylinders, people, wires and packets on a
@@ -29,6 +30,8 @@ interface IsoContextValue {
   project: (p: Point3) => P2
   unit: number
   markerId: string
+  /** CSS px per user unit: labels pass it to `readable` so they never render under 11 px. */
+  textScale: number
 }
 
 const IsoContext = createContext<IsoContextValue | null>(null)
@@ -129,6 +132,8 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   const [ox, oy] = origin ?? [width / 2, height * 0.18]
   const project = ([x, y, z = 0]: Point3): P2 => [ox + (x - y) * unit * COS30, oy + (x + y) * unit * 0.5 - z * unit]
   const content = useRef<SVGGElement>(null)
+  const svg = useRef<SVGSVGElement>(null)
+  const textScale = useSvgScale(svg)
   const [box, setBox] = useState<ViewBox | null>(null)
   const passes = useRef(0)
 
@@ -161,35 +166,37 @@ export function IsoStage({ width = 640, height = 360, unit = 26, origin, grid = 
   }
   const cw = unit * COS30
   return (
-    <IsoContext.Provider value={{ project, unit, markerId: id }}>
-      <svg className="kit-iso" viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} role="img" aria-label={label}>
-        <defs>
-          <marker id={`${id}-arrow`} viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" markerUnits="strokeWidth" orient="auto-start-reverse">
-            <path d="M1,1.2 L9,5 L1,8.8 Z" className="kit-iso-head" />
-          </marker>
-          <marker id={`${id}-arrow-on`} viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" markerUnits="strokeWidth" orient="auto-start-reverse">
-            <path d="M1,1.2 L9,5 L1,8.8 Z" className="kit-iso-head is-on" />
-          </marker>
-          {canvas && (
-            <>
-              <pattern id={`${id}-grid`} patternUnits="userSpaceOnUse" x={ox - cw} y={oy} width={cw * 2} height={unit}>
-                <path d={`M${cw} 0 L${cw * 2} ${unit / 2} L${cw} ${unit} L0 ${unit / 2} Z`} className="kit-iso-canvas-line" />
-              </pattern>
-              <radialGradient id={`${id}-fade`} gradientUnits="objectBoundingBox" cx="0.5" cy="0.5" r="0.62">
-                <stop offset="0" stopColor="white" />
-                <stop offset="0.55" stopColor="white" stopOpacity="0.85" />
-                <stop offset="1" stopColor="white" stopOpacity="0" />
-              </radialGradient>
-              <mask id={`${id}-mask`} maskContentUnits="userSpaceOnUse">
-                <rect x={vx} y={vy} width={vw} height={vh} fill={`url(#${id}-fade)`} />
-              </mask>
-            </>
-          )}
-        </defs>
-        {canvas && <rect className="kit-iso-canvas" x={vx} y={vy} width={vw} height={vh} fill={`url(#${id}-grid)`} mask={`url(#${id}-mask)`} />}
-        {grid > 0 && <g className="kit-iso-grid">{lines}</g>}
-        <g ref={content}>{children}</g>
-      </svg>
+    <IsoContext.Provider value={{ project, unit, markerId: id, textScale }}>
+      <TextScale.Provider value={textScale}>
+        <svg ref={svg} className="kit-iso" viewBox={`${vx.toFixed(1)} ${vy.toFixed(1)} ${vw.toFixed(1)} ${vh.toFixed(1)}`} style={textScaleStyle(textScale)} role="img" aria-label={label}>
+          <defs>
+            <marker id={`${id}-arrow`} viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" markerUnits="strokeWidth" orient="auto-start-reverse">
+              <path d="M1,1.2 L9,5 L1,8.8 Z" className="kit-iso-head" />
+            </marker>
+            <marker id={`${id}-arrow-on`} viewBox="0 0 10 10" refX="8.6" refY="5" markerWidth="5.2" markerHeight="5.2" markerUnits="strokeWidth" orient="auto-start-reverse">
+              <path d="M1,1.2 L9,5 L1,8.8 Z" className="kit-iso-head is-on" />
+            </marker>
+            {canvas && (
+              <>
+                <pattern id={`${id}-grid`} patternUnits="userSpaceOnUse" x={ox - cw} y={oy} width={cw * 2} height={unit}>
+                  <path d={`M${cw} 0 L${cw * 2} ${unit / 2} L${cw} ${unit} L0 ${unit / 2} Z`} className="kit-iso-canvas-line" />
+                </pattern>
+                <radialGradient id={`${id}-fade`} gradientUnits="objectBoundingBox" cx="0.5" cy="0.5" r="0.62">
+                  <stop offset="0" stopColor="white" />
+                  <stop offset="0.55" stopColor="white" stopOpacity="0.85" />
+                  <stop offset="1" stopColor="white" stopOpacity="0" />
+                </radialGradient>
+                <mask id={`${id}-mask`} maskContentUnits="userSpaceOnUse">
+                  <rect x={vx} y={vy} width={vw} height={vh} fill={`url(#${id}-fade)`} />
+                </mask>
+              </>
+            )}
+          </defs>
+          {canvas && <rect className="kit-iso-canvas" x={vx} y={vy} width={vw} height={vh} fill={`url(#${id}-grid)`} mask={`url(#${id}-mask)`} />}
+          {grid > 0 && <g className="kit-iso-grid">{lines}</g>}
+          <g ref={content}>{children}</g>
+        </svg>
+      </TextScale.Provider>
     </IsoContext.Provider>
   )
 }
@@ -335,7 +342,7 @@ export interface IsoBlockProps {
 
 /** A box on the grid with an optional icon, a one- or two-line label, and a state. */
 export function IsoBlock({ x, y, z = 0, w = 2, d = 2, h = 1, label, caption, sublabel, icon: Glyph, face, active = false, dim = false, glow = false, state, tone = 'paper', shadow = true }: IsoBlockProps) {
-  const { project, unit } = useIso()
+  const { project, unit, textScale } = useIso()
   const f = boxFaces(project, x, y, z, w, d, h)
   const [cx, cy] = project([x + w / 2, y + d / 2, z + h])
   const [fx, fy] = project([x + w, y + d, z + h])
@@ -344,7 +351,7 @@ export function IsoBlock({ x, y, z = 0, w = 2, d = 2, h = 1, label, caption, sub
   const t = state === 'fail' ? 'red' : tone
   const r = Math.min(7, 0.16 * Math.min(w, d, h * 1.6) * unit + 1.5)
   const iconSize = Math.min(28, Math.max(14, Math.min(w, d) * unit * 0.4))
-  const fontSize = Math.max(11, Math.min(16, Math.min(w, d) * unit * 0.24))
+  const fontSize = readable(Math.max(11, Math.min(16, Math.min(w, d) * unit * 0.24)), textScale)
   // On the front the label straddles the top's front corner and the sides, as on a printed crate.
   const textY = Math.min(fy + fontSize * 1.1, (fy + by) / 2 + fontSize * 0.4) - (caption ? fontSize * 0.5 : 0)
   const halo = glow || active || state === 'busy' || state === 'fail'
@@ -363,7 +370,7 @@ export function IsoBlock({ x, y, z = 0, w = 2, d = 2, h = 1, label, caption, sub
           <text x={fx} y={textY} textAnchor="middle" className="kit-iso-face-label" style={{ fontSize }}>
             {label}
             {caption && (
-              <tspan x={fx} dy={fontSize * 1.15} className="kit-iso-face-caption" style={{ fontSize: fontSize * 0.82 }}>
+              <tspan x={fx} dy={fontSize * 1.15} className="kit-iso-face-caption" style={{ fontSize: readable(fontSize * 0.82, textScale) }}>
                 {caption}
               </tspan>
             )}

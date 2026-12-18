@@ -1,6 +1,7 @@
-import { useMemo } from 'react'
+import { useMemo, useRef } from 'react'
 import { HEAT_VARS, makeRamp, rampCss } from './colors'
 import { useCssVars } from './hooks'
+import { textScaleStyle, useSvgScale } from './textScale'
 import './figures.css'
 
 export type CellTone = 'heat' | 'pad' | 'mask' | 'accent' | 'data' | 'empty'
@@ -28,6 +29,8 @@ export interface CellGridProps {
 
 /** A grid of small cells: frames × features, padded batches, masked frames. */
 export function CellGrid({ cells, cellW = 12, cellH = 12, gap = 1, rowLabels, labelWidth = 0, outline = [], label }: CellGridProps) {
+  const ref = useRef<SVGSVGElement>(null)
+  const k = useSvgScale(ref)
   const colors = useCssVars(HEAT_VARS)
   const lut = useMemo(() => makeRamp(HEAT_VARS.map(v => colors[v] || '#000')), [colors])
   const cols = Math.max(1, ...cells.map(r => r.length))
@@ -36,7 +39,7 @@ export function CellGrid({ cells, cellW = 12, cellH = 12, gap = 1, rowLabels, la
   const x = (c: number) => labelWidth + c * (cellW + gap)
   const y = (r: number) => r * (cellH + gap)
   return (
-    <svg className="kit-cellgrid" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} style={{ maxWidth: width }}>
+    <svg ref={ref} className="kit-cellgrid" viewBox={`0 0 ${width} ${height}`} role="img" aria-label={label} style={{ maxWidth: width, ...textScaleStyle(k) }}>
       {cells.map((row, r) => (
         <g key={r}>
           {rowLabels?.[r] && (

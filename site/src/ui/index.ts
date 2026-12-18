@@ -19,6 +19,7 @@ export { IsoStage, IsoBlock, IsoBox, IsoArrow, IsoLabel, IsoBounds, useIso, tone
 export { IsoCylinder, IsoPlatform, IsoPerson, IsoCrowd, IsoWire, Packets, IsoBadge, IsoGauge, Pill, wireRoute, type PillProps, type IsoCylinderProps, type IsoPlatformProps, type IsoPersonProps, type IsoCrowdProps, type IsoWireProps, type PacketsProps, type IsoBadgeProps, type IsoGaugeProps, type WireRoute } from './IsoParts'
 export { IsoMicrophone, IsoSpeaker, IsoTalker, IsoLaptop, IsoPhone, IsoGpu, IsoServer, IsoDocument, IsoWaveRibbon, IsoSpecTile, IsoTokenTray, IsoModel } from './IsoObjects'
 export { SvgPill, type SvgPillProps } from './Pill'
+export { MIN_TEXT_PX, readable, labelStride, svgScale, textScaleStyle, useSvgScale, useTextScale, TextScale } from './textScale'
 export { IsoPipeline, type IsoPipelineProps, type PipelineStation } from './IsoPipeline'
 export { PipelineRecap, type PipelineRecapProps, type RecapStation } from './PipelineRecap'
 export { LinePlot, Legend, curve, type LinePlotProps, type PlotSeries, type PlotStem, type PlotMarker, type PlotLine, type PlotBand, type PlotTick, type PlotTone, type SwatchTone } from './LinePlot'

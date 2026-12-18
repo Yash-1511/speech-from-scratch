@@ -1,6 +1,8 @@
-import { useId, useMemo } from 'react'
+import { useId, useMemo, useRef } from 'react'
 import { HEAT_VARS, makeRamp, rampCss } from './colors'
 import { useCssVars } from './hooks'
+import { monoWidth } from './IsoParts'
+import { MIN_TEXT_PX, readable, textScaleStyle, useSvgScale } from './textScale'
 import './figures.css'
 
 export interface GridPoint {
@@ -42,7 +44,9 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
   const U = tokens.length
   const sep = tokens.some(x => x.length > 1) ? ' ' : ''
   const rowLabels = Array.from({ length: U + 1 }, (_, u) => (u === 0 ? 'nothing' : `"${tokens.slice(0, u).join(sep)}"`))
-  const LEFT = 16 + 7 * Math.max(...rowLabels.map(l => l.length))
+  const ref = useRef<SVGSVGElement>(null)
+  const k = useSvgScale(ref)
+  const LEFT = 16 + Math.max(...rowLabels.map(l => monoWidth(l, readable(MIN_TEXT_PX, k))))
   const vars = useCssVars(HEAT_VARS)
   const lut = useMemo(() => makeRamp(HEAT_VARS.map(v => vars[v] || '#000')), [vars])
   const width = LEFT + (T + 1) * cell + 10
@@ -51,7 +55,7 @@ export function Lattice({ T, tokens, values, path = [], options = [], current, l
   const cy = (u: number) => TOP + (U - u) * cell + cell / 2
 
   return (
-    <svg className="kit-lattice" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width }} role="img" aria-label={label}>
+    <svg ref={ref} className="kit-lattice" viewBox={`0 0 ${width} ${height}`} style={{ maxWidth: width, ...textScaleStyle(k) }} role="img" aria-label={label}>
       <defs>
         <marker id={`up-${id}`} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
           <path d="M0,0 L10,5 L0,10 z" fill="var(--accent)" />

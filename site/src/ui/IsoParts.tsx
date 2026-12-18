@@ -1,6 +1,7 @@
-import { useId, type ReactNode } from 'react'
+import { useId, useRef, type ReactNode } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { usePlayhead } from './hooks'
+import { readable, useTextScale } from './textScale'
 import { IsoBox, boxAnchor, hull, isoCircle, pts, toneClass, useIso, type AnchorSide, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
 
 /** Width of a mono string at `size` px. The kit's one face is monospaced, so this is exact enough to size pills. */
@@ -307,6 +308,7 @@ export interface PillProps {
   text: string
   tone?: IsoTone | LegacyTone
   icon?: LucideIcon
+  /** Font size in the stage's units. It grows when the stage is drawn small, so the text never renders under 11 px. */
   size?: number
   /** Less padding above and below, for pills stacked close together. */
   compact?: boolean
@@ -316,14 +318,16 @@ export interface PillProps {
 }
 
 /** A bordered pill at a screen point, with the hard pop shadow: object captions, badges, gauges. */
-export function Pill({ x, y, text, tone, icon: Glyph, size = 12, compact = false, anchor = 'middle', children, extra = 0 }: PillProps) {
+export function Pill({ x, y, text, tone, icon: Glyph, size: base = 12, compact = false, anchor = 'middle', children, extra = 0 }: PillProps) {
+  const ref = useRef<SVGGElement>(null)
+  const size = readable(base, useTextScale(ref))
   const icon = Glyph ? size + 4 : 0
   const pad = compact ? 7 : 10
   const w = monoWidth(text, size) + icon + extra + pad * 2
   const h = size + (compact ? 7 : 12)
   const left = anchor === 'start' ? x : x - w / 2
   return (
-    <g className={`kit-iso-pill${tone ? ` is-toned ${toneClass(tone)}` : ''}`}>
+    <g ref={ref} className={`kit-iso-pill${tone ? ` is-toned ${toneClass(tone)}` : ''}`}>
       <rect x={left + 1.5} y={y - h / 2 + 2.5} width={w} height={h} rx={h / 2} className="kit-iso-pill-shadow" />
       <rect x={left} y={y - h / 2} width={w} height={h} rx={h / 2} className="kit-iso-pill-body" />
       {Glyph && <Glyph x={left + pad - 1} y={y - size / 2 - 0.5} width={size + 1} height={size + 1} strokeWidth={2.2} className="kit-iso-pill-icon" aria-hidden="true" />}

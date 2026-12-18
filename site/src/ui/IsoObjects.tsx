@@ -2,6 +2,7 @@ import { useId } from 'react'
 import type { LucideIcon } from 'lucide-react'
 import { IsoBox, boxAnchor, isoCircle, pts, toneClass, useIso, type AnchorBox, type AnchorSide, type IsoTone, type LegacyTone, type P2, type Point3 } from './Iso'
 import { IsoCylinder, IsoPerson, IsoPlatform, Pill } from './IsoParts'
+import { readable } from './textScale'
 
 /**
  * Speech objects for IsoStage, drawn the Colorfigures way: flat light, mid and
@@ -476,10 +477,10 @@ const TRAY_STEP = 0.95
 
 /** A tray of tokens laid along x, each a small tile with its text on top. */
 export function IsoTokenTray({ x, y, z = 0, tone = 'pink', label, pill, labelIcon, tokens, active = -1, dimFrom }: IsoTokenTrayProps) {
-  const { project, unit } = useIso()
+  const { project, unit, textScale } = useIso()
   const W = tokens.length * TRAY_STEP + 0.35
   const D = 1.2
-  const fs = Math.min(14, Math.max(11, unit * 0.36))
+  const fs = readable(Math.min(14, Math.max(11, unit * 0.36)), textScale)
   return (
     <g className="kit-iso-object kit-iso-tray">
       <IsoPlatform x={x} y={y} z={z} w={W} d={D} h={0.28} />
