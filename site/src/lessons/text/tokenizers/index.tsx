@@ -239,7 +239,7 @@ repeat until the vocabulary is big enough:
           </>
         ),
       },
-      changed: [{ op: '+', text: 'Cards · 8 192, 51 865 and this lesson' }],
+      changed: [{ op: '+', text: 'Tanks, heights on a log scale · 8 192, 51 865 and this lesson' }],
       code: {
         language: 'python',
         source: `from sfs.text import BPETokenizer

@@ -1,6 +1,7 @@
 import { BookOpen, type LucideIcon } from 'lucide-react'
 import { useContext, type ReactNode } from 'react'
 import { IsoBlock, IsoBounds, IsoBox, IsoModel, IsoSpecTile, IsoStage, IsoTokenTray, IsoWire, Packets, Pill, TextScale, boxAnchor, readable, toneClass, useIso, type IsoTone, type Point3 } from '../../../ui'
+import { useFitHeight } from '../../../ui/fit'
 import { BLANK } from './ctc'
 
 /** Frames run left to right on screen (+x, -y); the letters stand on a parallel track in front. */
@@ -112,9 +113,9 @@ function AlignScene({ frames, letters, links, right, centres, active = -1, dashe
   )
 }
 
-const TS = 0.5
-const TSIDE = 0.48
-const DROP = 1.9
+const TS = 0.78
+const TSIDE = 0.73
+const DROP = 2.7
 
 /** One row of symbol tiles running left to right on screen, starting at grid point (x0, y0). */
 function TokenLine({ tokens, x0, y0, tone, dim = false }: { tokens: string[]; x0: number; y0: number; tone: IsoTone; dim?: boolean }) {
@@ -153,6 +154,8 @@ export interface CollapseMachineProps {
   stepKey: unknown
   width?: number
   height?: number
+  /** Draw this many times taller than `height`; a short window shrinks it again. */
+  room?: number
   label: string
 }
 
@@ -161,7 +164,8 @@ export interface CollapseMachineProps {
  * line, the merge press squeezes runs of one symbol into one, the drop press
  * throws the blanks out, and the letters land on the bottom line in blue.
  */
-export function CollapseMachine({ path, stage = 2, output, playing, stepKey, width = 640, height = 200, label }: CollapseMachineProps) {
+export function CollapseMachine({ path, stage = 2, output, playing, stepKey, width = 640, height = 200, room = 1, label }: CollapseMachineProps) {
+  const h = useFitHeight(Math.round(height * room))
   const merged = path.filter((s, i) => i === 0 || s !== path[i - 1])
   const out = merged.filter(s => s !== BLANK)
   const lines: [string[], IsoTone][] = [
@@ -170,7 +174,7 @@ export function CollapseMachine({ path, stage = 2, output, playing, stepKey, wid
     [out, 'blue'],
   ]
   return (
-    <IsoStage width={width} height={height} unit={30} fit pad={8} label={label}>
+    <IsoStage width={width} height={h} unit={30} fit pad={8} label={label}>
       <IsoBounds points={[[0, TSIDE, 0.9], [(path.length - 1) * TS + TSIDE, -(path.length - 1) * TS, 0.9], [2 * DROP, 2 * DROP + TSIDE, 0], [(path.length - 1) * TS + 2 * DROP + TSIDE, 2 * DROP - (path.length - 1) * TS, 0]]} pad={6} />
       {[0, 1].map(k => {
         const from: Point3 = [k * DROP + TSIDE / 2, k * DROP + TSIDE, 0.1]
@@ -326,6 +330,8 @@ export interface TransducerMachineProps {
   stepKey: unknown
   width?: number
   height?: number
+  /** Draw this many times taller than `height`; a short window shrinks it again. */
+  room?: number
   label: string
 }
 
@@ -334,7 +340,8 @@ export interface TransducerMachineProps {
  * and the prediction network's memory meet in the blue joint network, and each
  * token it writes lands on the tray and loops back into the prediction network.
  */
-export function TransducerMachine({ frame, frames, tokens, written, choice, memory = true, skip, hideFrame = false, playing, stepKey, width = 640, height = 200, label }: TransducerMachineProps) {
+export function TransducerMachine({ frame, frames, tokens, written, choice, memory = true, skip, hideFrame = false, playing, stepKey, width = 640, height = 200, room = 1, label }: TransducerMachineProps) {
+  const h = useFitHeight(Math.round(height * room))
   const tray = trayOf(tokens, written)
   const audio = { from: IsoSpecTile.anchor(T_SPEC, 'out'), to: IsoModel.anchor(T_ENC, 'in'), elbow: 'x' as const }
   const enc = { from: IsoModel.anchor(T_ENC, 'out'), to: boxAnchor(T_JOINT, 'in', 0.5), elbow: 'x' as const }
@@ -342,7 +349,7 @@ export function TransducerMachine({ frame, frames, tokens, written, choice, memo
   const out = { from: boxAnchor(T_JOINT, 'out', 0.5), to: [T_OUT.x, T_OUT.y + 1.0, 0.3] as Point3, elbow: 'x' as const }
   const back = { from: [T_OUT.x + 0.4, T_OUT.y, 0.3] as Point3, to: boxAnchor(T_PRED, 'out', 0.5), elbow: 'y' as const }
   return (
-    <IsoStage width={width} height={height} unit={22} fit pad={8} label={label}>
+    <IsoStage width={width} height={h} unit={22} fit pad={8} label={label}>
       <IsoBounds points={[[T_SPEC.x, T_SPEC.y + T_SPEC.d, 0], [T_PRED.x, T_PRED.y, skip ? 2 : 1.3], [T_OUT.x + tokens.length * 0.95 + 0.5, T_OUT.y, 0.6], [T_JOINT.x, T_JOINT.y + 1.4, 0], ...UNDER(T_SPEC, T_ENC, T_OUT, tokens.length)]} pad={12} />
       <IsoBlock {...T_PRED} tone="pink" sublabel="prediction" dim={!memory} />
       <IsoWire {...mem} tone="pink" dim={!memory} />

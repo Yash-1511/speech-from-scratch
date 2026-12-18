@@ -31,7 +31,7 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label={`The grid · ${MODEL.T} frames × "cat"`}>
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedy.path} label="The transducer grid with one path from the bottom left to the end at the top right." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={60} path={greedy.path} label="The transducer grid with one path from the bottom left to the end at the top right." />
         </Figure>
         <ul className="ln-cards">
           <li><span className="label">↑ Write</span>Output the next token. The prediction network now remembers it.</li>
@@ -46,7 +46,7 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label={`${MODEL.T} frames × ${MODEL.tokens.length} tokens`} caption="Greedy decoding starts at the bottom left and takes one move at a time until it reaches the top right.">
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={[{ t: 0, u: 0 }]} current={{ t: 0, u: 0 }} label="The empty transducer grid, with the start point marked." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={60} path={[{ t: 0, u: 0 }]} current={{ t: 0, u: 0 }} label="The empty transducer grid, with the start point marked." />
         </Figure>
       </div>
     )
@@ -63,7 +63,7 @@ export function TransducerStage({ stepIndex, playing }: StageProps) {
           <li><span className="label">Sources</span><Cite bare to={['models:P4', 'models:N1']} /></li>
         </ul>
         <Figure label="Every transducer decodes on this grid">
-          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedy.path} label="The greedy path on the transducer grid." />
+          <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={44} path={greedy.path} label="The greedy path on the transducer grid." />
         </Figure>
       </div>
     )
@@ -218,9 +218,9 @@ function Greedy({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`Greedy decoding · step ${k} of ${full.steps}`} >
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={23} path={path} current={here} label="Greedy decoding walking the grid." />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={36} path={path} current={here} label="Greedy decoding walking the grid." />
       </Figure>
-      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={150} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
+      <TransducerMachine frame={Math.min(here.t + 1, MODEL.T)} frames={MODEL.T} tokens={MODEL.tokens} written={here.u} choice={k < full.steps ? (full.path[k + 1].u > here.u ? `write "${MODEL.tokens[here.u]}"` : 'blank →') : 'done'} playing={playing} stepKey={stepIndex} height={150} room={1.4} label={`Greedy decoding at frame ${Math.min(here.t + 1, MODEL.T)} with ${here.u} tokens written.`} />
     </div>
   )
 }
@@ -233,7 +233,7 @@ function Sum() {
   return (
     <div className="ln-scene">
       <Figure label={`Every path, added up · P("cat") = ${pctText(total)} · loss = ${(-Math.log(total)).toFixed(2)}`} caption="Each cell: the chance of all ways to reach it, from the left by a blank or from below by a token.">
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} values={values} label="The transducer grid shaded by the forward sum at each point." />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={60} values={values} label="The transducer grid shaded by the forward sum at each point." />
       </Figure>
       <pre className="ln-eq">{'alpha(t, u) = alpha(t−1, u) × P(blank at t−1, u)\n            + alpha(t, u−1) × P(token u at t, u−1)\nloss        = −log P(text)'}</pre>
     </div>
@@ -251,8 +251,8 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
   return (
     <div className="ln-scene">
       <Figure label={`${arrived} of ${MODEL.T} frames heard so far`}>
-        <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} height={130} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={20} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
+        <TransducerMachine frame={arrived} frames={MODEL.T} tokens={MODEL.tokens} written={written} playing={playing} stepKey={stepIndex} height={130} room={1.4} label={`${arrived} of ${MODEL.T} frames heard; the written tokens, ${MODEL.tokens.slice(0, written).join('') || 'none yet'}, sit in blue on the tray.`} />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={34} path={path} current={path[path.length - 1]} label="The decoding path growing as audio arrives." />
       </Figure>
       <Controls>
         <Slider label="Frames heard" min={1} max={MODEL.T} value={arrived} onChange={setHeard} />
@@ -264,9 +264,9 @@ function Stream({ stepIndex, playing }: { stepIndex: number; playing: boolean })
 function Recap({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   return (
     <div className="ln-scene">
-      <TransducerMachine frame={MODEL.T} frames={MODEL.T} tokens={MODEL.tokens} written={3} choice="blank → done" playing={playing} stepKey={stepKey} height={150} label="The full transducer: encoder, prediction network and the blue joint network, with cat written on the tray." />
+      <TransducerMachine frame={MODEL.T} frames={MODEL.T} tokens={MODEL.tokens} written={3} choice="blank → done" playing={playing} stepKey={stepKey} height={150} room={1.4} label="The full transducer: encoder, prediction network and the blue joint network, with cat written on the tray." />
       <Figure label="The grid, one more time">
-        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={27} path={greedyPath(MODEL).path} label="The greedy path on the transducer grid." />
+        <Lattice T={MODEL.T} tokens={MODEL.tokens} cell={40} path={greedyPath(MODEL).path} label="The greedy path on the transducer grid." />
       </Figure>
     </div>
   )

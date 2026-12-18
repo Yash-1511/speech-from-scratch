@@ -20,18 +20,19 @@ export interface BlockExplorerProps {
   setLayers: (n: number) => void
   playing: boolean
   stepKey: unknown
+  stack?: boolean
   label: string
 }
 
 /** Step a data packet through one block by hand, and read each station's job, shape and parameter count. */
-export function BlockExplorer({ stations, skips, at, setAt, size, setSize, layers, setLayers, playing, stepKey, label }: BlockExplorerProps) {
+export function BlockExplorer({ stations, skips, at, setAt, size, setSize, layers, setLayers, playing, stepKey, stack, label }: BlockExplorerProps) {
   const c = MODEL_SIZES[size]
   const s = stations[at]
   const blockParams = stations.reduce((sum, st) => sum + st.params(c), 0)
   const share = blockParams > 0 ? Math.round((s.params(c) / blockParams) * 100) : 0
   return (
     <div className="fx-scene">
-      <BlockMachine stations={stations} active={at} skips={skips} packet={at} badge={s.label} playing={playing} stepKey={stepKey} height={126} label={label} />
+      <BlockMachine stack={stack} stations={stations} active={at} skips={skips} packet={at} badge={s.label} playing={playing} stepKey={stepKey} height={stack ? 180 : 126} label={label} />
       <div className="fx-row">
         <div className="fx-panel" aria-live="polite">
           <h3>

@@ -129,15 +129,17 @@ function Live({ playing, fixed = false }: { playing: boolean; fixed?: boolean })
     { id: 'train', label: 'training loss', values: t.losses, tone: 'accent' as const },
     { id: 'val', label: 'validation loss', values: t.watched.slice(1), tone: 'data' as const },
   ]
+  const ghost = useMemo(() => (n === 12 && w === 48 ? runAll(12, 48) : null), [n, w])
+  const shown = ghost ? [{ id: 'g-train', label: '', values: ghost.train, ghost: true }, { id: 'g-val', label: '', values: ghost.val, ghost: true }, ...series] : series
   const gap = valLoss - trainLoss
   return (
     <div className="ln-scene">
-      <div className="ln-row ln-row-wide">
+      <div className="ln-row ov-board">
         <Figure label={`${n} training points · ${weights.toLocaleString('en-US').replace(',', ' ')} weights`}>
           <CurveFit net={snap} train={data} showVal label="The model's curve with training points filled and validation points hollow." />
         </Figure>
         <Figure label={`Step ${t.done} of ${STEPS}`}>
-          <LossChart series={series} xMax={STEPS} logY yRange={[0.001, 2]} width={330} height={150} label="Training loss and validation loss over the steps." />
+          <LossChart series={shown} xMax={STEPS} logY yRange={[0.001, 2]} marker={ghost ? { x: ghost.best.step, label: 'overfitting starts' } : undefined} width={700} height={280} label="Training loss and validation loss over the steps." />
           <Legend items={series.map(s => ({ label: s.label, tone: s.tone }))} />
         </Figure>
       </div>
@@ -166,7 +168,7 @@ function Gap({ run }: { run: ReturnType<typeof runAll> }) {
   useEffect(() => setReadouts({ train: run.train[STEPS - 1].toFixed(3), val: run.val[STEPS - 1].toFixed(3), points: 8, weights }), [run, weights, setReadouts])
   return (
     <div className="ln-scene">
-      <div className="ln-row ln-row-wide">
+      <div className="ln-row ov-board">
         <Figure label={`8 training points · ${weights.toLocaleString('en-US').replace(',', ' ')} weights`}>
           <CurveFit net={run.net} train={run.data} showVal label="The model's curve with training points filled and validation points hollow." />
         </Figure>
@@ -179,8 +181,9 @@ function Gap({ run }: { run: ReturnType<typeof runAll> }) {
             xMax={STEPS}
             logY
             yRange={[0.001, 2]}
-            width={330}
-            height={150}
+            marker={{ x: run.best.step, label: 'overfitting starts' }}
+            width={700}
+            height={280}
             label="Training loss falls far below validation loss."
           />
         </Figure>
@@ -196,7 +199,7 @@ function EarlyStop() {
   const [which, setWhich] = useState<'best' | 'last'>('best')
   return (
     <div className="ln-scene">
-      <div className="ln-row">
+      <div className="ln-row ov-board is-chart-first">
         <Figure label={`Validation loss is lowest at step ${run.best.step + 1}`}>
           <LossChart
             series={[
@@ -207,8 +210,8 @@ function EarlyStop() {
             logY
             yRange={[0.001, 2]}
             marker={{ x: run.best.step, label: 'stop here' }}
-            width={330}
-            height={140}
+            width={700}
+            height={280}
             label="Training loss keeps falling. Validation loss falls, reaches its lowest point, then rises."
           />
         </Figure>

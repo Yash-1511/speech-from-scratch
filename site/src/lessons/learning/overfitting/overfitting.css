@@ -28,3 +28,19 @@
   stroke: var(--data-2);
   stroke-width: 1.8;
 }
+
+/* The loss chart is the hero; the curve fit sits beside it. */
+.ov-board {
+  grid-template-columns: minmax(0, 0.6fr) minmax(0, 1.4fr);
+}
+
+.ov-board.is-chart-first {
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.6fr);
+}
+
+@media (max-width: 760px) {
+  .ov-board,
+  .ov-board.is-chart-first {
+    grid-template-columns: 1fr;
+  }
+}

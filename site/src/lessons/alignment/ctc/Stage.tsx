@@ -59,7 +59,7 @@ export function CtcStage({ stepIndex, playing }: StageProps) {
     return (
       <div className="ln-scene">
         <Figure label="Twelve frames with four l's in a row · how many l's reach the text?">
-          <CollapseMachine path={EDIT_START} stage={0} output="?" playing={playing} stepKey={stepIndex} height={230} label="Twelve frames on the top line: h h e blank l l l l o o blank blank. The presses have not run yet." />
+          <CollapseMachine path={EDIT_START} stage={0} output="?" playing={playing} stepKey={stepIndex} height={230} room={1.7} label="Twelve frames on the top line: h h e blank l l l l o o blank blank. The presses have not run yet." />
         </Figure>
       </div>
     )
@@ -126,7 +126,7 @@ function Rule({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   return (
     <div className="ln-scene">
       <Figure label="The collapse rule, in two moves" caption="The blank between the two l runs keeps them apart. Without it, the l's would merge into one.">
-        <CollapseMachine path={RULE_PATH} stage={stage} playing={playing} stepKey={stepIndex} height={250} label="The path h h e blank l l blank l o o blank blank on the top line; after merging repeats, h e blank l blank l o blank; after dropping blanks, hello in blue." />
+        <CollapseMachine path={RULE_PATH} stage={stage} playing={playing} stepKey={stepIndex} height={250} room={1.5} label="The path h h e blank l l blank l o o blank blank on the top line; after merging repeats, h e blank l blank l o blank; after dropping blanks, hello in blue." />
       </Figure>
     </div>
   )

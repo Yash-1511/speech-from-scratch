@@ -2,6 +2,7 @@ import { ArrowRightFromLine, AudioLines, Eye, Grid3x3, Layers, Plus, Rows3, Slid
 import { useContext } from 'react'
 import { IsoBadge, IsoBlock, IsoBounds, IsoStage, IsoBox, IsoModel, IsoSpecTile, IsoWire, Packets, TextScale, boxAnchor, readable, useIso, type IsoTone, type LegacyTone, type Point3, type IsoStageProps } from '../../../ui'
 import { useFitHeight } from '../../../ui/fit'
+import { monoWidth } from '../../../ui/IsoParts'
 
 
 /**
@@ -145,6 +146,8 @@ export interface BlockMachineProps {
   badge?: string
   /** Override a station's tone, for a lesson that marks one station out. */
   tones?: Partial<Record<number, IsoTone>>
+  /** Draw the stations as a stack, bottom to top, instead of a row. */
+  stack?: boolean
   playing: boolean
   stepKey: unknown
   height?: number
@@ -155,12 +158,63 @@ const G = 3.1
 const S = 1.45
 const H = 0.85
 
+const STACK_W = 10
+const STACK_D = 3.6
+const STACK_GAP = 0.55
+const stackHeight = (s: BlockStation) => {
+  const id = s.id ?? ''
+  if (id.startsWith('att') || id.startsWith('conv') || id === 'dw') return 1.5
+  if (id.startsWith('ff') || id.startsWith('pw') || id === 'glu') return 1.2
+  return 0.95
+}
+
+/**
+ * The same block as a tall stack of slabs: frames enter at the bottom and leave
+ * at the top, and the skip connections bow out on the right.
+ */
+function BlockStack({ stations, skips = [], active = -1, packet, badge, tones = {}, playing, stepKey, height = 190, label }: BlockMachineProps) {
+  const hs = stations.map(stackHeight)
+  const zs = hs.map((_, i) => hs.slice(0, i).reduce((a, h) => a + h + STACK_GAP, 0))
+  const total = zs[zs.length - 1] + hs[hs.length - 1]
+  const mid = (i: number) => zs[i] + hs[i] / 2
+  const p = packet === undefined ? null : Math.max(0, Math.min(stations.length - 1, packet))
+  const at = p === null ? 0 : Math.floor(p)
+  const tops = zs.map((z, i) => z + hs[i])
+  const pz = p === null ? 0 : tops[at] + (tops[Math.min(at + 1, tops.length - 1)] - tops[at]) * (p - at)
+  const bw = badge ? monoWidth(badge, 12) / 2 + 40 : 0
+  return (
+    <FitStage width={640} height={height} unit={26} fit pad={10} label={label}>
+      <IsoBounds points={[[0, STACK_D, 0], [0, 0, total + 0.6], [STACK_W + 1.9, 0, total + 0.6], [STACK_W + (badge ? 8 : 1.5), 0, 0], [STACK_W, STACK_D, 0], [-1, STACK_D + 4, 0]]} pad={14} />
+      {stations.map((s, i) => {
+        const l = look(s)
+        return <IsoBlock key={s.id ?? i} x={0} y={0} z={zs[i]} w={STACK_W} d={STACK_D} h={hs[i]} tone={tones[i] ?? l.tone} icon={l.icon} face="top" active={i === active} />
+      })}
+      {stations.map((s, i) => (
+        <IsoBadge key={`n${s.id ?? i}`} at={[0, STACK_D, mid(i)]} dx={-(monoWidth(s.label, 12) / 2 + 34)} value={s.label} tone={i === active ? look(s).tone : undefined} leader />
+      ))}
+      {skips.map(([a, b]) => {
+        const points: Point3[] = [[STACK_W, STACK_D / 2, mid(a)], [STACK_W + 1.5, STACK_D / 2, mid(a)], [STACK_W + 1.5, STACK_D / 2, mid(b)], [STACK_W, STACK_D / 2, mid(b)]]
+        return (
+          <g key={`${a}-${b}`}>
+            <IsoWire from={points[0]} to={points[3]} points={points} tone="green" dashed active={b === active} />
+            <Packets from={points[0]} to={points[3]} points={points} tone="green" count={1} size={3.6} playing={playing} stepKey={stepKey} duration={2400} />
+          </g>
+        )
+      })}
+      {p !== null && <IsoBox x={STACK_W / 2 - 0.5} y={STACK_D / 2 - 0.5} z={pz + 0.04} w={1} d={1} h={0.4} tone="orange" round={2} />}
+      {badge && active >= 0 && <IsoBadge at={[STACK_W, STACK_D / 2, zs[active] + hs[active]]} dx={bw + 36} dy={-8} value={badge} tone={look(stations[active]).tone} leader />}
+    </FitStage>
+  )
+}
+
 /**
  * One encoder block as a row of stations on the bench: frames enter on the
  * left, visit each station in turn and leave on the right. Green dashed wires
  * lift the input over a sub-block and add it back.
  */
-export function BlockMachine({ stations, skips = [], active = -1, packet, badge, tones = {}, playing, stepKey, height = 190, label }: BlockMachineProps) {
+export function BlockMachine(props: BlockMachineProps) {
+  if (props.stack) return <BlockStack {...props} />
+  const { stations, skips = [], active = -1, packet, badge, tones = {}, playing, stepKey, height = 190, label } = props
   const box = (i: number) => ({ x: i * G, y: -i * G, w: S, d: S, h: H })
   const n = stations.length
   const top = (i: number, z: number): Point3 => [i * G + S / 2, -i * G + S / 2, z]

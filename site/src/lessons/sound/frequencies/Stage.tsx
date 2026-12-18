@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, PlayButton, SvgPill, Segmented, Slider, Spectrum, Waveform, binFrequency, fade, spectrum, sumOfSines, usePlayhead, useReducedMotion, vowel, type SinePart, LinePlot, curve, PipelineRecap } from '../../../ui'
+import { Controls, Figure, PlayButton, SvgPill, Segmented, Slider, Waveform, binFrequency, fade, spectrum, sumOfSines, usePlayhead, useReducedMotion, vowel, type SinePart, LinePlot, curve, PipelineRecap } from '../../../ui'
 import { SR } from '../_shared/audio'
 import '../_shared/sound.css'
+import { HarmonicBars } from './HarmonicBars'
 import { Mixer, ProbeMachine } from './Mixer'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -287,7 +288,7 @@ function VowelScene({ voice, setVoice }: { voice: 'a' | 'i' | 'u'; setVoice: (v:
   return (
     <div className="snd-scene">
       <Figure label={`The vowel "${voice}" · spectrum of 2 048 samples`} caption="Sines at 140, 280, 420 Hz and up: multiples of the pitch. The loud groups tell vowels apart.">
-        <Spectrum values={spec} sampleRate={SR} nFft={2048} fMax={4000} peaks={3} height={215} label={`Spectrum of the vowel ${voice}: evenly spaced peaks, with the loudest ones in groups that depend on the vowel.`} />
+        <HarmonicBars values={spec} sampleRate={SR} nFft={2048} f0={140} voice={voice} label={`Spectrum of the vowel ${voice}: a bar at every multiple of 140 Hz, with the loudest bars under the orange formant hump that depends on the vowel.`} />
       </Figure>
       <Controls>
         <Segmented

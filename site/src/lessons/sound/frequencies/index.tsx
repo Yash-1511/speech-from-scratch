@@ -217,9 +217,9 @@ print(freqs[spec.argmax()])                 # the strongest sine`,
       body: (
         <>
           <p>
-            Here is the vowel from step 1. Its spectrum is a row of grey bars at 140, 280, 420 Hz and up: whole-number multiples of the voice's pitch, called <b>harmonics</b>.
+            Here is the vowel from step 1. Its spectrum is a row of blue bars at 140, 280, 420 Hz and up: whole-number multiples of the voice's pitch, called <b>harmonics</b>.
           </p>
-          <p>The mouth makes some harmonics louder; the tallest carry pills. Switch vowels and watch those loud groups, the formants, move. They tell an "a" from an "i".</p>
+          <p>The mouth makes some harmonics louder: the orange hump behind the bars, with a pill on each peak. Switch vowels and watch those loud groups, the formants, move. They tell an "a" from an "i".</p>
         </>
       ),
       changed: [

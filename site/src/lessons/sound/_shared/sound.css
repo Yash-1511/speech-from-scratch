@@ -198,3 +198,34 @@
   stroke-width: 2.4;
   stroke-linejoin: round;
 }
+
+/* Vowel spectrum as bars with the formant hump behind them. */
+.snd-harmonics {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.snd-hump {
+  fill: var(--tone-orange-fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+  opacity: 0.85;
+}
+
+.snd-harm-bar {
+  fill: var(--data-1-fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.snd-harm-axis {
+  stroke: var(--stroke);
+  stroke-width: 1.5;
+}
+
+.snd-harm-tick {
+  font-family: var(--font-mono);
+  font-size: max(11px, calc(11px / var(--svg-k, 1)));
+  fill: var(--ink-soft);
+}

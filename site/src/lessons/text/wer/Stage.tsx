@@ -117,7 +117,9 @@ function GridIntro() {
   return (
     <div className="txt-scene">
       <Figure label="The edit-distance grid" caption="Down the side: the reference. Across the top: the model output. The first row and column count up: turning nothing into 3 words takes 3 insertions.">
-        <EditGrid refTokens={r} hypTokens={h} D={D} filled={0} active={[2, 2]} label="An empty edit distance grid. Only the first row and column are filled." />
+        <div className="wer-big">
+          <EditGrid refTokens={r} hypTokens={h} D={D} filled={0} active={[2, 2]} label="An empty edit distance grid. Only the first row and column are filled." />
+        </div>
       </Figure>
       <p className="kit-hint">The marked cell will hold the fewest edits that turn "the cat" into "a big".</p>
     </div>

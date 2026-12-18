@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, Slider, TokenRow, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
+import { useFitHeight } from '../../../ui/fit'
+import { Controls, Figure, IsoBadge, IsoBounds, IsoCylinder, IsoPlatform, IsoStage, Slider, TokenRow, type IsoTone, type Token, BPE_SPACE, corpusPieces, bpeEncode, isDevanagari, pairCounts, trainBpe, vocabulary, codePoints } from '../../../ui'
 import '../_shared/text.css'
 import { CORPUS } from './corpus'
 import { TokenMachine } from './Machine'
@@ -212,25 +213,37 @@ function ScriptsScene() {
 }
 
 function CaseScene() {
+  const height = useFitHeight(250)
+  const own = vocabulary(MODEL).length
+  const tanks: { name: string; count: number; text: string; tone: IsoTone }[] = [
+    { name: 'this lesson', count: own, text: 'pieces, trained in your browser on 16 sentences', tone: 'pink' },
+    { name: 'Parakeet v3', count: 8192, text: 'SentencePiece pieces, one tokenizer for 25 European languages', tone: 'blue' },
+    { name: 'Whisper, multilingual', count: 51865, text: 'byte-level BPE tokens (large-v3: 51 866)', tone: 'violet' },
+  ]
+  const G = 5
+  const h = (n: number) => (Math.log10(n) - 1) * 1.5
   return (
-    <div className="txt-cards">
-      <div>
-        <span className="label">NVIDIA Parakeet v3</span>
-        <span className="txt-big">8 192</span>
-        <br />
-        <span className="kit-hint">SentencePiece pieces, one tokenizer for 25 European languages</span>
-      </div>
-      <div>
-        <span className="label">OpenAI Whisper, multilingual</span>
-        <span className="txt-big">51 865</span>
-        <br />
-        <span className="kit-hint">byte-level BPE tokens (large-v3: 51 866)</span>
-      </div>
-      <div className="is-on">
-        <span className="label">This lesson</span>
-        <span className="txt-big">{vocabulary(MODEL).length}</span>
-        <br />
-        <span className="kit-hint">pieces, trained in your browser on 16 sentences</span>
+    <div className="txt-scene">
+      <IsoStage width={640} height={height} unit={26} fit pad={8} label="Three vocabularies as tanks, heights on a log scale: this lesson's small one, Parakeet v3 with 8 192 and Whisper with 51 865.">
+        <IsoBounds points={[[-1.5, 1.5, 0], [-1.5, -1.5, h(51865) + 1.6], [2 * G + 1.5, -2 * G - 1.5, h(51865) + 1.6], [2 * G + 1.5, -2 * G + 1.5, 0]]} pad={10} />
+        {tanks.map((t, i) => (
+          <IsoPlatform key={`p${t.name}`} x={i * G - 1.6} y={-i * G - 1.6} w={3.2} d={3.2} tone="sand" />
+        ))}
+        {tanks.map((t, i) => (
+          <IsoCylinder key={t.name} x={i * G} y={-i * G} z={0.32} r={1.3} h={h(t.count)} tone={t.tone} rings={2} label={t.name} />
+        ))}
+        {tanks.map((t, i) => (
+          <IsoBadge key={`b${t.name}`} at={[i * G, -i * G, 0.32 + h(t.count)]} dy={-22} value={String(t.count).replace(/\B(?=(\d{3})+$)/g, ' ')} tone={t.tone} leader />
+        ))}
+        <IsoBadge at={[-1.5, 1.5, 0]} dx={-4} dy={-16} value="height: log scale" />
+      </IsoStage>
+      <div className="txt-cards">
+        {tanks.map((t, i) => (
+          <div key={t.name} className={i === 0 ? 'is-on' : ''}>
+            <span className="label">{t.name}</span>
+            <span className="kit-hint">{t.text}</span>
+          </div>
+        ))}
       </div>
     </div>
   )

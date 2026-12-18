@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBounds, IsoBox, IsoModel, IsoStage, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, type PipelineStation } from '../../../ui'
+import { Cite, Controls, Figure, FrameStrip, IsoBadge, IsoBounds, IsoBox, IsoModel, IsoPlatform, Matrix, Segmented, Slider, formatNumber, useReducedMotion, usePlayhead, type PipelineStation } from '../../../ui'
 import { attentionWeights, encoderFrames, frameLabel } from '../_shared/attention'
 import { BlockExplorer, type ExplorerStation } from '../_shared/BlockExplorer'
 import { AttentionRow, BlockMachine, FitStage, WindowRow } from '../_shared/machines'
@@ -97,6 +97,7 @@ export function ConformerStage({ stepIndex, playing }: StageProps) {
         setLayers={setLayers}
         playing={playing}
         stepKey={stepIndex}
+        stack
         label="One Conformer block. The orange parcel of frames sits at the chosen station."
       />
     )
@@ -167,7 +168,7 @@ function ConvModule({ stepIndex, playing }: Live) {
   const d = MODEL_SIZES.tiny.d
   return (
     <div className="fx-scene">
-      <BlockMachine stations={CONV_STATIONS} active={active} packet={p} badge={CONV_STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={190} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv. Only the teal depthwise step looks across time." />
+      <BlockMachine stack stations={CONV_STATIONS} active={active} packet={p} badge={CONV_STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={190} label="The convolution module: layer norm, pointwise conv, GLU, depthwise conv, batch norm, Swish, pointwise conv. Only the teal depthwise step looks across time." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{CONV_STATIONS[active].label}</span> {CONV_TEXT[active]} Whole module, sfs tiny (d = {d}): {formatNumber(convModuleParams(d, 31))} parameters.
       </p>
@@ -182,7 +183,7 @@ function Macaron({ stepIndex, playing, still = false }: Live & { still?: boolean
   const active = Math.round(p)
   return (
     <div className="fx-scene">
-      <BlockMachine stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={220} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm. Two blue half feed-forwards are the bread, pink attention and teal convolution the filling." />
+      <BlockMachine stack stations={STATIONS} active={active} skips={SKIPS} packet={p} badge={STATIONS[active].sub} playing={playing} stepKey={stepIndex} height={220} label="A Conformer block: half feed-forward, attention, convolution, half feed-forward, layer norm. Two blue half feed-forwards are the bread, pink attention and teal convolution the filling." />
       <p className="kit-hint" aria-live="polite">
         <span className="label">{STATIONS[active].sub}</span> {STATIONS[active].what}
       </p>
@@ -266,14 +267,17 @@ interface TowerPart {
  * slab for its count.
  */
 function ParamTowers({ towers, max, label }: { towers: { name: string; total: number; parts: TowerPart[] }[]; max: number; label: string }) {
-  const G = 7
-  const H = 4.2
-  const W = 2
+  const G = 8
+  const H = 5.5
+  const W = 3.2
   return (
-    <IsoStage width={640} height={250} unit={22} fit pad={10} label={label}>
-      <IsoBounds points={[[0, W, 0], [0, 0, H + 1], [(towers.length - 1) * G + W, -(towers.length - 1) * G, H + 1], [(towers.length - 1) * G + W + 2.6, -(towers.length - 1) * G + W, 0]]} pad={16} />
+    <FitStage width={640} height={250} unit={22} fit pad={10} label={label}>
+      <IsoBounds points={[[-1, W + 1, 0], [-1, -1, H + 1.5], [(towers.length - 1) * G + W + 1, -(towers.length - 1) * G - 1, H + 1.5], [(towers.length - 1) * G + W + 4.6, -(towers.length - 1) * G + W + 1, 0]]} pad={16} />
+      {towers.map((_, i) => (
+        <IsoPlatform key={`f${i}`} x={i * G - 1} y={-i * G - 1} w={W + 2} d={W + 2} tone="sand" />
+      ))}
       {towers.map((t, i) => {
-        let z = 0
+        let z = 0.32
         return (
           <g key={t.name}>
             {t.parts.map(part => {
@@ -281,7 +285,7 @@ function ParamTowers({ towers, max, label }: { towers: { name: string; total: nu
               const slab = (
                 <g key={part.label}>
                   <title>{`${t.name} · ${part.label}: ${formatNumber(part.value)}`}</title>
-                  <IsoBox x={i * G} y={-i * G} z={z} w={W} d={W} h={h} tone={part.tone} round={2} shadow={z === 0} />
+                  <IsoBox x={i * G} y={-i * G} z={z} w={W} d={W} h={h} tone={part.tone} round={2} shadow={false} />
                 </g>
               )
               z += h
@@ -294,7 +298,7 @@ function ParamTowers({ towers, max, label }: { towers: { name: string; total: nu
         <IsoBadge key={`t${t.name}`} at={[i * G + W / 2, -i * G + W / 2, (t.total / max) * H]} dy={-16} value={`${t.name} · ${formatParams(t.total)}`} tone={i === 1 ? 'blue' : undefined} leader />
       ))}
       <IsoBadge at={[G + W, -G + W / 2, ((towers[1]?.total ?? 0) / max) * H * 0.5]} dx={44} value={`${(towers[1].total / towers[0].total).toFixed(2)}×`} tone="green" />
-    </IsoStage>
+    </FitStage>
   )
 }
 
@@ -357,7 +361,7 @@ function Recap({ stepIndex, playing }: Live) {
   const station = active < 0 ? STATIONS.length - 1 : RECAP[active].station
   return (
     <div className="fx-scene">
-      <BlockMachine stations={STATIONS} active={station} skips={SKIPS} packet={station} playing={playing} stepKey={stepIndex} height={170} label="The Conformer block from input to output: attention for the whole clip, convolution for the neighbourhood." />
+      <BlockMachine stack stations={STATIONS} active={station} skips={SKIPS} packet={station} playing={playing} stepKey={stepIndex} height={170} label="The Conformer block from input to output: attention for the whole clip, convolution for the neighbourhood." />
       <ol className="fx-steps">
         {RECAP.map((r, i) => (
           <li key={i} className={i === active ? 'is-active' : ''}>

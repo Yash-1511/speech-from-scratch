@@ -80,3 +80,32 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* The edit-distance grid drawn large, with its first row and column tinted. */
+.wer-big .kit-editgrid {
+  border-spacing: 5px;
+  font-size: 1.15rem;
+}
+
+.wer-big .kit-editgrid th {
+  padding: 4px 10px;
+  font-size: 1.1rem;
+}
+
+.wer-big .kit-editgrid td {
+  min-width: 64px;
+  height: 40px;
+}
+
+.wer-big .kit-editgrid tbody tr:first-child td,
+.wer-big .kit-editgrid tbody td:first-child {
+  background: var(--data-2-fill, var(--bg-raised));
+}
+
+.wer-big .kit-editgrid thead th:not(.kit-editgrid-empty) {
+  color: var(--accent);
+}
+
+.wer-big .kit-editgrid tbody th:not(.kit-editgrid-empty) {
+  color: var(--data-2);
+}

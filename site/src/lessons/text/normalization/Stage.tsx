@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useFitHeight } from '../../../ui/fit'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Figure, Toggle, TokenRow, usePlayhead, useReducedMotion, DiffText, align, corpusWer, pct, words, codePoints, normalizeText } from '../../../ui'
@@ -47,7 +48,7 @@ export function NormalizationStage({ stepIndex, playing }: StageProps) {
   if (scene === 'nfc') return <NfcScene />
   if (scene === 'too-far' || scene === 'check-nukta') return <TooFarScene />
   if (scene === 'compare') return <CompareScene />
-  return <RecapScene />
+  return <RecapScene playing={playing} stepIndex={stepIndex} />
 }
 
 /** With `switches`, the rule switches sit above the table and the WER readout carries the total, so the caption is left out. */
@@ -270,9 +271,11 @@ function CompareScene() {
   )
 }
 
-function RecapScene() {
+function RecapScene({ playing, stepIndex }: { playing: boolean; stepIndex: number }) {
+  const height = useFitHeight(250)
   return (
     <Figure label="Before you compute an error rate">
+      <NormMachine rules={EN_RULES} on={new Set(EN_RULES.map(r => r.id))} wer="7.5%" playing={playing} stepKey={stepIndex} height={height} label="The reference and the four transcripts run through the same four rule gates, all on, and the scorer reads a WER of 7.5 percent." />
       <ol className="txt-align" aria-label="The normalisation steps in order.">
         {['NFC', 'abbreviations', 'numbers', 'lowercase', 'punctuation', 'spaces'].map((s, i) => (
           <li key={s} className="op-ok" style={{ minWidth: 110 }}>

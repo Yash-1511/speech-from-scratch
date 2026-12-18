@@ -6,6 +6,8 @@ export interface Series {
   values: number[]
   tone?: 'accent' | 'data' | 'mute' | 'ink'
   dashed?: boolean
+  /** A faint preview of the finished run, drawn under the live lines. */
+  ghost?: boolean
 }
 
 export interface LossChartProps {
@@ -46,10 +48,10 @@ export function LossChart({ series, xMax, xLabel = 'step', yLabel = 'loss', yRan
       series={series.map(s => ({
         id: s.id,
         points: s.values.map((v, i): [number, number] => [i, Number.isFinite(v) ? v : hi]),
-        tone: s.tone ?? 'accent',
-        width: 2,
-        dash: s.dashed ? '5 4' : undefined,
-        endDot: true,
+        tone: s.ghost ? 'mute' : s.tone ?? 'accent',
+        width: s.ghost ? 1.5 : 3,
+        dash: s.ghost ? '2 4' : s.dashed ? '5 4' : undefined,
+        endDot: !s.ghost,
       }))}
       yTicks={ticks.map(v => ({ value: v, label: fmt(v) }))}
       markers={marker ? [{ x: marker.x, label: marker.label }] : []}
