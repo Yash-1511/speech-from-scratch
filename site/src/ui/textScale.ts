@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 
 /** The smallest any figure label may render, in CSS px, however far its SVG is scaled down. */
 export const MIN_TEXT_PX = 11
@@ -40,23 +40,48 @@ export const TextScale = createContext<number | null>(null)
 
 const moved = (a: number, b: number) => Math.abs(a - b) > b * 0.002
 
+/** Re-scales a figure may take for one width before it only accepts a smaller scale. */
+export const MAX_SCALE_PASSES = 2
+
+/**
+ * The scale to move to, or null to stay. A figure whose labels change its own
+ * viewBox (a wider margin for larger labels) can flip between two scales a
+ * pixel apart; after MAX_SCALE_PASSES it only moves down, so it settles on the
+ * smaller one and its text stays at or above the minimum.
+ */
+export function scaleStep(prev: number, next: number, passes: number): number | null {
+  if (!moved(next, prev)) return null
+  if (passes < MAX_SCALE_PASSES || next < prev) return next
+  return null
+}
+
 /**
  * The scale of the SVG `ref` is in, kept current as the SVG resizes or its
  * viewBox changes. Returns 1 when `skip` is set.
  */
 export function useSvgScale(ref: RefObject<Element | null>, skip = false) {
   const [k, setK] = useState(1)
+  const fit = useRef({ width: -1, passes: 0 })
+  const step = (el: Element | null, prev: number) => {
+    const svg = el instanceof SVGSVGElement ? el : el instanceof SVGElement ? el.ownerSVGElement : null
+    const width = svg?.clientWidth ?? 0
+    if (width !== fit.current.width) fit.current = { width, passes: 0 }
+    const next = scaleStep(prev, svgScale(el), fit.current.passes)
+    if (next === null) return prev
+    fit.current.passes++
+    return next
+  }
   // A new viewBox (an IsoStage fitting its scene) changes the scale without resizing the element.
   useLayoutEffect(() => {
     if (skip) return
-    const next = svgScale(ref.current)
-    if (moved(next, k)) setK(next)
+    const next = step(ref.current, k)
+    if (next !== k) setK(next)
   })
   useEffect(() => {
     const el = ref.current
     const svg = el instanceof SVGSVGElement ? el : el instanceof SVGElement ? el.ownerSVGElement : null
     if (skip || !svg) return
-    const ro = new ResizeObserver(() => setK(prev => (moved(svgScale(el), prev) ? svgScale(el) : prev)))
+    const ro = new ResizeObserver(() => setK(prev => step(el, prev)))
     ro.observe(svg)
     return () => ro.disconnect()
   }, [ref, skip])

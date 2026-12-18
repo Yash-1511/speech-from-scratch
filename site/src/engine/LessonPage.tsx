@@ -9,6 +9,7 @@ import { CheckSummary } from './CheckSummary'
 import { checkKey, recordCheck } from './checks'
 import { lessonHref, loadLesson, neighbours, repoUrl, type LessonRef } from './course'
 import { CourseTree } from './CourseTree'
+import { FigureBoundary } from './FigureBoundary'
 import { QuickReview } from './QuickReview'
 import { Inline } from './inline'
 import { isTypingTarget, useWindowKeys } from './keys'
@@ -260,7 +261,9 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
             <div ref={figRef} className="stage-figure" inert={covered} aria-hidden={covered || undefined}>
               <ReadoutsContext.Provider value={setReadouts}>
                 <FigureScale.Provider value={figureScale}>
-                  <Stage key={replay} step={current} stepIndex={index} playing={playing} />
+                  <FigureBoundary resetKey={`${index}/${replay}`}>
+                    <Stage key={replay} step={current} stepIndex={index} playing={playing} />
+                  </FigureBoundary>
                 </FigureScale.Provider>
               </ReadoutsContext.Provider>
             </div>

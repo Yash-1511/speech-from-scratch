@@ -756,6 +756,14 @@ button {
   padding: 40px;
 }
 
+.figure-failed {
+  align-self: center;
+  margin: auto 0;
+  padding: 14px 18px;
+  font-size: var(--text-small);
+  color: var(--ink-soft);
+}
+
 /* Step rail: its own card under the stage. */
 .rail-card {
   flex-shrink: 0;
