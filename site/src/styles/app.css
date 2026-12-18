@@ -26,9 +26,17 @@ strong {
 
 h1,
 h2,
+h3,
+.step-title,
+.logo {
+  font-family: var(--font-display);
+  font-weight: 700;
+}
+
+h1,
+h2,
 h3 {
   margin: 0;
-  font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.02em;
   color: var(--ink);

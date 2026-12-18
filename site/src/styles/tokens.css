@@ -232,6 +232,8 @@
 :root {
   --font-sans: 'Switzer', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-mono: 'Google Sans Code', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
+  /* Titles and headings: Supreme over Switzer text (the maintainer's pick, 2026-12-18). */
+  --font-display: 'Supreme', var(--font-sans);
 
   /*
    * Type scale (desktop). Mono runs wide, so sizes sit a little under a

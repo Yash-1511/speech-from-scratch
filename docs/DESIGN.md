@@ -14,7 +14,7 @@ This file is the source of truth for colour, type and layout. `site/src/styles/t
 
 ## Type
 
-- **Switzer** (Fontshare, ITF Free Font License: free for commercial web use) for text, **Google Sans Code** for code, keys and figure numbers. Titles and bold are 600, not 700: the maintainer chose a light, even page (2026-12-18). A heading face over Switzer is still being chosen.
+- **Switzer** for text and **Supreme** for titles and headings (`--font-display`: h1-h3, step titles, the logo, at 700), both from Fontshare (ITF Free Font License: free for commercial web use); **Google Sans Code** for code, keys and figure numbers. Body bold is 600. The maintainer chose this pairing on 2026-12-18.
 - Sizes (desktop): body 13.5 px / 1.65, step prose 14 px / 1.7, lesson title 30 px / 700, step title 20 px / 700, labels 10.5 px / 600, uppercase, letter-spacing 0.06em.
 - A **key term** in prose (`<b>` in step bodies) gets a marker highlight: `background: linear-gradient(transparent 58%, var(--mark) 58%)`, weight 700.
 
