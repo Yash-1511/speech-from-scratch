@@ -1,7 +1,7 @@
 /* Styles used only by the multi-gpu lesson. */
 .mg-grads {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr);
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
   align-items: center;
   gap: 16px;
 }
@@ -9,7 +9,7 @@
 .mg-chart {
   display: block;
   width: 100%;
-  max-height: 150px;
+  max-height: min(230px, 22vh);
   overflow: visible;
 }
 
@@ -20,13 +20,13 @@
 
 .mg-tick {
   font-family: var(--font-mono);
-  font-size: 10px;
+  font-size: 11px;
   fill: var(--ink-soft);
 }
 
 .mg-arrow {
   stroke: var(--t-ink);
-  stroke-width: 3.5;
+  stroke-width: 5;
   stroke-linecap: round;
 }
 

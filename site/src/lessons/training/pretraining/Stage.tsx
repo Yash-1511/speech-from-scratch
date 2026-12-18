@@ -72,7 +72,7 @@ export function PretrainingStage({ stepIndex, playing }: StageProps) {
   if (scene === 'try' || scene === 'check-predicts')
     return (
       <div className="tr-scene">
-        <PretrainLine feats={maskedFeats(data.feats, mask)} stage="predict" tokens={trayOf(data.codes, mask, guesses)} note={hidden ? `${Math.round((right / hidden) * 100)}% right` : undefined} height={149} {...line} />
+        <PretrainLine feats={maskedFeats(data.feats, mask)} stage="predict" tokens={trayOf(data.codes, mask, guesses)} note={hidden ? `${Math.round((right / hidden) * 100)}% right` : undefined} height={140} {...line} />
         <CodeRow codes={data.codes} mask={mask} guesses={guesses} />
         <ul className="tr-cards">
           <li className="is-active">

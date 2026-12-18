@@ -336,7 +336,7 @@ function MixPile() {
   const k = 2.4 / 680
   let z = 0
   return (
-    <FitStage bounds={[[-1.6, 1.6, 0], [-1.6, -1.6, 3.2], [1.6, -1.6, 3.2], [1.6, 1.6, 0]]} width={300} height={260} unit={14} label="One pile of 680 thousand hours in three bands: English transcription, other languages, translation.">
+    <FitStage bounds={[[-1.6, 1.6, 0], [-1.6, -1.6, 3.2], [1.6, -1.6, 3.2], [1.6, 1.6, 0]]} width={300} height={330} unit={14} label="One pile of 680 thousand hours in three bands: English transcription, other languages, translation.">
       {bands.map(b => {
         const at = z
         z += b.h * k

@@ -69,40 +69,35 @@ export function DatasetsStage({ stepIndex, playing }: StageProps) {
     }))
     return (
       <Scene>
-        <div className="ds-explore">
-          <div className="ds-explore-object">
-            <Feed name={pick.name} hours={pick.hoursText} licence={pick.licence} commercial={pick.commercial} human={pick.labels === 'human'} height={150} {...live} />
-            <p className="kit-hint" aria-live="polite">
-              <b>{pick.name}</b> · {pick.languages} · labels by {LABEL_KIND[pick.labels].toLowerCase()} · {pick.licence}{pick.commercialNote ? ` (${pick.commercialNote})` : ''} · {pick.size} · <Cite bare to={[`datasets:${pick.tag}` as const]} />, checked 2026-12-10
-            </p>
-            <Toggle label="Commercial use allowed" checked={commercialOnly} onChange={setCommercialOnly} />
-            <div className="ds-pager">
-              {pages > 1 && (
-                <>
-                  <button type="button" className="kit-btn" disabled={at === 0} onClick={() => setPage(at - 1)}>
-                    Bigger
-                  </button>
-                  <button type="button" className="kit-btn" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
-                    Smaller
-                  </button>
-                </>
-              )}
+        <div className="ds-controls ds-controls-3">
+          <Segmented label="Languages" value={group} onChange={setGroup} options={[{ value: 'all', label: 'All' }, { value: 'english', label: 'English' }, { value: 'multi', label: 'Multi' }, { value: 'indian', label: 'Indian' }]} />
+          <Segmented label="Who wrote the labels" value={labels} onChange={setLabels} options={[{ value: 'any', label: 'Any' }, { value: 'human', label: 'People' }, { value: 'machine', label: 'Model' }]} />
+          <Toggle label="Commercial use allowed" checked={commercialOnly} onChange={setCommercialOnly} />
+        </div>
+        <Figure label={`Labelled hours · ${shown.length} datasets · showing ${at * PAGE + 1}–${Math.min(shown.length, (at + 1) * PAGE)} · click a row`}>
+          {shown.length ? (
+            <div className="ds-tight">
+              <Bars items={items} scale="log" min={5} max={700000} labelWidth={170} onSelect={setSelected} selected={pick.name} label="Bar chart of labelled hours per open speech dataset." />
             </div>
-          </div>
-          <div className="ds-explore-chart">
-            <div className="ds-controls">
-              <Segmented label="Languages" value={group} onChange={setGroup} options={[{ value: 'all', label: 'All' }, { value: 'english', label: 'English' }, { value: 'multi', label: 'Multi' }, { value: 'indian', label: 'Indian' }]} />
-              <Segmented label="Who wrote the labels" value={labels} onChange={setLabels} options={[{ value: 'any', label: 'Any' }, { value: 'human', label: 'People' }, { value: 'machine', label: 'Model' }]} />
-            </div>
-            <Figure label={`Labelled hours · ${shown.length} datasets · showing ${at * PAGE + 1}–${Math.min(shown.length, (at + 1) * PAGE)} · click a row`}>
-              {shown.length ? (
-                <div className="ds-tight">
-                  <Bars items={items} scale="log" min={5} max={700000} labelWidth={130} onSelect={setSelected} selected={pick.name} label="Bar chart of labelled hours per open speech dataset." />
-                </div>
-              ) : (
-                <p className="kit-hint">No dataset matches every filter. Loosen one.</p>
-              )}
-            </Figure>
+          ) : (
+            <p className="kit-hint">No dataset matches every filter. Loosen one.</p>
+          )}
+        </Figure>
+        <div className="ds-explore-foot">
+          <p className="kit-hint" aria-live="polite">
+            <b>{pick.name}</b> · {pick.hoursText} · {pick.languages} · labels by {LABEL_KIND[pick.labels].toLowerCase()} · {pick.licence}{pick.commercialNote ? ` (${pick.commercialNote})` : ''} · {pick.size} · <Cite bare to={[`datasets:${pick.tag}` as const]} />, checked 2026-12-10
+          </p>
+          <div className="ds-pager">
+            {pages > 1 && (
+              <>
+                <button type="button" className="kit-btn" disabled={at === 0} onClick={() => setPage(at - 1)}>
+                  Bigger
+                </button>
+                <button type="button" className="kit-btn" disabled={at === pages - 1} onClick={() => setPage(at + 1)}>
+                  Smaller
+                </button>
+              </>
+            )}
           </div>
         </div>
       </Scene>
@@ -299,7 +294,7 @@ function AI4Bharat() {
             { name: 'Kathbath', value: 1684, text: '1 684 h · read', tone: 'pink' },
           ]}
           max={11200}
-          height={128}
+          height={140}
           label="IndicVoices 11.2 thousand hours, Shrutilipi 6.4 thousand, Kathbath 1684, as cylinders to scale."
         />
       </Figure>

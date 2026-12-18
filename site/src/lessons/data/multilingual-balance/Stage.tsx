@@ -5,7 +5,7 @@ import type { StageProps } from '../../../engine/types'
 import { Cite, Controls, Figure, IsoBadge, IsoBlock, IsoBounds, IsoCylinder, IsoWire, Packets, Segmented, Slider, boxAnchor, seededRandom, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
 import { Bars, Scene, Source, fmt } from '../_shared/charts'
 import { CV27 } from '../datasets/datasets'
-import { FitStage } from '../_shared/machines'
+import { FitStage, pillReach, usePillFont } from '../_shared/machines'
 import './balance.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -41,22 +41,48 @@ const SOURCES: Pool[] = CV27.map(c => ({ name: c.name, hours: c.validated, tone:
  * share of the batch, so a starved language sends none. The sampler fills the
  * batch tray on the right.
  */
-function Sampler({ sources = SOURCES, shares, knob, hours = false, width = 640, playing, stepKey, height = 110, label }: { sources?: Pool[]; shares: number[]; knob: string; hours?: boolean; width?: number; playing: boolean; stepKey: unknown; height?: number; label: string }) {
+interface SamplerProps {
+  sources?: Pool[]
+  shares: number[]
+  knob: string
+  hours?: boolean
+  width?: number
+  playing: boolean
+  stepKey: unknown
+  height?: number
+  label: string
+}
+
+function Sampler({ width = 640, height = 110, label, ...rest }: SamplerProps) {
+  return (
+    <FitStage width={width} height={height} unit={16} fit pad={8} label={label}>
+      <SamplerScene label={label} {...rest} />
+    </FitStage>
+  )
+}
+
+function SamplerScene({ sources = SOURCES, shares, knob, hours = false, playing, stepKey }: SamplerProps) {
   const n = sources.length
-  const gap = n > 4 ? 0.78 : 2.4
   const r = n > 4 ? 0.3 : 0.7
   const maxH = Math.log10(Math.max(...sources.map(x => x.hours)) * 10)
   const tall = (h: number) => 0.2 + (1.4 * Math.log10(Math.max(0.1, h) * 10)) / maxH
+  const text = (src: Pool, i: number) => `${src.name} ${hours ? `${fmt(src.hours, 1)} h` : pct(shares[i])}`
+  const font = usePillFont()
+  const wide = sources.map((src, i) => (src.show ? pillReach(text(src, i), font, 16) : 0))
+  const gap = n > 4 ? 0.78 : Math.max(5, ...wide.slice(1).map((w, i) => (w + wide[i]) / 2 + 0.3))
   const at = (i: number) => ({ x: i * gap, y: -i * gap })
+  // With many cylinders the pinned pills sit close: every other one rises a row.
+  const lift = (i: number) => (n > 4 ? sources.slice(0, i).filter(x => x.show).length % 2 : 0) * (font + 26)
   const mid = (n - 1) / 2
   const box = { x: mid * gap + 1.4, y: -mid * gap + 1.4, w: 1.3, d: 1.3, h: 0.9 }
-  const tray = { x: box.x + 4.2, y: box.y - 2.6, w: 1.5, d: 1.5, h: 0.45 }
+  const tray = { x: box.x + (n > 4 ? 4.2 : 6), y: box.y - (n > 4 ? 2.6 : 4.4), w: 1.5, d: 1.5, h: 0.45 }
   const into = boxAnchor(box, 'top')
   const out = { from: boxAnchor(box, 'out', 0.4), to: boxAnchor(tray, 'in', 0.5), elbow: 'x' as const }
   const last = at(n - 1)
+  const end = (i: number) => Math.max(r, wide[i] / 2)
   return (
-    <FitStage width={width} height={height} unit={16} fit pad={8} label={label}>
-      <IsoBounds points={[[-r, r, 0], [-r, -r, 2.2], [last.x + r, last.y - r, 2.2], [tray.x + tray.w, tray.y, 0.5], [box.x, box.y + box.d, 0]]} pad={10} />
+    <>
+      <IsoBounds points={[[-end(0), end(0), 0], [-r, -r, 1.8 + (n > 4 ? 2 * font + 40 : font + 14) / 16], [last.x + end(n - 1), last.y - end(n - 1), 0], [last.x + r, last.y - r, 2.6], [tray.x + tray.w, tray.y, 0.5], [box.x + box.w / 2, box.y + box.d, -(font + 26) / 16]]} pad={10} />
       {sources.map((src, i) => (
         <g key={src.name}>
           <title>{`${src.name}: ${fmt(src.hours, 1)} h, ${pct(shares[i])} of each batch`}</title>
@@ -77,10 +103,10 @@ function Sampler({ sources = SOURCES, shares, knob, hours = false, width = 640, 
       <IsoBlock {...tray} tone="green" />
       <IsoWire {...out} tone="green" />
       <Packets {...out} tone="green" shape="square" count={4} size={3.6} playing={playing} stepKey={stepKey} duration={1600} />
-      <IsoBadge at={[box.x + 1.3, box.y + 0.65, 0.45]} dx={34} dy={10} value={knob} tone="amber" />
+      <IsoBadge at={[box.x + box.w / 2, box.y + box.d, 0]} dy={22} value={knob} tone="amber" />
       <IsoBadge at={[tray.x + 0.75, tray.y + 0.75, tray.h]} dy={-14} value="batch" tone="green" />
-      {sources.map((src, i) => (src.show ? <IsoBadge key={`b${i}`} at={[at(i).x, at(i).y, tall(src.hours)]} dy={-12} value={`${src.name} ${hours ? `${fmt(src.hours, 1)} h` : pct(shares[i])}`} tone={src.tone} /> : null))}
-    </FitStage>
+      {sources.map((src, i) => (src.show ? <IsoBadge key={`b${i}`} at={[at(i).x, at(i).y, tall(src.hours)]} dy={-12 - lift(i)} value={text(src, i)} tone={src.tone} leader={lift(i) > 0} /> : null))}
+    </>
   )
 }
 
@@ -115,7 +141,7 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
       <Scene>
         <div className="dm-split bl-tight">
           <Figure label={`Common Voice 27.0 · ${fmt(TOTAL, 1)} h · log heights`}>
-            <Sampler shares={shares} hours knob="α = 1 · natural" width={340} height={250} {...live} label={`Eleven languages feed the sampler in proportion to their hours. English, 2 826.8 hours, is ${pct(HOURS[0] / TOTAL)} of it; Telugu has 0.9.`} />
+            <Sampler shares={shares} hours knob="α = 1 · natural" width={340} height={215} {...live} label={`Eleven languages feed the sampler in proportion to their hours. English, 2 826.8 hours, is ${pct(HOURS[0] / TOTAL)} of it; Telugu has 0.9.`} />
           </Figure>
           <div>
             <Batch shares={shares} draw={draw} title="A batch of 100 clips drawn at random from all of it" />
@@ -218,7 +244,7 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
     const half = sampleShares(corpora.map(c => c.hours), 0.5)
     return (
       <Scene>
-        <Sampler sources={corpora.map((c, i) => ({ name: i ? 'NeMo ASR Set' : 'Granary', hours: c.hours, tone: i ? 'pink' : 'blue', show: true }))} shares={half} knob="β = 0.5" {...live} height={100} label="Level 1: the sampler picks a corpus with beta 0.5, lifting the small human-transcribed set." />
+        <Sampler sources={corpora.map((c, i) => ({ name: i ? 'NeMo ASR Set' : 'Granary', hours: c.hours, tone: i ? 'pink' : 'blue', show: true }))} shares={half} knob="β = 0.5" {...live} height={130} label="Level 1: the sampler picks a corpus with beta 0.5, lifting the small human-transcribed set." />
         <Figure label="Level 1 · pick a corpus · the human-transcribed set is 1.5% of the hours, about 11% of the samples at β = 0.5">
           <div className="bl-tight">
           <Bars
@@ -242,22 +268,24 @@ export function BalanceStage({ stepIndex, playing }: StageProps) {
     const nat = 285000 / 790
     return (
       <Scene>
-        <Sampler sources={[{ name: 'English', hours: 285000, tone: 'sand', show: true }, { name: 'Ukrainian', hours: 790, tone: 'pink', show: true }]} shares={sampleShares([285000, 790], 0.5)} knob="α = 0.5 · stage 1" {...live} hours label="Parakeet v3's largest language, English, about 285 thousand hours and 40% of its ASR data, and its smallest, Ukrainian, about 790 hours, at alpha 0.5." />
-        <Figure label="How much more often English is sampled than Ukrainian">
-          <Bars
-            scale="log"
-            min={1}
-            max={400}
-            labelWidth={150}
-            format={v => `${fmt(v)}×`}
-            items={[
-              { label: 'Natural mix, alpha = 1', value: nat, tone: 'mute' },
-              { label: 'Parakeet v3, alpha = 0.5', value: Math.sqrt(nat), tone: 'accent' },
-            ]}
-            label="English is sampled 361 times as often as Ukrainian naturally, 19 times as often at alpha 0.5."
-          />
-        </Figure>
-        <p className="kit-hint">Stage 1 ran 150 000 steps on 128 A100 GPUs. For most of the smaller languages, VoxPopuli supplied over 95% of the data.</p>
+        <Sampler sources={[{ name: 'English', hours: 285000, tone: 'sand', show: true }, { name: 'Ukrainian', hours: 790, tone: 'pink', show: true }]} shares={sampleShares([285000, 790], 0.5)} knob="α = 0.5 · stage 1" {...live} hours height={170} label="Parakeet v3's largest language, English, about 285 thousand hours and 40% of its ASR data, and its smallest, Ukrainian, about 790 hours, at alpha 0.5." />
+        <div className="dm-split">
+          <Figure label="How much more often English is sampled than Ukrainian">
+            <Bars
+              scale="log"
+              min={1}
+              max={400}
+              labelWidth={150}
+              format={v => `${fmt(v)}×`}
+              items={[
+                { label: 'Natural mix, alpha = 1', value: nat, tone: 'mute' },
+                { label: 'Parakeet v3, alpha = 0.5', value: Math.sqrt(nat), tone: 'accent' },
+              ]}
+              label="English is sampled 361 times as often as Ukrainian naturally, 19 times as often at alpha 0.5."
+            />
+          </Figure>
+          <p className="kit-hint">Stage 1 ran 150 000 steps on 128 A100 GPUs. For most of the smaller languages, VoxPopuli supplied over 95% of the data.</p>
+        </div>
         <Source><Cite bare to={['models:P1', 'models:P7']} />. The ratios are computed here from those hours.</Source>
       </Scene>
     )
@@ -318,9 +346,7 @@ function Batch({ shares, title, draw }: { shares: number[]; title: string; draw?
       {title && <figcaption className="kit-control-label">{title}</figcaption>}
       <div className="bl-cells">
         {cells.map((lang, k) => (
-          <span key={k} className={`bl-cell l${lang}`} title={CV27[lang].name}>
-            {CV27[lang].locale.slice(0, 2)}
-          </span>
+          <span key={k} className={`bl-cell l${lang}`} title={CV27[lang].name} />
         ))}
       </div>
     </figure>

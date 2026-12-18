@@ -69,9 +69,9 @@ const lesson: Lesson = {
       kind: 'case',
       body: (
         <>
-          <p>The sand bars are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
+          <p>The sand cylinders are Hindi in volunteer and pseudo-labelled sets: 15.7 hours in Common Voice, 12.3 in Granary v2's public release.</p>
           <p>
-            The pink bars are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
+            The pink cylinders are from <b>AI4Bharat</b>, a research lab in India: IndicVoices, Shrutilipi and Kathbath, about 19.3K labelled hours across many languages. Switch to Linear to feel the gap.
           </p>
         </>
       ),

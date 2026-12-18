@@ -105,7 +105,7 @@ symbols, logp = viterbi_alignment(log_probs, target)
       ),
       changed: [
         { op: '+', text: 'Blue box around every word' },
-        { op: '+', text: 'Word list with start times' },
+        { op: '+', text: 'Word list · the chosen word shows its start time' },
       ],
       code: {
         language: 'python',

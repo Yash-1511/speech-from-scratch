@@ -12,7 +12,7 @@
   display: flex;
   justify-content: space-between;
   padding: 1px 8px;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   line-height: 1.35;
   background: var(--bg-raised);
   border: 1.3px solid var(--line-strong);
@@ -23,7 +23,7 @@
   margin: 0;
   padding: 8px 10px;
   font-family: var(--font-mono);
-  font-size: 0.66rem;
+  font-size: 0.76rem;
   line-height: 1.4;
   white-space: pre-wrap;
   background: var(--code-bg);
@@ -153,7 +153,7 @@
   display: flex;
   justify-content: space-between;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   color: var(--ink-mute);
 }
 
@@ -161,7 +161,7 @@
 .dm-listing.mf-tight {
   padding: 4px 0;
   overflow-x: auto;
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   line-height: 1.5;
 }
 

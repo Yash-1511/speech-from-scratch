@@ -31,7 +31,7 @@
 .pl-table th,
 .pl-table td {
   padding: 1px 8px;
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   line-height: 1.35;
 }
 
@@ -58,7 +58,7 @@
 
 .pl-tight .kit-bar-label,
 .pl-tight .kit-bar-value {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   line-height: 1.2;
 }
 
@@ -67,6 +67,6 @@
 }
 
 .pl-split .dm-diff {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   line-height: 1.4;
 }

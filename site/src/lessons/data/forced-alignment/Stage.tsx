@@ -139,12 +139,12 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
         <Figure label={scene === 'words' ? 'Word boundaries from the aligned path' : `${w.word} · ${w.start.toFixed(2)} to ${w.end.toFixed(2)} s`}>
           <Waveform samples={rec.samples} sampleRate={SR} height={scene === 'words' ? 72 : 26} view={scene === 'listen' ? view : undefined} ghosts={times.map(t => ({ start: t.start, length: t.end - t.start }))} window={scene === 'listen' ? { start: w.start, length: w.end - w.start, label: w.word } : undefined} label="The recording with a box around each aligned word." />
         </Figure>
-        <ul className="fa-words" aria-label="Every word with its start time. Choose one to zoom in.">
+        <ul className="fa-words" aria-label="Every word. Choose one to see its start time and zoom in.">
           {times.map((t, i) => (
             <li key={i}>
-              <button type="button" className={i === picked ? 'is-on' : undefined} aria-pressed={i === picked} onClick={() => setPicked(i)}>
+              <button type="button" className={i === picked ? 'is-on' : undefined} aria-pressed={i === picked} aria-label={`${t.word}, starts at ${t.start.toFixed(2)} s`} title={`starts at ${t.start.toFixed(2)} s`} onClick={() => setPicked(i)}>
                 <span>{t.word}</span>
-                <span className="fa-time tabular">{t.start.toFixed(2)}</span>
+                {i === picked && <span className="fa-time tabular">{t.start.toFixed(2)} s</span>}
               </button>
             </li>
           ))}
@@ -165,7 +165,7 @@ export function ForcedAlignmentStage({ stepIndex, playing }: StageProps) {
       <Scene>
         <AlignLine {...line} active={3} words={`${times.length} words`} pieces={`${segs.length} pieces`} />
         <Figure label={`${segs.length} training pieces · at most ${maxLen} s each · every cut in a quiet gap`}>
-          <Waveform samples={rec.samples} sampleRate={SR} height={66} ghosts={segs.map(s => ({ start: s.start, length: s.end - s.start }))} label="The recording cut into training pieces at the gaps between words." />
+          <Waveform samples={rec.samples} sampleRate={SR} height={58} ghosts={segs.map(s => ({ start: s.start, length: s.end - s.start }))} label="The recording cut into training pieces at the gaps between words." />
         </Figure>
         {scene === 'length' && (
           <Controls>

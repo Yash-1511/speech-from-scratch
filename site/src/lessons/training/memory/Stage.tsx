@@ -84,7 +84,7 @@ function MemoryRig({ m, upTo = 4, cap, newest, playing, stepKey, width = 640, he
   })
   const route = { from: IsoModel.anchor(MODEL, 'out'), to: IsoGpu.anchor(CARD, 'in') }
   return (
-    <FitStage bounds={[[MODEL.x - 2.6, MODEL.y + MODEL.d + 2.2, 0], [MODEL.x, MODEL.y, 3], [COL.x + COL.w, COL.y, 0.95 + MAX_H + 2.2], [CARD.x + 2.3, CARD.y + 0.4, 0], [COL.x + COL.w + 1.6, COL.y + COL.d, 0], [COL.x + COL.w + 3, COL.y - 3, 0.95 + MAX_H]]} width={width} height={height} unit={6} label={`${title}: ${kinds.map(k => `${k.label} ${fmtGb(m[k.key])}`).join(', ') || 'nothing yet'}, against ${fmtGb(cap)} of GPU memory.`}>
+    <FitStage bounds={[[MODEL.x - 2.6, MODEL.y + MODEL.d + 2.2, 0], [MODEL.x, MODEL.y, 3], [COL.x + COL.w, COL.y, 0.95 + MAX_H + 2.2], [CARD.x + 2.3, CARD.y + 0.4, 0], [COL.x + COL.w + 1.6, COL.y + COL.d, 0], [COL.x + COL.w + 3, COL.y - 3, 0.95 + MAX_H]]} width={width} height={height} unit={14} label={`${title}: ${kinds.map(k => `${k.label} ${fmtGb(m[k.key])}`).join(', ') || 'nothing yet'}, against ${fmtGb(cap)} of GPU memory.`}>
       <IsoModel {...MODEL} tone="sand" active={playing && !empty ? 3 : -1} label={title} />
       <IsoWire {...route} tone="blue" />
       {!empty && <Packets {...route} tone="blue" shape="square" count={3} size={4} playing={playing} stepKey={stepKey} duration={1500} />}
@@ -191,9 +191,9 @@ function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNo
   const title = 'sfs base'
   if (!started)
     return (
-      <div className="tr-split is-even">
-        <MemoryRig {...rig} empty title={title} width={360} height={230} />
-        <div>
+      <div className="tr-scene">
+        <MemoryRig {...rig} empty title={title} width={640} height={250} />
+        <div className="mem-start">
           <pre className="mem-error is-idle">$ python train.py --model base --batch-seconds 360</pre>
           <button type="button" className="kit-btn" onClick={onStart}>
             Start training
@@ -203,10 +203,8 @@ function Problem({ rig, bar, total, started, onStart }: { rig: Rig; bar: ReactNo
     )
   return (
     <div className="tr-scene">
-      <div className="tr-split is-even">
-        <MemoryRig {...rig} title={title} width={360} height={200} />
-        <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory. Needed {fmtGb(total)}, the RTX 4090 has {fmtGb(rig.cap)}.</pre>
-      </div>
+      <MemoryRig {...rig} title={title} width={640} height={178} />
+      <pre className="mem-error">torch.OutOfMemoryError: CUDA out of memory. Needed {fmtGb(total)}, the RTX 4090 has {fmtGb(rig.cap)}.</pre>
       {bar}
     </div>
   )

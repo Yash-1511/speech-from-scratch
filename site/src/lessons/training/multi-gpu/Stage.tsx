@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
 import { Database } from 'lucide-react'
 import type { ReactNode } from 'react'
-import { Cite, Controls, Figure, IsoBadge, IsoBox, IsoCylinder, IsoGpu, IsoWire, Packets, Slider, formatNumber, seededRandom, toneClass, useReducedMotion, usePlayhead, Legend, LinePlot, type IsoTone, type Point3 } from '../../../ui'
+import { Cite, Controls, Figure, IsoBadge, IsoBox, IsoCylinder, IsoGpu, IsoWire, Packets, Slider, formatNumber, seededRandom, toneClass, useReducedMotion, usePlayhead, Legend, LinePlot, readable, useSvgScale, type IsoTone, type Point3 } from '../../../ui'
 import { FitStage } from '../_shared/line'
 import { MODEL_SIZES, conformerEncoderParams, formatParams } from '../../encoders/_shared/params'
 import '../_shared/training.css'
@@ -163,14 +163,22 @@ function Problem({ playing, stepKey }: { playing: boolean; stepKey: unknown }) {
   )
 }
 
+const narrowQuery = typeof window !== 'undefined' ? window.matchMedia('(max-width: 860px)') : null
+const subscribeNarrow = (on: () => void) => {
+  narrowQuery?.addEventListener('change', on)
+  return () => narrowQuery?.removeEventListener('change', on)
+}
+
 function Copies({ split, stepIndex, playing }: { split: boolean; stepIndex: number; playing: boolean }) {
+  // On a phone the four GPUs sit close together, so their pills drop the clip numbers.
+  const narrow = useSyncExternalStore(subscribeNarrow, () => narrowQuery?.matches ?? false)
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 4000, loop: true })
   const active = reduced ? -1 : Math.floor(t * 4)
   return (
     <div className="tr-scene">
       <Figure label={split ? 'A batch of 8 clips, split 2 per GPU' : '4 GPUs, each with a full copy of the model'} caption={split ? 'Every GPU runs the same model on different clips. In sfs each takes every 4th batch, starting at its own number, its rank.' : 'The copies start identical: same weights, same optimiser state.'}>
-        <Farm n={4} feed={split} active={active} badge={i => (split ? `GPU ${i} · ${2 * i + 1}–${2 * i + 2}` : `GPU ${i} · copy`)} note={split ? '8 clips, 2 per GPU' : `${formatParams(PARAMS)} weights each`} tinted playing={playing} stepKey={stepIndex} height={220} label={split ? 'The batch pile sends two clips to each of four GPUs.' : 'Four GPUs in a row, each holding the same copy of the model.'} />
+        <Farm n={4} feed={split} active={active} badge={i => (narrow ? `GPU ${i}` : split ? `GPU ${i} · ${2 * i + 1}–${2 * i + 2}` : `GPU ${i} · copy`)} note={split ? '8 clips, 2 per GPU' : `${formatParams(PARAMS)} weights each`} tinted playing={playing} stepKey={stepIndex} height={220} label={split ? 'The batch pile sends two clips to each of four GPUs.' : 'Four GPUs in a row, each holding the same copy of the model.'} />
       </Figure>
     </div>
   )
@@ -184,33 +192,13 @@ function Grads({ average, seed, onNew, stepIndex, playing }: { average: boolean;
   const mean: [number, number] = [shards.reduce((s, g) => s + g[0], 0) / 4, shards.reduce((s, g) => s + g[1], 0) / 4]
   const full = gradient(xs, ys)
   const k = reduced || !average ? 1 : Math.min(1, t * 1.6)
-  const biggest = Math.max(...shards.flat().map(Math.abs))
-  const arrow = (g: [number, number]) => [(g[0] / biggest) * 130, (-g[1] / biggest) * 130]
   const fmt = (g: [number, number]) => `${g[0].toFixed(2)}, ${g[1].toFixed(2)}`
   return (
     <div className="tr-scene">
-      <Farm n={4} ring={average} tinted note={average ? `all: ${fmt(mean)}` : '4 gradients'} playing={playing} stepKey={stepIndex} height={130} label={average ? 'The four GPUs swap gradients around the ring and all end with the same average.' : 'Each GPU holds a different gradient from its own four points.'} />
+      <Farm n={4} ring={average} tinted note={average ? `all: ${fmt(mean)}` : '4 gradients'} playing={playing} stepKey={stepIndex} height={112} label={average ? 'The four GPUs swap gradients around the ring and all end with the same average.' : 'Each GPU holds a different gradient from its own four points.'} />
       <div className="mg-grads">
         <div>
-        <svg viewBox="-150 -40 180 190" className="mg-chart" role="img" aria-label="Gradient arrows from each GPU and their average.">
-          <line x1={-150} y1={0} x2={30} y2={0} className="mg-gridline" />
-          <line x1={0} y1={-40} x2={0} y2={150} className="mg-gridline" />
-          <text x={-146} y={-6} className="mg-tick">← slope w</text>
-          <text x={6} y={144} className="mg-tick">↓ offset b</text>
-          {shards.map((g, i) => {
-            const [ax, ay] = arrow(g)
-            const [mx, my] = arrow(mean)
-            const x = ax + (mx - ax) * (average ? k : 0)
-            const y = ay + (my - ay) * (average ? k : 0)
-            return (
-              <g key={i} className={toneClass(GPU_TONES[i])}>
-                <line x1={0} y1={0} x2={x} y2={y} className="mg-arrow" />
-                <circle cx={x} cy={y} r={4} className="mg-head" />
-              </g>
-            )
-          })}
-          {average && <circle cx={arrow(full)[0]} cy={arrow(full)[1]} r={7} className="mg-target" />}
-        </svg>
+        <GradChart shards={shards} mean={mean} full={full} average={average} k={k} />
           {onNew && (
             <button type="button" className="kit-btn" onClick={onNew}>
               New points
@@ -256,6 +244,39 @@ function Grads({ average, seed, onNew, stepIndex, playing }: { average: boolean;
   )
 }
 
+/** Each GPU's gradient as an arrow in its tone from the same origin; with `average`, they swing to their mean by `k`. */
+function GradChart({ shards, mean, full, average, k }: { shards: [number, number][]; mean: [number, number]; full: [number, number]; average: boolean; k: number }) {
+  const ref = useRef<SVGSVGElement>(null)
+  const f = readable(11, useSvgScale(ref))
+  const biggest = Math.max(...shards.flat().map(Math.abs))
+  const arrow = (g: [number, number]) => [(g[0] / biggest) * 130, (-g[1] / biggest) * 130]
+  return (
+    <svg ref={ref} viewBox="-150 -40 180 190" className="mg-chart" role="img" aria-label="Gradient arrows from each GPU and their average.">
+      <line x1={-150} y1={0} x2={30} y2={0} className="mg-gridline" />
+      <line x1={0} y1={-40} x2={0} y2={150} className="mg-gridline" />
+      <text x={-146} y={-6} className="mg-tick" style={{ fontSize: f }}>
+        ← slope w
+      </text>
+      <text x={6} y={146} className="mg-tick" style={{ fontSize: f }}>
+        ↓ offset b
+      </text>
+      {shards.map((g, i) => {
+        const [ax, ay] = arrow(g)
+        const [mx, my] = arrow(mean)
+        const x = ax + (mx - ax) * (average ? k : 0)
+        const y = ay + (my - ay) * (average ? k : 0)
+        return (
+          <g key={i} className={toneClass(GPU_TONES[i])}>
+            <line x1={0} y1={0} x2={x} y2={y} className="mg-arrow" />
+            <circle cx={x} cy={y} r={6} className="mg-head" />
+          </g>
+        )
+      })}
+      {average && <circle cx={arrow(full)[0]} cy={arrow(full)[1]} r={9} className="mg-target" />}
+    </svg>
+  )
+}
+
 const COUNTS = [1, 2, 4, 8, 16, 32, 64, 128]
 
 function Try({ gpus, setGpus, link, setLink, playing, stepKey }: { gpus: number; setGpus: (n: number) => void; link: number; setLink: (n: number) => void; playing: boolean; stepKey: unknown }) {
@@ -265,7 +286,7 @@ function Try({ gpus, setGpus, link, setLink, playing, stepKey }: { gpus: number;
   const share = e.hours ? e.comm / e.hours : 0
   return (
     <div className="tr-scene">
-      <Farm n={gpus} feed ring={gpus > 1} note={`${gpus} GPU${gpus > 1 ? 's' : ''} · ${Math.round(share * 100)}% swapping`} playing={playing} stepKey={stepKey} height={128} label={`${gpus} GPUs; ${Math.round(share * 100)} percent of each epoch goes to averaging gradients.`} />
+      <Farm n={gpus} feed ring={gpus > 1} note={`${gpus} GPU${gpus > 1 ? 's' : ''} · ${Math.round(share * 100)}% swapping`} playing={playing} stepKey={stepKey} height={120} label={`${gpus} GPUs; ${Math.round(share * 100)} percent of each epoch goes to averaging gradients.`} />
       <Figure label={`Time per epoch · sfs small (${formatParams(PARAMS)}) · ${DATA_HOURS} h of audio · both axes logarithmic`}>
         <LinePlot
           frame

@@ -1,7 +1,7 @@
 /* Styles shared by the data (m06) and case-study (m08) lessons. */
 /* Lessons use this on their own notes. The bars themselves live in the kit. */
 .dm-bar-note {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   color: var(--ink-mute);
 }
 
@@ -150,7 +150,7 @@
   min-width: 3.2em;
   padding: 1px 6px;
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   text-align: center;
   border-radius: 3px;
   border: 1px solid var(--rule-soft);
@@ -198,7 +198,7 @@
   max-height: 260px;
   overflow: auto;
   font-family: var(--font-mono);
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   line-height: 1.6;
   background: var(--code-bg);
   border-radius: var(--radius);

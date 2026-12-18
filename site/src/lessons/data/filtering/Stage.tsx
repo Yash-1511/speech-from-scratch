@@ -375,9 +375,7 @@ function All({ pool, filters, setFilters, stats }: { pool: ReturnType<typeof mak
   return (
     <Scene>
       <Figure>
-        <div className="fl-front">
-          <Frontier points={points} current={{ kept: stats.keptSeconds / stats.totalSeconds, wer: stats.keptWer }} />
-        </div>
+        <Frontier points={points} current={{ kept: stats.keptSeconds / stats.totalSeconds, wer: stats.keptWer }} />
       </Figure>
       <div className="fl-toggles">
         {TOGGLES.map(t => (

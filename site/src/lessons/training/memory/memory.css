@@ -18,6 +18,16 @@
   box-shadow: none;
 }
 
+.mem-start {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mem-start .mem-error {
+  flex: 1;
+}
+
 .mem-cap {
   fill: none;
   stroke: var(--t-ink);

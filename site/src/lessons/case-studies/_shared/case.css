@@ -1,7 +1,7 @@
 /* Shared by the case-study lessons (m08). */
 .cs-stack {
   display: flex;
-  height: 28px;
+  height: 40px;
   overflow: hidden;
   border-radius: var(--radius);
   border: 1.5px solid var(--stroke);
@@ -35,6 +35,22 @@
 .cs-stack-part.tone-mute,
 .cs-swatch.tone-mute {
   background: var(--tone-sand-fill);
+}
+
+/* Dark fills are deep tints that blur together on the dark canvas: bars take the brighter shade there. */
+[data-theme='dark'] .cs-stack-part.tone-ink,
+[data-theme='dark'] .cs-swatch.tone-ink {
+  background: var(--tone-sand-ink);
+}
+
+[data-theme='dark'] .cs-stack-part.tone-accent,
+[data-theme='dark'] .cs-swatch.tone-accent {
+  background: var(--tone-blue-shade);
+}
+
+[data-theme='dark'] .cs-stack-part.tone-data,
+[data-theme='dark'] .cs-swatch.tone-data {
+  background: var(--tone-pink-shade);
 }
 
 .cs-legend {
@@ -147,7 +163,7 @@
 
 /* A table that must fit under a machine: small type, thin rows. */
 .cs-dense .dm-table {
-  font-size: 0.72rem;
+  font-size: 0.76rem;
   line-height: 1.25;
 }
 
@@ -182,7 +198,7 @@
 }
 
 .cs-scene .kit-stat-label {
-  font-size: 0.74rem;
+  font-size: 0.76rem;
   line-height: 1.25;
 }
 

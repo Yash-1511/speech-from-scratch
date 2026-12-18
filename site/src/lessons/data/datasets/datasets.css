@@ -77,28 +77,33 @@
   grid-row: span 2;
 }
 
-/* The explorer: the dataset feeding a model on the left, filters and bars on the right. */
-.ds-explore {
-  display: grid;
-  grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-  gap: 14px;
-  align-items: start;
+/* The explorer: filters in one row, the bars, then the picked dataset and the pager. */
+.ds-controls-3 {
+  grid-template-columns: auto auto minmax(0, 1fr);
 }
 
-.ds-explore-object,
-.ds-explore-chart {
+.ds-explore-foot {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  min-width: 0;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px;
 }
 
-.ds-explore .ds-controls {
-  grid-template-columns: minmax(0, 1fr);
+.ds-explore-foot .kit-hint {
+  margin: 0;
+}
+
+.ds-pager {
+  flex: none;
 }
 
 @media (max-width: 860px) {
-  .ds-explore {
+  .ds-controls-3 {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-explore-foot {
+    flex-direction: column;
+    align-items: stretch;
   }
 }

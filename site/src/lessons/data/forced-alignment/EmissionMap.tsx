@@ -6,6 +6,7 @@ import { FRAME_S, VOCAB } from './align'
 const VARS = [...HEAT_VARS, '--ink-soft', '--accent', '--bg'] as const
 const GUTTER = 22
 const ROW = 6
+const FONT = 11
 
 /**
  * Frames across, symbols down (blank on top). Colour is the probability the toy
@@ -18,7 +19,7 @@ export function EmissionMap({ logProbs, from, to, path, label }: { logProbs: num
   const { width } = useElementSize(wrap)
   const colors = useCssVars(VARS)
   const lut = useMemo(() => makeRamp(HEAT_VARS.map(v => colors[v] || '#000')), [colors])
-  const height = VOCAB.length * ROW + 18
+  const height = VOCAB.length * ROW + FONT + 10
 
   useEffect(() => {
     if (!canvas.current || width === 0) return
@@ -44,13 +45,14 @@ export function EmissionMap({ logProbs, from, to, path, label }: { logProbs: num
       }
     }
     ctx.fillStyle = colors['--ink-soft']
-    ctx.font = '6.5px "Google Sans Code", monospace'
+    ctx.font = `${FONT}px "Google Sans Code", monospace`
     ctx.textAlign = 'right'
     ctx.textBaseline = 'middle'
-    VOCAB.forEach((s, v) => ctx.fillText(s, GUTTER - 5, v * ROW + ROW / 2 + 0.5))
+    // Rows are closer than the text is tall, so every other symbol is named.
+    VOCAB.forEach((s, v) => v % 2 === 0 && ctx.fillText(s, GUTTER - 5, v * ROW + ROW / 2 + 0.5))
     ctx.textAlign = 'left'
     ctx.textBaseline = 'alphabetic'
-    ctx.font = '10px "Google Sans Code", monospace'
+    ctx.font = `${FONT}px "Google Sans Code", monospace`
     const step = Math.max(1, Math.round(0.5 / FRAME_S))
     for (let t = Math.ceil(from / step) * step; t < to; t += step) ctx.fillText(`${(t * FRAME_S).toFixed(1)} s`, GUTTER + (t - from) * cw, height - 4)
   }, [width, height, logProbs, from, to, path, colors, lut])

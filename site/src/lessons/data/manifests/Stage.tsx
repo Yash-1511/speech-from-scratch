@@ -201,7 +201,7 @@ export function ManifestsStage({ stepIndex, playing }: StageProps) {
     const guess = scene === 'guess' || scene === 'myth'
     return (
       <Scene>
-        <ManifestLine active={3} lines={`${entries.length} lines`} run={guess ? undefined : `${kept.length} kept`} skipped={guess ? undefined : entries.length - kept.length} {...live} height={76} />
+        <ManifestLine active={3} lines={`${entries.length} lines`} run={guess ? undefined : `${kept.length} kept`} skipped={guess ? undefined : entries.length - kept.length} {...live} height={60} />
         {!guess && (
           <Controls>
             <Slider label="min_duration" min={0} max={5} step={0.1} value={minDur} onChange={v => setMinDur(Math.min(v, maxDur))} format={v => `${v.toFixed(1)} s`} />
@@ -313,7 +313,7 @@ function Load({ clips, selected, setSelected, playing, stepKey }: Live & { clips
   const [pos, setPos] = useState<number | null>(null)
   return (
     <Scene>
-      <ManifestLine active={3} lines={`line ${selected + 1}`} run={`${clip.entry.duration} s · ${ids.length} ids`} playing={playing} stepKey={stepKey} height={76} />
+      <ManifestLine active={3} lines={`line ${selected + 1}`} run={`${clip.entry.duration} s · ${ids.length} ids`} playing={playing} stepKey={stepKey} height={68} />
       <Controls>
         <Segmented label="Line of train.jsonl" value={String(selected)} onChange={v => setSelected(Number(v))} options={clips.map((_, i) => ({ value: String(i), label: String(i + 1) }))} />
         <PlayButton samples={clip.samples} sampleRate={SR} onPosition={setPos} />
@@ -384,7 +384,7 @@ function Offsets({ playing, stepKey }: Live) {
     <Scene>
       <ManifestLine active={2} files="1 long file" lines={`${segs.length} lines · offsets`} playing={playing} stepKey={stepKey} height={82} />
       <Figure label={`lecture.wav · ${(long.length / SR).toFixed(1)} s · ${segs.length} lines point into it`}>
-        <Waveform samples={long} sampleRate={SR} height={120} ghosts={segs.map(([a, b]) => ({ start: a, length: b - a }))} label="One long recording with several segments marked on it." />
+        <Waveform samples={long} sampleRate={SR} height={110} ghosts={segs.map(([a, b]) => ({ start: a, length: b - a }))} label="One long recording with several segments marked on it." />
       </Figure>
       <ol className="dm-listing mf-tight" aria-label="Manifest lines that share one audio file and use offset.">
         {segs.map(([a, b]) => (

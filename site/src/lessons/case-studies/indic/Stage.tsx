@@ -5,8 +5,8 @@ import { AudioLines, Languages, Lock, Timer } from 'lucide-react'
 import { Cite, Controls, Figure, IsoBlock, Segmented, Toggle, TokenRow, type TokenTone } from '../../../ui'
 import { FitStage, LineMachine, type Station } from '../../training/_shared/line'
 import '../../training/_shared/training.css'
-import { Piles } from '../_shared/piles'
 import { Bars, Scene, Source, Stat, StatRow } from '../_shared/case'
+import { DatasetShelf } from '../../data/_shared/machines'
 import './indic.css'
 
 /** One scene per step, in the same order as `steps` in index.tsx. */
@@ -115,27 +115,22 @@ export function IndicStage({ stepIndex, playing }: StageProps) {
   if (scene === 'data') {
     return (
       <Scene>
-        <div className="tr-split is-wide-right">
-        <Piles small={{ hours: 15.7, label: 'CV Hindi 15.7 h', tone: 'sand' }} big={{ hours: 11200, label: 'IndicVoices 11.2K h', tone: 'pink' }} width={260} height={200} />
-        <Figure label="Labelled hours of Indian-language speech">
-          <div className="cs-compact">
-          <Bars
-            scale={scale}
-            min={1}
-            max={11200}
-            labelWidth={150}
+        <Figure label={`Labelled hours of Indian-language speech · cylinder heights to scale, ${scale}`}>
+          <DatasetShelf
             items={[
-              { label: 'Granary v2, Hindi', note: 'public release', value: 12.3, text: '12.3 h', tone: 'mute' },
-              { label: 'Common Voice 27, Hindi', note: 'validated', value: 15.7, text: '15.7 h', tone: 'mute' },
-              { label: 'Kathbath', note: '12 languages', value: 1684, text: '1 684 h', tone: 'data' },
-              { label: 'Shrutilipi', note: '12 languages', value: 6400, text: '6 400+ h', tone: 'data' },
-              { label: 'IndicVoices', note: '22 languages', value: 11200, text: '11.2K h', tone: 'data' },
+              { name: 'Granary v2 Hindi', value: 12.3, text: '12.3 h', tone: 'sand' },
+              { name: 'CV 27 Hindi', value: 15.7, text: '15.7 h', tone: 'sand' },
+              { name: 'Kathbath', value: 1684, text: '1 684 h · 12 langs', tone: 'pink' },
+              { name: 'Shrutilipi', value: 6400, text: '6 400+ h · 12 langs', tone: 'pink' },
+              { name: 'IndicVoices', value: 11200, text: '11.2K h · 22 langs', tone: 'pink' },
             ]}
-            label="Granary v2 Hindi 12.3 hours, Common Voice Hindi 15.7, Kathbath 1684, Shrutilipi 6400, IndicVoices 11200."
+            max={11200}
+            min={1}
+            scale={scale}
+            height={230}
+            label="Granary v2 Hindi 12.3 hours, Common Voice Hindi 15.7, Kathbath 1684, Shrutilipi 6400, IndicVoices 11200, as cylinders to scale."
           />
-          </div>
         </Figure>
-        </div>
         <Controls>
           <Segmented label="Axis" value={scale} onChange={setScale} options={[{ value: 'log', label: 'Log' }, { value: 'linear', label: 'Linear' }]} />
           <span className="kit-hint">Hindi's share of IndicVoices and Shrutilipi was not collected for the research file.</span>

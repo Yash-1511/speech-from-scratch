@@ -2,7 +2,7 @@
   margin: 0;
   padding: 6px 10px;
   font-family: var(--font-mono);
-  font-size: 0.7rem;
+  font-size: 0.76rem;
   line-height: 1.45;
   background: var(--code-bg);
   border-radius: var(--radius);
@@ -27,11 +27,11 @@
 
 .fa-words button {
   display: inline-flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding: 0 4px;
+  align-items: baseline;
+  gap: 4px;
+  padding: 1px 5px;
   font-family: var(--font-mono);
-  font-size: 0.6rem;
+  font-size: 0.76rem;
   line-height: 1.15;
   color: inherit;
   background: var(--bg-raised);
@@ -48,19 +48,18 @@
 }
 
 .fa-time {
-  font-size: 0.56rem;
+  font-size: 0.76rem;
   color: var(--ink-mute);
 }
 
 .fa-tight {
   padding: 4px 0;
-  font-size: 0.68rem;
+  font-size: 0.76rem;
   line-height: 1.45;
 }
 
-/* The trellis: labels shrink with the cells, so 13 rows stay short. */
+/* The trellis: 13 rows stay short. */
 .fa-small .kit-matrix {
-  font-size: 0.6rem;
   border-spacing: 1px;
 }
 
