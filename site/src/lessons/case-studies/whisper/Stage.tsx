@@ -303,7 +303,7 @@ function WhisperLine({ active = -1, prompt, playing, stepKey, height = 300 }: { 
   const on = (i: number) => active < 0 || i === active
   // Two rows: the audio side in front of the stage's back wall, the model side below it.
   const GAP = 4.8
-  const ROW = 8
+  const ROW = 11
   const at = (i: number): [number, number] => (i < 3 ? [i * GAP, -i * GAP] : [ROW + (i - 3) * GAP, ROW - (i - 3) * GAP])
   const nodes: Station[] = [
     { kind: 'cyl', label: '30 s', tone: 'sand', icon: AudioLines, level: 0.7, w: 1.4, h: 1.1 },

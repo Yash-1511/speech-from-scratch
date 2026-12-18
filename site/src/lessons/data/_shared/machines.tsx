@@ -126,7 +126,7 @@ function Station({ s, x, y, on }: { s: LineStation; x: number; y: number; on: bo
     case 'ribbon':
       return <IsoWaveRibbon x={x} y={y} length={3} depth={1} tone={s.tone ?? 'teal'} samples={s.samples} progress={s.level ?? 1} label={s.label} />
     default:
-      return <IsoBlock x={x} y={y} w={1.3} d={1.3} h={1} tone={s.tone ?? 'sand'} icon={s.icon} label={s.icon ? undefined : s.label} sublabel={s.icon ? s.label : undefined} active={on} dim={s.dim} />
+      return <IsoBlock x={x} y={y} w={1.3} d={1.3} h={1} tone={s.tone ?? 'sand'} icon={s.icon} label={s.icon ? undefined : s.label} active={on} dim={s.dim} />
   }
 }
 
@@ -196,6 +196,9 @@ function StationScene({ stations, links = [], active = -1, drop, gap = 1.3, comp
           {/* A compact strip names no bin, so its count sits under the bin, clear of the station labels above. */}
           {drop.badge && (compact ? <IsoBadge at={[bin.x, bin.y, 0]} dy={font / 2 + 16} value={drop.badge} tone="orange" /> : <IsoBadge at={[bin.x, bin.y, bin.h]} dy={-14} dx={30} value={drop.badge} tone="orange" />)}
         </g>
+      )}
+      {stations.map((s, i) =>
+        s.kind === 'block' && s.icon && s.label && !(compact && i !== active) ? <IsoBadge key={`n${i}`} at={topOf(s, pos[i].x, pos[i].y)} dy={-(font / 2 + 30)} value={s.label} /> : null,
       )}
       {stations.map((s, i) =>
         s.badge ? <IsoBadge key={`b${i}`} at={topOf(s, pos[i].x, pos[i].y)} dy={-(font / 2 + 12)} value={s.badge} tone={s.badgeTone ?? (i === active ? 'green' : undefined)} /> : null,

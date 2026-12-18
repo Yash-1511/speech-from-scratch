@@ -163,13 +163,16 @@ function Farm({ n, feed = false, ring = false, badge, gauge, centre, active = -1
       {pile && <IsoBadge at={[PILE.x, PILE.y, PILE.h]} dy={-18} value="the batch" tone="pink" />}
       {pile && feeds.map((f, i) => <IsoWire key={i} {...f} tone={feed ? 'blue' : undefined} dim={!feed} arrow={feed ? 'end' : 'none'} />)}
       {gpus.map((g, i) => (
-        <IsoGpu key={i} {...g} size={size} tone={tinted ? GPU_TONES[i % 4] : 'green'} busy={i === active || (active < 0 && playing && (feed || ring))} label={badge?.(i) ?? `GPU ${i}`} />
+        <IsoGpu key={i} {...g} size={size} tone={tinted ? GPU_TONES[i % 4] : 'green'} busy={i === active || (active < 0 && playing && (feed || ring))} />
       ))}
       {rings.map((r, i) => (
         <IsoWire key={i} {...r} tone={ring ? 'pink' : undefined} dim={!ring} arrow="both" />
       ))}
       {pile && feed && feeds.map((f, i) => <Packets key={i} {...f} tone="blue" shape="square" count={2} size={4} playing={playing} stepKey={stepKey} duration={1600} />)}
       {ring && rings.map((r, i) => <Packets key={i} {...r} tone="pink" count={2} size={4} playing={playing} stepKey={stepKey} duration={1400} />)}
+      {gpus.map((g, i) => (
+        <IsoBadge key={`n${i}`} at={[g.x + card.w, g.y + card.d, 0]} dy={22} value={badge?.(i) ?? `GPU ${i}`} />
+      ))}
       {gauge &&
         gpus.map((g, i) => {
           const gg = gauge(i)
