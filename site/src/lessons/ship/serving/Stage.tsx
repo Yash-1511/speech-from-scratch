@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, IsoPipeline, PipelineRecap, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion, type PipelineStation } from '../../../ui'
+import { Cite, Controls, Figure, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
+import { RecapCards, ServeMachine } from '../_shared/machines'
 import { Bars, Scene, Source, fmt } from '../../data/_shared/charts'
 import { Timeline } from '../_shared/Timeline'
 import { EXAMPLE, exampleSteps, measured, offlineSteps } from '../streaming/model'
@@ -14,29 +15,6 @@ type SceneId = (typeof SCENES)[number]
 
 const STREAM = { chunk: 320, lookahead: 160, left: 1280 }
 const money = (v: number) => (v >= 0.1 ? `$${v.toFixed(2)}` : v >= 0.001 ? `$${v.toFixed(4)}` : `$${Number(v.toPrecision(2))}`)
-
-const BATCH_STATIONS: PipelineStation[] = [
-  { label: 'File', sub: 'clip.wav' },
-  { label: 'POST', sub: '/transcribe' },
-  { label: 'Server', sub: 'FastAPI' },
-  { label: 'Model', sub: 'whole clip', tone: 'accent' },
-  { label: 'JSON', sub: 'text + timings' },
-]
-
-const STREAM_STATIONS: PipelineStation[] = [
-  { label: 'Mic', sub: '20 ms pieces' },
-  { label: 'WebSocket', sub: '/stream' },
-  { label: 'Server', sub: 'one per stream' },
-  { label: 'Model', sub: 'chunk by chunk', tone: 'accent' },
-  { label: 'Text', sub: 'partial, final' },
-]
-
-function Pipeline({ stations, stepIndex, playing, label }: { stations: PipelineStation[]; stepIndex: number; playing: boolean; label: string }) {
-  const reduced = useReducedMotion()
-  const t = usePlayhead({ key: stepIndex, playing, duration: 4500, loop: true })
-  const packet = reduced ? stations.length - 1 : t * (stations.length - 1)
-  return <IsoPipeline stations={stations} sublabels packet={packet} active={Math.round(packet)} label={label} />
-}
 
 function Log({ lines, label }: { lines: { dir: 'out' | 'in'; text: string }[]; label: string }) {
   return (
@@ -101,7 +79,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="A trained model, and the people who want to use it" caption="The model is a file and some Python on one computer. An app on a phone cannot call a Python function on your laptop.">
-          <IsoPipeline stations={[{ label: 'Phone app' }, { label: 'Browser' }, { label: '?', tone: 'accent' }, { label: 'Model', sub: 'best.pt' }]} dimFrom={2} label="A phone app and a browser on one side, the model on the other, and nothing joining them." />
+          <ServeMachine mode="none" client="phone" values={{ api: '?', model: 'best.pt' }} apiTone="sand" playing={playing} stepKey={stepIndex} height={200} label="A phone app on one side, the model on the other, and nothing joining them yet." />
         </Figure>
         <Verdicts
           items={[
@@ -129,7 +107,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {arrivalSwitch}
         <Figure label="Batch · POST /transcribe" caption="One request carries the whole file. One response carries the whole text.">
-          <Pipeline stations={BATCH_STATIONS} stepIndex={stepIndex} playing={playing} label="A file goes by HTTP POST to the server, through the model, and comes back as JSON." />
+          <ServeMachine mode="batch" values={{ client: 'clip.wav', api: 'FastAPI', model: 'JSON: text + timings' }} playing={playing} stepKey={stepIndex} height={170} label="A file goes by HTTP POST to the server, through the model, and comes back as JSON." />
         </Figure>
         <Figure label={`The answer · average of ${MEASURED.clips} tone clips, measured in-process`}>
           <pre className="sh-log">{body}</pre>
@@ -143,7 +121,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
       <Scene>
         {arrivalSwitch}
         <Figure label="Streaming · WebSocket /stream" caption="One connection stays open. Audio flows in, text flows back, both at once.">
-          <Pipeline stations={STREAM_STATIONS} stepIndex={stepIndex} playing={playing} label="Microphone audio goes over a WebSocket to the server and model, and text comes back as each chunk is decoded." />
+          <ServeMachine mode="stream" values={{ client: 'mic · 20 ms pieces', api: 'one per stream', model: 'partial, final' }} playing={playing} stepKey={stepIndex} height={170} label="Microphone audio goes over a WebSocket to the server and model, and text comes back as each chunk is decoded." />
         </Figure>
         <Figure label={`The conversation for “${EXAMPLE.text}” · ${now.toFixed(2)} s of audio sent`}>
           <Log lines={streamLog(now)} label="Messages between the client and the server, in order." />
@@ -201,6 +179,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="What goes into the cost of one hour of audio">
+          <ServeMachine mode="batch" values={{ api: `${GPUS[0].label} · $${GPUS[0].community.toFixed(2)}/h`, model: `RTFx ${fmt(MODELS[0].rtfx)}` }} playing={playing} stepKey={stepIndex} height={160} label={`${MODELS[0].label} served from an ${GPUS[0].label}. What does one hour of audio cost?`} />
           <Verdicts
             items={[
               { label: 'GPU', text: `${GPUS[0].label}, RunPod Community: $${GPUS[0].community.toFixed(2)} per hour` },
@@ -224,6 +203,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
           <Segmented label="Model" value={model} onChange={setModel} options={MODELS.map(x => ({ value: x.id, label: x.label.split('-')[0] }))} />
           <Slider label="Busy time (assumption)" min={10} max={100} step={5} value={util} onChange={setUtil} unit="%" />
         </Controls>
+        <ServeMachine mode="batch" values={{ api: `${g.label} · $${g[tier].toFixed(2)}/h`, model: `RTFx ${fmt(m.rtfx)}` }} playing={playing} stepKey={stepIndex} height={140} label={`${m.label} on a ${g.label} at $${g[tier].toFixed(2)} an hour: about ${money(cost)} per hour of audio (estimate).`} />
         <Figure label={`Estimate · ${m.label} on ${g.label} (${tier})`} caption="cost per audio hour = price per GPU-hour ÷ (RTFx × busy time). An estimate: the RTFx was measured on a different, unnamed GPU.">
           <Bars
             items={[
@@ -246,18 +226,7 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="demo/index.html · what the page does every 20 ms" caption="Browsers record at 44.1 or 48 kHz. The page shrinks that to the 16 kHz the model expects before it sends anything.">
-          <Pipeline
-            stations={[
-              { label: 'Mic', sub: '48 000 / s' },
-              { label: 'Worklet', sub: 'raw blocks' },
-              { label: 'Average', sub: '3 → 1' },
-              { label: 'PCM16', sub: '640 bytes', tone: 'accent' },
-              { label: 'Send', sub: 'WebSocket' },
-            ]}
-            stepIndex={stepIndex}
-            playing={playing}
-            label="Microphone, audio worklet, downsample by averaging, 16-bit samples, send over the WebSocket."
-          />
+          <ServeMachine mode="stream" values={{ client: '48 000 / s → 16 000 / s', api: '640 bytes every 20 ms' }} playing={playing} stepKey={stepIndex} height={170} label="The browser records at 48 kHz, averages every 3 samples into 1, packs 320 16-bit samples, and sends 640 bytes over the WebSocket every 20 ms." />
         </Figure>
         <Verdicts
           items={[
@@ -270,20 +239,21 @@ export function ServingStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  const at = reduced ? 4 : Math.floor(t * RECAP.length)
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Sound', sub: '16 000 / s', text: 'Module 1: a wave, sampled.' },
-        { label: 'Features', sub: 'log-mel', text: 'Module 1: 100 frames a second.' },
-        { label: 'Encoder', sub: 'Conformer', text: 'Module 5: frames to meaning.' },
-        { label: 'Decoder', sub: 'CTC · TDT', text: 'Module 4: meaning to text.' },
-        { label: 'Serve', sub: 'API + demo', text: 'Module 10: stream it, shrink it, serve it.' },
-      ]}
-      here={4}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="From sound to a service"
-      caption="Every station of the course, now behind one URL."
-    />
+    <Scene>
+      <Figure label="From sound to a service" caption="Every station of the course, now behind one URL.">
+        <ServeMachine mode="stream" client="phone" values={{ client: 'your hello', api: 'API + demo', model: 'text back' }} playing={playing} stepKey={stepIndex} height={180} label="Your hello goes from the phone to the API, through the model, and comes back as text." />
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
+
+const RECAP = [
+  { label: 'Sound', text: 'Module 1: a wave, sampled 16 000 times a second.' },
+  { label: 'Features', text: 'Module 1: 100 log-mel frames a second.' },
+  { label: 'Encoder', text: 'Module 5: frames to meaning.' },
+  { label: 'Decoder', text: 'Module 4: meaning to text, with CTC or TDT.' },
+  { label: 'Serve', text: 'Module 10: stream it, shrink it, serve it.' },
+]

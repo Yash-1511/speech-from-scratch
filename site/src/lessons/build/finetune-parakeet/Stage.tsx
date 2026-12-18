@@ -6,9 +6,7 @@ import {
   Cite,
   Controls,
   Figure,
-  IsoPipeline,
   LinePlot,
-  PipelineRecap,
   Segmented,
   Slider,
   StackBar,
@@ -16,9 +14,12 @@ import {
   TokenRow,
   Verdicts,
   isDevanagari,
+  usePlayhead,
+  useReducedMotion,
   type Cell,
 } from '../../../ui'
-import { Bars, Estimate, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
+import { MixMachine, ParakeetMachine, RecapCards, type ParakeetMachineProps } from '../_shared/machines'
+import { Bars, Scene, Source, Table } from '../_shared/parts'
 import { num } from '../_shared/prices'
 import { PIECES, type Piece } from './pieces'
 import './finetune.css'
@@ -99,6 +100,8 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   const [step, setStep] = useState(1000)
   const [replay, setReplay] = useState(15)
   const [temp, setTemp] = useState(0.5)
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
 
   useEffect(() => {
     if (scene === 'merge') setReadouts({ vocab: after ? MERGED : BASE, pieces: PIECES[row][after ? 'after' : 'before'].length, unk: PIECES[row][after ? 'after' : 'before'].filter(p => p.unk).length })
@@ -106,16 +109,18 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     else setReadouts({ vocab: scene === 'latin' ? BASE : MERGED, pieces: '—', unk: '—' })
   }, [scene, row, after, setReadouts])
 
+  const machine = (props: Omit<ParakeetMachineProps, 'playing' | 'stepKey'>) => <ParakeetMachine playing={playing} stepKey={stepIndex} {...props} />
+
   if (scene === 'latin') {
     return (
       <Scene>
-        <Figure label="FLEURS Hindi test clip · reference" caption="Coloured by script: Devanagari in blue, Latin letters in violet.">
-          <TokenRow tokens={REF.split(' ').map(w => ({ text: w, tone: scriptTone(w) }))} label="The reference transcript, in Devanagari." />
+        {machine({ values: { joint: '8 192 pieces', out: 'Kochi Aruumi Astra…' }, height: 190, label: 'Parakeet as a machine: Hindi speech goes up the encoder, the decoder and joint pick from 8 192 pieces, and the transcript comes out in Latin letters.' })}
+        <Figure label="FLEURS Hindi test clip · reference, the first words" caption="Coloured by script: Devanagari in blue, Latin letters in pink. Read the Latin aloud: “Kochi Aruumi Astra Kendra” is close to “kuchh anuon asthir kendrak”.">
+          <TokenRow tokens={[...REF.split(' ').slice(0, 9), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="The reference transcript, in Devanagari." />
         </Figure>
         <Figure label="parakeet-tdt-0.6b-v3 · its transcript">
-          <TokenRow tokens={PARAKEET.split(' ').map(w => ({ text: w, tone: scriptTone(w) }))} label="Parakeet's transcript: the sounds of the Hindi words written in Latin letters." />
+          <TokenRow tokens={[...PARAKEET.split(' ').slice(0, 7), '…'].map(w => ({ text: w, tone: scriptTone(w) }))} label="Parakeet's transcript: the sounds of the Hindi words written in Latin letters." />
         </Figure>
-        <p className="kit-hint">Read the Latin aloud: “Kochi Aruumi Astra Kendra” is close to “kuchh anuon asthir kendrak”. The model hears Hindi. It cannot write it.</p>
         <Source>recipes/parakeet-indic/README.md, section 6</Source>
       </Scene>
     )
@@ -125,10 +130,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     const p = PIECES[2]
     return (
       <Scene>
-        <StatRow>
-          <Stat value="8 192" label="pieces in Parakeet v3's tokenizer" />
-          <Stat value="0" label="Devanagari pieces, or any other Indian script" tone="accent" />
-        </StatRow>
+        {machine({ values: { joint: '8 192 pieces · 0 Indian', out: '▁ <unk> ▁ <unk>' }, outTone: 'orange', height: 190, label: "Parakeet's 8 192 pieces hold no Indian script, so every Hindi word reaches the transcript as a space marker and an unknown token." })}
         <Figure label={`“${p.text}” · Parakeet's tokenizer`} caption="Each Hindi word becomes a space marker ▁ and one <unk>, the unknown token. The text is lost before the model sees it.">
           <TokenRow tokens={p.before.map(pieceToken)} showIndex label="The Hindi sentence in Parakeet's pieces: a space marker and an unknown token for every word." />
         </Figure>
@@ -157,6 +159,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             ]}
           />
         </Controls>
+        {machine({ jointTone: option === 'swap' ? 'orange' : 'blue', values: { joint: option === 'swap' ? 'Indic pieces only' : option === 'agg' ? 'one range per language' : '8 192 + new pieces', out: option === 'swap' ? 'European lost' : 'European kept' }, outTone: option === 'swap' ? 'orange' : 'blue', height: 160, label: `${info.title}: ${info.how} European languages: ${info.eu}` })}
         <Figure label={`${info.title} · the vocabulary`}>
           <div className={`ft-opt ft-opt-${option}`} role="img" aria-label={`${info.title}: ${info.how} European languages: ${info.eu}`}>
             {option === 'swap' && <span className="ft-seg is-new" style={{ flex: 1 }}>Indic pieces only</span>}
@@ -192,13 +195,13 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'merge') {
     const p = PIECES[row]
     const pieces = after ? p.after : p.before
-    const same = p.before.length === p.after.length && p.before.every((b, i) => b.id === p.after[i].id)
-    return (
+        return (
       <Scene>
         <Controls>
           <Segmented label="Sentence" value={String(row)} onChange={v => setRow(Number(v))} options={PIECES.map((r, i) => ({ value: String(i), label: i === 3 ? 'Hindi 2' : r.lang }))} />
           <Toggle label="After the merge" checked={after} onChange={setAfter} />
         </Controls>
+        {machine({ jointTone: after ? 'blue' : 'sand', values: { joint: after ? `${num(MERGED)} pieces` : `${num(BASE)} pieces`, out: `${pieces.length} pieces · ${pieces.filter(x => x.unk).length} unknown` }, outTone: pieces.some(x => x.unk) ? 'orange' : 'blue', height: 145, label: `The merged tokenizer: “${p.text}” comes out as ${pieces.length} pieces, ${pieces.filter(x => x.unk).length} of them unknown.` })}
         <Figure
           label={`“${p.text}” · ${after ? `merged tokenizer, ${num(MERGED)} pieces` : `Parakeet v3, ${num(BASE)} pieces`}`}
           caption="Encoded with the tokenizer from the CPU smoke run (runs/sfs-indic-cpu/tokenizer), 248 new pieces."
@@ -215,11 +218,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
         <Figure label="Where the ids sit in the vocabulary">
           <IdStrip pieces={pieces} merged={after} />
         </Figure>
-        <Verdicts
-          items={[
-            { label: same ? 'Same ids as before' : 'New pieces', text: `${p.before.length} pieces before, ${p.after.length} after · ${p.before.filter(x => x.unk).length} unknown before, ${p.after.filter(x => x.unk).length} after` },
-          ]}
-        />
       </Scene>
     )
   }
@@ -235,9 +233,10 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
         </div>
       </Figure>
     )
-    if (scene === 'predict') return <Scene>{grid}</Scene>
+    if (scene === 'predict') return <Scene>{machine({ jointTone: 'blue', values: { joint: '+248 new rows', out: 'English clip → ?' }, height: 170, label: 'The joint now has 248 new output rows. What does it write for an English clip?' })}{grid}</Scene>
     return (
       <Scene>
+        {machine({ jointTone: init === 'unk' ? 'blue' : 'orange', values: { voice: 'an English clip', joint: init === 'unk' ? 'new rows: lowered <unk>' : 'new rows: zeros + bias', out: init === 'unk' ? '▁the …' : 'Hindi pieces only' }, outTone: init === 'unk' ? 'blue' : 'orange', height: 140, label: init === 'unk' ? 'With the new rows a lowered copy of the unknown row, the English clip still transcribes as English.' : 'With zero rows plus a bias, a new Hindi piece wins every frame and English comes out as Hindi pieces.' })}
         <Controls>
           <Segmented
             label="New rows start as"
@@ -262,7 +261,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             label="Scores for one frame. With zero rows and a constant bias the new piece wins. As a lowered copy of the unknown token it loses."
           />
         </Figure>
-        <Verdicts items={[{ label: 'Surgery check', text: init === 'unk' ? 'The English clip transcribes the same before and after.' : 'Failed. English decodes as a string of new pieces.' }]} />
       </Scene>
     )
   }
@@ -278,23 +276,12 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Slider label="Training step" min={0} max={20000} step={100} value={step} onChange={setStep} format={v => num(v)} />
         </Controls>
         <Figure label={frozen ? 'Stage A · encoder frozen' : 'Stage B · everything trains'}>
-          <IsoPipeline
-            stations={[
-              { label: 'Encoder', sub: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5` },
-              { label: 'Decoder', sub: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5`, tone: 'accent' },
-              { label: 'Joint', sub: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5`, tone: 'accent' },
-            ]}
-            sublabels
-            active={frozen ? 1 : 0}
-            height={150}
-            label={frozen ? 'Stage A: only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.'}
-          />
+          {machine({ encoder: frozen ? 'frozen' : 'train', jointTone: 'blue', values: { encoder: frozen ? 'frozen' : `lr ${(lrAt(step, 3e-5) * 1e5).toFixed(2)}e-5`, joint: `lr ${(lrAt(step, 1e-4) * 1e5).toFixed(2)}e-5` }, outTone: 'blue', height: 140, label: frozen ? 'Stage A: the encoder is frozen; only the decoder and joint train.' : 'Stage B: the encoder trains too, at a third of the rate.' })}
         </Figure>
         <Figure label="Learning rate (× 10⁻⁵) over 20 000 steps" caption="Computed from finetune.yaml: 1 000 warmup steps, then a cosine down to 1e-6.">
           <LinePlot
             frame
-            width={640}
-            height={160}
+            height={130}
             x={[0, 20000]}
             y={[0, 10.5]}
             series={[
@@ -327,20 +314,18 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           <Slider label="European replay" min={0} max={50} value={replay} onChange={setReplay} unit="%" hint="finetune.yaml: 15%" />
           <Slider label="Temperature" min={0} max={1} step={0.05} value={temp} onChange={setTemp} format={v => v.toFixed(2)} hint="finetune.yaml: 0.5" />
         </Controls>
+        <Figure label="Where the training clips come from" caption="Indian drums are sized by their hours, the European one by its share. Each pill is the share of clips drawn from it.">
+          <MixMachine
+            sources={[...SOURCES.map((s, i) => ({ label: s.label, hours: s.hours, share: inner[i] * indic, tone: (['blue', 'pink', 'sand', 'sand'] as const)[i] })), { label: 'European', share: replay / 100, tone: 'orange' as const }]}
+            playing={playing}
+            stepKey={stepIndex}
+            height={190}
+            label={`Five drums feed one conveyor into Parakeet: the four Indian sources share ${100 - replay}% of the clips after the temperature, and European replay gives ${replay}%.`}
+          />
+        </Figure>
         <Figure label="Share of training clips from each source">
           <StackBar parts={parts} capacity={100} capacityLabel="100%" format={v => `${v.toFixed(1)}%`} label="Sampling share of each source after the replay split and the temperature." />
         </Figure>
-        <Table
-          label="Hours against sampling share inside the Indian-language group"
-          rows={SOURCES.map((s, i) => ({ ...s, share: inner[i] }))}
-          rowKey={r => r.id}
-          columns={[
-            { key: 'l', label: 'Source', cell: r => r.label },
-            { key: 'h', label: 'Hours', align: 'right', cell: r => num(r.hours) },
-            { key: 'hs', label: 'Share of hours', align: 'right', cell: r => `${((r.hours / 19414) * 100).toFixed(1)}%` },
-            { key: 's', label: 'Share sampled', align: 'right', cell: r => `${(r.share * 100).toFixed(1)}%` },
-          ]}
-        />
       </Scene>
     )
   }
@@ -354,6 +339,7 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
+        {machine({ jointTone: 'blue', values: { voice: '2 clips a step', encoder: 'Apple M4 CPU', joint: '4 steps · 1 087 s', out: 'Hindi WER 1.00' }, outTone: 'orange', height: 150, label: 'The laptop smoke run: every piece connects on an Apple M4 CPU, but after 4 steps the Hindi WER is still 1.00.' })}
         <Table
           label="The CPU smoke run on an Apple M4 · README sections 2 and 6"
           rows={runs}
@@ -368,7 +354,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
           items={[
             { label: 'Trap 1', text: 'NeMo’s TDT losses raise “not yet implemented for non CUDA computation”. Fix for the laptop: cpu_tdt_loss.py, which matches NeMo’s reference to 2e-7.' },
             { label: 'Trap 2', text: 'change_vocabulary rebuilds the loss as plain RNN-T. Fix: finetune.py builds the TDT loss again.' },
-            { label: 'Hindi WER', text: '1.00 after 4 steps. The run proves every piece connects, not that the model learned.' },
           ]}
         />
       </Scene>
@@ -378,8 +363,9 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
   if (scene === 'cost') {
     return (
       <Scene>
+        {machine({ jointTone: 'blue', values: { encoder: '8 × A100', joint: '$53 to $185', out: 'Hindi WER: TBD' }, outTone: 'blue', height: 140, label: 'The full recipe on 8 A100s is estimated at $53 to $185. Its Hindi WER is not known yet.' })}
         <Table
-          label="Estimated A100 time and cost for sfs-indic"
+          label="Estimated A100 time and cost for sfs-indic · all estimates: compute.md assumes 200 to 700 audio-hours per A100-hour, and nobody has timed this recipe on a GPU yet"
           rows={[
             { run: 'Hindi pilot, 2 000 h × 5 epochs', h: '14 to 50', c: '$20 to $70', s: '$31 to $110' },
             { run: 'finetune.yaml, 20 000 steps on 8 GPUs', h: '38 to 133', c: '$53 to $185', s: '$83 to $292' },
@@ -393,9 +379,6 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
             { key: 's', label: 'Secure', align: 'right', cell: r => r.s },
           ]}
         />
-        <p className="kit-hint">
-          All estimates <Estimate />. Throughput is compute.md's assumed 200 to 700 audio-hours per A100-hour. Nobody has timed this recipe on a GPU yet.
-        </p>
         <Figure label="Who sfs-indic must be measured against · Hindi">
           <Bars
             items={[
@@ -414,20 +397,28 @@ export function FinetuneStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  const at = reduced ? 0 : Math.floor(t * RECAP.length)
+  const recap = [
+    { jointTone: 'blue' as const, values: { joint: '8 192 → 8 440 pieces' } },
+    { jointTone: 'blue' as const, values: { joint: 'old rows copied back' } },
+    { jointTone: 'blue' as const, values: { joint: 'TDT loss rebuilt' } },
+    { encoder: 'frozen' as const, jointTone: 'blue' as const, values: { encoder: '2 000 steps' } },
+    { jointTone: 'blue' as const, values: { voice: '15% European replay' } },
+  ][at]
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Merge', sub: '8 192 → +new', text: 'Append Indic pieces. Old ids stay put.' },
-        { label: 'Surgery', sub: 'copy rows', text: 'Copy old rows back. New rows start as a lowered <unk>.' },
-        { label: 'Loss', sub: 'TDT again', text: 'Rebuild the TDT loss after the vocabulary swap.' },
-        { label: 'Freeze', sub: '2 000 steps', text: 'Decoder and joint first, then the encoder at a third of the rate.' },
-        { label: 'Replay', sub: '15%', text: 'Keep feeding European speech so it is not forgotten.' },
-      ]}
-      here={0}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="Teaching Parakeet new languages"
-      caption="Every station ran on a laptop CPU. The real run needs A100s and must report its WER, win or lose."
-    />
+    <Scene>
+      <Figure label="Teaching Parakeet new languages" caption="Every station ran on a laptop CPU. The real run needs A100s and must report its WER, win or lose.">
+        {machine({ ...recap, outTone: 'blue', height: 180, label: 'Teaching Parakeet new languages: merge the tokenizer, copy the old rows, rebuild the TDT loss, freeze the encoder first, and keep replaying European speech.' })}
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
+
+const RECAP = [
+  { label: 'Merge', text: 'Append Indic pieces. Old ids stay put.' },
+  { label: 'Surgery', text: 'Copy old rows back. New rows start as a lowered <unk>.' },
+  { label: 'Loss', text: 'Rebuild the TDT loss after the vocabulary swap.' },
+  { label: 'Freeze', text: 'Decoder and joint first, then the encoder at a third of the rate.' },
+  { label: 'Replay', text: 'Keep feeding European speech so it is not forgotten.' },
+]

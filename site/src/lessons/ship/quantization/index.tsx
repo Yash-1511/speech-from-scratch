@@ -20,9 +20,15 @@ const lesson: Lesson = {
     'How to measure size, speed and accuracy before you release a model',
   ],
   readouts: [
-    { id: 'bits', label: 'Bits per weight', value: 32 },
-    { id: 'levels', label: 'Levels', value: '—' },
-    { id: 'size', label: 'Tiny model', value: '—' },
+    { id: 'bits', label: 'Bits per weight', value: 32, tone: 'blue' },
+    { id: 'levels', label: 'Levels', value: '—', tone: 'amber' },
+    { id: 'size', label: 'Tiny model', value: '—', tone: 'green' },
+  ],
+  legend: [
+    { label: 'blue · float32 weights', tone: 'blue', shape: 'square' },
+    { label: 'amber · rounding', tone: 'amber', shape: 'square' },
+    { label: 'green · int8 weights', tone: 'green', shape: 'square' },
+    { label: 'pink · the ONNX file', tone: 'pink' },
   ],
   Stage: QuantizationStage,
   steps: [
@@ -49,7 +55,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>The grey hill is every weight of one real matrix from our trained tone model: the attention “query” weights of its first layer, 4 096 of them.</p>
+          <p>The sand hill is every weight of one real matrix from our trained tone model: the attention “query” weights of its first layer, 4 096 of them.</p>
           <p>They all sit in a narrow band around zero, within about ±0.19. A float32 can hold numbers up to about 10^38, so almost all of its range is wasted here.</p>
         </>
       ),
@@ -103,7 +109,7 @@ error = (q * scale - w).abs().mean()     # small: under half a level`,
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider from 8 bits down to 2. The blue stems are the levels the weights are rounded to, over the grey hill of real weights.</p>
+          <p>Drag the slider from 8 bits down to 2. The blue stems are the levels the weights are rounded to, over the sand hill of real weights.</p>
           <p>Each bit you remove halves the number of levels and doubles the gap between them. Watch the rounding error grow as the model shrinks.</p>
         </>
       ),
@@ -168,7 +174,7 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
       body: (
         <>
           <p>int8 PyTorch ran a little slower: 29.6 ms against 25.3 ms. Whether int8 runs faster depends on the processor's integer instructions. Smaller is not always faster.</p>
-          <p>The violet ONNX bars are the surprise: 7.6 ms with the same float32 weights, 3.3 times faster. Switch back to file size to compare.</p>
+          <p>The pink ONNX bars are the surprise: 7.6 ms with the same float32 weights, 3.3 times faster. Switch back to file size to compare.</p>
         </>
       ),
       aside: { label: 'Watch out', body: 'Measure on the machine you will run on. These times are for this laptop only.' },
@@ -196,7 +202,7 @@ print(state_dict_bytes(small))          # about 2.6 times smaller`,
       body: (
         <>
           <p>
-            Why was ONNX so fast? <b>ONNX</b> is a file format for a model's computation graph: every operation and every weight, the blue box in the pipeline. A runtime such as onnxruntime runs it without PyTorch or our Python model code.
+            Why was ONNX so fast? <b>ONNX</b> is a file format for a model's computation graph: every operation and every weight, the pink sheet in the machine. A runtime such as onnxruntime runs it without PyTorch or our Python model code.
           </p>
           <p>The runtime can fuse operations and plan memory for the whole graph ahead of time.</p>
         </>
@@ -257,7 +263,7 @@ for row in compare_variants(loaded, "test/manifest.jsonl", "export/"):
       kind: 'recap',
       body: (
         <ul>
-          <li>Weights: the grey hill sat within ±0.19, a sliver of float32's range.</li>
+          <li>Weights: the sand hill sat within ±0.19, a sliver of float32's range.</li>
           <li>int8: 256 levels and one scale; at 2 bits the blue stems were far apart.</li>
           <li>Size: the int8 file was 2.6 times smaller, not 4.</li>
           <li>The myth broke: int8 was not faster here; ONNX was 3.3 times faster.</li>

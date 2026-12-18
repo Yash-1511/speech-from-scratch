@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Cite, Controls, Figure, Legend, LinePlot, PipelineRecap, Segmented, Slider, TokenRow, Verdicts, usePlayhead } from '../../../ui'
+import { Cite, Controls, Figure, Legend, LinePlot, Segmented, Slider, Verdicts, usePlayhead } from '../../../ui'
 import { Bars, Scene, Source, Stat, StatRow } from '../../data/_shared/charts'
-import { Timeline } from '../_shared/Timeline'
+import { RecapCards, StreamMachine, type StreamMachineProps } from '../_shared/machines'
+import { Timeline, type StepOut } from '../_shared/Timeline'
 import { MEASURED } from './measured'
 import { CHUNKS, EXAMPLE, LEFTS, LOOKAHEADS, type Setting, exampleSteps, exampleText, framesPerSecond, latency, measured, offlineSteps } from './model'
 
@@ -62,6 +63,10 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
   const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
   const now = t * (EXAMPLE.seconds + 0.3)
 
+  const progress = Math.min(1, now / EXAMPLE.seconds)
+  const live = (steps: readonly StepOut[]) => steps.filter(st => st[0] <= now).map(st => st[2]).join('')
+  const machine = (props: Omit<StreamMachineProps, 'playing' | 'stepKey' | 'progress'>) => <StreamMachine progress={progress} playing={playing} stepKey={stepIndex} {...props} />
+
   const offlineDelay = ms(EXAMPLE.seconds * 1000 + measured(own).computeMsPerStep)
   const streamDelay = ms(latency(s, measured(s).computeMsPerStep).average)
   useEffect(() => {
@@ -81,6 +86,7 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         {viewSwitch}
+        {machine({ written: live(offlineSteps(compute)), height: 160, label: 'An offline recogniser: the tone word fills the strip letter by letter, and the encoder runs once, after the recording ends. Only then do the letters appear.' })}
         <Figure label="An offline recogniser · the tone word “badcebad”" caption="Each box is one tone, one letter. The blue line is now. Nothing is written until the last tone has arrived.">
           <Timeline seconds={EXAMPLE.seconds} letters={EXAMPLE.letters} steps={offlineSteps(compute)} now={now} label="Audio arrives letter by letter over 1.3 seconds. The offline model writes all eight letters at once, after the audio ends." />
         </Figure>
@@ -193,23 +199,24 @@ export function StreamingStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  const at = Math.min(RECAP.length - 1, Math.floor(progress * RECAP.length))
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Audio', sub: 'arrives live', text: 'Sound reaches the server a few milliseconds at a time.' },
-        { label: 'Chunk', sub: `${s.chunk} ms`, text: 'Wait for one chunk plus its lookahead.' },
-        { label: 'Window', sub: 'left + chunk + ahead', text: 'Run the encoder over the window. Keep only the chunk.' },
-        { label: 'Decode', sub: 'carry state', text: 'CTC merges across chunk edges. A transducer resumes its walk.' },
-        { label: 'Text', sub: 'fixed delay', text: 'Each chunk’s text appears one lookahead after its audio.' },
-      ]}
-      here={2}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="Streaming recognition"
-      caption="The same model as offline. Only the way audio is fed in changes."
-    />
+    <Scene>
+      <Figure label="Streaming recognition" caption="The same model as offline. Only the way audio is fed in changes.">
+        {machine({ written: live(exampleSteps(s)), setting: s, height: 170, label: 'Streaming recognition: audio arrives live, each chunk waits for its lookahead, the encoder reads the window, and each chunk’s text appears a fixed delay later.' })}
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
+
+const RECAP = [
+  { label: 'Audio', text: 'Sound reaches the server a few milliseconds at a time.' },
+  { label: 'Chunk', text: 'Wait for one chunk plus its lookahead.' },
+  { label: 'Window', text: 'Run the encoder over left + chunk + ahead. Keep only the chunk.' },
+  { label: 'Decode', text: 'CTC merges across chunk edges. A transducer resumes its walk.' },
+  { label: 'Text', text: 'Each chunk’s text appears one lookahead after its audio.' },
+]
 
 function DelayVerdicts({ s }: { s: Setting }) {
   const compute = measured(s).computeMsPerStep
@@ -223,7 +230,6 @@ function DelayVerdicts({ s }: { s: Setting }) {
           { label: 'Worst case', text: `${ms(lat.worst)}: a sound at the very start of a chunk` },
         ]}
       />
-      <TokenRow tokens={EXAMPLE.text.split('')} label="The tone word the speaker said" />
     </>
   )
 }

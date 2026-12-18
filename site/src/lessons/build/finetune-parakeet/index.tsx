@@ -21,9 +21,14 @@ const lesson: Lesson = {
     'Two traps in NeMo, and what the laptop check proved',
   ],
   readouts: [
-    { id: 'vocab', label: 'Vocabulary', value: 8192 },
-    { id: 'pieces', label: 'Pieces', value: '—' },
-    { id: 'unk', label: 'Unknown', value: '—' },
+    { id: 'vocab', label: 'Vocabulary', value: 8192, tone: 'blue' },
+    { id: 'pieces', label: 'Pieces', value: '—', tone: 'green' },
+    { id: 'unk', label: 'Unknown', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'orange · speech in, unknown or broken', tone: 'orange' },
+    { label: 'pink · encoder, Latin letters', tone: 'pink' },
+    { label: 'blue · Devanagari, new pieces', tone: 'blue', shape: 'square' },
   ],
   Stage: FinetuneStage,
   steps: [
@@ -34,7 +39,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Which script did Parakeet v3 write this Hindi clip in? The top row is the reference, in blue Devanagari. Below, NVIDIA's 600 million parameter model wrote the sounds in violet Latin letters: "Kochi Aruumi Astra Kendra".
+            Which script did Parakeet v3 write this Hindi clip in? The top row is the reference, in blue Devanagari. Below, NVIDIA's 600 million parameter model wrote the sounds in pink Latin letters: "Kochi Aruumi Astra Kendra".
           </p>
           <p>
             Its ears work. Its alphabet is missing. Say your hello in Hindi and it comes out the same way. This lesson builds <b>sfs-indic</b>: Parakeet v3 taught 11 Indian languages.
@@ -51,7 +56,7 @@ const lesson: Lesson = {
         <>
           <p>Parakeet v3 has one SentencePiece tokenizer of 8 192 pieces for all its languages, and not one of them is Devanagari or any other Indian script.</p>
           <p>
-            So every Hindi word becomes a space marker and one amber <b>&lt;unk&gt;</b>, the unknown token. Fine-tuning cannot teach the model to write text it never sees.
+            So every Hindi word becomes a space marker and one orange <b>&lt;unk&gt;</b>, the unknown token. Fine-tuning cannot teach the model to write text it never sees.
           </p>
         </>
       ),
@@ -89,7 +94,7 @@ const lesson: Lesson = {
           <p>
             <code>extend_tokenizer.py</code> trains a small Hindi tokenizer, then appends each piece Parakeet lacks. The laptop run added 248: 8 192 became 8 440.
           </p>
-          <p>Pick a sentence and flip the switch. English and German keep the same ids. Hindi's amber unknowns become blue new pieces at the end of the id strip.</p>
+          <p>Pick a sentence and flip the switch. English and German keep the same ids. Hindi's orange unknowns become blue new pieces at the end of the id strip.</p>
         </>
       ),
       changed: [
@@ -146,7 +151,7 @@ same = all(sp.id_to_piece(i) == base_sp.id_to_piece(i)
       kind: 'try',
       body: (
         <>
-          <p>With zeros plus a bias, the amber bar, a new Hindi piece, beats the right token at every frame: English decodes as a string of Hindi pieces.</p>
+          <p>With zeros plus a bias, the striped orange bar, a new Hindi piece, beats the right token at every frame: English decodes as a string of Hindi pieces.</p>
           <p>
             So <code>finetune.py</code> starts each new row as a copy of <b>&lt;unk&gt;</b>'s row, two points lower. Switch to that: the model learned never to write &lt;unk&gt;, so the blue bar cannot win before training.
           </p>
@@ -185,7 +190,7 @@ joint[out_b][old_vocab:new_vocab] = old_joint[out_b][unk] - 2.0`,
       body: (
         <>
           <p>
-            For the first 2 000 steps the encoder is <b>frozen</b>: its weights do not change, and the violet dashed line sits at zero. Only the decoder and joint learn, in blue.
+            For the first 2 000 steps the encoder is <b>frozen</b>: its weights do not change, and the pink dashed line sits at zero. Only the decoder and joint learn, in blue.
           </p>
           <p>Then everything trains, the encoder at a third of the others' learning rate. Drag the slider through the run.</p>
         </>
@@ -273,9 +278,9 @@ share = [x / sum(w) for x in w]        # 44%, 34%, 17%, 5%`,
       kind: 'recap',
       body: (
         <ul>
-          <li>Grow: amber Hindi unknowns became blue pieces past id 8 191.</li>
+          <li>Grow: orange Hindi unknowns became blue pieces past id 8 191.</li>
           <li>The myth broke: zero rows let a Hindi piece win every English frame. A lowered copy of &lt;unk&gt; could not.</li>
-          <li>Protect: the violet encoder line sat at zero for 2 000 steps, and 15% of the bar stayed European.</li>
+          <li>Protect: the pink encoder line sat at zero for 2 000 steps, and 15% of the bar stayed European.</li>
           <li>Loss: rebuild TDT after the swap.</li>
         </ul>
       ),

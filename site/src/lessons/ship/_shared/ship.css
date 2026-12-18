@@ -7,19 +7,20 @@
 }
 
 .sh-row-label {
-  font-size: 11px;
-  fill: var(--ink-mute);
+  font-size: 12px;
+  fill: var(--ink-soft);
 }
 
 .sh-chunk-line {
-  stroke: var(--rule-soft);
+  stroke: var(--stroke);
   stroke-dasharray: 3 3;
+  opacity: 0.35;
 }
 
 .sh-letter rect {
-  fill: var(--bg-surface);
-  stroke: var(--ink-soft);
-  stroke-width: 1;
+  fill: var(--bg-raised);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
 }
 
 .sh-letter text {
@@ -30,12 +31,12 @@
 }
 
 .sh-letter.is-partial rect {
-  stroke: var(--accent);
+  fill: var(--data-1-fill);
 }
 
 .sh-letter.is-future rect {
   fill: none;
-  stroke: var(--rule-soft);
+  stroke: var(--ink-mute);
   stroke-dasharray: 3 2;
 }
 
@@ -49,38 +50,41 @@
 }
 
 .sh-now {
-  stroke: var(--accent);
-  stroke-width: 1.5;
+  stroke: var(--data-1);
+  stroke-width: 2;
 }
 
 .sh-win-left {
-  fill: var(--rule-soft);
+  fill: var(--tone-sand-fill);
+  stroke: var(--stroke);
 }
 
 .sh-win-chunk {
-  fill: var(--accent-tint-strong);
-  stroke: var(--accent);
+  fill: var(--data-1-fill);
+  stroke: var(--stroke);
+  stroke-width: 1.5;
 }
 
 .sh-win-ahead {
-  fill: var(--data-2-tint);
-  stroke: var(--data-2);
+  fill: var(--data-2-fill);
+  stroke: var(--stroke);
   stroke-dasharray: 3 2;
 }
 
 .sh-win-text {
-  font-size: 10.5px;
+  font-size: 11.5px;
   text-anchor: middle;
-  fill: var(--ink-soft);
+  fill: var(--ink);
 }
 
 .sh-win-text.is-strong {
-  fill: var(--accent);
+  fill: var(--tone-blue-ink);
   font-weight: 600;
 }
 
 .sh-emit circle {
-  fill: var(--accent);
+  fill: var(--data-1);
+  stroke: var(--stroke);
 }
 
 .sh-emit text {
@@ -91,19 +95,19 @@
 }
 
 .sh-delay {
-  stroke: var(--accent);
-  stroke-width: 2;
-  opacity: 0.45;
+  stroke: var(--data-1);
+  stroke-width: 2.5;
+  opacity: 0.7;
 }
 
 .sh-axis {
-  stroke: var(--ink-mute);
+  stroke: var(--stroke);
 }
 
 .sh-tick {
-  font-size: 10.5px;
+  font-size: 11.5px;
   text-anchor: middle;
-  fill: var(--ink-mute);
+  fill: var(--ink-soft);
 }
 
 .sh-legend {
@@ -131,23 +135,23 @@
 }
 
 .sh-swatch.is-left {
-  background: var(--rule-soft);
+  background: var(--tone-sand-fill);
+  border: 1px solid var(--stroke);
 }
 
 .sh-swatch.is-chunk {
-  background: var(--accent-tint-strong);
-  border: 1px solid var(--accent);
+  background: var(--data-1-fill);
+  border: 1px solid var(--stroke);
 }
 
 .sh-swatch.is-ahead {
-  background: var(--data-2-tint);
-  border: 1px dashed var(--data-2);
+  background: var(--data-2-fill);
+  border: 1px dashed var(--stroke);
 }
 
 .sh-swatch.is-delay {
   height: 3px;
-  background: var(--accent);
-  opacity: 0.6;
+  background: var(--data-1);
 }
 
 .sh-log {
@@ -173,7 +177,7 @@
 }
 
 .sh-log .is-in {
-  color: var(--accent);
+  color: var(--data-1);
 }
 
 .sh-two {
@@ -207,12 +211,12 @@
 }
 
 .sh-bits span.is-sign {
-  color: var(--accent-ink);
-  background: var(--accent-solid);
+  color: var(--tone-blue-ink);
+  background: var(--data-1-fill);
 }
 
 .sh-bits span.is-exp {
-  background: var(--data-2-tint);
+  background: var(--data-2-fill);
 }
 
 .sh-bits-row {

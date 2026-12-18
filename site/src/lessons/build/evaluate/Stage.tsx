@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { AlignView, Callout, Cite, Controls, Figure, PipelineRecap, Segmented, Toggle, Verdicts, align, counts, corpusWer, normalizeText, words } from '../../../ui'
+import { AlignView, Callout, Cite, Controls, Figure, Segmented, Toggle, Verdicts, align, counts, corpusWer, normalizeText, usePlayhead, useReducedMotion, words } from '../../../ui'
+import { LabMachine, RecapCards, type LabMachineProps } from '../_shared/machines'
 import { Bars, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { CLIPS, MODELS, type ModelId } from './clips'
 
@@ -41,17 +42,26 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
   const [clipNorm, setClipNorm] = useState(false)
   const [model, setModel] = useState<ModelId>('parakeet')
   const [mean, setMean] = useState(false)
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
+  const machine = (props: Omit<LabMachineProps, 'playing' | 'stepKey'>) => <LabMachine playing={playing} stepKey={stepIndex} {...props} />
 
   useEffect(() => {
-    if (scene === 'ranking') setReadouts({ normaliser: NORMS.find(n => n.value === norm)!.label, best: scores(norm)[0].label })
-    else if (scene === 'predict') setReadouts({ normaliser: 'None', best: scores('none')[0].label })
-    else if (scene === 'normalise') setReadouts({ normaliser: clipNorm ? 'normalize_text' : 'None', best: '—' })
-    else setReadouts({ normaliser: '—', best: '—' })
-  }, [scene, norm, clipNorm, setReadouts])
+    if (scene === 'ranking') setReadouts({ normaliser: NORMS.find(n => n.value === norm)!.label, best: scores(norm)[0].label, wer: pct2(scores(norm)[0].wer) })
+    else if (scene === 'predict') setReadouts({ normaliser: 'None', best: scores('none')[0].label, wer: pct2(scores('none')[0].wer) })
+    else if (scene === 'normalise') {
+      const f = normaliser(clipNorm ? 'full' : 'none')
+      setReadouts({ normaliser: clipNorm ? 'normalize_text' : 'None', best: '—', wer: pct2(counts(align(words(f(CLIPS[0].ref)), words(f(CLIPS[0].hyp.parakeet)))).rate) })
+    } else if (scene === 'corpus') {
+      const f = normaliser('full')
+      setReadouts({ normaliser: 'normalize_text', best: '—', wer: pct2(corpusWer(CLIPS.map(c => [f(c.ref), f(c.hyp[model])] as [string, string]))) })
+    } else setReadouts({ normaliser: '—', best: '—', wer: '—' })
+  }, [scene, norm, clipNorm, model, setReadouts])
 
   if (scene === 'problem') {
     return (
       <Scene>
+        {machine({ set: 'English test sets', model: 'parakeet v3', norm: 'leaderboard rules', score: 'WER 6.34 or 7.04?', scoreTone: 'orange', label: 'One model, two scores: the same Parakeet v3 weights get 6.34 on its model card and 7.04 on the leaderboard, because the test sets changed.' })}
         <Figure label="parakeet-tdt-0.6b-v3 · English average WER" caption="Same model, same weights. The leaderboard changed its English test sets after the model card was written.">
           <Bars
             items={[
@@ -80,7 +90,8 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Toggle label="Normalise both sides" checked={clipNorm} onChange={setClipNorm} />
         </Controls>
-        <Figure label="FLEURS English test clip 0 · Parakeet v3" caption="Reference on top, model below, errors in amber. From the laptop check in the recipe.">
+        {machine({ set: 'FLEURS en clip 0', model: 'parakeet v3', norm: clipNorm ? 'normalize_text' : undefined, score: `WER ${pct2(k.rate)}`, scoreTone: clipNorm ? 'blue' : 'orange', height: 160, label: clipNorm ? `Both sides go through normalize_text: WER ${pct2(k.rate)}, real word errors only.` : `Raw text, no normaliser: commas and full stops count, WER ${pct2(k.rate)}.` })}
+        <Figure label="FLEURS English test clip 0 · Parakeet v3" caption="Reference on top, model below, errors in orange. From the laptop check in the recipe.">
           <AlignView ops={ops} label="The reference and Parakeet's transcript, word by word." />
         </Figure>
         <Verdicts
@@ -106,8 +117,9 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
           <Segmented label="Model" value={model} onChange={setModel} options={MODELS.filter(m => m.real).map(m => ({ value: m.id, label: m.label }))} />
           <Toggle label="Average the clip WERs instead" checked={mean} onChange={setMean} />
         </Controls>
+        {machine({ set: '3 FLEURS en clips', model: MODELS.find(m => m.id === model)!.label, modelTone: 'blue', norm: 'normalize_text', score: mean ? `mean ${pct2(avg)}` : `corpus ${pct2(corpus)}`, height: 150, label: `${MODELS.find(m => m.id === model)!.label} on three clips: corpus WER ${pct2(corpus)}, mean of clip WERs ${pct2(avg)}.` })}
         <Table
-          label="Errors and reference words per clip, after normalize_text"
+          label="Errors and reference words per clip, after normalize_text · averaging clips gives a short clip as much weight as a long one, so sfs.metrics.wer and the recipe use corpus WER"
           rows={per.map((k, i) => ({ i, ...k }))}
           rowKey={r => String(r.i)}
           columns={[
@@ -121,7 +133,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
           <Stat value={pct2(mean ? avg : corpus)} label={mean ? 'mean of the three clip WERs' : 'corpus WER: all errors ÷ all words'} tone="accent" />
           <Stat value={pct2(mean ? corpus : avg)} label={mean ? 'corpus WER' : 'mean of clip WERs'} />
         </StatRow>
-        <p className="kit-hint">Averaging clips gives a short clip as much weight as a long one. sfs.metrics.wer and the recipe use corpus WER.</p>
       </Scene>
     )
   }
@@ -129,6 +140,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
   if (scene === 'languages') {
     return (
       <Scene>
+        {machine({ set: 'FLEURS + IndicVoices', model: 'each model', norm: 'normalize_text', score: 'WER per language', height: 140, label: 'evaluate.py runs every model on FLEURS test and IndicVoices valid, normalises both sides and writes one WER per language.' })}
         <Figure label="Which model is scored on which language" caption="evaluate.py scores each model only on languages it supports. Columns are a sample of the 36.">
           <div className="bd-table-wrap">
             <table className="bd-table" aria-label="Models against languages. A filled dot means the model is scored on that language.">
@@ -184,6 +196,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             <Segmented label="Normaliser on both sides" value={norm} onChange={setNorm} options={NORMS} />
           </Controls>
         )}
+        {machine({ set: '3 FLEURS en clips', model: ranked[0].label, modelTone: 'blue', norm: scene === 'predict' || norm === 'none' ? undefined : NORMS.find(n => n.value === norm)!.label, score: `winner: ${ranked[0].label}`, height: 150, label: `With this normaliser the winner is ${ranked[0].label}.` })}
         <Figure label="Corpus WER on 3 FLEURS English clips · lower is better">
           <Bars
             items={ranked.map((m, i) => ({ key: m.id, label: `${i + 1}. ${m.label}`, note: m.note, value: m.wer * 100, tone: i === 0 ? 'accent' : m.real ? 'ink' : 'data' }))}
@@ -193,7 +206,6 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             label={`Ranking with this normaliser: ${ranked.map(m => `${m.label} ${pct2(m.wer)}`).join(', ')}.`}
           />
         </Figure>
-        <Verdicts items={[{ label: 'Winner', text: `${ranked[0].label}, with this normaliser.` }]} />
         <p className="kit-hint">Model C is made up for this lesson: lower case, no punctuation, two real word errors. The other two transcripts are real.</p>
       </Scene>
     )
@@ -208,6 +220,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
     ]
     return (
       <Scene>
+        {machine({ set: 'same clips', model: 'every model', modelTone: 'blue', norm: 'same rules', score: 'comparable WERs', height: 140, label: 'A fair comparison: every model runs on the same clips through the same normaliser.' })}
         <Table
           label="Published Hindi numbers against the recipe's own evaluation"
           rows={rows}
@@ -230,6 +243,7 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
   if (scene === 'small') {
     return (
       <Scene>
+        {machine({ set: '3 clips · 73 words', model: 'after 4 CPU steps', modelTone: 'blue', norm: 'normalize_text', score: '4 / 73 = 5.48%', height: 150, label: 'The laptop evaluation: 73 words, so one word is 1.37 points of WER.' })}
         <Figure label="The laptop evaluation · 3 English clips, 73 words" caption="With 73 words, one word is 1.37 points of WER.">
           <Bars
             items={[
@@ -242,31 +256,27 @@ export function EvaluateStage({ stepIndex, playing }: StageProps) {
             label="English WER: Parakeet v3 4.11, the 4-step model 5.48. The gap is one word."
           />
         </Figure>
-        <StatRow>
-          <Stat value="3 / 73" label="= 4.11%" />
-          <Stat value="4 / 73" label="= 5.48%" tone="accent" />
-          <Stat value="1 word" label="the whole difference" />
-        </StatRow>
         <p className="kit-hint">The extra error: the 4-step model dropped “and” in clip 2. Three clips can show that a script runs. They cannot rank models.</p>
         <Source>recipes/parakeet-indic/README.md, section 6 (evaluation)</Source>
       </Scene>
     )
   }
 
+  const at = reduced ? 1 : Math.floor(t * RECAP.length)
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Test set', sub: 'same clips', text: 'FLEURS test and IndicVoices valid, per language.' },
-        { label: 'Normalise', sub: 'both sides', text: 'Same rules on reference and hypothesis.' },
-        { label: 'Align', sub: 'edit distance', text: 'Count substitutions, deletions, insertions.' },
-        { label: 'Corpus WER', sub: 'Σ errors ÷ Σ words', text: 'Not the mean of clip WERs.' },
-        { label: 'Report', sub: 'win or lose', text: 'Baselines run on the same clips. Published numbers as context.' },
-      ]}
-      here={1}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="Evaluate like a lab"
-      caption="Every model goes through the same five stations, or the numbers do not compare."
-    />
+    <Scene>
+      <Figure label="Evaluate like a lab" caption="Every model goes through the same five stations, or the numbers do not compare.">
+        {machine({ set: 'same clips', model: 'any model', norm: 'normalize_text', score: at >= 3 ? 'Σ errors ÷ Σ words' : 'corpus WER', height: 170, label: 'Evaluate like a lab: the same test set, the same normaliser on both sides, alignment, corpus WER, and a report win or lose.' })}
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
+
+const RECAP = [
+  { label: 'Test set', text: 'FLEURS test and IndicVoices valid, per language.' },
+  { label: 'Normalise', text: 'Same rules on reference and hypothesis.' },
+  { label: 'Align', text: 'Count substitutions, deletions, insertions.' },
+  { label: 'Corpus WER', text: 'Σ errors ÷ Σ words, not the mean of clip WERs.' },
+  { label: 'Report', text: 'Baselines on the same clips. Published numbers as context.' },
+]

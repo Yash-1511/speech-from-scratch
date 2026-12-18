@@ -20,9 +20,15 @@ const lesson: Lesson = {
     'How big the real run is',
   ],
   readouts: [
-    { id: 'step', label: 'Step', value: '—' },
-    { id: 'loss', label: 'Train loss', value: '—' },
-    { id: 'cer', label: 'CER', value: '—' },
+    { id: 'step', label: 'Step', value: '—', tone: 'blue' },
+    { id: 'loss', label: 'Train loss', value: '—', tone: 'orange' },
+    { id: 'cer', label: 'CER', value: '—', tone: 'green' },
+  ],
+  legend: [
+    { label: 'pink · text from the manifest', tone: 'pink', shape: 'square' },
+    { label: 'blue · sound and features', tone: 'blue' },
+    { label: 'orange · the loss', tone: 'orange' },
+    { label: 'green · saved weights', tone: 'green' },
   ],
   Stage: BuildTinyStage,
   steps: [
@@ -32,7 +38,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>Can 4.66 million numbers learn English from 100 hours of speech? The five boxes in the figure are parts you built on their own: manifest, features, model, loss, checkpoint. None has heard real speech yet.</p>
+          <p>Can 4.66 million numbers learn English from 100 hours of speech? The five objects in the figure are parts you built on their own: manifest, features, model, loss, checkpoint. None has heard real speech yet.</p>
           <p>
             This lesson joins them into <b>sfs-tiny</b>, a Conformer-CTC model. Every line of it is in the <code>sfs</code> package. One day your hello goes through it.
           </p>
@@ -51,7 +57,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Switch between the first two stations. A <b>manifest</b> is a text file with one JSON line per clip: the violet field is how long it lasts, the blue field is what was said. The loop reads it, never folders.
+            Switch between the first two stations. A <b>manifest</b> is a text file with one JSON line per clip: the pink field is how long it lasts, the blue field is what was said. The loop reads it, never folders.
           </p>
           <p>Features turns each clip into log-mel columns, as in module 1: 80 numbers every 10 ms. The model never sees the waveform.</p>
         </>
@@ -80,7 +86,7 @@ feats = wave_to_features(wave, cfg)      # (frames, 80), normalised`,
       kind: 'try',
       body: (
         <>
-          <p>The bar splits the 4 661 165 parameters. Subsampling (violet) squeezes four frames into one, so the model works on 40 ms steps. Eight Conformer blocks (blue) hold 87%.</p>
+          <p>The bar splits the 4 661 165 parameters. Subsampling (pink) squeezes four frames into one, so the model works on 40 ms steps. Eight Conformer blocks (blue) hold 87%.</p>
           <p>
             Switch to File. Every 1 000 steps the loop saves a <b>checkpoint</b> of about 56 MB: the weights plus two optimiser buffers of the same size.
           </p>
@@ -112,7 +118,7 @@ print(count_parameters(model))           # 4661310 (29 symbols: 4661165)`,
           <p>
             Each cell is one 40 ms frame and the symbol the model chose for it. ∅ is the blank. Merge repeats, drop blanks, and the blue line spells the clip. The <b>CTC loss</b> from module 4 scores every way the frames can spell it.
           </p>
-          <p>Switch to Untrained: the text turns amber and repeats the same two letters.</p>
+          <p>Switch to Untrained: the text turns orange and repeats the same two letters.</p>
         </>
       ),
       changed: [
@@ -204,7 +210,7 @@ uv run sfs-train --config recipes/tiny-ctc/overfit.yaml`,
       kind: 'try',
       body: (
         <>
-          <p>At step 100 the words sound right but are spelled wrong: "the han s talk abnuin it". Words shaded blue differ from the reference.</p>
+          <p>At step 100 the words sound right but are spelled wrong: "the han s talk abnuin it". Bold words marked in orange differ from the reference.</p>
           <p>Drag the slider on. By step 200 one letter is off. From step 300 every word is right. Now the real run is worth paying for.</p>
         </>
       ),

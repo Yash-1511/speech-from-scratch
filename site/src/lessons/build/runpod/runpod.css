@@ -1,7 +1,7 @@
 /* Styles used only by the RunPod lesson. */
 .rp-session {
   display: flex;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -12,21 +12,63 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-  padding: 8px;
+  padding: 7px 8px;
   font-size: 0.8rem;
-  background: var(--bg);
-  border: 1px dashed var(--rule-soft);
+  color: var(--ink);
+  background: var(--bg-raised);
+  border: 1.5px dashed var(--stroke);
   border-radius: var(--radius);
 }
 
 .rp-session li.is-gpu {
-  background: var(--accent-tint);
-  border: 1px solid var(--accent);
+  color: var(--tone-blue-ink);
+  background: var(--tone-blue-fill);
+  border-style: solid;
+}
+
+.rp-session li.is-now {
+  box-shadow: var(--pop-shadow);
+  transform: translateY(-2px);
+}
+
+.rp-session .label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
 }
 
 .rp-session b {
   font-weight: 600;
   overflow-wrap: anywhere;
+}
+
+.rp-keep {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: 6px 10px;
+  margin: 0;
+  font-size: 0.84rem;
+}
+
+.rp-keep dt {
+  font-weight: 700;
+}
+
+.rp-keep dd {
+  margin: 0;
+  color: var(--ink-soft);
+}
+
+.rp-cmd {
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .rp-session li {
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
 }
 
 @media (max-width: 560px) {

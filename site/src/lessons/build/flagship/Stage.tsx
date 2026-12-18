@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Callout, Cite, Controls, Figure, PipelineRecap, Segmented, Slider, StackBar, Toggle, Verdicts } from '../../../ui'
-import { Estimate, Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
+import { Callout, Cite, Controls, Figure, Segmented, Slider, StackBar, Toggle, Verdicts, usePlayhead, useReducedMotion, type IsoTone } from '../../../ui'
+import { BenchMachine, MixMachine, ParakeetMachine, RecapCards, type BenchMachineProps } from '../_shared/machines'
+import { Scene, Source, Stat, StatRow, Table } from '../_shared/parts'
 import { num, usd } from '../_shared/prices'
 import { A100, BUDGET, MILESTONES, MIX, PARAMS, TIERS, type Group } from './plan'
 
@@ -11,6 +12,9 @@ export const SCENES = ['why', 'mix', 'balance', 'myth', 'predict', 'model', 'che
 type Scene = (typeof SCENES)[number]
 
 const GROUP_TONE: Record<Group, 'accent' | 'data' | 'ink' | 'mute'> = { English: 'ink', European: 'data', Indian: 'accent', All: 'mute' }
+/** The same groups as iso tones, for the drums. */
+const GROUP_ISO: Record<Group, IsoTone> = { English: 'sand', European: 'pink', Indian: 'blue', All: 'sand' }
+const GROUPS: Group[] = ['English', 'European', 'Indian', 'All']
 const HOURS_STEPS = [5000, 10000, 25000, 50000, 100000, 200000, 400000]
 const LEDGER = [
   { when: 'M0', item: 'Network volume, 2 to 5 TB', est: '$100 to $250 a month', measured: '—' },
@@ -39,6 +43,10 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   const hours = HOURS_STEPS[hoursIx]
   const gpuHours = (hours * epochs) / speed
   const cost = gpuHours * A100[cloud]
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
+  const rack = (props: Omit<BenchMachineProps, 'device' | 'playing' | 'stepKey' | 'store' | 'deviceLabel'> & { store?: string }) => <BenchMachine device="rack" store="97 474 h" deviceLabel="8 × A100" out="sfs-multilingual" playing={playing} stepKey={stepIndex} height={150} unit={17} {...props} />
+  const groups = GROUPS.map(g => ({ label: g === 'All' ? 'All 36' : g, hours: rows.filter(r => r.group === g).reduce((s, r) => s + r.used, 0), tone: GROUP_ISO[g] })).map(g => ({ ...g, share: g.hours / total }))
 
   useEffect(() => {
     if (scene === 'mix' || scene === 'balance') setReadouts({ hours: num(total), a100: '—', cost: '—' })
@@ -49,6 +57,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'why') {
     return (
       <Scene>
+        {rack({ values: ['36 languages', 'plan only', '637.5M, from scratch'], busy: false, label: 'sfs-multilingual as planned: 97 474 hours in 36 languages, eight A100s, a model trained from random weights. Nothing has run yet.' })}
         <div className="bd-two">
           <Figure label="sfs-indic · lesson 3">
             <StatRow>
@@ -93,6 +102,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
           />
           <Toggle label="Plan A: Parakeet's step count" checked={planA} onChange={setPlanA} />
         </Controls>
+        <MixMachine sources={groups} playing={playing} stepKey={stepIndex} height={150} label={`${planA ? 'Plan A' : 'Plan B'}: ${groups.map(g => `${g.label} ${num(g.hours)} hours`).join(', ')}.`} />
         <Figure label={`${planA ? 'Plan A' : 'Plan B'} · ${num(total)} hours`}>
           <StackBar parts={parts} capacity={total} capacityLabel={`${num(total)} h`} format={v => `${num(v)} h`} label={`Training hours by ${by}: ${parts.map(p => `${p.label} ${num(p.value)} h`).join(', ')}.`} />
         </Figure>
@@ -139,11 +149,9 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             label="English-only rows 19 960 hours, Indian-only rows 19 284 hours, the rest European or shared."
           />
         </Figure>
-        <StatRow>
-          <Stat value="≥ 20%" label="English (Parakeet v3 used about 40%)" />
-          <Stat value="~20%" label="Indian languages before their CV and FLEURS shares" tone="accent" />
-          <Stat value="0.5" label="sampling temperature over languages, as Parakeet v3" />
-        </StatRow>
+        <Figure label="English at least 20% (Parakeet v3 used about 40%) · Indian about 20% · temperature 0.5 over languages, as Parakeet v3">
+          <MixMachine sources={[{ label: 'English', hours: en, share: en / planB, tone: 'sand' }, { label: 'Indian', hours: indic, share: indic / planB, tone: 'blue' }, { label: 'European + shared', hours: planB - en - indic, share: (planB - en - indic) / planB, tone: 'pink' }]} playing={playing} stepKey={stepIndex} height={150} label="Plan B as three drums: English-only rows 19 960 hours, Indian-only rows 19 284 hours, and the European and shared rest." />
+        </Figure>
         <p className="kit-hint">The IndicVoices row is an upper bound: hours per language were not collected. Milestone 0 measures them.</p>
         <Source>recipes/multilingual/README.md, section 2 · <Cite bare to={['models:P1', 'models:P7']} /></Source>
       </Scene>
@@ -189,6 +197,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     return (
       <Scene>
         <Figure label="Same architecture, a bigger tokenizer">
+          <ParakeetMachine jointTone="blue" values={{ encoder: 'same 24 layers', joint: '8 192 → 16 384 pieces', out: '? parameters' }} outTone="blue" playing={playing} stepKey={stepIndex} height={170} label={`The same encoder with a tokenizer twice the size. Parakeet v3 has ${num(PARAMS.parakeet)} parameters; how many does sfs-multilingual have?`} />
           <StatRow>
             <Stat value="8 192 → 16 384" label="tokenizer pieces" tone="accent" />
             <Stat value={num(PARAMS.parakeet)} label="Parakeet v3 parameters" />
@@ -203,6 +212,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
   if (scene === 'model') {
     return (
       <Scene>
+        <ParakeetMachine jointTone="blue" values={{ encoder: '608.9M · 96%', joint: '16 384 pieces · +1.7%', out: '637.5M in all' }} outTone="blue" playing={playing} stepKey={stepIndex} height={150} label="The encoder holds 96% of the 637.5 million parameters; the bigger tokenizer grows only the decoder and joint." />
         <Figure label={`FastConformer-TDT · ${num(PARAMS.total)} parameters`} caption="Counted by check_configs.py, which builds the NeMo config on a laptop CPU with the 16 384-piece vocabulary.">
           <StackBar
             parts={[
@@ -255,23 +265,8 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
             ]}
           />
         </Controls>
-        <Figure label="hours × epochs ÷ throughput × price">
-          <div className="bd-two">
-            <div>
-              <p className="bd-big">{num(gpuHours)} A100-h</p>
-              <p className="kit-hint">
-                {num(hours)} × {epochs} ÷ {speed}
-                <Estimate />
-              </p>
-            </div>
-            <div>
-              <p className="bd-big">{usd(cost)}</p>
-              <p className="kit-hint">
-                about {num(gpuHours / 8 / 24, 1)} days on one 8-GPU pod
-                <Estimate />
-              </p>
-            </div>
-          </div>
+        <Figure label={`hours × epochs ÷ throughput × price · ${num(hours)} × ${epochs} ÷ ${speed} · about ${num(gpuHours / 8 / 24, 1)} days on one 8-GPU pod`}>
+          {rack({ store: `${num(hours)} h × ${epochs}`, values: [undefined, `${num(gpuHours)} A100-h`, usd(cost)], out: 'estimate', label: `${num(hours)} hours × ${epochs} epochs ÷ ${speed} audio-hours per A100-hour = ${num(gpuHours)} A100-hours, about ${usd(cost)}.` })}
         </Figure>
         <Verdicts
           items={[
@@ -290,6 +285,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const tones = ['accent', 'data', 'ink', 'mute', 'heat'] as const
     return (
       <Scene>
+        {rack({ values: [undefined, 'main run + rehearsal', `${usd(lo)} to ${usd(hi)}`], out: 'budget', label: `The whole budget: ${usd(lo)} to ${usd(hi)}, most of it the main run.` })}
         <Figure label={`Low end · ${usd(lo)}`} caption="recipes/multilingual/README.md, section 4. All estimates.">
           <StackBar parts={BUDGET.map((b, i) => ({ id: b.item, label: b.item, value: b.low, tone: tones[i] }))} capacity={hi} capacityLabel="high end" format={usd} label={`Low-end budget, ${usd(lo)}, drawn against the high end.`} />
         </Figure>
@@ -304,6 +300,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     const m = MILESTONES[milestone]
     return (
       <Scene>
+        {rack({ values: [undefined, `${m.id} · ${m.name}`, m.spend === '—' ? undefined : m.spend], busy: milestone >= 1 && milestone <= 4, out: 'checkpoints', label: `Milestone ${m.id}, ${m.name}: ${m.done}` })}
         <Table
           label="Milestones: each ends with a written check · README section 5"
           rows={MILESTONES}
@@ -329,6 +326,7 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
         <Controls>
           <Slider label="Sponsorship" min={0} max={40000} step={250} value={amount} onChange={setAmount} format={v => `$${num(v)}`} />
         </Controls>
+        {rack({ values: [undefined, `$${num(amount)}`, tier ? `$${num(tier.amount)} tier` : 'into the ledger'], busy: amount > 0, out: 'cost ledger', label: `A sponsorship of $${num(amount)}: ${tier ? tier.buys : 'it goes into the ledger.'}` })}
         <Figure label={`${tier ? `$${num(tier.amount)} tier` : 'Below the first tier'} · ${next ? `next tier $${num(next.amount - amount)} more` : 'the largest tier'}`} caption="Estimates at RunPod's December 2026 prices. recipes/multilingual/README.md, sections 5 and 7.">
           <p>{tier ? tier.buys : 'Every dollar still goes into the ledger and rolls into the next release.'}</p>
         </Figure>
@@ -347,20 +345,21 @@ export function FlagshipStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  const at = reduced ? 4 : Math.floor(t * RECAP.length)
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Data', sub: '97 474 h', text: '36 languages, every source with its licence.' },
-        { label: 'Model', sub: '637.5M', text: 'Parakeet v3’s shape, a 16 384-piece tokenizer.' },
-        { label: 'Rehearse', sub: 'M1', text: 'Measure real speed before the big spend.' },
-        { label: 'Train', sub: '1 to 4 weeks', text: 'Checkpoints every 5%. Stop if a language gets worse.' },
-        { label: 'Ledger', sub: 'every $', text: 'Estimate, then measured. Results published win or lose.' },
-      ]}
-      here={4}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="The flagship run, as planned"
-      caption="Every number in this lesson is an estimate until milestone 1 replaces the assumed speed with a measured one."
-    />
+    <Scene>
+      <Figure label="The flagship run, as planned" caption="Every number in this lesson is an estimate until milestone 1 replaces the assumed speed with a measured one.">
+        {rack({ values: [at === 0 ? '36 languages' : undefined, at === 2 ? 'M1 rehearsal' : at === 3 ? '1 to 4 weeks' : at === 1 ? '637.5M' : undefined, at === 4 ? 'every $ in the ledger' : undefined], busy: at >= 2, height: 170, label: 'The flagship run as planned: data, model, rehearsal, training and the cost ledger.' })}
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
+
+const RECAP = [
+  { label: 'Data', text: '97 474 h in 36 languages, every source with its licence.' },
+  { label: 'Model', text: 'Parakeet v3’s shape, a 16 384-piece tokenizer.' },
+  { label: 'Rehearse', text: 'Measure real speed before the big spend.' },
+  { label: 'Train', text: 'Checkpoints every 5%. Stop if a language gets worse.' },
+  { label: 'Ledger', text: 'Estimate, then measured. Results published win or lose.' },
+]

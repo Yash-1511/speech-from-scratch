@@ -21,9 +21,15 @@ const lesson: Lesson = {
     'How to stop every charge when you are done',
   ],
   readouts: [
-    { id: 'gpu', label: 'GPU', value: '—' },
-    { id: 'rate', label: 'Per hour', value: '—' },
-    { id: 'cloud', label: 'Cloud', value: '—' },
+    { id: 'gpu', label: 'GPU', value: '—', tone: 'green' },
+    { id: 'rate', label: 'Per hour', value: '—', tone: 'orange' },
+    { id: 'cloud', label: 'Cloud', value: '—', tone: 'blue' },
+  ],
+  legend: [
+    { label: 'blue · commands, volume', tone: 'blue' },
+    { label: 'green · GPU, weights', tone: 'green' },
+    { label: 'amber · container disk', tone: 'amber', shape: 'square' },
+    { label: 'red · wiped', tone: 'red', shape: 'square' },
   ],
   Stage: RunpodStage,
   steps: [
@@ -33,7 +39,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>How long would your laptop take for the full sfs-tiny run? The grey bar is the Apple M4: about 116 hours of audio per hour. The full run pushes 8 889 hours, so about 77 hours.</p>
+          <p>How long would your laptop take for the full sfs-tiny run? The sand bar is the Apple M4: about 116 hours of audio per hour. The full run pushes 8 889 hours, so about 77 hours.</p>
           <p>The blue bar is one rented RTX 4090 at its assumed fast end. The estimate is 4 to 18 hours, for a few dollars.</p>
         </>
       ),
@@ -139,7 +145,7 @@ print(f"\${price * gpu_hours:.2f}")   # $6.05`,
         <>
           <p>Create the volume first, in a data centre that has your GPU: it attaches only to pods there. 30 GB holds sfs-tiny's data and environments for $2.10 a month.</p>
           <p>
-            Start a pod with it attached and run <code>setup.sh</code>. The blue stations put the repo and its <b>venv</b>, the Python environment, on the volume, so the next pod starts in seconds.
+            Start a pod with it attached and run <code>setup.sh</code>. The blue drum, the volume, gets the repo and its <b>venv</b>, the Python environment, so the next pod starts in seconds.
           </p>
         </>
       ),
@@ -230,7 +236,7 @@ tail -f runs/tiny-ctc/metrics.csv         # from another terminal`,
       kind: 'try',
       body: (
         <>
-          <p>Drag the slider to see what a forgotten pod costs. The amber bar has no <code>--max-hours</code>; the blue bar stops after 12 hours.</p>
+          <p>Drag the slider to see what a forgotten pod costs. The striped orange bar has no <code>--max-hours</code>; the blue bar stops after 12 hours.</p>
           <p>
             <b>Terminate</b> deletes the pod; Stop only releases the GPU. The volume survives both and bills until you delete it.
           </p>
@@ -257,7 +263,7 @@ python runpod/launch.py terminate <pod_id>`,
         question: 'You copied best.pt home from a RunPod GPU pod. What must the last command of the session be?',
         choices: ['Stop or terminate the pod', 'Close the terminal', 'Nothing: the pod stops when you log out'],
         answer: 0,
-        explain: 'A pod bills every second while it runs, training or not. A forgotten one grew the amber bar day after day.',
+        explain: 'A pod bills every second while it runs, training or not. A forgotten one grew the orange bar day after day.',
       },
     },
     {
@@ -269,7 +275,7 @@ python runpod/launch.py terminate <pod_id>`,
           <li>Speed: about 77 hours on the laptop, 4 to 18 on one RTX 4090.</li>
           <li>The myth broke: only the blue network volume kept its files.</li>
           <li>Cost: the dry run printed it before anything was sent.</li>
-          <li>The amber bar grew every day a pod was forgotten. Stop it.</li>
+          <li>The orange bar grew every day a pod was forgotten. Stop it.</li>
         </ul>
       ),
     },

@@ -82,3 +82,45 @@
     grid-template-columns: 1fr;
   }
 }
+
+.bd-verdict {
+  margin: 0;
+  padding: 7px 10px;
+  font-size: 0.86rem;
+  color: var(--ink);
+  background: var(--bg-raised);
+  border: 1.5px solid var(--stroke);
+  border-left-width: 4px;
+  border-radius: var(--radius);
+  box-shadow: var(--pop-shadow);
+}
+
+.bd-split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 14px;
+}
+
+.bd-split.is-object {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 0.7fr);
+}
+
+.bd-split.is-even {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.bd-split-part {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+@media (max-width: 760px) {
+  .bd-split.is-chart,
+  .bd-split.is-object,
+  .bd-split.is-even {
+    grid-template-columns: 1fr;
+  }
+}

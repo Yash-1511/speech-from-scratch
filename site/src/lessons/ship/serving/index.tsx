@@ -21,9 +21,14 @@ const lesson: Lesson = {
     'How a browser sends live audio to the server',
   ],
   readouts: [
-    { id: 'rtfx', label: 'RTFx', value: '—' },
-    { id: 'price', label: 'GPU price', value: '—' },
-    { id: 'cost', label: 'Per audio hour', value: '—' },
+    { id: 'rtfx', label: 'RTFx', value: '—', tone: 'blue' },
+    { id: 'price', label: 'GPU price', value: '—', tone: 'green' },
+    { id: 'cost', label: 'Per audio hour', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'blue · audio in', tone: 'blue', shape: 'square' },
+    { label: 'pink · text back', tone: 'pink' },
+    { label: 'green · the API server', tone: 'green', shape: 'square' },
   ],
   Stage: ServingStage,
   steps: [
@@ -33,7 +38,7 @@ const lesson: Lesson = {
       kind: 'problem',
       body: (
         <>
-          <p>How does your hello, said into a phone app, reach <code>best.pt</code>? In the figure, the blue “?” sits between the apps and the model: nothing joins them. The model is a file and some Python on one computer.</p>
+          <p>How does your hello, said into a phone app, reach <code>best.pt</code>? In the figure, a faded server marked “?” sits between the phone app and the model: nothing joins them. The model is a file and some Python on one computer.</p>
           <p>
             A <b>server</b> is a program that waits for requests over the network and answers them. The set of requests it accepts is its API.
           </p>
@@ -106,7 +111,7 @@ print(r.json()["text"], r.json()["timings"])`,
       body: (
         <>
           <p>
-            <b>RTFx</b> is seconds of audio transcribed per second of compute. The blue bars are ours, on a laptop CPU; the violet bars are leaderboard models on a GPU. An RTFx of 100 means one second of work for 100 seconds of speech.
+            <b>RTFx</b> is seconds of audio transcribed per second of compute. The blue bars are ours, on a laptop CPU; the pink bars are leaderboard models on a GPU. An RTFx of 100 means one second of work for 100 seconds of speech.
           </p>
           <p>A streaming server needs an RTFx above 1 for each stream, or it falls behind.</p>
         </>
@@ -194,7 +199,7 @@ uv run sfs-serve --checkpoint runs/tiny-ctc/checkpoints/best.pt --demo demo
       kind: 'recap',
       body: (
         <ul>
-          <li>Server: the blue “?” between the apps and the model became an API.</li>
+          <li>Server: the faded “?” server became an API.</li>
           <li>Batch: one POST, one JSON answer with text and timings.</li>
           <li>Streaming: the WebSocket log filled with partial messages, then a final one.</li>
           <li>RTFx: our laptop models ran at 158 and 263; Parakeet at 6 322.</li>

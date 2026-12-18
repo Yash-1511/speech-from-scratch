@@ -7,15 +7,12 @@ import {
   DiffText,
   Figure,
   FrameStrip,
-  IsoPipeline,
   LinePlot,
-  PipelineRecap,
   Segmented,
   Slider,
   Spectrogram,
   StackBar,
   TokenRow,
-  Verdicts,
   align,
   concat,
   fade,
@@ -27,6 +24,7 @@ import {
   vowel,
   words,
 } from '../../../ui'
+import { BenchMachine, RecapCards, RunMachine, Split } from '../_shared/machines'
 import { Mono, Scene, Source, Stat, StatRow } from '../_shared/parts'
 import { num } from '../_shared/prices'
 import { RUN } from './run'
@@ -36,11 +34,11 @@ export const SCENES = ['problem', 'data', 'model', 'ctc', 'myth', 'overfit', 'ch
 type Scene = (typeof SCENES)[number]
 
 const STATIONS = [
-  { label: 'Manifest', sub: 'jsonl' },
-  { label: 'Features', sub: '80 log-mel' },
-  { label: 'Model', sub: 'Conformer' },
-  { label: 'CTC', sub: 'loss' },
-  { label: 'Checkpoint', sub: 'best.pt' },
+  { label: 'Manifest', value: '1 line a clip', text: 'One line per clip: path, duration, text.' },
+  { label: 'Features', value: '80 × 100 a s', text: '100 frames a second, 80 numbers each.' },
+  { label: 'Model', value: '4.66M', text: 'Subsampling, then eight Conformer blocks.' },
+  { label: 'CTC', value: 'loss', text: 'One symbol or a blank per 40 ms frame.' },
+  { label: 'Checkpoint', value: '56 MB', text: 'Weights, optimiser, config and tokenizer.' },
 ]
 
 const { overfit, model } = RUN
@@ -96,25 +94,24 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   }, [scene, check, setReadouts])
 
   const station = scene === 'data' ? (data === 'manifest' ? 0 : 1) : scene === 'model' ? (part === 'params' ? 2 : 4) : scene === 'ctc' ? 3 : undefined
+  const cycling = reduced ? -1 : Math.floor(t * STATIONS.length)
   const pipeline = (
-    <IsoPipeline
-      stations={STATIONS}
-      sublabels
-      gap={3.2}
-      size={2.4}
-      unit={22}
-      height={150}
-      origin={[62, 62]}
-      active={station ?? (reduced ? -1 : Math.floor(t * STATIONS.length))}
-      packet={station === undefined && !reduced ? t * (STATIONS.length - 1) : undefined}
-      label="The sfs-tiny pipeline: manifest, features, model, CTC loss, checkpoint."
+    <RunMachine
+      active={station ?? cycling}
+      values={STATIONS.map((s, i) => (station === undefined || station === i ? s.value : undefined))}
+      layer={reduced ? 3 : Math.floor(t * 16) % 4}
+      playing={playing}
+      stepKey={stepIndex}
+      height={station === undefined ? 155 : 116}
+      unit={station === undefined ? 24 : 16}
+      label="The sfs-tiny run as a machine: the manifest sheet feeds the feature tile, the features climb the Conformer stack, the CTC block scores the letters and the best.pt drum keeps the weights."
     />
   )
 
   if (scene === 'problem') {
     return (
       <Scene>
-        <Figure label="sfs-tiny · five stations" caption="Each station is a part you built in an earlier module. This lesson joins them into one training run.">
+        <Figure label="sfs-tiny · five parts, one run" caption="Each part is one you built in an earlier module. This lesson joins them into one training run.">
           {pipeline}
         </Figure>
         <StatRow>
@@ -166,7 +163,6 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             { text: ' "lang": "en"}' },
           ]}
         />
-        <p className="kit-hint">One line per clip. The sampler reads the durations to group clips of similar length.</p>
       </Scene>
     )
   }
@@ -276,8 +272,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     const plot = (
       <LinePlot
         frame
-        width={640}
-        height={scene === 'overfit' ? 230 : 150}
+        height={scene === 'overfit' ? 230 : 130}
         x={[0, 600]}
         y={[0.00004, 5]}
         logY
@@ -291,12 +286,33 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
         label="Training loss of the overfit run on a log scale: 3.74 at step 1, under 0.01 by step 200, about 0.0001 by step 400."
       />
     )
+    const bench = (
+      <BenchMachine
+        device="laptop"
+        store="40 clips"
+        deviceLabel="Apple M4"
+        out={c.step === 0 ? undefined : 'best.pt'}
+        values={[c.step === 0 ? 'dev-clean' : `WER ${pct(c.wer)}`, `step ${c.step}`, c.step === 0 ? undefined : `CER ${pct(c.cer)}`]}
+        busy={c.step > 0}
+        playing={playing}
+        stepKey={stepIndex}
+        width={360}
+        unit={16}
+        height={scene === 'watch' ? 150 : 170}
+        label={`The overfit bench at step ${c.step}: 40 clips feed the laptop${c.step === 0 ? ', which has not trained yet' : `, and the saved weights score a CER of ${pct(c.cer)}`}.`}
+      />
+    )
     if (scene === 'overfit') {
       return (
         <Scene>
-          <Figure label="Overfit run · 40 clips · Apple M4" caption="Train loss every 25 steps. Dots are the evaluations on the same 40 clips.">
-            {plot}
-          </Figure>
+          <Split
+            lean="chart"
+            left={<BenchMachine device="laptop" store="40 clips" deviceLabel="Apple M4" out="best.pt" values={['dev-clean', '340 s', 'loss 0.0001']} playing={playing} stepKey={stepIndex} width={360} height={226} unit={16} label="The overfit bench: a drum of 40 clips feeds a laptop, which trains for 340 seconds and saves the weights." />}
+          >
+            <Figure label="Overfit run · 40 clips · Apple M4" caption="Train loss every 25 steps. Dots are the evaluations on the same 40 clips.">
+              {plot}
+            </Figure>
+          </Split>
           <StatRow>
             <Stat value="3.74 → 0.0001" label="loss, step 1 to step 600" tone="accent" />
             <Stat value="29% → 0%" label="CER, step 100 to step 300" />
@@ -309,7 +325,7 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
     if (scene === 'predict') {
       return (
         <Scene>
-          <Figure label={`After ${c.step} steps · ${Math.round(c.seconds)} s on the M4`}>
+          <Figure label={`After ${c.step} steps · ${Math.round(c.seconds)} s on the M4 · make your guess`}>
             <dl className="bd-transcript">
               {c.examples.map(e => [
                 <dt key={`r${e.ref}`}>reference</dt>,
@@ -319,30 +335,30 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
               ])}
             </dl>
           </Figure>
-          <Verdicts
-            items={[
-              { label: 'WER', text: pct(c.wer) },
-              { label: 'CER', text: pct(c.cer) },
-              { label: 'Verdict', text: 'Make your guess.' },
-            ]}
-          />
-          <Figure label="Train loss">{plot}</Figure>
+          <Split lean="chart" left={bench}>
+            <Figure label="Train loss">{plot}</Figure>
+          </Split>
         </Scene>
       )
     }
     return (
       <Scene>
-        <Controls>
-          <Slider
-            label="Training step"
-            min={0}
-            max={CHECKS.length - 1}
-            value={check}
-            onChange={setCheck}
-            format={i => String(CHECKS[i].step)}
-            hint="The run evaluated every 100 steps."
-          />
-        </Controls>
+        <Split lean="even" left={bench}>
+          <Controls>
+            <Slider
+              label="Training step"
+              min={0}
+              max={CHECKS.length - 1}
+              value={check}
+              onChange={setCheck}
+              format={i => String(CHECKS[i].step)}
+              hint="The run evaluated every 100 steps."
+            />
+          </Controls>
+          <p className="bd-verdict" aria-live="polite">
+            {c.step === 0 ? 'Noise.' : c.cer > 0.1 ? 'Sounds right, spelling wrong.' : c.cer > 0 ? 'One letter off.' : 'Every word right.'}
+          </p>
+        </Split>
         <Figure label={c.step === 0 ? 'Before training' : `After ${c.step} steps · ${Math.round(c.seconds)} s on the M4`}>
           {c.step === 0 ? (
             <dl className="bd-transcript">
@@ -367,13 +383,6 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             </dl>
           )}
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'WER', text: c.step === 0 ? '—' : pct(c.wer) },
-            { label: 'CER', text: c.step === 0 ? '—' : pct(c.cer) },
-            { label: 'Verdict', text: c.step === 0 ? 'Noise.' : c.cer > 0.1 ? 'Sounds right, spelling wrong.' : c.cer > 0 ? 'One letter off.' : 'Every word right.' },
-          ]}
-        />
       </Scene>
     )
   }
@@ -381,7 +390,8 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
   if (scene === 'myth') {
     return (
       <Scene>
-        <Figure label="The real run · config.yaml" caption="All 100 hours, 40 000 steps of 800 s of audio each. The GPU time and cost are estimates until someone runs it.">
+        <BenchMachine device="gpu" store="100 h of speech" deviceLabel="RTX 4090" out="best.pt" values={['40 000 steps', '4 to 18 h', '$1.50 to $6']} spin={reduced ? 0 : t * 6} playing={playing} stepKey={stepIndex} height={128} unit={19} label="The full run: a drum of 100 hours of speech feeds one rented RTX 4090 for an estimated 4 to 18 hours, about $1.50 to $6." />
+        <Figure label="The real run · config.yaml" caption="All 100 hours, 40 000 steps of 800 s of audio each. Time and cost on Community Cloud are estimates until someone runs it, and the WER on test-clean is not measured yet.">
           <Mono
             label="The arithmetic for the full sfs-tiny run."
             lines={[
@@ -394,30 +404,17 @@ export function BuildTinyStage({ stepIndex, playing }: StageProps) {
             ]}
           />
         </Figure>
-        <StatRow>
-          <Stat value="4 to 18 h" label="wall time on one RTX 4090 (estimate)" tone="accent" />
-          <Stat value="$1.50 to $6" label="Community Cloud (estimate)" />
-          <Stat value="TODO" label="WER on test-clean: not measured yet" />
-        </StatRow>
         <Source>recipes/tiny-ctc/README.md, Time and cost · prices: <Cite bare to={['compute:R1']} /></Source>
       </Scene>
     )
   }
 
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Manifest', sub: 'jsonl', text: 'One line per clip: path, duration, text.' },
-        { label: 'Features', sub: '80 log-mel', text: '100 frames a second, 80 numbers each.' },
-        { label: 'Model', sub: '4.66M', text: 'Subsampling, then eight Conformer blocks.' },
-        { label: 'CTC', sub: 'loss', text: 'One symbol or a blank per 40 ms frame.' },
-        { label: 'Checkpoint', sub: '56 MB', text: 'Weights, optimiser, config and tokenizer.' },
-      ]}
-      here={2}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="sfs-tiny, end to end"
-      caption="Overfit 40 clips first. Then rent a GPU for the 100 hours."
-    />
+    <Scene>
+      <Figure label="sfs-tiny, end to end" caption="Overfit 40 clips first. Then rent a GPU for the 100 hours.">
+        {pipeline}
+      </Figure>
+      <RecapCards items={STATIONS} active={cycling < 0 ? 2 : cycling} />
+    </Scene>
   )
 }

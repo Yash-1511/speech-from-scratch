@@ -21,8 +21,15 @@ const lesson: Lesson = {
     'When a published number can sit next to yours',
   ],
   readouts: [
-    { id: 'normaliser', label: 'Normaliser', value: '—' },
-    { id: 'best', label: 'Best model', value: '—' },
+    { id: 'normaliser', label: 'Normaliser', value: '—', tone: 'green' },
+    { id: 'best', label: 'Best model', value: '—', tone: 'blue' },
+    { id: 'wer', label: 'WER', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'blue · clips, the score', tone: 'blue' },
+    { label: 'pink · transcripts', tone: 'pink', shape: 'square' },
+    { label: 'green · normaliser on', tone: 'green', shape: 'square' },
+    { label: 'orange · errors', tone: 'orange' },
   ],
   Stage: EvaluateStage,
   steps: [
@@ -33,7 +40,7 @@ const lesson: Lesson = {
       body: (
         <>
           <p>
-            Is Parakeet v3's English <b>WER</b>, word error rate, 6.34 or 7.04? The grey bar is its model card; the blue bar is the Open ASR Leaderboard, version 1.18.2. Same weights.
+            Is Parakeet v3's English <b>WER</b>, word error rate, 6.34 or 7.04? The sand bar is its model card; the blue bar is the Open ASR Leaderboard, version 1.18.2. Same weights.
           </p>
           <p>Nothing about the model changed. The leaderboard swapped its English test sets. Your hello would get a different score from each, too.</p>
         </>
@@ -47,7 +54,7 @@ const lesson: Lesson = {
       kind: 'try',
       body: (
         <>
-          <p>The reference says “25 to 30 year.” Parakeet wrote “25-30 years.” Compared as raw text, every comma and full stop is an amber error.</p>
+          <p>The reference says “25 to 30 year.” Parakeet wrote “25-30 years.” Compared as raw text, every comma and full stop is an orange error.</p>
           <p>
             A <b>normaliser</b> rewrites both texts the same way first: <code>normalize_text</code> lowercases and turns punctuation into spaces. Turn it on and see which errors are left.
           </p>
@@ -131,7 +138,7 @@ print(wer(refs, hyps))`,
       kind: 'myth',
       body: (
         <>
-          <p>A common belief: put the models on the same clips, sort by WER, and the top one is the best. Here the blue bar on top is the one to ship, and the violet Model C, last, is out.</p>
+          <p>A common belief: put the models on the same clips, sort by WER, and the top one is the best. Here the blue bar on top is the one to ship, and the pink Model C, last, is out.</p>
           <p>The next two steps change one thing that is not a model and watch the order.</p>
         </>
       ),
@@ -147,7 +154,7 @@ print(wer(refs, hyps))`,
       kind: 'predict',
       body: (
         <>
-          <p>Three models, three clips, no normaliser. Model C, in violet, is made up: it writes plain lower case with no punctuation and two real word errors. Right now it comes last.</p>
+          <p>Three models, three clips, no normaliser. Model C, in pink, is made up: it writes plain lower case with no punctuation and two real word errors. Right now it comes last.</p>
           <p>Apply the full normaliser to every model. Where does Model C land?</p>
         </>
       ),
@@ -233,7 +240,7 @@ print(wer(refs, hyps))`,
       body: (
         <ul>
           <li>The same weights scored 6.34 and 7.04 on two sets of English tests.</li>
-          <li>Normalising both sides cleared the amber commas and left the real word errors.</li>
+          <li>Normalising both sides cleared the orange commas and left the real word errors.</li>
           <li>Corpus WER sums errors and words; the clip average gave a different number.</li>
           <li>The myth broke: Model C went from last to first when only the normaliser changed.</li>
           <li>On 73 words, the gap between two models was one word.</li>

@@ -21,10 +21,15 @@ const lesson: Lesson = {
     'Why recomputing the past costs more than caching it',
   ],
   readouts: [
-    { id: 'chunk', label: 'Chunk', value: '—', unit: 'ms' },
-    { id: 'lookahead', label: 'Lookahead', value: '—', unit: 'ms' },
-    { id: 'left', label: 'Left context', value: '—', unit: 'ms' },
-    { id: 'delay', label: 'Average delay', value: '—' },
+    { id: 'chunk', label: 'Chunk', value: '—', unit: 'ms', tone: 'blue' },
+    { id: 'lookahead', label: 'Lookahead', value: '—', unit: 'ms', tone: 'pink' },
+    { id: 'left', label: 'Left context', value: '—', unit: 'ms', tone: 'sand' },
+    { id: 'delay', label: 'Average delay', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'blue · audio, the chunk', tone: 'blue' },
+    { label: 'pink · lookahead, letters out', tone: 'pink' },
+    { label: 'sand · left context', tone: 'sand', shape: 'square' },
   ],
   Stage: StreamingStage,
   steps: [
@@ -106,7 +111,7 @@ print(report.text)                            # "badceba": the last letter is lo
       kind: 'idea',
       body: (
         <>
-          <p>Errors fall from 29.7% to 1.6% on our 40 test clips. The grey bar is the left context, the blue bar the chunk. The model now hears the end of a chunk together with what came before it.</p>
+          <p>Errors fall from 29.7% to 1.6% on our 40 test clips. The sand bar is the left context, the blue bar the chunk. The model now hears the end of a chunk together with what came before it.</p>
           <p>The past has already arrived, so using it costs no waiting.</p>
         </>
       ),
@@ -131,14 +136,14 @@ for piece in microphone():          # any size, as it arrives
       body: (
         <>
           <p>
-            A letter that ends just after a chunk edge is still cut. So each chunk waits for a short <b>lookahead</b>, the violet dashed bar: a little future audio, read but not yet decoded.
+            A letter that ends just after a chunk edge is still cut. So each chunk waits for a short <b>lookahead</b>, the pink dashed bar: a little future audio, read but not yet decoded.
           </p>
           <p>The same frames are decoded properly in the next step, when they are the chunk.</p>
         </>
       ),
       aside: { label: 'So', body: 'Lookahead gives the end of each chunk the context it lacked, and costs waiting time.' },
       changed: [
-        { op: '+', text: 'Violet dashed lookahead bar' },
+        { op: '+', text: 'Pink dashed lookahead bar' },
         { op: '~', text: 'Lookahead 0 → 160 ms' },
       ],
     },
@@ -204,7 +209,7 @@ expected_latency_ms(cfg, compute_ms=3)
         <>
           <p>Our recogniser recomputes: every step runs the encoder over the whole left context again, the blue bar. That works with any model, but the same frames are processed many times.</p>
           <p>
-            A <b>cache</b>, the violet bar, keeps each layer's results for the past and computes only new frames. It is right only if the model was trained never to look past its lookahead.
+            A <b>cache</b>, the pink bar, keeps each layer's results for the past and computes only new frames. It is right only if the model was trained never to look past its lookahead.
           </p>
         </>
       ),
@@ -248,8 +253,8 @@ expected_latency_ms(cfg, compute_ms=3)
       body: (
         <ul>
           <li>The myth broke: with chunks, letters appeared before the speaker stopped, not at 1.3 s.</li>
-          <li>Chunks alone got 29.7% of letters wrong; grey left context cut that to 1.6%.</li>
-          <li>The violet lookahead fixed letters cut at a chunk's edge, at the cost of waiting.</li>
+          <li>Chunks alone got 29.7% of letters wrong; sand left context cut that to 1.6%.</li>
+          <li>The pink lookahead fixed letters cut at a chunk's edge, at the cost of waiting.</li>
           <li>Every blue delay line had the same length: a fixed delay.</li>
           <li>Recompute redid the past each step; a cache needs a model trained to stream.</li>
         </ul>

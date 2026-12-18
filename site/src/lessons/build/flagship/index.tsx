@@ -20,9 +20,15 @@ const lesson: Lesson = {
     'What sponsors pay for and how the ledger records it',
   ],
   readouts: [
-    { id: 'hours', label: 'Training hours', value: '—' },
-    { id: 'a100', label: 'A100-hours', value: '—' },
-    { id: 'cost', label: 'Cost', value: '—' },
+    { id: 'hours', label: 'Training hours', value: '—', tone: 'blue' },
+    { id: 'a100', label: 'A100-hours', value: '—', tone: 'green' },
+    { id: 'cost', label: 'Cost', value: '—', tone: 'orange' },
+  ],
+  legend: [
+    { label: 'sand · English', tone: 'sand', shape: 'square' },
+    { label: 'pink · European', tone: 'pink', shape: 'square' },
+    { label: 'blue · Indian, clips in', tone: 'blue' },
+    { label: 'green · GPUs, weights', tone: 'green' },
   ],
   Stage: FlagshipStage,
   steps: [
@@ -66,7 +72,7 @@ const lesson: Lesson = {
       kind: 'idea',
       body: (
         <>
-          <p>The dark grey part is English: at least 20% of plan B, where Parakeet v3 used about 40%. The blue part, Indian languages, is about 20% before their Common Voice and FLEURS shares.</p>
+          <p>The sand part is English: at least 20% of plan B, where Parakeet v3 used about 40%. The blue part, Indian languages, is about 20% before their Common Voice and FLEURS shares.</p>
           <p>
             Sampling uses a <b>temperature</b> of 0.5 over languages, as Parakeet v3 did, so small languages are seen more often than their share of hours.
           </p>
@@ -110,7 +116,7 @@ const lesson: Lesson = {
           <p>
             The model is 637.5 million parameters, against Parakeet v3's 627.0 million. The long blue part is the <b>encoder</b>, 24 FastConformer layers and 96% of the model, and it does not change.
           </p>
-          <p>The bigger vocabulary grows only the violet decoder and the dark grey joint.</p>
+          <p>The bigger vocabulary grows only the pink decoder and the sand joint.</p>
         </>
       ),
       aside: { label: 'Good to know', body: 'check_configs.py counted both models on a laptop CPU. Parakeet v3’s card rounds its size to 0.6B.' },

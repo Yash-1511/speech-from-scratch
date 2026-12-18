@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useReadouts } from '../../../engine/readouts'
 import type { StageProps } from '../../../engine/types'
-import { Controls, Figure, IsoPipeline, Legend, LinePlot, Matrix, PipelineRecap, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
+import { Controls, Figure, Legend, LinePlot, Matrix, Segmented, Slider, Verdicts, usePlayhead, useReducedMotion } from '../../../ui'
+import { OnnxMachine, QuantMachine, RecapCards, Split } from '../_shared/machines'
 import { Bars, Scene, Source, Stat, StatRow, fmt } from '../../data/_shared/charts'
 import '../_shared/ship.css'
 import { MEASURED } from './measured'
@@ -71,6 +72,7 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     const { q } = quantize(WEIGHTS, 8)
     return (
       <Scene>
+        <QuantMachine bits={8} before={`${fmt(PARAMS)} × 4 bytes`} after="1 byte each" playing={playing} stepKey={stepIndex} height={170} label={`The tiny model's ${fmt(PARAMS)} weights as a block 32 bits tall, the rounder, and the int8 block a quarter the height.`} />
         <StatRow>
           <Stat value={fmt(PARAMS)} label="weights in the tiny model" />
           <Stat value="4 bytes" label="each one, as a 32-bit float" />
@@ -107,19 +109,19 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     const { scale } = quantize(WEIGHTS, bits)
     return (
       <Scene>
-        <Controls>
-          <Slider label="Bits per weight" min={2} max={8} value={bits} onChange={setBits} format={b => `${b} bits`} />
-        </Controls>
+        <Split
+          lean="object"
+          left={<QuantMachine bits={bits} before={MB(PARAMS * 4)} after={MB((PARAMS * bits) / 8)} playing={playing} stepKey={stepIndex} width={400} height={180} unit={16} label={`Rounding to ${bits} bits: the block shrinks from ${MB(PARAMS * 4)} to ${MB((PARAMS * bits) / 8)}.`} />}
+        >
+          <Controls>
+            <Slider label="Bits per weight" min={2} max={8} value={bits} onChange={setBits} format={b => `${b} bits`} />
+          </Controls>
+          <Verdicts items={[{ label: 'Average rounding error', text: `${err.toExponential(1)}, ${((err / MAX_ABS) * 100).toFixed(2)}% of the largest weight` }]} />
+        </Split>
         <Figure label={`${bits} bits · ${2 ** bits} levels, ${scale.toFixed(4)} apart`} caption={bits <= 4 ? 'Blue stems are the levels the weights are rounded to (heights shown at a quarter). Few levels, far apart: most weights move a long way.' : 'Blue stems are the levels the weights are rounded to. With many levels each weight moves only a little.'}>
           <WeightHistogram bits={bits} label={`The weight histogram with the ${2 ** bits} quantization levels drawn as stems.`} />
           <Legend items={[{ label: 'float32 weights', tone: 'soft' }, { label: `${bits}-bit levels`, tone: 'accent' }]} />
         </Figure>
-        <Verdicts
-          items={[
-            { label: 'Average rounding error', text: `${err.toExponential(1)}, ${((err / MAX_ABS) * 100).toFixed(2)}% of the largest weight` },
-            { label: 'Tiny model at this width', text: `${MB((PARAMS * bits) / 8)} (from ${MB(PARAMS * 4)} as float32)` },
-          ]}
-        />
       </Scene>
     )
   }
@@ -215,21 +217,32 @@ export function QuantizationStage({ stepIndex, playing }: StageProps) {
     )
   }
 
+  return <RecapScene stepIndex={stepIndex} playing={playing} />
+}
+
+const RECAP = [
+  { label: 'Train', text: 'Training needs full precision for small gradient steps.' },
+  { label: 'Quantize', text: 'Round each weight to one of 256 levels with one scale.' },
+  { label: 'Export', text: 'Save the graph, so no Python model code is needed.' },
+  { label: 'Measure', text: 'Check size, speed and WER on your own hardware and test set.' },
+  { label: 'Release', text: 'Pick the cheapest version whose WER you can accept.' },
+]
+
+function RecapScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
+  const reduced = useReducedMotion()
+  const t = usePlayhead({ key: stepIndex, playing, duration: 6000, loop: true })
+  const at = reduced ? 1 : Math.floor(t * RECAP.length)
   return (
-    <PipelineRecap
-      stations={[
-        { label: 'Train', sub: 'float32', text: 'Training needs full precision for small gradient steps.' },
-        { label: 'Quantize', sub: 'int8', text: 'Round each weight to one of 256 levels with one scale.' },
-        { label: 'Export', sub: 'ONNX', text: 'Save the graph, so no Python model code is needed.' },
-        { label: 'Measure', sub: 'size · speed · WER', text: 'Check all three on your own hardware and test set.' },
-        { label: 'Release', sub: 'smallest that holds', text: 'Pick the cheapest version whose WER you can accept.' },
-      ]}
-      here={1}
-      stepIndex={stepIndex}
-      playing={playing}
-      label="Smaller and faster"
-      caption="Every step after training trades a little exactness for size or speed. Measuring tells you what it cost."
-    />
+    <Scene>
+      <Figure label="Smaller and faster" caption="Every step after training trades a little exactness for size or speed. Measuring tells you what it cost.">
+        {at === 2 ? (
+          <OnnxMachine active={2} playing={playing} stepKey={stepIndex} height={170} label="Export: the graph and its weights saved as model.onnx, run by onnxruntime." />
+        ) : (
+          <QuantMachine bits={at === 0 ? 32 : 8} before={MB(PARAMS * 4)} after={at === 0 ? MB(PARAMS * 4) : MB(PARAMS)} playing={playing} stepKey={stepIndex} height={170} label="Quantize: the float32 block is rounded to an int8 block a quarter the height." />
+        )}
+      </Figure>
+      <RecapCards items={RECAP} active={at} />
+    </Scene>
   )
 }
 
@@ -260,22 +273,14 @@ function LevelsScene({ stepIndex, playing }: { stepIndex: number; playing: boole
   )
 }
 
-const ONNX_STATIONS = [
-  { label: 'PyTorch', sub: 'CTCModel' },
-  { label: 'Export', sub: 'torch.onnx' },
-  { label: 'model.onnx', sub: 'the graph', tone: 'accent' as const },
-  { label: 'Runtime', sub: 'onnxruntime' },
-  { label: 'Output', sub: 'log-probs' },
-]
-
 function OnnxScene({ stepIndex, playing }: { stepIndex: number; playing: boolean }) {
   const reduced = useReducedMotion()
   const t = usePlayhead({ key: stepIndex, playing, duration: 5000, loop: true })
-  const packet = reduced ? 2 : t * (ONNX_STATIONS.length - 1)
+  const active = reduced ? 3 : Math.floor(t * 4)
   return (
     <Scene>
       <Figure label="From PyTorch to a file any engine can run" caption="Export traces every operation once and writes the graph with its weights. onnxruntime then runs it with no Python model code.">
-        <IsoPipeline stations={ONNX_STATIONS} sublabels packet={packet} active={Math.round(packet)} label="PyTorch model, export, the ONNX file, onnxruntime, output." />
+        <OnnxMachine active={active} playing={playing} stepKey={stepIndex} height={180} label="The PyTorch model goes through export into model.onnx, the graph with its weights, and onnxruntime runs that file to give log-probs." />
       </Figure>
       <Verdicts
         items={[
