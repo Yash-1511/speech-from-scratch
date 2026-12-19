@@ -3,6 +3,8 @@ name = "sfs"
 version = "0.1.0"
 description = "Speech From Scratch: the readable PyTorch package behind the course notebooks and recipes."
 license = "MIT"
+readme = "sfs/README.md"
+keywords = ["speech-recognition", "speech-to-text", "asr", "pytorch", "course"]
 requires-python = ">=3.11,<3.12"
 dependencies = [
     "torch>=2.5",
@@ -22,6 +24,11 @@ cu128 = ["torch>=2.5"]
 # Explainer videos in videos/ (ManimCE). Needs ffmpeg, cairo and pango on the system; no LaTeX.
 video = ["manim>=0.19"]
 serve = ["fastapi>=0.115", "uvicorn[standard]>=0.30", "python-multipart>=0.0.9", "httpx>=0.27", "onnx>=1.17", "onnxscript>=0.2", "onnxruntime>=1.20"]
+
+[project.urls]
+Homepage = "https://speech-from-scratch.vercel.app"
+Repository = "https://github.com/Yash-1511/speech-from-scratch"
+Issues = "https://github.com/Yash-1511/speech-from-scratch/issues"
 
 [project.scripts]
 sfs-train = "sfs.train:main"

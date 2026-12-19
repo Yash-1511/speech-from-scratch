@@ -2,6 +2,14 @@
   "name": "speech-from-scratch-site",
   "private": true,
   "version": "0.1.0",
+  "description": "The interactive site of Speech From Scratch, an open course on speech recognition",
+  "homepage": "https://speech-from-scratch.vercel.app",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Yash-1511/speech-from-scratch.git",
+    "directory": "site"
+  },
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "dev": "vite",

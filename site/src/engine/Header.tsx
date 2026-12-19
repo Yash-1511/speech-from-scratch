@@ -1,6 +1,7 @@
 import { DraftingCompass, Dumbbell, GraduationCap, Menu, Moon, ScrollText, Search, Sun } from 'lucide-react'
-import { GitHubMark, maintainerHandle, maintainerUrl } from '../ui/GitHubMark'
+import { GitHubMark } from '../ui/GitHubMark'
 import { Icon } from '../ui/Icon'
+import { repoUrl } from './course'
 import { useRoute } from './router'
 import { toggleTheme, useTheme } from './theme'
 import './sections.css'
@@ -59,7 +60,7 @@ export function Header({ onSearch, onOpenTree, treeOpen = false }: HeaderProps) 
       <button type="button" className="icon-btn icon-btn-boxed" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}>
         <Icon icon={theme === 'dark' ? Sun : Moon} />
       </button>
-      <a className="icon-btn icon-btn-boxed" href={maintainerUrl} target="_blank" rel="noreferrer" aria-label={`GitHub: ${maintainerHandle}`} title={`GitHub: ${maintainerHandle}`}>
+      <a className="icon-btn icon-btn-boxed" href={repoUrl} target="_blank" rel="noreferrer" aria-label="Source code on GitHub" title="Source code on GitHub">
         <GitHubMark />
       </a>
     </header>

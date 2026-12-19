@@ -28,3 +28,7 @@ media/
 
 # TypeScript incremental build state
 *.tsbuildinfo
+
+# Vercel project link and the env file its CLI writes
+.vercel
+.env*

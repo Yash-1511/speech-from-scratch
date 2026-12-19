@@ -37,7 +37,7 @@ jobs:
       UV_NO_SYNC: 1
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       # The serve extra brings onnxruntime and FastAPI, so the export and serve tests run instead of skipping.
