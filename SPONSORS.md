@@ -77,9 +77,8 @@ Compute credits are as useful as money. If your company can give A100 or H100 ti
 
 ## How to sponsor
 
-- GitHub Sponsors: `TODO(maintainer): https://github.com/sponsors/<username>`
-- Companies, invoices and GPU credits: `TODO(maintainer): sponsors contact email`
+Sponsorship is not open yet. This page shows the plan, so you can see what the money would pay for. The way to sponsor will be added here when it opens.
 
 ## Sponsors
 
-None yet. You could be the first.
+None yet.

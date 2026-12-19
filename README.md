@@ -94,7 +94,7 @@ The course builds toward three releases. **None is fully trained yet, and no wei
 |---|---|---|
 | [`sfs-tiny`](models/sfs-tiny.md) | A 4.66M-parameter English Conformer-CTC, trained from scratch on 100 hours of LibriSpeech | Pipeline checked on a laptop: it memorised 40 training clips to 0% WER, which tests the code, not its accuracy. Full GPU run pending. |
 | [`sfs-indic`](models/sfs-indic.md) | NVIDIA's Parakeet v3, fine-tuned to add 11 Indian languages | Recipe checked on a CPU with a 4-step fine-tune. GPU run pending. |
-| [`sfs-multilingual`](models/sfs-multilingual.md) | A 637.5M-parameter FastConformer-TDT, trained from scratch on open data in 36 languages | Planned. Needs sponsors. |
+| [`sfs-multilingual`](models/sfs-multilingual.md) | A 637.5M-parameter FastConformer-TDT, trained from scratch on open data in 36 languages | Planned. Needs funding. |
 
 `sfs-indic` is a teaching release and is expected to trail AI4Bharat's IndicConformer-600M. Its model card will report both on the same test sets.
 
@@ -111,7 +111,7 @@ This course covers the whole path in one place and builds the features, losses a
 - **Star the repo** if it taught you something. It helps other learners find it.
 - **Fix or add something:** lessons, exercises, notebooks and fact checks are all welcome. Start with [CONTRIBUTING.md](CONTRIBUTING.md).
 - **Report a wrong number or a broken lesson** in an [issue](https://github.com/Yash-1511/speech-from-scratch/issues/new/choose).
-- **Sponsor GPU time:** [SPONSORS.md](SPONSORS.md) says what each amount pays for, and [COST_LEDGER.md](COST_LEDGER.md) records every dollar spent.
+- **Sponsorship is not open yet.** [SPONSORS.md](SPONSORS.md) shows the plan for funding the largest model, and [COST_LEDGER.md](COST_LEDGER.md) will record every dollar spent.
 
 ## Licence
 
