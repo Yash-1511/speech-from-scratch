@@ -7,7 +7,7 @@ All notable changes to Speech From Scratch are recorded here. The format follows
 ### Course
 - 10 modules and 46 interactive lessons on the site, from what sound is to serving a model. The list is in `CURRICULUM.md`.
 - One notebook per lesson (46), each runnable on a laptop CPU with the `sfs` package.
-- 18 practice exercises, a cheatsheet per module and glossary, and three blueprint pages (data, model and product scale).
+- 28 practice exercises, a cheatsheet per module and glossary, and three blueprint pages (data, model and product scale).
 - Lesson engine with step-by-step navigation, keyboard control, light and dark themes, reduced-motion support, progress saved in the browser and search. Shared figure kit in `site/src/ui/`.
 
 ### Python package `sfs`
@@ -27,5 +27,6 @@ All notable changes to Speech From Scratch are recorded here. The format follows
 - `docs/research/`: sourced facts on models, datasets, Granary, RunPod prices and leaderboard results, checked on 2026-12-10.
 
 ### Project
+- The course site is live on Vercel at https://speech-from-scratch.vercel.app, with a social share image.
 - README, contributing guide, sponsor page, cost ledger ($0 spent), code of conduct, security policy and this changelog.
-- GitHub Actions for the site build and tests, Python tests, a scheduled notebook run, and GitHub Pages deployment. Issue and pull request templates.
+- GitHub Actions for the site build and tests, Python tests, and a scheduled notebook run. Issue and pull request templates.

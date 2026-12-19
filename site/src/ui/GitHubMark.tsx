@@ -1,4 +1,4 @@
-/** The maintainer's GitHub account, linked from the header and the home footer. */
+/** The maintainer's GitHub account, linked from the home footer. */
 export const maintainerUrl = 'https://github.com/Yash-1511'
 export const maintainerHandle = 'Yash-1511'
 

@@ -15,7 +15,7 @@ Out of scope: the third-party models and datasets the course uses. Report proble
 
 ## Reporting a vulnerability
 
-Please do not open a public issue. Report it privately through GitHub's "Report a vulnerability" button on the repository's Security tab, or by email to `TODO(maintainer): security contact email`.
+Please do not open a public issue. Report it privately through GitHub's "Report a vulnerability" button on the repository's Security tab.
 
 Include what you found, how to reproduce it, and what an attacker could do with it. We aim to reply within 7 days and to agree a disclosure date with you once a fix is ready.
 
