@@ -62,6 +62,7 @@ The writing and sourcing rules for lessons apply here too.
 - One notebook per lesson: `notebooks/<id>-<lesson-slug>.ipynb`. The path must match `notebook` in the lesson.
 - It runs top to bottom on a laptop CPU in under 5 minutes. If it needs a GPU, its first cell says so and shows the RunPod path ([runpod/README.md](runpod/README.md)). Cells that need a GPU check for one and skip themselves without it.
 - If the whole notebook cannot run without a GPU, tag its first cell `gpu-only` (cell metadata tags), or put `<!-- gpu-only -->` in it. The scheduled notebook check skips those notebooks. No notebook is marked this way today.
+- It opens in Google Colab: put the "Open in Colab" badge under the title and, if the notebook uses `sfs` or files from the repo, the Colab setup cell after it. Copy both from a notebook in the same module.
 - Import from `sfs`. Do not paste package code into a notebook. If you need a new function, add it to `sfs/` with a test.
 - No downloads unless the notebook says so up front and keeps them small.
 - Anything that starts child processes (servers, multiprocessing, DDP demos) must join or terminate them before the cell ends.

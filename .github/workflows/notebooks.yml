@@ -9,6 +9,10 @@ on:
         description: "Glob of notebooks to run, relative to notebooks/"
         required: false
         default: "*.ipynb"
+      python:
+        description: "Python version (Google Colab runs 3.13)"
+        required: false
+        default: "3.13"
 
 permissions:
   contents: read
@@ -26,6 +30,7 @@ jobs:
       MKL_NUM_THREADS: 2
       # uv run would otherwise re-sync without --extra cpu and swap in the CUDA torch from PyPI.
       UV_NO_SYNC: 1
+      UV_PYTHON: ${{ github.event.inputs.python || '3.13' }}
       NOTEBOOK_TIMEOUT: 600
       PATTERN: ${{ github.event.inputs.pattern || '*.ipynb' }}
     steps:

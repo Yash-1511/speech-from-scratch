@@ -30,7 +30,13 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # 3.11 is what uv installs locally, 3.13 is what Google Colab runs.
+        python: ["3.11", "3.13"]
     env:
+      UV_PYTHON: ${{ matrix.python }}
       OMP_NUM_THREADS: 2
       MKL_NUM_THREADS: 2
       # uv run would otherwise re-sync without --extra cpu and swap in the CUDA torch from PyPI.

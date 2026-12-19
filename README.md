@@ -54,7 +54,9 @@ Drag a slider, edit a frame, take a model apart. Click a picture to open that st
 
 **In the browser:** open [speech-from-scratch.vercel.app](https://speech-from-scratch.vercel.app). There is nothing to install and no account. Your progress stays in your browser.
 
-**With the notebooks:** install [uv](https://docs.astral.sh/uv/), then:
+**In Google Colab:** open any file in [notebooks/](notebooks/) and click its **Open in Colab** badge, or start with [What sound is](https://colab.research.google.com/github/Yash-1511/speech-from-scratch/blob/main/notebooks/m01-l01-what-is-sound.ipynb). The first cell fetches the course code for you.
+
+**On your own machine:** install [uv](https://docs.astral.sh/uv/), then:
 
 ```bash
 git clone https://github.com/Yash-1511/speech-from-scratch.git

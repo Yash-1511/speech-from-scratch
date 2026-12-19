@@ -8,7 +8,7 @@ import { READOUT_TONES, Readouts } from '../ui/Readouts'
 import { freshAttempt, pickChoice, submitChoice, type CheckAttempt } from './Check'
 import { CheckSummary } from './CheckSummary'
 import { checkKey, recordCheck } from './checks'
-import { lessonHref, loadLesson, neighbours, repoUrl, type LessonRef } from './course'
+import { colabHref, lessonHref, loadLesson, neighbours, repoUrl, type LessonRef } from './course'
 import { CourseTree } from './CourseTree'
 import { FigureBoundary } from './FigureBoundary'
 import { QuickReview } from './QuickReview'
@@ -322,7 +322,10 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
               ) : (
                 <code>{lesson.notebook}</code>
               )}
-              .
+              .{' '}
+              <a href={colabHref(lesson.notebook)} target="_blank" rel="noreferrer">
+                Run it in Colab
+              </a>
             </p>
           </section>
         )}
