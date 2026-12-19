@@ -27,9 +27,7 @@
         var root = document.documentElement
         var stored = ''
         try { stored = localStorage.getItem('sfs-theme') || '' } catch (_) {}
-        if (stored === 'light' || stored === 'dark') root.setAttribute('data-theme', stored)
-        else if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) root.setAttribute('data-theme', 'dark')
-        else root.setAttribute('data-theme', 'light')
+        root.setAttribute('data-theme', stored === 'dark' ? 'dark' : 'light')
       })()
     </script>
   </head>
