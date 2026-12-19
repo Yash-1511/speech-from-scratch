@@ -6,4 +6,4 @@ In short: be kind, assume good faith, welcome beginners, and criticise ideas, no
 
 ## Reporting
 
-Report unacceptable behaviour to the maintainers at `TODO(maintainer): conduct contact email`. Every report is reviewed and kept as confidential as the situation allows. The enforcement guidelines and consequences are the ones in the Contributor Covenant 2.1, linked above.
+Report unacceptable behaviour to the maintainers at [yashp3020@gmail.com](mailto:yashp3020@gmail.com). Every report is reviewed and kept as confidential as the situation allows. The enforcement guidelines and consequences are the ones in the Contributor Covenant 2.1, linked above.
