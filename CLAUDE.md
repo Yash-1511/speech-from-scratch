@@ -4,7 +4,7 @@ An open-source course that takes anyone from a raw sound wave to a multilingual 
 
 - What we teach and in which order: `CURRICULUM.md`
 - How the repo is laid out and the rules for working in it: `docs/CONTRACT.md`. Read it before changing anything.
-- Task status: `TASKS.md`
+- Task status: `TASKS.md`, a local file that is not in git (nor are `reports/` and `research_notes/`). Never commit them or link to them from published files.
 - Facts about real models, datasets and prices live in `docs/research/` with sources. Lessons cite them; never state a number from memory.
 
 Audience is everyone, so visuals carry the explanation. Figure skills are vendored in `.claude/skills/`:

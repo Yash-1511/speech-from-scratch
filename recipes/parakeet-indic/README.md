@@ -2,7 +2,7 @@
 
 `sfs-indic` teaches a strong existing model new languages. It starts from NVIDIA's `parakeet-tdt-0.6b-v3` (600M parameters, 25 European languages, **no Indian language**), extends its tokenizer with Indian-language pieces, and fine-tunes it on AI4Bharat's open Indian-language speech. Lessons m09-l03 and m09-l04 walk through it.
 
-**Read this first: it may lose.** AI4Bharat's IndicConformer-600M (MIT) and NVIDIA's nemotron-3.5-asr-streaming-0.6b (OpenMDW) already transcribe Hindi; IndicConformer is the best open model on the Open ASR Leaderboard's Hindi tab at 8.78 WER (`docs/research/leaderboard.md`). The point of this recipe is to learn how languages are added to a model, not to beat them. `evaluate.py` scores all three on the same clips with the same normaliser, and the model card reports the result either way (TASKS.md, Decisions, 2026-12-10).
+**Read this first: it may lose.** AI4Bharat's IndicConformer-600M (MIT) and NVIDIA's nemotron-3.5-asr-streaming-0.6b (OpenMDW) already transcribe Hindi; IndicConformer is the best open model on the Open ASR Leaderboard's Hindi tab at 8.78 WER (`docs/research/leaderboard.md`). The point of this recipe is to learn how languages are added to a model, not to beat them. `evaluate.py` scores all three on the same clips with the same normaliser, and the model card reports the result either way.
 
 | File | What it does |
 |---|---|

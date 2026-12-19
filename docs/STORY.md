@@ -2,7 +2,7 @@
 
 Speech From Scratch is one story told in 46 chapters. This file is that story: what the learner wants to find out, the one recording they follow, and what each lesson opens on, gets wrong on purpose, asks them to guess, explains and leaves open.
 
-Content writers: read the rules below, then copy your lesson's entry into its `index.tsx`. The research behind the eight moves is in `reports/Engaging learning and explainer video tools.md` and `research_notes/Engaging learning and explainer video tools/psychology.md`. Storytelling never adds facts. Every number in this file already sits in a lesson or in `docs/research/`. A chapter that needs a new number gets it from `docs/research/` first.
+Content writers: read the rules below, then copy your lesson's entry into its `index.tsx`. Storytelling never adds facts. Every number in this file already sits in a lesson or in `docs/research/`. A chapter that needs a new number gets it from `docs/research/` first.
 
 ## The central mystery
 

@@ -1,6 +1,6 @@
 # Rules for Wave 4 (Workbench paper redesign) workers
 
-Read these first: `CLAUDE.md`, `docs/CONTRACT.md`, `docs/DESIGN.md` (the spec you build to), and `TASKS.md` (Wave 4).
+Read these first: `CLAUDE.md`, `docs/CONTRACT.md` and `docs/DESIGN.md` (the spec you build to).
 
 - Branch `redesign/workbench-paper`, shared workspace. Other workers edit other paths at the same time. **Edit only the paths your task owns.** If a file outside them needs a change, `ask` the coordinator; don't edit it.
 - No new dependencies in `site/package.json`. `lucide-react` is available for icons.

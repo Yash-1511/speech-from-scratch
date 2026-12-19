@@ -18,6 +18,11 @@ wandb/
 /videos/**/out/
 media/
 
+# Maintainer's working notes: kept locally, not published
+/TASKS.md
+/reports/
+/research_notes/
+
 # Tinycharts licence forbids redistribution: local reference only
 /.claude/skills/tinycharts/
 

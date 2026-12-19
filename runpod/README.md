@@ -123,7 +123,7 @@ python runpod/launch.py create --gpu 4090 --cloud COMMUNITY \
 Then, on the pod:
 
 ```bash
-SFS_REPO_URL=https://github.com/<org>/speech-to-text bash -c "$(curl -fsSL https://raw.githubusercontent.com/<org>/speech-to-text/main/runpod/setup.sh)"
+SFS_REPO_URL=https://github.com/Yash-1511/speech-from-scratch bash -c "$(curl -fsSL https://raw.githubusercontent.com/Yash-1511/speech-from-scratch/main/runpod/setup.sh)"
 # or, once the repo is on the volume:
 bash /workspace/speech-to-text/runpod/setup.sh            # sfs-tiny
 bash /workspace/speech-to-text/runpod/setup.sh --nemo     # sfs-indic

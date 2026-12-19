@@ -81,7 +81,7 @@ There is deliberately no comparison row here yet. Published LibriSpeech numbers 
 ## How to reproduce
 
 ```bash
-git clone <this repo> && cd speech-to-text
+git clone https://github.com/Yash-1511/speech-from-scratch && cd speech-from-scratch
 uv sync
 uv run python data/scripts/librispeech.py --subsets train-clean-100 dev-clean test-clean
 uv run sfs-train --config recipes/tiny-ctc/config.yaml

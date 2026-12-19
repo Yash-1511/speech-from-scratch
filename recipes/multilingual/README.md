@@ -159,7 +159,7 @@ None of this is legal advice. It is what the licences say, and what the plan doe
 | **Access forms** | IndicVoices (form), Shrutilipi and Kathbath (accept on HF) | Whatever the form says. The IndicVoices form terms were **not verified** (datasets.md) | Read and record the terms before M0. If they restrict commercial use or redistribution, the model card says so and the release licence follows them |
 | **Kathbath conflict** | Kathbath | HF tag says CC BY 4.0, card text says CC0 | Treat it as CC BY 4.0, the stricter reading |
 
-**Release licence for the weights: CC BY 4.0**, the most demanding licence left in the mix, with the model card carrying every dataset's licence as TASKS.md requires. If the IndicVoices form terms turn out to be stricter, this changes before release, not after.
+**Release licence for the weights: CC BY 4.0**, the most demanding licence left in the mix, with the model card carrying every dataset's licence. If the IndicVoices form terms turn out to be stricter, this changes before release, not after.
 
 ## 7. What a sponsor's money buys
 

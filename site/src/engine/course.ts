@@ -23,8 +23,8 @@ export interface ModuleEntry {
   lessons: LessonEntry[]
 }
 
-/** GitHub repo URL, used to link notebooks. Empty until the repo is public. */
-export const repoUrl = ''
+/** GitHub repo URL, used to link notebooks. */
+export const repoUrl = 'https://github.com/Yash-1511/speech-from-scratch'
 
 export interface Release {
   name: string
