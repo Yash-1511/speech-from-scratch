@@ -26,6 +26,9 @@ export interface ModuleEntry {
 /** GitHub repo URL, linked from the header and the notebook cards. */
 export const repoUrl = 'https://github.com/Yash-1511/speech-from-scratch'
 
+/** Opens a notebook from the repo in Google Colab. */
+export const colabHref = (notebook: string) => `${repoUrl.replace('github.com', 'colab.research.google.com/github')}/blob/main/${notebook}`
+
 export interface Release {
   name: string
   what: string

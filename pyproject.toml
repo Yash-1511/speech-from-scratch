@@ -5,7 +5,7 @@ description = "Speech From Scratch: the readable PyTorch package behind the cour
 license = "MIT"
 readme = "sfs/README.md"
 keywords = ["speech-recognition", "speech-to-text", "asr", "pytorch", "course"]
-requires-python = ">=3.11,<3.12"
+requires-python = ">=3.11,<3.14"
 dependencies = [
     "torch>=2.5",
     "numpy>=1.26",
