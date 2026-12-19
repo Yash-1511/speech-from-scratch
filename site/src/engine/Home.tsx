@@ -330,7 +330,7 @@ export function Home({ highlightModule }: { highlightModule?: string }) {
       </section>
 
       <footer className="hp-foot">
-        <p>Speech From Scratch is open source. Code is MIT licensed. Lesson text and figures are CC BY 4.0.</p>
+        <p>Speech From Scratch is open source. Code is MIT licensed. Lesson text and figures are CC BY 4.0. We count page visits. Your recordings, answers and progress stay in your browser.</p>
         <a className="hp-foot-gh" href={maintainerUrl} target="_blank" rel="noreferrer">
           <GitHubMark />
           <span>

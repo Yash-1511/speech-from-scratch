@@ -1,4 +1,4 @@
-import { ArrowRight, BrainCircuit, ChartNoAxesColumn, Clock, Footprints, NotebookPen, Pause, Play, RotateCcw } from 'lucide-react'
+import { ArrowRight, BrainCircuit, ChartNoAxesColumn, Clock, Footprints, NotebookPen, Pause, Play, RotateCcw, Star } from 'lucide-react'
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { useReducedMotion } from '../ui/hooks'
 import { FigureScale } from '../ui/fit'
@@ -325,6 +325,12 @@ function LessonBody({ lesson, lessonRef, step, searchOpen }: { lesson: Lesson; l
               .{' '}
               <a href={colabHref(lesson.notebook)} target="_blank" rel="noreferrer">
                 Run it in Colab
+              </a>
+            </p>
+            <p>
+              <Icon icon={Star} size={14} /> Did this lesson help?{' '}
+              <a href={repoUrl} target="_blank" rel="noreferrer">
+                Star the course on GitHub
               </a>
             </p>
           </section>
