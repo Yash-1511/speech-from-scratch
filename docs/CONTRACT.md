@@ -34,7 +34,7 @@ A `Lesson` has:
 - `Stage`: a React component that receives `{ step, stepIndex, playing }` and draws the interactive figure for that step. All motion derives from the step index plus local state; no timers that drift out of sync with the text.
 - optional `readouts`: live numbers as chips floating over the top left edge of the stage card, beside Replay and Pause (like "Sample rate 16 000 Hz"): the label over the value, with a bar in the readout's `tone`. `tone` is optional and defaults by position in the list: blue, amber, green, violet. A readout is hidden while its value is `'—'` or empty, and one whose value differs from the previous step shows its value in the tone's ink, so keep to the 3–4 numbers that change in this lesson (five fit one row at 1280 px).
 - optional `legend: { label, tone, shape? }[]`: keys for the figure's colours, floating over the bottom-left edge of the stage card. `tone` is one of the DESIGN.md tones; `shape` is `'dot'` (default), `'square'` or `'ring'`, so the legend never relies on colour alone. A step's own `legend` replaces the lesson's on that step (an empty list hides it). The legend hides with the figure on a check step.
-- `notebook`: the path of the matching notebook. The "Build it" card linking it shows only on the recap step.
+- `notebook`: the path of the matching notebook. The "Build it" card, which links it on GitHub and in Colab and asks for a star, shows only on the recap step.
 
 Each step has:
 - `title`: an action or finding ("Slide the window and stack the bars"), not a topic noun ("Stacking").
